@@ -33,6 +33,7 @@ export const libraryFoot = (
         case "rating":
             return { rating: game.avgRating };
         case "critic":
+        case "acclaimed":
             // The same coloured box as on the game page.
             return { value: <CriticScore score={game.criticScore} /> };
         case "released":

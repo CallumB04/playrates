@@ -520,6 +520,17 @@ export const createInMemoryRepos = (
           .slice(offset, offset + limit)
           .map((g) => ({ id: g.id, lastmod: g.updated_at.slice(0, 10) }));
       },
+      async similar() {
+        return state.games
+          .filter(
+            (g) =>
+              !g.has_sexual_content &&
+              (g.igdb_rating_count ?? 0) >= 100 &&
+              g.similar_igdb_ids.length > 0,
+          )
+          .sort((a, b) => a.id - b.id)
+          .map((g) => ({ id: g.id, lastmod: g.updated_at.slice(0, 10) }));
+      },
       async people() {
         const listed = new Map(
           state.profiles
@@ -859,6 +870,18 @@ export const createInMemoryRepos = (
             b.rating_count - a.rating_count,
           critic: (a: GameRow, b: GameRow) =>
             (b.critic_score ?? -1) - (a.critic_score ?? -1),
+          // As game_acclaim() works it out in the database.
+          acclaimed: (a: GameRow, b: GameRow) => {
+            const acclaim = (g: GameRow) =>
+              g.critic_score === null
+                ? -1
+                : (g.critic_score * (g.igdb_rating_count ?? 0) + 70 * 50) /
+                  ((g.igdb_rating_count ?? 0) + 50);
+            return (
+              acclaim(b) - acclaim(a) ||
+              (b.critic_score ?? -1) - (a.critic_score ?? -1)
+            );
+          },
           upcoming: (a: GameRow, b: GameRow) =>
             (a.release_date ?? "").localeCompare(b.release_date ?? ""),
           // IGDB's rating count is the hidden second key, not a sort.

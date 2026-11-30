@@ -136,6 +136,44 @@ describe("catalogue ordering", () => {
     expect(titles[0]).toBe("Apple");
   });
 
+  it("ranks a year's best by the critics, weighed by how many players know the game", async () => {
+    const { app } = buildTestApp({
+      seed: {
+        ...baseSeed(),
+        games: [
+          buildGame({
+            id: 1,
+            title: "Perfect Few",
+            critic_score: 100,
+            igdb_rating_count: 4,
+          }),
+          buildGame({
+            id: 2,
+            slug: "known",
+            title: "Well Known",
+            critic_score: 94,
+            igdb_rating_count: 1800,
+          }),
+          buildGame({
+            id: 3,
+            slug: "none",
+            title: "Unscored",
+            critic_score: null,
+            igdb_rating_count: 900,
+          }),
+        ],
+      },
+    });
+
+    const response = await request(app).get("/api/v1/games?sort=acclaimed");
+
+    expect(response.body.data.map((g: { title: string }) => g.title)).toEqual([
+      "Well Known",
+      "Perfect Few",
+      "Unscored",
+    ]);
+  });
+
   it("filters to a release window", async () => {
     const { app } = buildTestApp({ seed: seedWithSorts() });
 
