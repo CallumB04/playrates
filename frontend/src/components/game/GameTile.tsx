@@ -78,8 +78,8 @@ interface GameTileProps {
     /** A line under the title on hover, e.g. "Your log · 8.5 · 31h". */
     meta?: string;
     actions?: TileAction[];
-    /** Drop the figure below `sm`, for grids too narrow to hold both it and
-     *  the platform marks. */
+    /** Fewer platform marks below `sm`, for grids too narrow to hold
+     *  three of them and the figure. */
     narrowFoot?: boolean;
     /** Two lines of title at most, for a rail of six where a third left
      *  the hover buttons no room. */
@@ -456,15 +456,11 @@ const GameTile = ({
                                 : "shrink-0"
                         )}
                     />
-                    <span
-                        className={cn("leader", narrowFoot && "max-sm:hidden")}
-                        aria-hidden="true"
-                    />
+                    <span className="leader" aria-hidden="true" />
                     {rating === undefined ? (
                         <span
                             className={cn(
-                                "shrink-0 font-mono text-figure-sm whitespace-nowrap text-content-muted",
-                                narrowFoot && "max-sm:hidden"
+                                "shrink-0 font-mono text-figure-sm whitespace-nowrap text-content-muted"
                             )}
                         >
                             {footValue ?? ""}
