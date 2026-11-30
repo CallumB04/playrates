@@ -197,7 +197,6 @@ const LibraryPage = () => {
                 <PaginationSummary pagination={pagination} />
                 <Pagination
                     pagination={pagination}
-                    onChange={() => window.scrollTo({ top: 0 })}
                 />
             </div>
         </section>

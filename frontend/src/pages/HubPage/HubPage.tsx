@@ -174,7 +174,6 @@ const SliceGames = ({ hub }: { hub: Exclude<Hub, { kind: "similar" }> }) => {
             <div className="flex justify-end border-t border-subtle pt-5">
                 <Pagination
                     pagination={pagination}
-                    onChange={() => window.scrollTo({ top: 0 })}
                 />
             </div>
         </>

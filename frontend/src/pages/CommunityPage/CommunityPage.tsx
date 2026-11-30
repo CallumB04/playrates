@@ -334,7 +334,6 @@ const CommunityPage = () => {
 
                         <Pagination
                             pagination={pagination}
-                            onChange={() => window.scrollTo({ top: 0 })}
                         />
                     </section>
                 </div>
