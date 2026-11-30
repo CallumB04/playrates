@@ -15,7 +15,8 @@ export interface PageBody {
   text?: string[];
   sections?: {
     heading: string;
-    items: { title: string; meta?: string; text?: string }[];
+    /** `href` links the title, so a crawler can follow it to the page. */
+    items: { title: string; href?: string; meta?: string; text?: string }[];
   }[];
   links?: { href: string; label: string }[];
 }
@@ -50,7 +51,11 @@ export const buildBody = (b: PageBody): string => {
     if (!section.items.length) continue;
     const items = section.items.map(
       (item) =>
-        `<li><p><strong>${e(item.title)}</strong>${
+        `<li><p><strong>${
+          item.href
+            ? `<a href="${e(item.href)}">${e(item.title)}</a>`
+            : e(item.title)
+        }</strong>${
           item.meta ? ` · ${e(item.meta)}` : ""
         }</p>${item.text ? `<p>${e(item.text)}</p>` : ""}</li>`,
     );

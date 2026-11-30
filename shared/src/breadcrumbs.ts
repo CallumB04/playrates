@@ -68,7 +68,7 @@ export const reviewTrail = (review: {
 /** A slice of the library sits under it; games like one game, under that
  *  game. */
 export const hubTrail = (hub: Hub): Crumb[] => {
-  const here = { name: hubWords(hub).title, path: hubPath(hub) };
+  const here = { name: hubWords(hub).crumb, path: hubPath(hub) };
   return hub.kind === "similar"
     ? [...gameTrail({ id: hub.gameId, title: hub.title }), here]
     : [LIBRARY, here];

@@ -4,7 +4,7 @@ import { PenLine, Plus, Search, Users } from "lucide-react";
 import { SiDiscord } from "@icons-pack/react-simple-icons";
 import { DISCORD_INVITE_URL } from "../../constants/brand";
 import { hasContent, readThreadDraft } from "../../lib/drafts";
-import type { ThreadSort } from "@playrates/shared";
+import { FIXED_PAGES, type ThreadSort } from "@playrates/shared";
 import { useAuth } from "../../contexts/AuthContext";
 import { useAccountForm } from "../../contexts/AccountFormContext";
 import {
@@ -16,7 +16,7 @@ import {
 } from "../../hooks/queries/useCommunity";
 import { useGame } from "../../hooks/queries/useGames";
 import { usePagination } from "../../hooks/usePagination";
-import { usePageTitle } from "../../hooks/usePageTitle";
+import { usePageMeta } from "../../hooks/usePageMeta";
 import { useUrlSearchTerm } from "../../hooks/useUrlSearchTerm";
 import { SearchInput } from "../../components/ui/Input";
 import PageHeader from "../../components/ui/PageHeader";
@@ -49,7 +49,11 @@ const SORTS: { value: ThreadSort; label: string }[] = [
 ];
 
 const CommunityPage = () => {
-    usePageTitle("Community");
+    usePageMeta({
+        title: "Community",
+        // The server's words for the page, so the two agree.
+        description: FIXED_PAGES["/community"]?.description,
+    });
     const navigate = useNavigate();
     const { user } = useAuth();
     const { openSignup } = useAccountForm();
@@ -332,9 +336,7 @@ const CommunityPage = () => {
                             </div>
                         )}
 
-                        <Pagination
-                            pagination={pagination}
-                        />
+                        <Pagination pagination={pagination} />
                     </section>
                 </div>
 

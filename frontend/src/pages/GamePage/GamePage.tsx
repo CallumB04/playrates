@@ -102,6 +102,10 @@ const GamePage = () => {
                           platforms?.find((p) => p.slug === slug)
                               ?.displayName ?? slug
                   ),
+                  genres: game.genres.map(
+                      (slug) =>
+                          genres?.find((g) => g.slug === slug)?.name ?? slug
+                  ),
               })
             : null,
         image: game?.coverUrl,

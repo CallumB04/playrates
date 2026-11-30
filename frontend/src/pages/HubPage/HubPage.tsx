@@ -5,6 +5,7 @@ import {
     hubTrail,
     hubWords,
     isHubYear,
+    mostPlayedHeading,
     type Game,
     type GameSort,
     type Hub,
@@ -172,9 +173,7 @@ const SliceGames = ({ hub }: { hub: Exclude<Hub, { kind: "similar" }> }) => {
         <>
             <Grid games={data.data} sort={filters.sort} />
             <div className="flex justify-end border-t border-subtle pt-5">
-                <Pagination
-                    pagination={pagination}
-                />
+                <Pagination pagination={pagination} />
             </div>
         </>
     );
@@ -202,6 +201,45 @@ const SimilarGames = ({ gameId }: { gameId: number }) => {
     return <Grid games={data.similar} sort="logged" />;
 };
 
+/** A year's most played, a row under its best: the games most will know
+ *  it by, which a ranking by the critics can leave a page or two down. */
+const MostPlayed = ({ year }: { year: number }) => {
+    const { data } = useGames(popularOfYear(year));
+    if (!data || data.data.length === 0) return null;
+    return (
+        <section aria-labelledby="most-played" className="flex flex-col gap-3">
+            <h2
+                id="most-played"
+                className="font-display text-section text-content"
+            >
+                {mostPlayedHeading(year)}
+            </h2>
+            <Grid games={data.data} sort="logged" />
+        </section>
+    );
+};
+
+/** The head for a slice of the library, naming the first games it lists
+ *  as the server's does. */
+const SliceMeta = ({ hub }: { hub: Exclude<Hub, { kind: "similar" }> }) => {
+    const { data } = useGames({ ...hubFilters(hub), page: 1, limit: 3 });
+    const words = hubWords(
+        hub,
+        data?.data.map((game) => game.title)
+    );
+    usePageMeta({ title: words.title, description: words.description });
+    return null;
+};
+
+const PlainMeta = ({ hub }: { hub: Hub | undefined }) => {
+    const words = hub ? hubWords(hub) : null;
+    usePageMeta({
+        title: words?.title ?? null,
+        description: words?.description ?? null,
+    });
+    return null;
+};
+
 /** A year's page behind the art of its most played game, the one most
  *  will know it by. */
 const YearBackdrop = ({ year }: { year: number }) => {
@@ -218,10 +256,6 @@ const YearBackdrop = ({ year }: { year: number }) => {
 const HubPage = ({ kind }: { kind: Kind }) => {
     const hub = useHub(kind);
     const words = hub ? hubWords(hub) : null;
-    usePageMeta({
-        title: words?.title ?? null,
-        description: words?.description ?? null,
-    });
 
     if (hub === null) return <NotFoundPage />;
 
@@ -232,6 +266,11 @@ const HubPage = ({ kind }: { kind: Kind }) => {
                 hub?.kind === "year" && TALL_BACKDROP_OFFSET
             )}
         >
+            {hub && hub.kind !== "similar" ? (
+                <SliceMeta hub={hub} />
+            ) : (
+                <PlainMeta hub={hub} />
+            )}
             {hub?.kind === "year" && <YearBackdrop year={hub.year} />}
             <PageHeader
                 title={words?.heading ?? ""}
@@ -243,12 +282,18 @@ const HubPage = ({ kind }: { kind: Kind }) => {
                     ) : undefined
                 }
             />
+            {words?.intro && (
+                <p className="max-w-[65ch] text-body-sm text-content-secondary">
+                    {words.intro}
+                </p>
+            )}
             {hub &&
                 (hub.kind === "similar" ? (
                     <SimilarGames gameId={hub.gameId} />
                 ) : (
                     <SliceGames hub={hub} />
                 ))}
+            {hub?.kind === "year" && <MostPlayed year={hub.year} />}
         </section>
     );
 };

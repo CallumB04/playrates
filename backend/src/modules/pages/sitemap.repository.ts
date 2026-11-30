@@ -12,6 +12,9 @@ export interface SitemapRepository {
   countGames(): Promise<number>;
   games(offset: number, limit: number): Promise<SitemapEntry[]>;
   threads(): Promise<SitemapEntry[]>;
+  /** Games well enough known that "games like" them is searched for, and
+   *  with games like them to show. */
+  similar(): Promise<SitemapEntry[]>;
   /** Paths of what members made public: their profiles, lists, Gaming
    *  25s and reviews, each only where anyone may see it and they haven't
    *  asked to stay out of search. */
@@ -21,6 +24,8 @@ export interface SitemapRepository {
 type Listed = { path: string; lastmod: string };
 const day = (at: string) => at.slice(0, 10);
 const REVIEW_PAGE_MIN = 200;
+/** The rating count a game needs for its "games like" page to be listed. */
+const SIMILAR_PAGE_MIN_RATINGS = 100;
 
 export const createSitemapRepository = (db: Db): SitemapRepository => ({
   async countGames() {
@@ -42,6 +47,22 @@ export const createSitemapRepository = (db: Db): SitemapRepository => ({
       id,
       lastmod,
     }));
+  },
+
+  async similar() {
+    const rows = await allPages(async (from, to) => {
+      const { data, error } = await db
+        .from("games")
+        .select("id, updated_at")
+        .eq("has_sexual_content", false)
+        .gte("igdb_rating_count", SIMILAR_PAGE_MIN_RATINGS)
+        .neq("similar_igdb_ids", "{}")
+        .order("id")
+        .range(from, to);
+      if (error) throw error;
+      return data ?? [];
+    });
+    return rows.map((g) => ({ id: g.id, lastmod: day(g.updated_at) }));
   },
 
   async threads() {

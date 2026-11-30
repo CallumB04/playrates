@@ -64,6 +64,9 @@ export const gamePages = (gameCount: number): string[] =>
 export const gameEntries = (games: SitemapEntry[]): UrlEntry[] =>
   games.map(({ id, lastmod }) => ({ path: `/game/${id}`, lastmod }));
 
+export const similarEntries = (games: SitemapEntry[]): UrlEntry[] =>
+  games.map(({ id, lastmod }) => ({ path: `/game/${id}/similar`, lastmod }));
+
 export const threadEntries = (threads: SitemapEntry[]): UrlEntry[] =>
   threads.map(({ id, lastmod }) => ({
     path: `/community/thread/${id}`,
