@@ -69,7 +69,9 @@ const ArtCycle = ({
                             {...artProps(arts[i])}
                             alt=""
                             decoding="async"
-                            className="absolute inset-0 size-full animate-art-in object-cover"
+                            // Its own layer: a drift this slow, repainted,
+                            // steps a whole pixel at a time.
+                            className="absolute inset-0 size-full animate-art-in object-cover will-change-transform"
                         />
                     )
             )}
