@@ -15,6 +15,9 @@ interface ModalProps {
     labelledBy?: string;
     /** The close button sits over art below md, as the log-in's does. */
     closeOverArt?: boolean;
+    /** False for a popup left only by its own buttons, as the welcome is:
+     *  no close button, and Escape and the backdrop do nothing. */
+    dismissable?: boolean;
 }
 
 /**
@@ -53,14 +56,16 @@ const Modal = ({
     showCloseButton = true,
     labelledBy,
     closeOverArt = false,
+    dismissable = true,
 }: ModalProps) => {
     const panelRef = useRef<HTMLDivElement>(null);
     const { leaving, leave } = useExit(panelRef);
     // Its own ways out play the exit; a caller closing it (after a save)
     // takes it away at once, as it always did.
     const close = () => leave(onClose);
+    const dismiss = dismissable ? close : () => {};
 
-    useOverlay(close);
+    useOverlay(dismiss);
 
     /* Tab and Shift+Tab go round the popup rather than out of it into the
        page behind, which a keyboard user can't see and shouldn't reach. */
@@ -99,7 +104,7 @@ const Modal = ({
         <div
             className={BACKDROP}
             data-leaving={leaving || undefined}
-            onMouseDown={close}
+            onMouseDown={dismiss}
         >
             <div
                 ref={panelRef}
@@ -113,7 +118,7 @@ const Modal = ({
                 onKeyDown={trapTab}
             >
                 {children}
-                {showCloseButton && (
+                {showCloseButton && dismissable && (
                     <ClosePopupIcon onClick={close} overArt={closeOverArt} />
                 )}
             </div>

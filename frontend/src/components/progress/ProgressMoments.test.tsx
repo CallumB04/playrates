@@ -128,7 +128,7 @@ describe("ProgressMoments", () => {
         expect(screen.queryByRole("dialog")).toBeNull();
     });
 
-    it("leaves the Founding Member badge to the welcome page and holds the rest until after", async () => {
+    it("marks the Founding Member badge seen without a word, and holds the rest until after the welcome", async () => {
         respond(
             progress({
                 xp: 50,

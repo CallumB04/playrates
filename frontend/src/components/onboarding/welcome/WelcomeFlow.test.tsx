@@ -222,14 +222,14 @@ describe("WelcomeFlow", () => {
         ).toHaveTextContent("Done, done");
     });
 
-    it("marks it seen when closed part way", async () => {
+    it("can't be closed part way, only skipped through", async () => {
         const onClose = land("games");
         await heading("Games you’ve played");
-        await userEvent.click(screen.getByRole("button", { name: "Close" }));
-        expect(onClose).toHaveBeenCalled();
-        await waitFor(() =>
-            expect(paths()).toContain("POST /api/v1/profiles/me/onboarded")
-        );
+        expect(screen.queryByRole("button", { name: "Close" })).toBeNull();
+        await userEvent.keyboard("{Escape}");
+        expect(onClose).not.toHaveBeenCalled();
+        expect(screen.getByRole("dialog")).toBeInTheDocument();
+        expect(paths()).not.toContain("POST /api/v1/profiles/me/onboarded");
     });
 
     it("sends a next step out of the welcome to its own sheet", async () => {
@@ -290,5 +290,8 @@ describe("WelcomeFlow", () => {
             screen.getByText("Preview. Nothing you enter here is saved.")
         ).toBeInTheDocument();
         expect(writes).toEqual([]);
+        expect(
+            screen.getByRole("button", { name: "Close" })
+        ).toBeInTheDocument();
     });
 });

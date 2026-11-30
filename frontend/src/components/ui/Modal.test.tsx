@@ -76,6 +76,20 @@ describe("Modal", () => {
         expect(onClose).toHaveBeenCalledOnce();
     });
 
+    it("stays open to Escape and the backdrop when it isn't dismissable", () => {
+        const onClose = vi.fn();
+        render(
+            <Modal onClose={onClose} dismissable={false}>
+                <p>content</p>
+            </Modal>
+        );
+
+        fireEvent.keyDown(document, { key: "Escape" });
+        fireEvent.mouseDown(screen.getByRole("dialog").parentElement!);
+        expect(onClose).not.toHaveBeenCalled();
+        expect(screen.queryByRole("button", { name: "Close" })).toBeNull();
+    });
+
     /** A click inside the panel must not bubble out and close the modal. */
     it("does not close when the panel itself is pressed", () => {
         const onClose = vi.fn();

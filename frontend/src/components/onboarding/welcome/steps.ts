@@ -7,8 +7,8 @@ import {
     Compass,
     Flag,
     Gamepad2,
+    IdCard,
     Star,
-    UserRound,
     UserRoundCheck,
 } from "lucide-react";
 
@@ -25,7 +25,7 @@ export const TRACK_LABELS = [
 /** Each step's mark beside its name. */
 export const TRACK_ICONS = [
     UserRoundCheck,
-    UserRound,
+    IdCard,
     Gamepad2,
     Star,
     Compass,

@@ -79,7 +79,7 @@ const ProgressMoments = () => {
     useEffect(() => {
         if (!data) return;
         if (joining) {
-            // Said on the page instead (JoinConfirmedPage).
+            // Kept quiet: it lands on the profile without a word.
             const founding = data.unseen.badges.filter(
                 (b) =>
                     b.badge === FOUNDING_BADGE &&
