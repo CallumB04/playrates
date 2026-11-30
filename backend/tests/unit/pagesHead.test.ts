@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   gameDescription,
+  hubWords,
   gamePageName,
   profileDescription,
   truncateDescription,
@@ -168,6 +169,35 @@ describe("page descriptions", () => {
         ratingCount: 0,
       }),
     ).toBe("Hades (2020) on PC. Log it on PlayRates.");
+  });
+
+  it("adds the critics' score and the genres where it has them", () => {
+    expect(
+      gameDescription({
+        ...hades,
+        platforms: ["PC"],
+        criticScore: 93.4,
+        genres: ["Roguelike", "Action"],
+      }),
+    ).toBe(
+      "Hades (2020) on PC. Critic score 93/100. Roguelike, Action. Rated 9.3/10 from 12 ratings on PlayRates.",
+    );
+  });
+
+  it("names a hub's first games in its search line, and keeps it short", () => {
+    const year = { kind: "year", year: 2023 } as const;
+    expect(
+      hubWords(year, ["Baldur’s Gate III", "Alan Wake II"]).description,
+    ).toBe(
+      "The best games of 2023, ranked: Baldur’s Gate III, Alan Wake II and more, with ratings and reviews from players on PlayRates.",
+    );
+    expect(hubWords(year).description).toContain(
+      "ranked by critics and players",
+    );
+    expect(
+      hubWords(year, ["A".repeat(200)]).description.length,
+    ).toBeLessThanOrEqual(155);
+    expect(hubWords(year).crumb).toBe("Best games of 2023");
   });
 
   it("says rating, not ratings, for one", () => {

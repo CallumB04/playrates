@@ -1,4 +1,5 @@
 import {
+  FIXED_PAGES,
   SITE_DESCRIPTION,
   SITE_NAME,
   SITE_ORIGIN,
@@ -18,6 +19,7 @@ import {
   hubPath,
   hubWords,
   isHubYear,
+  mostPlayedHeading,
   type Hub,
   gameTrail,
   gaming25Trail,
@@ -34,7 +36,7 @@ import {
   REVEAL_TAG_LABELS,
 } from "@playrates/shared";
 import type { Repositories } from "../../repositories.js";
-import type { GenreRow } from "../../types/database.types.js";
+import type { GameRow, GenreRow } from "../../types/database.types.js";
 import type { ReviewRowJoined } from "../reviews/reviews.repository.js";
 import { memoFor } from "../../lib/memo.js";
 import { inGridOrder } from "../gaming25/gaming25.mapper.js";
@@ -74,6 +76,14 @@ type Repos = Pick<
 
 /** What a hub page names in its HTML. */
 const HUB_GAMES_IN_BODY = 24;
+/** What the home page says to a reader that doesn't run it. */
+const HOME_TEXT =
+  "Keep a log of every game you’ve played, are playing and want to play. Rate them out of ten, write reviews, make lists, and see what your friends are playing.";
+
+/** How many threads the community page names in its HTML. */
+const THREADS_IN_BODY = 20;
+/** A year's most played, under its best. */
+const MOST_PLAYED_IN_BODY = 10;
 
 /** A hub as its address asks for it, before its names are looked up. */
 export type HubRequest =
@@ -136,6 +146,42 @@ export const createPagesService = (repos: Repos) => {
   const platformList = memoFor(10 * 60_000, () => repos.platforms.list());
   const genreList = memoFor(10 * 60_000, () => repos.genres.list());
 
+  /** What else a game is called, as searches put it: "FF9" for Final
+   *  Fantasy IX. Not its own title again in other capitals. */
+  const otherNames = (row: { title: string; alt_names?: string[] | null }) =>
+    [
+      ...new Map(
+        (row.alt_names ?? [])
+          .filter((name) => name.toLowerCase() !== row.title.toLowerCase())
+          .map((name) => [name.toLowerCase(), name] as const),
+      ).values(),
+    ].slice(0, 6);
+
+  /** Every hub, as links: this year's best and last year's, what's
+   *  coming, each genre and each platform. */
+  const hubLinks = async () => {
+    const [genres, platforms] = await Promise.all([
+      genreList(),
+      platformList(),
+    ]);
+    const thisYear = new Date().getUTCFullYear();
+    return [
+      ...[thisYear, thisYear - 1].map((year) => ({
+        href: hubPath({ kind: "year", year }),
+        label: `Best games of ${year}`,
+      })),
+      { href: "/games/upcoming", label: "Upcoming games" },
+      ...genres.map((g) => ({
+        href: hubPath({ kind: "genre", slug: g.slug, name: g.name }),
+        label: `${g.name} games`,
+      })),
+      ...platforms.map((p) => ({
+        href: hubPath({ kind: "platform", slug: p.slug, name: p.display_name }),
+        label: `${p.display_name} games`,
+      })),
+    ];
+  };
+
   const gameBody = async (
     row: NonNullable<Awaited<ReturnType<Repos["games"]["findById"]>>>,
     input: { avgRating: number | null; ratingCount: number },
@@ -150,6 +196,7 @@ export const createPagesService = (repos: Repos) => {
       ({ genre_slug }) =>
         genres.find((g) => g.slug === genre_slug)?.name ?? genre_slug,
     );
+    const year = row.release_date ? Number(row.release_date.slice(0, 4)) : null;
     const played = hours(stats.avgHoursPlayed);
     const toBeat = hours(stats.avgHoursToBeat);
     const facts = [
@@ -168,6 +215,10 @@ export const createPagesService = (repos: Repos) => {
       row.developers?.length > 0 && {
         label: "Developer",
         value: row.developers.join(", "),
+      },
+      otherNames(row).length > 0 && {
+        label: "Also known as",
+        value: otherNames(row).join(", "),
       },
       input.avgRating !== null &&
         input.ratingCount > 0 && {
@@ -200,6 +251,30 @@ export const createPagesService = (repos: Repos) => {
         },
       ],
       links: [
+        ...(row.game_genres ?? []).map(({ genre_slug }, i) => ({
+          href: hubPath({ kind: "genre", slug: genre_slug, name: "" }),
+          label: `${genreNames[i]} games`,
+        })),
+        ...(row.game_platforms ?? []).map(({ platform_slug }, i) => ({
+          href: hubPath({ kind: "platform", slug: platform_slug, name: "" }),
+          label: `${platformNames[i]} games`,
+        })),
+        ...(year !== null && isHubYear(year)
+          ? [
+              {
+                href: hubPath({ kind: "year", year }),
+                label: `Best games of ${year}`,
+              },
+            ]
+          : []),
+        ...((row.similar_igdb_ids ?? []).length > 0
+          ? [
+              {
+                href: hubPath({ kind: "similar", gameId: row.id, title: "" }),
+                label: `Games like ${row.title}`,
+              },
+            ]
+          : []),
         { href: "/library", label: "Browse the library" },
         { href: "/community", label: "Community threads" },
       ],
@@ -296,6 +371,11 @@ export const createPagesService = (repos: Repos) => {
         platforms: names,
         avgRating,
         ratingCount: row.rating_count,
+        genres: (row.game_genres ?? []).map(
+          ({ genre_slug }) =>
+            genres.find((g) => g.slug === genre_slug)?.name ?? genre_slug,
+        ),
+        criticScore: row.critic_score,
       };
       const path = `/game/${row.id}`;
       // Landscape art fills a wide preview; box art is a fallback.
@@ -323,6 +403,9 @@ export const createPagesService = (repos: Repos) => {
             {
               "@type": "VideoGame",
               name: row.title,
+              ...(otherNames(row).length > 0
+                ? { alternateName: otherNames(row) }
+                : {}),
               url: `${SITE_ORIGIN}${path}`,
               ...(image ? { image } : {}),
               ...(row.description
@@ -705,7 +788,8 @@ export const createPagesService = (repos: Repos) => {
      *  or game the site doesn't have. */
     async hub(asked: HubRequest): Promise<HeadMeta | null> {
       let hub: Hub;
-      let rows: { id: number; title: string; release_date: string | null }[];
+      let rows: GameRow[];
+      let mostPlayed: GameRow[] = [];
       if (asked.kind === "similar") {
         const game = await repos.games.findById(asked.gameId);
         if (!game || game.has_sexual_content) return null;
@@ -731,24 +815,56 @@ export const createPagesService = (repos: Repos) => {
           slice = { kind: asked.kind, slug: asked.slug, name: known };
         }
         hub = slice;
+        const listed = async (
+          filters: ReturnType<typeof hubFilters>,
+          limit: number,
+        ) =>
+          (
+            await repos.games.list(
+              {
+                page: 1,
+                limit,
+                excludeLogged: false,
+                count: false,
+                ...filters,
+              },
+              0,
+              limit - 1,
+              undefined,
+              false,
+            )
+          ).rows;
         const filters = hubFilters(slice);
-        ({ rows } = await repos.games.list(
-          {
-            page: 1,
-            limit: HUB_GAMES_IN_BODY,
-            excludeLogged: false,
-            count: false,
-            ...filters,
-          },
-          0,
-          HUB_GAMES_IN_BODY - 1,
-          undefined,
-          false,
-        ));
+        [rows, mostPlayed] = await Promise.all([
+          listed(filters, HUB_GAMES_IN_BODY),
+          slice.kind === "year"
+            ? listed({ ...filters, sort: "logged" }, MOST_PLAYED_IN_BODY)
+            : Promise.resolve([]),
+        ]);
       }
 
-      const words = hubWords(hub);
+      const words = hubWords(
+        hub,
+        hub.kind === "similar" ? [] : rows.map((g) => g.title),
+      );
       const path = hubPath(hub);
+      const gameItem = (g: GameRow) => ({
+        title: g.title,
+        href: `/game/${g.id}`,
+        meta:
+          [
+            g.release_date ? formatDay(g.release_date) : null,
+            g.critic_score !== null
+              ? `Critic score ${Math.round(g.critic_score)}`
+              : null,
+          ]
+            .filter(Boolean)
+            .join(" · ") || undefined,
+      });
+      const years =
+        hub.kind === "year"
+          ? [hub.year - 1, hub.year + 1].filter((y) => isHubYear(y))
+          : [];
       return {
         title: pageTitle(words.title),
         description: words.description,
@@ -772,16 +888,28 @@ export const createPagesService = (repos: Repos) => {
         body: {
           heading: words.heading,
           lead: words.lead,
+          text: words.intro ? [words.intro] : undefined,
           sections: [
-            {
-              heading: "The games",
-              items: rows.map((g) => ({
-                title: g.title,
-                meta: g.release_date ? g.release_date.slice(0, 10) : undefined,
-              })),
-            },
+            { heading: "The games", items: rows.map(gameItem) },
+            ...(hub.kind === "year"
+              ? [
+                  {
+                    heading: mostPlayedHeading(hub.year),
+                    items: mostPlayed.map(gameItem),
+                  },
+                ]
+              : []),
           ],
-          links: [{ href: "/library", label: "Browse the library" }],
+          links: [
+            ...years.map((y) => ({
+              href: hubPath({ kind: "year", year: y }),
+              label: `Best games of ${y}`,
+            })),
+            ...(hub.kind === "upcoming"
+              ? []
+              : [{ href: "/games/upcoming", label: "Upcoming games" }]),
+            { href: "/library", label: "Browse the library" },
+          ],
         },
       };
     },
@@ -906,9 +1034,60 @@ export const createPagesService = (repos: Repos) => {
       }));
     },
 
+    /** The home page as words, and the way from it into the catalogue. */
+    async homeBody(): Promise<PageBody> {
+      return {
+        heading: `${SITE_NAME}, the video game tracker`,
+        lead: SITE_DESCRIPTION,
+        text: [HOME_TEXT],
+        links: [
+          ...(await hubLinks()),
+          { href: "/library", label: "Browse the library" },
+          { href: "/community", label: "Community threads" },
+        ],
+      };
+    },
+
+    /** What a fixed page with something to list says without the app:
+     *  the library its way in, the community its busiest threads. */
+    async fixedBody(path: string): Promise<PageBody | undefined> {
+      const page = FIXED_PAGES[path];
+      if (path === "/library") {
+        return {
+          heading: "Library",
+          lead: page?.description,
+          links: await hubLinks(),
+        };
+      }
+      if (path === "/community") {
+        const { rows } = await repos.community.listThreads({
+          sort: "active",
+          from: 0,
+          to: THREADS_IN_BODY - 1,
+          showSexualContent: false,
+        });
+        return {
+          heading: "Community",
+          lead: page?.description,
+          sections: [
+            {
+              heading: "Busy threads",
+              items: rows.map((t) => ({
+                title: t.title,
+                href: `/community/thread/${t.id}`,
+                meta: t.game_title ?? undefined,
+              })),
+            },
+          ],
+        };
+      }
+      return undefined;
+    },
+
     /** Every hub worth a search engine's visit: each year's best, each
-     *  genre and platform, and what's coming. */
-    async hubPaths(): Promise<{ path: string }[]> {
+     *  genre and platform, and what's coming. The two that change by the
+     *  day say so; the rest change too slowly to date. */
+    async hubPaths(): Promise<{ path: string; lastmod?: string }[]> {
       const [genres, platforms] = await Promise.all([
         genreList(),
         platformList(),
@@ -928,7 +1107,15 @@ export const createPagesService = (repos: Repos) => {
           (p) =>
             ({ kind: "platform", slug: p.slug, name: p.display_name }) as const,
         ),
-      ].map((hub) => ({ path: hubPath(hub) }));
+      ].map((hub) =>
+        hub.kind === "upcoming" ||
+        (hub.kind === "year" && hub.year === thisYear)
+          ? {
+              path: hubPath(hub),
+              lastmod: new Date().toISOString().slice(0, 10),
+            }
+          : { path: hubPath(hub) },
+      );
     },
   };
 };

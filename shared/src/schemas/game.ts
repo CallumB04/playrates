@@ -89,6 +89,9 @@ export const GAME_SORTS = [
   "critic",
   // Not yet out, soonest first. Not a library sort: the upcoming page's.
   "upcoming",
+  // The critics' score, weighed by how many players know the game. Not a
+  // library sort: a year's best.
+  "acclaimed",
 ] as const;
 export const GameSortSchema = z.enum(GAME_SORTS).default("logged");
 export type GameSort = z.infer<typeof GameSortSchema>;

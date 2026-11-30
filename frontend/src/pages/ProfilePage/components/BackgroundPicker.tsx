@@ -510,7 +510,7 @@ const BackgroundPicker = ({ profile, onClose }: BackgroundPickerProps) => {
                         </div>
                         {pagination.pageCount > 1 && (
                             <div className="mt-3 flex justify-center">
-                                <Pagination pagination={pagination} />
+                                <Pagination pagination={pagination} scrollToTop={false} />
                             </div>
                         )}
                     </>

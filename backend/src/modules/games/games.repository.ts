@@ -413,6 +413,11 @@ export const createGamesRepository = (db: Db): GamesRepository => {
           case "critic":
             builder = builder.order("critic_score", desc);
             break;
+          case "acclaimed":
+            builder = builder
+              .order("acclaim", desc)
+              .order("critic_score", desc);
+            break;
           default:
             // The trending set comes ranked from IGDB; keep its order.
             if (query.trending === true) {

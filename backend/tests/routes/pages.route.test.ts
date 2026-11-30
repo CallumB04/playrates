@@ -37,7 +37,7 @@ describe("rendered pages", () => {
       "<title>The Witcher 3: Wild Hunt (2015) / PlayRates</title>",
     );
     expect(response.text).toContain(
-      "The Witcher 3: Wild Hunt (2015) on Steam. Rated 8.5/10 from 4 ratings on PlayRates.",
+      "The Witcher 3: Wild Hunt (2015) on Steam. Critic score 92/100. Rated 8.5/10 from 4 ratings on PlayRates.",
     );
     expect(response.text).toContain(
       '<meta property="og:image" content="https://example.test/cover.jpg" />',
@@ -699,15 +699,17 @@ describe("structured data", () => {
       [
         ...(
           await request(list(visibility)).get("/user/devuser/lists/1")
-        ).text.matchAll(/<script type="application\/ld\+json">(.*?)<\/script>/gs),
+        ).text.matchAll(
+          /<script type="application\/ld\+json">(.*?)<\/script>/gs,
+        ),
       ]
         .map((m) => JSON.parse(m[1]!) as Record<string, unknown>)
         .find((d) => d["@type"] === "BreadcrumbList");
 
     expect(
-      (
-        (await trail("everyone"))!.itemListElement as { item: string }[]
-      ).map((c) => c.item),
+      ((await trail("everyone"))!.itemListElement as { item: string }[]).map(
+        (c) => c.item,
+      ),
     ).toEqual([
       "https://playrates.app/user/devuser",
       "https://playrates.app/user/devuser/lists",
@@ -760,11 +762,73 @@ describe("hub pages", () => {
     const html = (await request(app).get("/games/best/2019")).text;
     const body = html.slice(html.indexOf('<div id="root">'));
 
-    expect(html).toContain("<title>Best games of 2019 / PlayRates</title>");
+    expect(html).toContain(
+      "<title>Best games of 2019, ranked / PlayRates</title>",
+    );
     expect(body.indexOf("Disco Elysium")).toBeLessThan(
       body.indexOf("Outer Wilds"),
     );
     expect(body).not.toContain("Hidden One");
+  });
+
+  it("names a year's top games in its search line and links every game", async () => {
+    const { app } = buildTestApp({ seed: hubSeed() });
+
+    const html = (await request(app).get("/games/best/2019")).text;
+    const body = html.slice(html.indexOf('<div id="root">'));
+
+    expect(html).toContain(
+      "The best games of 2019, ranked: Disco Elysium, Outer Wilds and more",
+    );
+    expect(body).toContain('<a href="/game/2">Disco Elysium</a>');
+    expect(body).toContain("Critic score 91");
+    expect(body).toContain("<h2>Most played in 2019</h2>");
+    expect(body).toContain('<a href="/games/best/2018">Best games of 2018</a>');
+    expect(body).toContain('<a href="/games/best/2020">Best games of 2020</a>');
+  });
+
+  it("puts a game known to thousands above a perfect score few have seen", async () => {
+    const { app } = buildTestApp({
+      seed: {
+        ...baseSeed(),
+        games: [
+          buildGame({
+            id: 1,
+            title: "Few Saw It",
+            release_date: "2019-02-01",
+            critic_score: 100,
+            igdb_rating_count: 5,
+          }),
+          buildGame({
+            id: 2,
+            title: "Everyone Played It",
+            release_date: "2019-03-01",
+            critic_score: 93,
+            igdb_rating_count: 2400,
+          }),
+        ],
+      },
+    });
+
+    const html = (await request(app).get("/games/best/2019")).text;
+    const body = html.slice(html.indexOf('<div id="root">'));
+
+    expect(body.indexOf("Everyone Played It")).toBeLessThan(
+      body.indexOf("Few Saw It"),
+    );
+  });
+
+  it("gives a genre or platform its intro where it has one", async () => {
+    const { app } = buildTestApp({
+      seed: {
+        ...hubSeed(),
+        platforms: [buildPlatform({ slug: "linux", display_name: "Linux" })],
+      },
+    });
+
+    const html = (await request(app).get("/games/platform/linux")).text;
+
+    expect(html).toContain("Games with a Linux release of their own");
   });
 
   it("404s a genre, platform or year the site doesn't have", async () => {
@@ -797,6 +861,15 @@ describe("hub pages", () => {
     expect(hubs).toContain(
       "<loc>https://playrates.app/games/genre/indie</loc>",
     );
+    // This year's best changes by the day; an old year's doesn't.
+    expect(hubs).toMatch(
+      new RegExp(
+        `/games/best/${new Date().getUTCFullYear()}</loc><lastmod>\\d{4}-\\d{2}-\\d{2}</lastmod>`,
+      ),
+    );
+    expect(hubs).toContain(
+      "<loc>https://playrates.app/games/best/2019</loc></url>",
+    );
   });
 });
 
@@ -820,7 +893,10 @@ describe("review pages", () => {
 
   it("keeps a spoiler off the page", async () => {
     const { app } = buildTestApp({
-      seed: seed({ contains_spoilers: true, body: "The twist is that " + long }),
+      seed: seed({
+        contains_spoilers: true,
+        body: "The twist is that " + long,
+      }),
     });
     const response = await request(app).get("/review/5");
     expect(response.text).not.toContain("The twist is that");
@@ -859,7 +935,11 @@ describe("review pages", () => {
   it("answers the API with the review", async () => {
     const { app } = buildTestApp({ seed: seed() });
     const response = await request(app).get("/api/v1/reviews/5");
-    expect(response.body).toMatchObject({ id: 5, rating: 9, author: { username: "devuser" } });
+    expect(response.body).toMatchObject({
+      id: 5,
+      rating: 9,
+      author: { username: "devuser" },
+    });
   });
 });
 
@@ -991,6 +1071,98 @@ describe("event pages", () => {
     );
     expect((await request(app).get("/sitemap.xml")).text).toContain(
       "/sitemaps/events.xml",
+    );
+  });
+});
+
+describe("search pages added for the catalogue", () => {
+  it("lists the games-like pages of games people know, leaving out adult and obscure ones", async () => {
+    const { app } = buildTestApp({
+      seed: {
+        ...baseSeed(),
+        games: [
+          buildGame({ id: 1, igdb_rating_count: 900, similar_igdb_ids: [5] }),
+          buildGame({ id: 2, igdb_rating_count: 3, similar_igdb_ids: [5] }),
+          buildGame({
+            id: 3,
+            igdb_rating_count: 900,
+            similar_igdb_ids: [5],
+            has_sexual_content: true,
+          }),
+          buildGame({ id: 4, igdb_rating_count: 900, similar_igdb_ids: [] }),
+        ],
+      },
+      production: true,
+    });
+
+    const index = (await request(app).get("/sitemap.xml")).text;
+    const similar = (await request(app).get("/sitemaps/similar.xml")).text;
+
+    expect(index).toContain(
+      "<loc>https://playrates.app/sitemaps/similar.xml</loc>",
+    );
+    expect(similar).toContain(
+      "<loc>https://playrates.app/game/1/similar</loc>",
+    );
+    for (const id of [2, 3, 4]) {
+      expect(similar).not.toContain(`/game/${id}/similar<`);
+    }
+  });
+
+  it("gives a game its other names and links to the pages it belongs on", async () => {
+    const { app } = buildTestApp({
+      seed: {
+        ...baseSeed(),
+        games: [
+          buildGame({
+            id: 1,
+            title: "Final Fantasy IX",
+            release_date: "2000-07-07",
+            alt_names: ["FF9", "FINAL FANTASY IX", "Final Fantasy 9"],
+            similar_igdb_ids: [5],
+          }),
+        ],
+      },
+    });
+
+    const html = (await request(app).get("/game/1")).text;
+
+    expect(html).toContain('"alternateName":["FF9","Final Fantasy 9"]');
+    expect(html).toContain(
+      "<dt>Also known as</dt><dd>FF9, Final Fantasy 9</dd>",
+    );
+    expect(html).toContain('<a href="/games/platform/steam">Steam games</a>');
+    expect(html).toContain('<a href="/games/best/2000">Best games of 2000</a>');
+    expect(html).toContain(
+      '<a href="/game/1/similar">Games like Final Fantasy IX</a>',
+    );
+  });
+
+  it("tells a reader without the app what the home page is, and links the catalogue", async () => {
+    const { app } = buildTestApp({ seed: baseSeed() });
+
+    const html = (await request(app).get("/")).text;
+
+    expect(html).toContain("<h1>PlayRates, the video game tracker</h1>");
+    expect(html).toContain('<a href="/games/upcoming">Upcoming games</a>');
+    expect(html).toContain('<a href="/games/genre/indie">Indie games</a>');
+  });
+
+  it("links the library to the catalogue and the community to its threads", async () => {
+    const { app } = buildTestApp({
+      seed: {
+        ...baseSeed(),
+        communityThreads: [buildThread({ id: 7, title: "Best boss fights?" })],
+      },
+    });
+
+    const library = (await request(app).get("/library")).text;
+    const community = (await request(app).get("/community")).text;
+
+    expect(library).toContain(FIXED_PAGES["/library"]!.description!);
+    expect(library).toContain('<a href="/games/upcoming">Upcoming games</a>');
+    expect(community).toContain(
+      '<a href="/community/thread/7">Best boss fights?</a>',
     );
   });
 });

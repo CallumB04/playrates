@@ -55,13 +55,14 @@ const StepFrame = ({
             {children}
         </div>
         <div className="-mx-4 -mb-4 flex shrink-0 items-center gap-2 border-t border-subtle px-4 pt-3 pb-[calc(--spacing(3)+env(safe-area-inset-bottom))] sm:-mx-6 sm:-mb-6 sm:px-6 sm:py-4">
-            <XpLabel className="mr-auto">{reward}</XpLabel>
+            <XpLabel className="mr-auto min-w-0">{reward}</XpLabel>
             {onSkip && (
                 <Button
                     variant="ghost"
                     onClick={onSkip}
                     disabled={busy}
-                    className="max-sm:min-h-11 max-sm:px-3"
+                    // On one line: at 375px it broke in two beside the XP.
+                    className="shrink-0 whitespace-nowrap max-sm:min-h-11 max-sm:px-3"
                 >
                     Skip for now
                 </Button>

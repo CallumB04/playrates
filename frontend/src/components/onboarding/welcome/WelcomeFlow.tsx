@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useId, useState } from "react";
 import Modal from "../../ui/Modal";
+import { cn } from "../../../lib/cn";
 import StepBar from "../../journey/StepBar";
 import { ONBOARDING_POPUP } from "../../journey/popupWidth";
 import { useMarkOnboarded } from "../../../hooks/queries/useProfiles";
@@ -92,6 +93,9 @@ const WelcomeFlow = ({
             onClose={close}
             labelledBy={titleId}
             className={ONBOARDING_POPUP}
+            // Through the steps, skipping what they like; the admin's
+            // preview still needs a way out.
+            dismissable={preview}
         >
             {/* As tall as the step needs, up to the screen, from a floor
                 that stops the short ones looking lost. Only the middle of
@@ -102,7 +106,7 @@ const WelcomeFlow = ({
                     steps={TRACK_LABELS}
                     icons={TRACK_ICONS}
                     done={done}
-                    className="mb-6 shrink-0 pr-12"
+                    className={cn("mb-6 shrink-0", preview && "pr-12")}
                 />
                 <div
                     key={step}

@@ -49,6 +49,10 @@ export interface GameMetaInput {
   platforms: string[];
   avgRating: number | null;
   ratingCount: number;
+  /** Display names, e.g. "Adventure". */
+  genres?: string[];
+  /** The critics' average, 0 to 100. */
+  criticScore?: number | null;
 }
 
 const yearOf = (date: string | null): string | null =>
@@ -66,16 +70,22 @@ export const gamePageName = ({
 export const gameDescription = (game: GameMetaInput): string => {
   const year = yearOf(game.releaseDate);
   const platforms = game.platforms.slice(0, 4);
+  const genres = (game.genres ?? []).slice(0, 3);
   const opening = `${game.title}${year ? ` (${year})` : ""}${
     platforms.length > 0 ? ` on ${listOf(platforms)}` : ""
   }.`;
+  const critics =
+    game.criticScore !== null && game.criticScore !== undefined
+      ? ` Critic score ${Math.round(game.criticScore)}/100.`
+      : "";
+  const kind = genres.length > 0 ? ` ${genres.join(", ")}.` : "";
   const rated =
     game.ratingCount > 0 && game.avgRating !== null
       ? ` Rated ${game.avgRating.toFixed(1)}/10 from ${game.ratingCount} ${
           game.ratingCount === 1 ? "rating" : "ratings"
         } on ${SITE_NAME}.`
       : ` Log it on ${SITE_NAME}.`;
-  return truncateDescription(opening + rated);
+  return truncateDescription(opening + critics + kind + rated);
 };
 
 export const profileDescription = (username: string, bio: string): string =>
@@ -95,8 +105,16 @@ export interface FixedPageMeta {
 }
 
 export const FIXED_PAGES: Record<string, FixedPageMeta> = {
-  "/library": { title: "Library" },
-  "/community": { title: "Community" },
+  "/library": {
+    title: "Library",
+    description:
+      "Every game on PlayRates, from this year’s releases to the classics: search them, sort by critics or players, and filter by genre, platform and year.",
+  },
+  "/community": {
+    title: "Community",
+    description:
+      "Threads about games on PlayRates: what to play next, what people thought of the ending, and everything in between.",
+  },
   "/people": {
     title: "People",
     description: "Find people on PlayRates who play and rate like you.",

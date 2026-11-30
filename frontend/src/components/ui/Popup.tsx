@@ -111,10 +111,14 @@ const Frame = ({
         >
             {art && (
                 <>
+                    {/* Taller than the header, its top clipped off: many
+                        screenshots are letterboxed, and a phone's header
+                        crops too little of one to lose the bar. The foot
+                        has the fade over it already. */}
                     <img
                         src={igdbSized(art, "screenshot_big")}
                         alt=""
-                        className="absolute inset-0 -z-20 h-full w-full object-cover"
+                        className="absolute inset-x-0 -top-[15%] -z-20 h-[115%] w-full object-cover"
                     />
                     <span
                         aria-hidden

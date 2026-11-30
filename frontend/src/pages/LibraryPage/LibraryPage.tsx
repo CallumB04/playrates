@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { GAME_PAGE_MAX } from "@playrates/shared";
+import { GAME_PAGE_MAX, FIXED_PAGES } from "@playrates/shared";
 import { useAuth } from "../../contexts/AuthContext";
 import {
     useCatalogueReach,
@@ -10,7 +10,7 @@ import {
 import { useWindowSize } from "../../hooks/useWindowSize";
 import { useDebouncedValue } from "../../hooks/useDebouncedValue";
 import { usePagination } from "../../hooks/usePagination";
-import { usePageTitle } from "../../hooks/usePageTitle";
+import { usePageMeta } from "../../hooks/usePageMeta";
 import GameTile from "../../components/game/GameTile";
 import { useTileActions } from "../../components/game/useTileActions";
 import Pagination, { PaginationSummary } from "../../components/ui/Pagination";
@@ -26,7 +26,11 @@ import { libraryFoot } from "./lib/libraryFoot";
 import { formatCount } from "../../lib/format";
 
 const LibraryPage = () => {
-    usePageTitle("Library");
+    usePageMeta({
+        title: "Library",
+        // The server's words for the page, so the two agree.
+        description: FIXED_PAGES["/library"]?.description,
+    });
 
     const { user } = useAuth();
     const { width } = useWindowSize();
@@ -195,10 +199,7 @@ const LibraryPage = () => {
 
             <div className="flex flex-wrap items-center justify-between gap-4 border-t border-subtle pt-5">
                 <PaginationSummary pagination={pagination} />
-                <Pagination
-                    pagination={pagination}
-                    onChange={() => window.scrollTo({ top: 0 })}
-                />
+                <Pagination pagination={pagination} />
             </div>
         </section>
     );

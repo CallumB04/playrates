@@ -6,8 +6,8 @@ import { BREAKPOINT, useMediaQuery } from "../../hooks/useMediaQuery";
 
 interface PaginationProps {
     pagination: PaginationState;
-    /** Fires after any page change, e.g. to scroll back to the top. */
-    onChange?: () => void;
+    /** Off inside a popup, where the page behind it shouldn't move. */
+    scrollToTop?: boolean;
     className?: string;
 }
 
@@ -39,7 +39,11 @@ export const PaginationSummary = ({
     );
 };
 
-const Pagination = ({ pagination, onChange, className }: PaginationProps) => {
+const Pagination = ({
+    pagination,
+    scrollToTop = true,
+    className,
+}: PaginationProps) => {
     const { page, pageCount, canPrev, canNext, next, prev, setPage } =
         pagination;
     const isPhone = !useMediaQuery(BREAKPOINT.sm);
@@ -47,7 +51,8 @@ const Pagination = ({ pagination, onChange, className }: PaginationProps) => {
 
     const go = (fn: () => void) => () => {
         fn();
-        onChange?.();
+        // Instant, as Back and Forward are: the new page is already there.
+        if (scrollToTop) window.scrollTo({ top: 0, behavior: "instant" });
     };
 
     return (

@@ -17,6 +17,7 @@ import {
   gamePages,
   GAMES_PER_SITEMAP,
   robotsTxt,
+  similarEntries,
   sitemapIndex,
   STATIC_PATHS,
   threadEntries,
@@ -208,11 +209,15 @@ export const createPagesRouter = ({
     }),
   );
 
-  // The home page's head is the one index.html carries already.
+  // The home page's head is the one index.html carries already; its body
+  // is the pitch and the way into the catalogue, for what doesn't run it.
   router.get("/", async (_req, res) => {
     const html = await template(templateOrigin());
     siteHeaders(res);
-    res.type("html").setHeader("Cache-Control", PAGE_CACHE).send(html);
+    res
+      .type("html")
+      .setHeader("Cache-Control", PAGE_CACHE)
+      .send(injectBody(html, buildBody(await service.homeBody())));
   });
 
   for (const [path, page] of Object.entries(FIXED_PAGES)) {
@@ -225,6 +230,7 @@ export const createPagesRouter = ({
         image: DEFAULT_IMAGE,
         card: "summary",
         noindex: page.noindex,
+        body: await service.fixedBody(path),
       })),
     );
   }
@@ -281,6 +287,7 @@ export const createPagesRouter = ({
         "/sitemaps/threads.xml",
         "/sitemaps/people.xml",
         "/sitemaps/hubs.xml",
+        "/sitemaps/similar.xml",
         "/sitemaps/events.xml",
         ...gamePages(games),
       ]),
@@ -289,6 +296,10 @@ export const createPagesRouter = ({
 
   router.get("/sitemaps/hubs.xml", async (_req, res) => {
     xml(res, urlSet(await service.hubPaths()));
+  });
+
+  router.get("/sitemaps/similar.xml", async (_req, res) => {
+    xml(res, urlSet(similarEntries(await sitemap.similar())));
   });
 
   router.get("/sitemaps/events.xml", async (_req, res) => {
