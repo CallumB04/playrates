@@ -742,101 +742,71 @@ const NowPlaying = ({
     );
 };
 
-/** The four shelves: one bar split by how many games sit on each, and
- *  under it each shelf's count, a link to the shelf. The bar is the only
- *  colour; the swatch beside each name says which part is whose. */
+/** The four shelves as tiles, each a count and its name with a swatch of
+ *  the shelf's colour, and each a link to the shelf. On a phone the swatch
+ *  sits in the corner, as beside the name it cuts "Wishlist" short. */
 const Shelves = ({
     username,
     shelves,
 }: {
-    /** Undefined before the account is known: the bar, but not yet links. */
+    /** Undefined before the account is known: the tiles, but not yet links. */
     username?: string;
     shelves: Record<string, number> | undefined;
-}) => {
-    const total = shelves
-        ? GAME_STATUSES.reduce((sum, s) => sum + (shelves[s] ?? 0), 0)
-        : 0;
-    return (
-        <nav
-            aria-label="Your shelves"
-            aria-busy={!shelves}
-            className="flex flex-col gap-3 px-1"
-        >
-            {shelves && total > 0 ? (
-                <div aria-hidden className="flex h-1.5 gap-0.5">
-                    {GAME_STATUSES.map((status) =>
-                        shelves[status] ? (
-                            <span
-                                key={status}
-                                style={{ flexGrow: shelves[status] }}
-                                className={cn(
-                                    "min-w-1.5 basis-0 first:rounded-l-xs last:rounded-r-xs",
-                                    STATUS_PRESENTATION[status].accent
-                                )}
-                            />
-                        ) : null
-                    )}
-                </div>
-            ) : shelves ? (
-                <div
-                    aria-hidden
-                    className="h-1.5 rounded-xs bg-surface-sunken"
-                />
-            ) : (
-                <Skeleton className="h-1.5 w-full" />
-            )}
-            <div className="flex justify-between gap-x-3 lg:justify-start lg:gap-x-12">
-                {GAME_STATUSES.map((status) => {
-                    const { label, accent } = STATUS_PRESENTATION[status];
-                    const count = shelves && formatCount(shelves[status] ?? 0);
-                    const cell =
-                        "group flex min-h-11 min-w-0 flex-col justify-center gap-1 rounded-xs focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand lg:flex-row lg:items-baseline lg:justify-start lg:gap-2.5";
-                    const body = (
-                        <>
-                            {count ? (
-                                <span className="font-display text-2xl leading-none font-semibold tracking-tight text-content tabular-nums lg:text-[28px]">
-                                    {count}
-                                </span>
-                            ) : (
-                                // The figure's own height, so nothing shifts
-                                // when it lands.
-                                <span className="flex h-6 items-center lg:h-7">
-                                    <Skeleton className="h-5 w-8" />
-                                </span>
-                            )}
-                            <span className="flex min-w-0 items-center gap-1.5 text-label-sm text-content-secondary transition-colors group-hover:text-content lg:text-body-sm">
-                                <span
-                                    aria-hidden
-                                    className={cn(
-                                        "size-2 shrink-0 rounded-[2px]",
-                                        accent
-                                    )}
-                                />
-                                <span className="truncate">{label}</span>
-                            </span>
-                        </>
-                    );
-                    return username ? (
-                        <Link
-                            key={status}
-                            to={shelfPath(username, status)}
-                            // Name first when read aloud, as the figure leads
-                            // only for the eye.
-                            aria-label={count ? `${label} ${count}` : label}
-                            className={cell}
-                        >
-                            {body}
-                        </Link>
+}) => (
+    <nav
+        aria-label="Your shelves"
+        aria-busy={!shelves}
+        className="grid grid-cols-4 gap-2 lg:gap-3"
+    >
+        {GAME_STATUSES.map((status) => {
+            const { label, accent } = STATUS_PRESENTATION[status];
+            const count = shelves && formatCount(shelves[status] ?? 0);
+            const cell =
+                "group relative flex min-h-11 min-w-0 flex-col justify-center gap-1 rounded-sm bg-surface-raised px-3 py-2.5 transition-colors hover:bg-surface-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand lg:flex-row lg:items-baseline lg:justify-start lg:gap-2.5 lg:px-4 lg:py-3";
+            const body = (
+                <>
+                    {count ? (
+                        <span className="font-display text-2xl leading-none font-semibold tracking-tight text-content tabular-nums lg:text-[28px]">
+                            {count}
+                        </span>
                     ) : (
-                        <div key={status} className={cell}>
-                            {body}
-                        </div>
-                    );
-                })}
-            </div>
-        </nav>
-    );
-};
+                        // The figure's own height, so nothing shifts
+                        // when it lands.
+                        <span className="flex h-6 items-center lg:h-7">
+                            <Skeleton className="h-5 w-8" />
+                        </span>
+                    )}
+                    <span className="flex min-w-0 items-center gap-1.5 text-label-sm text-content-secondary transition-colors group-hover:text-content lg:text-body-sm">
+                        <span
+                            aria-hidden
+                            className={cn(
+                                "absolute top-3 right-3 size-2 shrink-0 rounded-[2px] lg:static",
+                                accent
+                            )}
+                        />
+                        <span className="truncate">{label}</span>
+                    </span>
+                </>
+            );
+            return username ? (
+                <Link
+                    key={status}
+                    to={shelfPath(username, status)}
+                    // Name first when read aloud, as the figure leads
+                    // only for the eye.
+                    aria-label={count ? `${label} ${count}` : label}
+                    className={cell}
+                >
+                    {body}
+                </Link>
+            ) : (
+                <div key={status} className={cell}>
+                    {body}
+                </div>
+            );
+        })}
+    </nav>
+);
 
 /** This year in three figures and twelve bars, beside the greeting. */
 const YearGlance = ({
