@@ -753,9 +753,9 @@ const SHELF_TINT: Record<(typeof GAME_STATUSES)[number], string> = {
 };
 
 /** The four shelves as one bar of figures, quartered by hairlines, each
- *  quarter a link to its shelf. On a phone, a count over its name with a
- *  dot of the shelf's colour; with room, the mark in the shelf's tint
- *  beside them. */
+ *  quarter a link to its shelf. Narrow, a count over its name with a
+ *  dot of the shelf's colour; with room, one row: the mark in the shelf's
+ *  tint, the name, and the count at the far end. */
 const Shelves = ({
     username,
     shelves,
@@ -781,35 +781,35 @@ const Shelves = ({
             } = STATUS_PRESENTATION[status];
             const count = shelves && formatCount(shelves[status] ?? 0);
             const cell =
-                "group flex min-h-11 min-w-0 flex-col items-center justify-center gap-1 px-1 py-2.5 transition-colors hover:bg-surface-hover/60 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand sm:flex-row sm:justify-start sm:gap-3 sm:px-4 sm:py-3";
+                "group flex min-h-11 min-w-0 flex-col items-center justify-center gap-1 px-1 py-2.5 transition-colors hover:bg-surface-hover/60 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand lg:flex-row lg:justify-start lg:gap-3 lg:px-4 lg:py-2.5";
             const body = (
                 <>
                     <span
                         aria-hidden
                         className={cn(
-                            "hidden size-8 shrink-0 place-items-center rounded-sm sm:grid",
+                            "hidden size-7 shrink-0 place-items-center rounded-xs lg:grid",
                             SHELF_TINT[status]
                         )}
                     >
                         <Icon size={15} className={markTone} />
                     </span>
-                    <span className="flex min-w-0 flex-col items-center gap-0.5 sm:items-start">
+                    <span className="flex min-w-0 flex-col items-center gap-0.5 lg:flex-1 lg:flex-row lg:justify-between lg:gap-2">
                         {count ? (
-                            <span className="font-mono text-lg leading-tight font-semibold text-content tabular-nums sm:text-xl">
+                            <span className="font-mono text-lg leading-tight font-semibold text-content tabular-nums">
                                 {count}
                             </span>
                         ) : (
                             // The figure's own line height, so nothing
                             // shifts when it lands.
-                            <span className="flex h-[22.5px] items-center sm:h-[25px]">
-                                <Skeleton className="h-4 w-6 sm:h-5 sm:w-8" />
+                            <span className="flex h-[22.5px] items-center">
+                                <Skeleton className="h-4 w-6 lg:w-8" />
                             </span>
                         )}
-                        <span className="flex min-w-0 items-center gap-1.5 text-label-sm text-content-secondary group-hover:text-content">
+                        <span className="flex min-w-0 items-center gap-1.5 text-label-sm text-content-secondary group-hover:text-content lg:order-first lg:text-body-sm">
                             <span
                                 aria-hidden
                                 className={cn(
-                                    "size-1.5 shrink-0 rounded-full sm:hidden",
+                                    "size-1.5 shrink-0 rounded-full lg:hidden",
                                     accent
                                 )}
                             />
