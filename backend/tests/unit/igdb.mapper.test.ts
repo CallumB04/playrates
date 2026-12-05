@@ -119,6 +119,19 @@ describe("toExternalGame", () => {
     expect(game.platformSlugs).toEqual(["nintendo-switch"]);
   });
 
+  it("gives DS, 3DS and the Game Boys a family of their own, not one Nintendo", () => {
+    const game = toExternalGame({
+      ...witcher,
+      platforms: [20, 159, 37, 24, 21],
+    });
+    expect(game.platformSlugs).toEqual([
+      "nintendo-ds",
+      "nintendo-3ds",
+      "game-boy",
+      "nintendo",
+    ]);
+  });
+
   /* A headset-only game used to come in with no platforms at all. */
   it("puts a VR game on Quest, and every other headset on its machine", () => {
     const game = toExternalGame({
