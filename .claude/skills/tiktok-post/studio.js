@@ -1,10 +1,6 @@
 // TikTok Studio upload-page helpers. A navigation wipes them, so run this
 // whole file through javascript_tool again after every page load.
 
-window._fire = (el) => {
-  for (const t of ["pointerdown", "mousedown", "pointerup", "mouseup", "click"])
-    el.dispatchEvent(new MouseEvent(t, { bubbles: true }));
-};
 var wait = (ms) => new Promise((s) => setTimeout(s, ms));
 
 // Picks the suggestion whose first line is exactly the tag, so it becomes a
@@ -52,51 +48,50 @@ window._pick = async (name) => {
   return _sound();
 };
 
-// _sched(6, 20, 20, true): day of the month, hour, minute, and whether the day
-// is in next month's page of the picker.
-window._sched = async (day, h, m, next) => {
+// _when(9, "20", "10"): day of the month, hour and minute as the picker
+// shows them. Since December 2026 the date and time are Picker dropdowns
+// whose items take a plain click; read the returned values before Schedule.
+window._when = async (day, hh, mm, nextMonth) => {
   document.querySelector("input[value=schedule]").click();
   await wait(1500);
-  const vals = () =>
-    [...document.querySelectorAll("input")].filter((i) => i.offsetParent && /^\d{1,4}[-:]/.test(i.value));
-  const di = vals().find((i) => i.value.includes("-"));
-  _fire(di.closest(".TUXInputBox") || di);
+  const trig = () => [...document.querySelectorAll(".schedule-picker .Picker__trigger")];
+  trig()[0].scrollIntoView({ block: "center" });
+  await wait(500);
+  trig()[0].click();
   await wait(1000);
-  if (next) {
-    const a = [...document.querySelectorAll("span.arrow")];
-    _fire(a[a.length - 1]);
+  const panel = () => [...document.querySelectorAll(".Picker__panel")].find((p) => p.offsetParent);
+  if (nextMonth) {
+    const next = [...panel().querySelectorAll("button")].find((b) => b.textContent.trim() === "›");
+    if (!next) return "no next-month button";
+    next.click();
     await wait(800);
   }
-  const d = [...document.querySelectorAll("span.day.valid")].find((d) => d.innerText.trim() === String(day));
-  if (!d) return "no day";
-  _fire(d);
+  // The grid also shows the end of last month and the start of next, greyed:
+  // a high day is the last match, a low one the first.
+  const cells = [...panel().querySelectorAll("*")].filter(
+    (e) => e.children.length === 0 && e.textContent.trim() === String(day),
+  );
+  if (!cells.length) return "no day cell";
+  (day >= 15 ? cells[cells.length - 1] : cells[0]).click();
   await wait(1000);
-  const ti = vals().find((i) => /^\d\d:\d\d$/.test(i.value));
-  ti.scrollIntoView({ block: "center" });
-  _fire(ti.closest(".TUXInputBox") || ti);
+  trig()[1].click();
   await wait(1000);
-  // The columns ignore clicks and select whatever is centred; deltaY 20 is one row.
-  const cols = [...document.querySelectorAll(".tiktok-timepicker-time-scroll-container")];
-  const step = async (col, n) => {
-    for (let k = 0; k < Math.abs(n); k++) {
-      col.dispatchEvent(new WheelEvent("wheel", { deltaY: n > 0 ? 20 : -20, bubbles: true }));
-      await wait(350);
-    }
-  };
-  let [ch, cm] = ti.value.split(":").map(Number);
-  await step(cols[0], h - ch);
-  await wait(800);
-  [ch, cm] = ti.value.split(":").map(Number);
-  await step(cols[1], (m - cm) / 5);
-  await wait(800);
-  return vals().map((i) => i.value);
+  const cols = [...document.querySelectorAll(".TimePicker__column")].filter((c) => c.offsetParent);
+  for (const [col, txt] of [[cols[0], hh], [cols[1], mm]]) {
+    const b = [...col.querySelectorAll(".TimePicker__item")].find((b) => b.textContent.trim() === txt);
+    b.scrollIntoView({ block: "center" });
+    await wait(400);
+    b.click();
+    await wait(800);
+  }
+  return [...document.querySelectorAll(".Picker__value")].map((e) => e.textContent);
 };
 
 // Everything to read before pressing Schedule. btn must be ["Schedule"]: a
-// stray click near the hour list flips the post to Now and the button to Post.
+// stray click can flip the post to Now and the button to Post.
 window._check = async () => {
-  document.activeElement && document.activeElement.blur();
   document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+  document.activeElement && document.activeElement.blur();
   await wait(800);
   const ed = document.querySelector(".public-DraftEditor-content");
   return {
@@ -104,9 +99,7 @@ window._check = async () => {
       .filter((b) => b.offsetParent && ["Schedule", "Post"].includes(b.innerText.trim()))
       .map((b) => b.innerText.trim()),
     sched: document.querySelector("input[value=schedule]").checked,
-    vals: [...document.querySelectorAll("input")]
-      .filter((i) => i.offsetParent && /^\d{1,4}[-:]/.test(i.value))
-      .map((i) => i.value),
+    when: [...document.querySelectorAll(".Picker__value")].map((e) => e.textContent),
     title: document.querySelector('input[placeholder="Add a catchy title"]').value,
     desc: ed.innerText,
     tags: [...ed.querySelectorAll('[class*="mention"]')].map((e) => e.innerText),

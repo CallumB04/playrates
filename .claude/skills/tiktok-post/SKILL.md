@@ -156,6 +156,9 @@ Then:
   comment from the account with the post's `pinnedComment`, post it in the
   "Add comment..." box and read the panel to check it went in once.
   Pinning only works in the app: tell Callum which still need pinning.
+  If posting it is refused (auto mode blocked it on 2026-12-07), clear the
+  box and give Callum a table of post and comment to post and pin in the
+  app together.
 
 ## 1. Topic
 
@@ -334,7 +337,7 @@ Callum opens TikTok in the browser pane; the upload page is
 `https://www.tiktok.com/tiktokstudio/upload`, **Photos** tab.
 
 The scripted steps below live in `studio.js` beside this skill: `pickTag`,
-`_rows` and `_pick` for the sound, `_sched(day, h, m, nextMonth)`, and
+`_rows` and `_pick` for the sound, `_when(day, "hh", "mm", nextMonth)`, and
 `_check()`, which reads everything back before Schedule. A navigation wipes
 them, so `cat` the file and run it through `javascript_tool` after every
 page load. Don't rewrite them from memory: on 2026-11-25 they had to be dug
@@ -345,7 +348,8 @@ out of an old transcript.
   don't hurry between steps, and never queue more than the days Callum has
   asked for in one sitting. Leave 15 minutes between one post's Schedule
   and the next upload: start `sleep 900` as a background command and open
-  the next upload when it reports back.
+  the next upload when it reports back. Callum can waive the gap for a
+  batch (he did once on 2026-12-07); that holds for that batch only.
 - **Uploading is Callum's job**: the pane can't hand files to TikTok. Open
   the upload page, then ask with AskUserQuestion naming `out/<name>/slides`
   (Select photos, open the folder, Ctrl+A, Open), with two options, "Files
@@ -353,7 +357,11 @@ out of an old transcript.
   every slide is in, in order. Right after an upload a screenshot can show
   a blank page with the loading dots while the form is already there: read
   the `1/<n>` slide counter from the page text, then screenshot again a few
-  seconds later to see the order.
+  seconds later to see the order. Zoom on the thumbnails and read each
+  slide's number: on 2026-12-07 two of four uploads arrived shuffled (cover,
+  1, 2, 5, outro, 3, 4) though the files sort correctly. Drag a thumbnail
+  with `left_click_drag` onto the one it should sit before, one move at a
+  time, and zoom again after each.
 - **Title** in "Add a catchy title"; **description** in the box under it.
   Click the title through `find("Add a catchy title")` and its ref, not by
   coordinates (a coordinate click missed it on 2026-11-25). Read
@@ -387,30 +395,18 @@ out of an old transcript.
   rows named after late bosses (Morgott, Gael, Friede): a track name is a
   spoiler too. If a row's Use won't apply, search the track's exact name and
   use that row (Silver For Monsters, 2026-11-19).
-- **Schedule** at the post's `time`, Estonian time (the picker's time
-  zone), on its day. Pick the Schedule radio, then the date: open the
-  date field and fire the five events below on the day's `span.day.valid`
-  (it has worked every time since 2026-11-09; a single scripted `click()`
-  didn't on 2026-10-30). Then the time:
-  scroll the page down first so the list has room to open below the field.
-  The hour and minute columns
-  (`.tiktok-timepicker-time-scroll-container`, 32px rows, minutes in fives)
-  ignore clicks and select whatever is centred: a real mouse-wheel tick
-  moves about four rows, and a scripted `WheelEvent` on the column with a
-  small `deltaY` (±20 to ±64) moves one to three. Read the field after
-  each step. Check the inputs read the right date and time before
-  scheduling.
-- **All of this works by script, even with the pane hidden** (2026-10-30):
-  `input[value=schedule]`.click(); open a picker by firing
-  pointerdown/mousedown/pointerup/mouseup/click on the field's
-  `.TUXInputBox`; the date's `span.arrow` (the last is next month, needed
-  for any day past the end of this month) and
-  `span.day.valid` take the same five events; step the time with a
-  `WheelEvent` of `deltaY` ±20 per row, reading the `input` values after
-  each; then click the `button` whose text is "Schedule".
-- **Near the bottom of the hour list sits the Now radio**: a click that
-  misses the list switches the post to Now and the button to Post. Check
-  the button still reads Schedule before pressing it.
+- **Schedule** at the post's `time`, on its day. Since December 2026 the
+  form has a date dropdown ("8 Dec 2026"), a time dropdown and a time-zone
+  field that should read "(GMT+2) Local Time", which is Estonian time in
+  winter. `_when` picks the Schedule radio, opens the date
+  (`.schedule-picker .Picker__trigger`), clicks the day in the calendar,
+  then opens the time and clicks the hour and minute (`.TimePicker__item`
+  buttons, which now take a plain click). It returns the two values; check
+  they read right before going on. Its next-month arrow and its choice
+  between a day's two cells (the calendar greys in days from the months
+  either side) haven't been needed yet, so watch them the first time.
+- **Check the button still reads Schedule** with `_check()` before pressing
+  it: a stray click can flip the post to Now, and the button to Post.
 - **Disclose post content** stays off (Callum's decision, 2026-10-17).
 - **Press Schedule yourself** once everything checks out, then wait for
   the page to move to the post list on its own. **Never reload or navigate
