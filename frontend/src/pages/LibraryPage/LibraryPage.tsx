@@ -43,11 +43,22 @@ const LibraryPage = () => {
     const [searchDraft, setSearchDraft] = useState(query.search);
     const debouncedSearch = useDebouncedValue(searchDraft, 300);
 
+    /* The URL can change under the box: the masthead's search, or the back
+       button. Take that term, or the box writes its old one back over it. */
+    const [seenSearch, setSeenSearch] = useState(query.search);
+    if (query.search !== seenSearch) {
+        setSeenSearch(query.search);
+        if (query.search !== debouncedSearch) setSearchDraft(query.search);
+    }
+
     useEffect(() => {
+        // Only once the box has settled, so a draft taken from the URL
+        // isn't overruled by the term the debounce still holds.
+        if (debouncedSearch !== searchDraft) return;
         if (debouncedSearch === query.search) return;
         // replace, so the back button doesn't walk every keystroke.
         setQuery({ search: debouncedSearch }, { replace: true });
-    }, [debouncedSearch, query.search, setQuery]);
+    }, [debouncedSearch, searchDraft, query.search, setQuery]);
 
     const perPage = getLibraryGamesPerPage(width);
 
