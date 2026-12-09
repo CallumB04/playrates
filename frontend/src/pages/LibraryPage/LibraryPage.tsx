@@ -197,6 +197,7 @@ const LibraryPage = () => {
                                 platforms={platforms ?? []}
                                 // Brand figure only with a real rating behind it.
                                 rating={foot.rating}
+                                ratingIsAverage={foot.average}
                                 footValue={foot.value}
                                 status={statusFor(game)}
                                 meta={logMeta(logFor(game.id))}

@@ -26,6 +26,8 @@ interface RailProps {
     /** A rating for the figure under each cover, carrying the brand colour
      *  and the "/10". Falls back to the foot value where there is none. */
     ratingFor?: (game: Game) => number | undefined;
+    /** What ratingFor gives is the community average. */
+    ratingsAreAverages?: boolean;
 }
 
 const ARROW =
@@ -47,6 +49,7 @@ const Rail = ({
     statusFor,
     footValueFor,
     ratingFor,
+    ratingsAreAverages = false,
 }: RailProps) => {
     const trackRef = useRef<HTMLDivElement>(null);
     const [edges, setEdges] = useState({ start: true, end: false });
@@ -163,6 +166,7 @@ const Rail = ({
                                     releaseYear((game as Game).releaseDate)
                                 }
                                 rating={ratingFor?.(game as Game)}
+                                ratingIsAverage={ratingsAreAverages}
                                 status={statusFor?.(game as Game)}
                                 actions={actionsFor?.(game as Game)}
                             />

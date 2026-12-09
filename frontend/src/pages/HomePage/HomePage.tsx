@@ -216,6 +216,7 @@ const HomePage = () => {
                 actionsFor={actionsFor}
                 statusFor={statusFor}
                 ratingFor={(game) => game.avgRating ?? undefined}
+                ratingsAreAverages
             />
 
             <ReviewFeed

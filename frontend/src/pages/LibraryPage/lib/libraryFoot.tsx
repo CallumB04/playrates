@@ -12,6 +12,8 @@ import CriticScore from "../../../lib/criticScore";
  *  comes back as a number for the badge; everything else is already text. */
 export interface LibraryFoot {
     rating?: number | null;
+    /** The rating is the community average. */
+    average?: boolean;
     value?: ReactNode;
 }
 
@@ -31,7 +33,7 @@ export const libraryFoot = (
         case "logged":
             return { value: formatLogCount(game.logCount) };
         case "rating":
-            return { rating: game.avgRating };
+            return { rating: game.avgRating, average: true };
         case "critic":
         case "acclaimed":
             // The same coloured box as on the game page.

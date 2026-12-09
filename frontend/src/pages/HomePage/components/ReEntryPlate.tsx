@@ -833,7 +833,7 @@ const YearGlance = ({
                         {formatHours(yearStats.hoursPlayed)}
                     </span>
                     {yearStats.averageRating != null && (
-                        <RatingBadge value={yearStats.averageRating} />
+                        <RatingBadge value={yearStats.averageRating} average />
                     )}
                 </span>
             ) : (

@@ -94,11 +94,21 @@ export const formatReleaseShort = (
 export const releaseYear = (isoDate: string | null | undefined): string =>
     isoDate ? isoDate.slice(0, 4) : "–";
 
-/** Always two decimals, so a column of ratings lines up. */
+/** A rating with only the decimals it needs: "10", "9.5", and "9.25" for
+ *  someone's mean across two logs. */
 export const formatRating = (rating: number | null | undefined): string =>
+    rating === null || rating === undefined
+        ? "–"
+        : String(Number(rating.toFixed(2)));
+
+/** An average across people, which can land anywhere, so always two
+ *  decimals: "8.30" rather than "8.3", the same width as its neighbours. */
+export const formatAverageRating = (
+    rating: number | null | undefined
+): string =>
     rating === null || rating === undefined ? "–" : rating.toFixed(2);
 
-/** "8.25/10", for plain-text spots that can't use RatingBadge. */
+/** "8.5/10", for plain-text spots that can't use RatingBadge. */
 export const formatRatingOutOfTen = (
     rating: number | null | undefined
 ): string =>

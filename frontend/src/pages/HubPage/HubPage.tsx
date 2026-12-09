@@ -117,6 +117,7 @@ const Grid = ({ games, sort }: { games: Game[]; sort: GameSort }) => {
                         platformSlugs={game.platforms}
                         platforms={platforms ?? []}
                         rating={foot.rating}
+                        ratingIsAverage={foot.average}
                         footValue={foot.value}
                         status={statusFor(game)}
                         meta={logMeta(log)}

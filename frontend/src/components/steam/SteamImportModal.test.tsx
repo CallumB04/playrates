@@ -158,7 +158,7 @@ describe("SteamImportModal", () => {
         await user.click(
             screen.getByRole("button", { name: "Details for Hades" })
         );
-        expect(summary("Hades")).toHaveTextContent(/10\.00\/10Finished$/);
+        expect(summary("Hades")).toHaveTextContent(/10\/10Finished$/);
 
         await user.click(
             screen.getByRole("button", { name: "Celeste: add as" })

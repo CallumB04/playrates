@@ -11,6 +11,7 @@ import {
     formatMonthYear,
     formatMonthYearShort,
     formatPercent,
+    formatAverageRating,
     formatRating,
     formatRatingOutOfTen,
     formatReleaseShort,
@@ -85,10 +86,16 @@ describe("releaseYear", () => {
 });
 
 describe("formatRating", () => {
-    it("always renders two decimals so a column aligns", () => {
+    it("drops the decimals a rating doesn't need", () => {
+        expect(formatRating(10)).toBe("10");
+        expect(formatRating(9.5)).toBe("9.5");
+        expect(formatRating(9)).toBe("9");
+        expect(formatRating(0.5)).toBe("0.5");
+    });
+
+    it("keeps two where someone's mean across logs has them", () => {
         expect(formatRating(8.25)).toBe("8.25");
-        expect(formatRating(9)).toBe("9.00");
-        expect(formatRating(0)).toBe("0.00");
+        expect(formatRating(8.333)).toBe("8.33");
     });
 
     it("renders an em dash when there is no rating", () => {
@@ -97,11 +104,24 @@ describe("formatRating", () => {
     });
 });
 
+describe("formatAverageRating", () => {
+    it("always renders two decimals, since an average can land anywhere", () => {
+        expect(formatAverageRating(8.3)).toBe("8.30");
+        expect(formatAverageRating(9)).toBe("9.00");
+        expect(formatAverageRating(8.364)).toBe("8.36");
+    });
+
+    it("renders an en dash when there is no average", () => {
+        expect(formatAverageRating(null)).toBe("–");
+        expect(formatAverageRating(undefined)).toBe("–");
+    });
+});
+
 describe("formatRatingOutOfTen", () => {
     it("carries the scale with the figure", () => {
         expect(formatRatingOutOfTen(8.25)).toBe("8.25/10");
-        expect(formatRatingOutOfTen(10)).toBe("10.00/10");
-        expect(formatRatingOutOfTen(0)).toBe("0.00/10");
+        expect(formatRatingOutOfTen(10)).toBe("10/10");
+        expect(formatRatingOutOfTen(8.5)).toBe("8.5/10");
     });
 
     it("renders a bare em dash rather than an unrated /10", () => {

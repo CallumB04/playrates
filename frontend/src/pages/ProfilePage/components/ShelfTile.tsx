@@ -49,6 +49,7 @@ const ShelfTile = ({
             }
             platforms={platforms}
             rating={foot.rating}
+            ratingIsAverage={foot.average}
             footValue={foot.value}
             status={
                 shelf === "played" && played

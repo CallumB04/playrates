@@ -5,7 +5,9 @@ import RatingMeter from "./RatingMeter";
 
 const meter = (value: number | null) => {
     const onChange = vi.fn();
-    render(<RatingMeter value={value} onChange={onChange} label="Your rating" />);
+    render(
+        <RatingMeter value={value} onChange={onChange} label="Your rating" />
+    );
     return { onChange, slider: screen.getByRole("slider") };
 };
 
@@ -64,7 +66,7 @@ describe("RatingMeter", () => {
         meter(null);
         const segments = screen.getAllByRole("button");
         expect(segments).toHaveLength(20);
-        expect(segments[0]).toHaveAccessibleName("0.50 out of 10");
-        expect(segments[19]).toHaveAccessibleName("10.00 out of 10");
+        expect(segments[0]).toHaveAccessibleName("0.5 out of 10");
+        expect(segments[19]).toHaveAccessibleName("10 out of 10");
     });
 });

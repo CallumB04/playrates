@@ -26,7 +26,7 @@ const AboutGame = ({ game: { id, title } }: { game: ReviewGame }) => {
                         <>
                             <dt className="text-content-muted">Average</dt>
                             <dd className="flex items-baseline gap-2">
-                                <RatingBadge value={game.avgRating} />
+                                <RatingBadge value={game.avgRating} average />
                                 <span className="text-label-sm text-content-muted">
                                     from {formatCount(game.ratingCount)}{" "}
                                     {game.ratingCount === 1

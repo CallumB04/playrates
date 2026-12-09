@@ -185,7 +185,10 @@ describe("shelfFoot", () => {
     });
 
     it("shows the game's average when that is the order", () => {
-        expect(shelfFoot(log(), "gameRating")).toEqual({ rating: 9.25 });
+        expect(shelfFoot(log(), "gameRating")).toEqual({
+            rating: 9.25,
+            average: true,
+        });
     });
 
     it("shows the critic score in its band's colour", () => {
@@ -279,7 +282,10 @@ describe("shelfFoot", () => {
 
     it("copes with an entry whose game did not come back", () => {
         const orphan = { ...log(), game: null };
-        expect(shelfFoot(orphan, "gameRating")).toEqual({ rating: null });
+        expect(shelfFoot(orphan, "gameRating")).toEqual({
+            rating: null,
+            average: true,
+        });
         expect(shelfFoot(orphan, "released").value).toBe("–");
     });
 

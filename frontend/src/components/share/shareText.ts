@@ -1,6 +1,7 @@
 import type { BadgeDef, Metal } from "@playrates/shared";
 import { METAL_NAMES } from "../progress/rewardText";
 import { momentImageUrl } from "../../api";
+import { formatRating } from "../../lib/format";
 import { profilePath } from "../../lib/profilePaths";
 import type { ShareMoment } from "../../lib/shareMoment";
 
@@ -48,7 +49,7 @@ export const finishedMoment = (
             rating === null
                 ? done
                 : // 9/10 in a sentence, not the table's 9.00/10.
-                  `${done} and gave it ${Number(rating.toFixed(2))}/10`,
+                  `${done} and gave it ${formatRating(rating)}/10`,
         image: momentImageUrl(username, { kind: "finished", game: game.id }),
     };
 };

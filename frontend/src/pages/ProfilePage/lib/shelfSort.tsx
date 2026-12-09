@@ -131,6 +131,8 @@ export const directionLabel = (
  */
 export interface ShelfFoot {
     rating?: number | null;
+    /** The rating is the community average. */
+    average?: boolean;
     value?: ReactNode;
 }
 
@@ -148,7 +150,7 @@ export const shelfFoot = (
         return shelfFoot(entry, "hype");
     switch (sort) {
         case "gameRating":
-            return { rating: game?.avgRating ?? null };
+            return { rating: game?.avgRating ?? null, average: true };
         case "critic":
             // The same coloured box as on the game page.
             return {

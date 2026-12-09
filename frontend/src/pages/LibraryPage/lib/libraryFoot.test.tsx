@@ -33,6 +33,7 @@ describe("libraryFoot", () => {
     it("shows the site's average, not the viewer's own rating", () => {
         expect(libraryFoot(game(), "rating", { rating: 4 })).toEqual({
             rating: 9.25,
+            average: true,
         });
     });
 

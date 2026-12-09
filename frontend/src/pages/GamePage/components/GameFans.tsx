@@ -1,6 +1,7 @@
 import { Link } from "react-router-dom";
 import ProfilePicture from "../../../components/ProfilePicture";
 import { useGameFans } from "../../../hooks/queries/useFriends";
+import { formatRating } from "../../../lib/format";
 import { profilePath } from "../../../lib/profilePaths";
 
 /** Who rated it 8 or more, as faces to follow through to. Nothing until
@@ -35,7 +36,7 @@ const GameFans = ({ gameId }: { gameId: number }) => {
                                     {user.username}
                                 </span>
                                 <span className="font-mono text-label-sm text-content-muted">
-                                    {Number(rating.toFixed(2))}/10
+                                    {formatRating(rating)}/10
                                 </span>
                             </span>
                         </Link>

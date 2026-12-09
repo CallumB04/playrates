@@ -110,6 +110,7 @@ export const LogsPopup = ({ data, onClose }: PopupProps) => {
                                 <RatingBadge
                                     value={logs.averageRating}
                                     size="md"
+                                    average
                                 />
                             }
                         />

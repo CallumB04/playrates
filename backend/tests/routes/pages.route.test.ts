@@ -328,7 +328,7 @@ describe("page content for readers that never run the app", () => {
     );
     expect(html).toContain("<dt>Critic score</dt><dd>92/100</dd>");
     expect(html).toContain("<p>An open world RPG.</p>");
-    expect(html).toContain("<strong>devuser</strong> · 9.0/10");
+    expect(html).toContain("<strong>devuser</strong> · 9/10");
     // Escaped: a review is written by a user.
     expect(html).toContain("A &lt;b&gt;classic&lt;/b&gt;.");
   });
