@@ -92,15 +92,23 @@ const Frame = ({
 }: PopupProps) => (
     <div className="relative isolate">
         {!art && (
+            /* Clipped to the frame: in a popup shorter than the light, a
+               confirm, it lengthened the panel's scroll and the sheet
+               scrolled over nothing. */
             <span
                 aria-hidden
-                className={cn(
-                    "pointer-events-none absolute inset-x-0 top-0 -z-10 h-64",
-                    tone === "danger"
-                        ? "bg-[radial-gradient(ellipse_90%_100%_at_50%_0%,color-mix(in_srgb,var(--danger)_16%,transparent),transparent_75%)]"
-                        : "bg-[radial-gradient(ellipse_90%_100%_at_50%_0%,color-mix(in_srgb,var(--brand)_16%,transparent),transparent_75%)]"
-                )}
-            />
+                data-testid="popup-light"
+                className="pointer-events-none absolute inset-0 -z-10 overflow-hidden"
+            >
+                <span
+                    className={cn(
+                        "absolute inset-x-0 top-0 h-64",
+                        tone === "danger"
+                            ? "bg-[radial-gradient(ellipse_90%_100%_at_50%_0%,color-mix(in_srgb,var(--danger)_16%,transparent),transparent_75%)]"
+                            : "bg-[radial-gradient(ellipse_90%_100%_at_50%_0%,color-mix(in_srgb,var(--brand)_16%,transparent),transparent_75%)]"
+                    )}
+                />
+            </span>
         )}
         <header
             className={cn(
