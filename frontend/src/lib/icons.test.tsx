@@ -48,9 +48,10 @@ const FAMILIES = [
 ];
 
 describe("platformIcon", () => {
-    it("gives every family the API returns a mark of its own", () => {
+    it("gives every family the API returns a mark of its own, the DS and 3DS sharing the clamshell", () => {
         const marks = new Set(FAMILIES.map(platformIcon));
-        expect(marks.size).toBe(FAMILIES.length);
+        expect(marks.size).toBe(FAMILIES.length - 1);
+        expect(platformIcon("nintendo-ds")).toBe(platformIcon("nintendo-3ds"));
     });
 
     it("never hands a family the unknown-platform fallback", () => {
@@ -72,6 +73,12 @@ describe("systemIcon", () => {
         );
         expect(systemIcon("android", "mobile")).not.toBe(
             platformIcon("mobile")
+        );
+        expect(systemIcon("gamecube", "nintendo")).not.toBe(
+            platformIcon("nintendo")
+        );
+        expect(systemIcon("game-boy-advance", "game-boy")).not.toBe(
+            platformIcon("game-boy")
         );
     });
 
@@ -144,8 +151,8 @@ describe("platformOptions", () => {
 });
 
 describe("platform marks render", () => {
-    /* The Xbox and Switch marks are inlined SVGs rather than imports, so they
-       only break at render time. */
+    /* The Xbox and Nintendo marks are inlined SVGs rather than imports, so
+       they only break at render time. */
     it.each([...FAMILIES, "stadia"])("draws an svg for %s", (slug) => {
         const { container } = render(
             createElement(platformIcon(slug), { size: 24 })
@@ -153,6 +160,16 @@ describe("platform marks render", () => {
         const svg = container.querySelector("svg");
         expect(svg).not.toBeNull();
         expect(svg).toHaveAttribute("width", "24");
+    });
+
+    it.each([
+        ["gamecube", "nintendo"],
+        ["game-boy-advance", "game-boy"],
+    ])("draws an svg for the %s", (slug, family) => {
+        const { container } = render(
+            createElement(systemIcon(slug, family), { size: 24 })
+        );
+        expect(container.querySelector("svg")).toHaveAttribute("width", "24");
     });
 
     it("defaults to 16px when no size is given", () => {
