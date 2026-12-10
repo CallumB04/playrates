@@ -1,40 +1,70 @@
-import { Clock, Hourglass, Trophy } from "lucide-react";
+import type { ReactNode } from "react";
 import type { Game, GameStats } from "@playrates/shared";
-import { formatHours, formatPercent } from "../../../lib/format";
+import { formatCount, formatHours, formatPercent } from "../../../lib/format";
 import CriticScore from "../../../lib/criticScore";
 import { criticVerdict } from "../../../lib/criticVerdict";
-import { plateClass } from "../../../components/ui/plateClass";
-import Stat from "../../../components/ui/Stat";
+import { cardClass } from "../../../components/ui/cardClass";
+import { figureClass } from "../../../components/ui/figureClass";
+import { Skeleton } from "../../../components/ui/Skeleton";
 import AchievementRing from "../../../components/gamelog/AchievementRing";
 import { completionTone } from "../../../lib/completionTone";
+import { cn } from "../../../lib/cn";
 
-/** A flat plate titled with what it holds — these sit in a row, and a raised
- *  card each would make them compete with the page's real cards. */
-const ScoreCard = ({
+/** A titled group of tiles, its source or basis in the corner. */
+const Group = ({
     label,
     hint,
+    className,
     children,
 }: {
     label: string;
     hint?: string;
-    children: React.ReactNode;
+    className?: string;
+    children: ReactNode;
 }) => (
-    <div className={plateClass("flat", "shallow", "flex flex-col px-4 py-3.5")}>
-        <div className="mb-3 flex items-baseline justify-between gap-2">
-            <span className="text-label text-content-muted">{label}</span>
+    <div className={cn("flex flex-col", className)}>
+        <div className="mb-3 flex items-baseline justify-between gap-3">
+            <h2 className="text-label text-content-muted">{label}</h2>
             {hint && (
                 <span className="text-label-sm text-content-muted">{hint}</span>
             )}
         </div>
-        <div className="flex flex-1 items-center">{children}</div>
+        {/* Fills what's left, so both groups' wells end level. */}
+        <div className="flex-1">{children}</div>
     </div>
 );
 
-/**
- * What this game scored, and what playing it costs. The critic score is
- * somebody else's number and is labelled as theirs; everything beside it is
- * ours.
- */
+/** A figure in a well, as the time-to-beat tiles are. */
+const Tile = ({
+    label,
+    loading = false,
+    children,
+}: {
+    label: string;
+    loading?: boolean;
+    children: ReactNode;
+}) => (
+    <div className="flex h-full min-w-0 flex-col rounded-md bg-surface-sunken px-3 py-3 sm:px-4">
+        {/* Wraps on a phone, where "Avg. completion" is wider than its
+            tile; the figures sit on the tiles' foot so they stay level. */}
+        <span className="line-clamp-2 text-label-sm text-content-muted">
+            {label}
+        </span>
+        <span
+            className={figureClass(
+                "lg",
+                "mt-auto truncate pt-1.5 leading-none"
+            )}
+        >
+            {loading ? (
+                <Skeleton className="inline-block h-[1em] w-14 align-top" />
+            ) : (
+                children
+            )}
+        </span>
+    </div>
+);
+
 /** The figure in its band's colour, with the ring beside it. Nobody having
  *  recorded achievements is no figure at all, not nought per cent. */
 const AverageCompletion = ({ value }: { value: number | null }) =>
@@ -49,6 +79,10 @@ const AverageCompletion = ({ value }: { value: number | null }) =>
         </span>
     );
 
+/**
+ * What the critics gave it beside what players here put into it. The critic
+ * score is somebody else's number and is labelled as theirs.
+ */
 const ScoreCards = ({
     game,
     stats,
@@ -56,72 +90,43 @@ const ScoreCards = ({
     game: Game;
     stats: GameStats | undefined;
 }) => {
-    const logCount = stats?.logCount;
-
     return (
-        <section className="grid items-stretch gap-3 sm:grid-cols-2">
-            {game.criticScore !== null ? (
-                <ScoreCard
-                    label="Critic score"
-                    hint="From the critics, via IGDB"
-                >
-                    <div className="flex items-center gap-3">
-                        <CriticScore score={game.criticScore} size="lg" />
-                        <p className="text-body-sm text-content-secondary">
-                            {criticVerdict(game.criticScore)}
-                        </p>
-                    </div>
-                </ScoreCard>
-            ) : (
-                <ScoreCard
-                    label="Critic score"
-                    hint="From the critics, via IGDB"
-                >
-                    <div className="flex items-center gap-3">
-                        <span className="grid size-14 shrink-0 place-items-center rounded-sm bg-surface-sunken font-mono text-2xl text-content-muted">
-                            –
-                        </span>
+        <section
+            className={cardClass(
+                "grid gap-x-6 gap-y-5 px-5 py-5 sm:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)]",
+                { padding: "none" }
+            )}
+        >
+            <Group label="Critic score" hint="via IGDB">
+                <div className="flex h-full min-h-20 items-center gap-3 rounded-md bg-surface-sunken px-3 py-3 sm:px-4">
+                    {game.criticScore !== null ? (
+                        <>
+                            <CriticScore score={game.criticScore} size="lg" />
+                            <p className="text-body-sm text-content-secondary">
+                                {criticVerdict(game.criticScore)}
+                            </p>
+                        </>
+                    ) : (
                         <p className="text-body-sm text-content-muted">
                             No critic score
                         </p>
-                    </div>
-                </ScoreCard>
-            )}
-
-            <ScoreCard
-                label="On PlayRates"
-                // People, not logs: one player can log it on several consoles.
-                hint={
-                    logCount === undefined
-                        ? undefined
-                        : `${logCount} ${logCount === 1 ? "player" : "players"}`
-                }
-            >
-                <div className="grid w-full grid-cols-3 gap-3">
-                    <Stat
-                        icon={Clock}
-                        value={formatHours(stats?.avgHoursPlayed ?? 0)}
-                        loading={!stats}
-                        label="Average played"
-                    />
-                    <Stat
-                        icon={Hourglass}
-                        value={formatHours(stats?.avgHoursToBeat ?? 0)}
-                        loading={!stats}
-                        label="Average to beat"
-                    />
-                    <Stat
-                        icon={Trophy}
-                        value={
-                            <AverageCompletion
-                                value={stats?.avgCompletion ?? null}
-                            />
-                        }
-                        label="Average completion"
-                        loading={!stats}
-                    />
+                    )}
                 </div>
-            </ScoreCard>
+            </Group>
+
+            <Group label="On PlayRates">
+                <div className="grid h-full min-h-20 grid-cols-3 gap-2">
+                    <Tile label="Logs">{formatCount(game.logCount)}</Tile>
+                    <Tile label="Avg. hours" loading={!stats}>
+                        {formatHours(stats?.avgHoursPlayed ?? 0)}
+                    </Tile>
+                    <Tile label="Avg. completion" loading={!stats}>
+                        <AverageCompletion
+                            value={stats?.avgCompletion ?? null}
+                        />
+                    </Tile>
+                </div>
+            </Group>
         </section>
     );
 };
