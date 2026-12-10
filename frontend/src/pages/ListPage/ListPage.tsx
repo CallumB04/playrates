@@ -486,6 +486,7 @@ const ListGames = ({
                 rankOf={(entry) => entry.rank}
                 titleOf={(entry) => entry.game.title}
                 coverOf={(entry) => entry.game.coverUrl}
+                artOf={(entry) => entry.game.artworkUrl}
                 total={list.games.length}
                 canReorder={isOwner}
                 onReorder={(next) =>

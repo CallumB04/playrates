@@ -36,10 +36,11 @@ import {
     ArrowDownToLine,
     ArrowUp,
     ArrowUpToLine,
+    type LucideIcon,
 } from "lucide-react";
 import Popup from "../ui/Popup";
 import Button from "../ui/Button";
-import { NumberInput } from "../ui/Input";
+import { Input } from "../ui/Input";
 import { cn } from "../../lib/cn";
 import { moveTo } from "../../pages/ProfilePage/lib/wishlist";
 import type { RankedRowHandle } from "./RankedGameRow";
@@ -63,6 +64,8 @@ interface RankedListProps<T> {
     rankOf: (item: T) => number;
     titleOf: (item: T) => string;
     coverOf: (item: T) => string | null;
+    /** The game's wide art, across the top of its sheet. */
+    artOf?: (item: T) => string | null;
     /** How many places there are, for the sheet and "Move to place". */
     total: number;
     canReorder: boolean;
@@ -90,6 +93,7 @@ const RankedList = <T,>({
     rankOf,
     titleOf,
     coverOf,
+    artOf,
     total,
     canReorder,
     onReorder,
@@ -259,6 +263,7 @@ const RankedList = <T,>({
                 <RowSheet
                     title={titleOf(sheetItem)}
                     coverUrl={coverOf(sheetItem)}
+                    artUrl={artOf?.(sheetItem) ?? null}
                     rank={rankNow(sheetItem)}
                     total={total}
                     describe={describe}
@@ -311,6 +316,7 @@ const RowKey = ({ children }: { children: ReactElement }) => children;
 interface RowSheetProps {
     title: string;
     coverUrl: string | null;
+    artUrl: string | null;
     rank: number;
     total: number;
     describe: (rank: number, total: number) => string;
@@ -322,10 +328,37 @@ interface RowSheetProps {
     children?: ReactNode;
 }
 
+/** A move to an end or a step along, as an icon: the label is its name
+ *  and its tooltip. */
+const Step = ({
+    label,
+    icon: Icon,
+    disabled,
+    onClick,
+}: {
+    label: string;
+    icon: LucideIcon;
+    disabled: boolean;
+    onClick: () => void;
+}) => (
+    <Button
+        type="button"
+        variant="secondary"
+        size="icon"
+        aria-label={label}
+        title={label}
+        disabled={disabled}
+        onClick={onClick}
+    >
+        <Icon size={18} aria-hidden />
+    </Button>
+);
+
 /** The ⋯ sheet: the moves, then whatever else the list offers. */
 const RowSheet = ({
     title,
     coverUrl,
+    artUrl,
     rank,
     total,
     describe,
@@ -336,7 +369,16 @@ const RowSheet = ({
     children,
 }: RowSheetProps) => {
     const titleId = useId();
-    const [place, setPlace] = useState(String(rank));
+    /* What's been typed, if anything; otherwise the box shows the place
+       as it is. The steps leave the sheet open to move again, and clear
+       what was typed, so the box is never a frame behind and Move never
+       lights up for a place it's already at. */
+    const [typed, setTyped] = useState<string | null>(null);
+    const place = typed ?? String(rank);
+    const step = (to: number) => {
+        setTyped(null);
+        onMove(to);
+    };
     const target = Number(place);
     const valid =
         Number.isInteger(target) &&
@@ -360,80 +402,67 @@ const RowSheet = ({
             width="sm:w-md"
             title={title}
             cover={coverUrl}
+            art={artUrl}
             blurb={describe(rank, total)}
         >
             {canReorder && (
-                <>
-                    <div className="grid grid-cols-2 gap-2">
-                        <Button
-                            variant="secondary"
-                            size="touch"
-                            className="sm:min-h-10"
+                /* One strip, the way a place moves: to the ends on the
+                   outside, a step in, the place itself in the middle. */
+                <form onSubmit={submit} className="mt-1 flex flex-col gap-3">
+                    <div className="flex items-center gap-2">
+                        <Step
+                            label="To the top"
+                            icon={ArrowUpToLine}
                             disabled={rank === 1}
-                            onClick={act(() => onMove(1))}
-                        >
-                            <ArrowUpToLine size={16} aria-hidden />
-                            To the top
-                        </Button>
-                        <Button
-                            variant="secondary"
-                            size="touch"
-                            className="sm:min-h-10"
-                            disabled={rank === total}
-                            onClick={act(() => onMove(total))}
-                        >
-                            <ArrowDownToLine size={16} aria-hidden />
-                            To the bottom
-                        </Button>
-                        <Button
-                            variant="secondary"
-                            size="touch"
-                            className="sm:min-h-10"
+                            onClick={() => step(1)}
+                        />
+                        <Step
+                            label="Up one"
+                            icon={ArrowUp}
                             disabled={rank === 1}
-                            onClick={act(() => onMove(rank - 1))}
-                        >
-                            <ArrowUp size={16} aria-hidden />
-                            Up one
-                        </Button>
-                        <Button
-                            variant="secondary"
-                            size="touch"
-                            className="sm:min-h-10"
-                            disabled={rank === total}
-                            onClick={act(() => onMove(rank + 1))}
-                        >
-                            <ArrowDown size={16} aria-hidden />
-                            Down one
-                        </Button>
-                    </div>
-
-                    <form
-                        onSubmit={submit}
-                        className="mt-3 flex items-end gap-2"
-                    >
-                        <label className="min-w-0 flex-1">
-                            <span className="mb-1 block text-label text-content-secondary">
-                                Move to place
-                            </span>
-                            <NumberInput
-                                min={1}
-                                max={total}
-                                step={1}
+                            onClick={() => step(rank - 1)}
+                        />
+                        <label className="relative min-w-0 flex-1">
+                            <span className="sr-only">Move to place</span>
+                            <Input
                                 inputMode="numeric"
+                                autoComplete="off"
                                 value={place}
-                                onChange={(e) => setPlace(e.target.value)}
+                                onChange={(e) =>
+                                    setTyped(e.target.value.replace(/\D/g, ""))
+                                }
                                 onFocus={(e) => e.target.select()}
+                                className="min-h-12 pr-11 text-center font-mono tabular-nums sm:min-h-11"
                             />
+                            <span
+                                aria-hidden
+                                className="pointer-events-none absolute top-1/2 right-3 -translate-y-1/2 text-label-sm text-content-muted"
+                            >
+                                /{total}
+                            </span>
                         </label>
-                        <Button
-                            type="submit"
-                            variant="primary"
-                            disabled={!valid}
-                        >
-                            Move
-                        </Button>
-                    </form>
-                </>
+                        <Step
+                            label="Down one"
+                            icon={ArrowDown}
+                            disabled={rank === total}
+                            onClick={() => step(rank + 1)}
+                        />
+                        <Step
+                            label="To the bottom"
+                            icon={ArrowDownToLine}
+                            disabled={rank === total}
+                            onClick={() => step(total)}
+                        />
+                    </div>
+                    <Button
+                        type="submit"
+                        size="touch"
+                        className="w-full sm:min-h-11"
+                        disabled={!valid}
+                    >
+                        {valid ? `Move to #${target}` : "Move"}
+                    </Button>
+                </form>
             )}
 
             {hint && (

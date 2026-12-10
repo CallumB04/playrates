@@ -37,7 +37,11 @@ const entry = (id: number, rank: number): WishlistEntry => ({
                 gameId: id,
                 status: "wishlist",
                 system,
-                game: buildGame({ id, title: `Game ${id}`, slug: `game-${id}` }),
+                game: buildGame({
+                    id,
+                    title: `Game ${id}`,
+                    slug: `game-${id}`,
+                }),
             })
         )
     ),
@@ -188,7 +192,7 @@ describe("WishlistList", () => {
         const user = await setup();
 
         const sheet = await openSheet(user, "Game 1");
-        const field = sheet.getByRole("spinbutton");
+        const field = sheet.getByRole("textbox", { name: "Move to place" });
         await user.clear(field);
         await user.type(field, "3{Enter}");
 
@@ -257,6 +261,21 @@ describe("WishlistList", () => {
         await user.click(sheet.getByRole("button", { name: /Down one/ }));
 
         await waitFor(() => expect(saved).toEqual([1, 3, 2, 4]));
+    });
+
+    it("stays open through the steps, its place following each one", async () => {
+        const user = await setup();
+
+        const sheet = await openSheet(user, "Game 2");
+        await user.click(sheet.getByRole("button", { name: /Down one/ }));
+        await user.click(sheet.getByRole("button", { name: /Down one/ }));
+
+        expect(screen.getByRole("dialog")).toBeInTheDocument();
+        expect(
+            sheet.getByRole("textbox", { name: "Move to place" })
+        ).toHaveValue("4");
+        expect(sheet.getByText(/^#4 of 4/)).toBeInTheDocument();
+        await waitFor(() => expect(saved).toEqual([1, 3, 4, 2]));
     });
 
     it("offers no reordering in another sort, and says how to get it", async () => {
