@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import { X } from "lucide-react";
 import { igdbSized } from "@playrates/shared";
 import Modal from "./Modal";
+import { BREAKPOINT, useMediaQuery } from "../../hooks/useMediaQuery";
 import { cn } from "../../lib/cn";
 
 export interface PopupProps {
@@ -63,6 +64,8 @@ const Popup = (props: PopupProps) => (
         onClose={props.onClose}
         labelledBy={props.titleId}
         showCloseButton={false}
+        grabbable={props.closable !== false}
+        grabOverArt={!!props.art}
         className={cn(
             props.width ?? "w-full sm:max-w-lg",
             "p-0! sm:rounded-xl! sm:p-0!"
@@ -89,121 +92,127 @@ const Frame = ({
     long,
     closable = true,
     children,
-}: PopupProps) => (
-    <div className="relative isolate">
-        {!art && (
-            /* Clipped to the frame: in a popup shorter than the light, a
+}: PopupProps) => {
+    // On a phone the grab bar is the way out, so the X goes.
+    const wide = useMediaQuery(BREAKPOINT.sm);
+    return (
+        <div className="relative isolate">
+            {!art && (
+                /* Clipped to the frame: in a popup shorter than the light, a
                confirm, it lengthened the panel's scroll and the sheet
                scrolled over nothing. */
-            <span
-                aria-hidden
-                data-testid="popup-light"
-                className="pointer-events-none absolute inset-0 -z-10 overflow-hidden"
-            >
                 <span
-                    className={cn(
-                        "absolute inset-x-0 top-0 h-64",
-                        tone === "danger"
-                            ? "bg-[radial-gradient(ellipse_90%_100%_at_50%_0%,color-mix(in_srgb,var(--danger)_16%,transparent),transparent_75%)]"
-                            : "bg-[radial-gradient(ellipse_90%_100%_at_50%_0%,color-mix(in_srgb,var(--brand)_16%,transparent),transparent_75%)]"
-                    )}
-                />
-            </span>
-        )}
-        <header
-            className={cn(
-                "relative isolate px-5 sm:px-7",
-                art ? "overflow-hidden pt-24 sm:pt-32" : "pt-6 sm:pt-8",
-                tabs ? "pb-0" : "pb-4 sm:pb-5"
+                    aria-hidden
+                    data-testid="popup-light"
+                    className="pointer-events-none absolute inset-0 -z-10 overflow-hidden"
+                >
+                    <span
+                        className={cn(
+                            "absolute inset-x-0 top-0 h-64",
+                            tone === "danger"
+                                ? "bg-[radial-gradient(ellipse_90%_100%_at_50%_0%,color-mix(in_srgb,var(--danger)_16%,transparent),transparent_75%)]"
+                                : "bg-[radial-gradient(ellipse_90%_100%_at_50%_0%,color-mix(in_srgb,var(--brand)_16%,transparent),transparent_75%)]"
+                        )}
+                    />
+                </span>
             )}
-        >
-            {art && (
-                <>
-                    {/* Taller than the header, its top clipped off: many
+            <header
+                className={cn(
+                    "relative isolate px-5 sm:px-7",
+                    art ? "overflow-hidden pt-24 sm:pt-32" : "pt-6 sm:pt-8",
+                    tabs ? "pb-0" : "pb-4 sm:pb-5"
+                )}
+            >
+                {art && (
+                    <>
+                        {/* Taller than the header, its top clipped off: many
                         screenshots are letterboxed, and a phone's header
                         crops too little of one to lose the bar. The foot
                         has the fade over it already. */}
-                    <img
-                        src={igdbSized(art, "screenshot_big")}
-                        alt=""
-                        className="absolute inset-x-0 -top-[15%] -z-20 h-[115%] w-full object-cover"
-                    />
-                    <span
-                        aria-hidden
-                        className="absolute inset-0 -z-10 bg-linear-to-t from-surface-raised from-25% via-surface-raised/75 to-surface-raised/10"
-                    />
-                </>
-            )}
-            <div className="flex items-end gap-4 pr-10">
-                {cover && (
-                    <img
-                        src={igdbSized(cover, "cover_big")}
-                        alt={typeof title === "string" ? title : ""}
-                        className="aspect-3/4 w-14 shrink-0 rounded-md object-cover shadow-cover ring-1 ring-white/10 sm:w-20"
-                    />
+                        <img
+                            src={igdbSized(art, "screenshot_big")}
+                            alt=""
+                            className="absolute inset-x-0 -top-[15%] -z-20 h-[115%] w-full object-cover"
+                        />
+                        <span
+                            aria-hidden
+                            className="absolute inset-0 -z-10 bg-linear-to-t from-surface-raised from-25% via-surface-raised/75 to-surface-raised/10"
+                        />
+                    </>
                 )}
-                <div className="min-w-0 flex-1">
-                    {eyebrow && (
-                        <p className="text-label-sm text-content-secondary">
-                            {eyebrow}
-                        </p>
+                <div className="flex items-end gap-4 pr-10">
+                    {cover && (
+                        <img
+                            src={igdbSized(cover, "cover_big")}
+                            alt={typeof title === "string" ? title : ""}
+                            className="aspect-3/4 w-14 shrink-0 rounded-md object-cover shadow-cover ring-1 ring-white/10 sm:w-20"
+                        />
                     )}
-                    <h2
-                        id={titleId}
-                        className={cn(
-                            "mt-0.5 font-display leading-tight",
-                            art
-                                ? "text-[24px] sm:text-[32px]"
-                                : "text-[22px] sm:text-[26px]",
-                            tone === "danger" ? "text-danger" : "text-content"
+                    <div className="min-w-0 flex-1">
+                        {eyebrow && (
+                            <p className="text-label-sm text-content-secondary">
+                                {eyebrow}
+                            </p>
                         )}
-                    >
-                        {title}
-                    </h2>
-                    {blurb && (
-                        <div className="mt-1.5 text-body-sm text-content-secondary">
-                            {blurb}
-                        </div>
-                    )}
+                        <h2
+                            id={titleId}
+                            className={cn(
+                                "mt-0.5 font-display leading-tight",
+                                art
+                                    ? "text-[24px] sm:text-[32px]"
+                                    : "text-[22px] sm:text-[26px]",
+                                tone === "danger"
+                                    ? "text-danger"
+                                    : "text-content"
+                            )}
+                        >
+                            {title}
+                        </h2>
+                        {blurb && (
+                            <div className="mt-1.5 text-body-sm text-content-secondary">
+                                {blurb}
+                            </div>
+                        )}
+                    </div>
                 </div>
-            </div>
-            {tabs && <div className="mt-3">{tabs}</div>}
-            {closable && (
-                <Close
-                    onClose={onClose}
+                {tabs && <div className="mt-3">{tabs}</div>}
+                {closable && wide && (
+                    <Close
+                        onClose={onClose}
+                        className={cn(
+                            "absolute top-3 right-3 sm:top-4 sm:right-4",
+                            art
+                                ? "bg-media-scrim-strong text-content-on-media backdrop-blur-md hover:bg-overlay-chip-light"
+                                : "text-content-muted hover:bg-surface-hover hover:text-content"
+                        )}
+                    />
+                )}
+            </header>
+            {children && (
+                <div
                     className={cn(
-                        "absolute top-3 right-3 sm:top-4 sm:right-4",
-                        art
-                            ? "bg-media-scrim-strong text-content-on-media backdrop-blur-md hover:bg-overlay-chip-light"
-                            : "text-content-muted hover:bg-surface-hover hover:text-content"
+                        "px-5 sm:px-7",
+                        !!tabs && "border-t border-subtle",
+                        long ? "py-5" : "pb-5"
                     )}
-                />
+                >
+                    {children}
+                </div>
             )}
-        </header>
-        {children && (
-            <div
-                className={cn(
-                    "px-5 sm:px-7",
-                    !!tabs && "border-t border-subtle",
-                    long ? "py-5" : "pb-5"
-                )}
-            >
-                {children}
-            </div>
-        )}
-        {footer && (
-            <footer
-                className={cn(
-                    "px-5 pt-3 pb-[calc(--spacing(5)+env(safe-area-inset-bottom))] sm:px-7 sm:pb-6",
-                    // Pinned only where there's a form to scroll past it.
-                    long &&
-                        "sticky bottom-0 z-10 border-t border-subtle bg-surface-raised/90 backdrop-blur-md sm:py-4"
-                )}
-            >
-                {footer}
-            </footer>
-        )}
-    </div>
-);
+            {footer && (
+                <footer
+                    className={cn(
+                        "px-5 pt-3 pb-[calc(--spacing(5)+env(safe-area-inset-bottom))] sm:px-7 sm:pb-6",
+                        // Pinned only where there's a form to scroll past it.
+                        long &&
+                            "sticky bottom-0 z-10 border-t border-subtle bg-surface-raised/90 backdrop-blur-md sm:py-4"
+                    )}
+                >
+                    {footer}
+                </footer>
+            )}
+        </div>
+    );
+};
 
 export default Popup;

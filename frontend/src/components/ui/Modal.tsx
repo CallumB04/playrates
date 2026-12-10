@@ -3,6 +3,8 @@ import { createPortal } from "react-dom";
 import ClosePopupIcon from "../ClosePopupIcon";
 import { useExit } from "../../hooks/useExit";
 import { useOverlay } from "../../hooks/useOverlay";
+import { BREAKPOINT, useMediaQuery } from "../../hooks/useMediaQuery";
+import { SHEET_HANDLE, useSheetDrag } from "../../hooks/useSheetDrag";
 import { cn } from "../../lib/cn";
 
 interface ModalProps {
@@ -18,6 +20,11 @@ interface ModalProps {
     /** False for a popup left only by its own buttons, as the welcome is:
      *  no close button, and Escape and the backdrop do nothing. */
     dismissable?: boolean;
+    /** False where the popup has no way out on a phone either, as the
+     *  username choice: no grab bar, and no dragging it away. */
+    grabbable?: boolean;
+    /** The grab bar sits over art, where it has to be light to be seen. */
+    grabOverArt?: boolean;
 }
 
 /**
@@ -57,6 +64,8 @@ const Modal = ({
     labelledBy,
     closeOverArt = false,
     dismissable = true,
+    grabbable = true,
+    grabOverArt = false,
 }: ModalProps) => {
     const panelRef = useRef<HTMLDivElement>(null);
     const { leaving, leave } = useExit(panelRef);
@@ -64,6 +73,20 @@ const Modal = ({
     // takes it away at once, as it always did.
     const close = () => leave(onClose);
     const dismiss = dismissable ? close : () => {};
+
+    /* On a phone it's a sheet: a grab bar at its top instead of the X, and
+       pulled down, it goes, as a phone's own sheets do. */
+    const wide = useMediaQuery(BREAKPOINT.sm);
+    // Rendered or not, rather than hidden by a class: Tab can't land on
+    // what isn't there.
+    const grab = dismissable && grabbable && !wide;
+    const { offset, settling } = useSheetDrag(panelRef, {
+        enabled: grab,
+        onDismiss: close,
+    });
+    const pulled = panelRef.current
+        ? Math.min(1, offset / Math.max(1, panelRef.current.offsetHeight))
+        : 0;
 
     useOverlay(dismiss);
 
@@ -105,6 +128,7 @@ const Modal = ({
             className={BACKDROP}
             data-leaving={leaving || undefined}
             onMouseDown={dismiss}
+            style={offset ? { opacity: 1 - pulled * 0.6 } : undefined}
         >
             <div
                 ref={panelRef}
@@ -114,11 +138,42 @@ const Modal = ({
                 aria-labelledby={labelledBy}
                 tabIndex={-1}
                 className={cn(PANEL, className)}
+                style={
+                    offset || settling
+                        ? {
+                              transform: `translateY(${offset}px)`,
+                              transition: settling
+                                  ? "transform 220ms cubic-bezier(0.23, 1, 0.32, 1)"
+                                  : "none",
+                          }
+                        : undefined
+                }
                 onMouseDown={(event) => event.stopPropagation()}
                 onKeyDown={trapTab}
             >
+                {grab && (
+                    // A button too: a tap closes it, and it's the way out a
+                    // screen reader finds now the X is gone on a phone.
+                    <button
+                        type="button"
+                        aria-label="Close"
+                        {...{ [SHEET_HANDLE]: "" }}
+                        onClick={close}
+                        className="absolute inset-x-0 top-0 z-20 flex h-7 cursor-grab touch-none justify-center pt-2.5"
+                    >
+                        <span
+                            aria-hidden
+                            className={cn(
+                                "h-1 w-10 rounded-full",
+                                grabOverArt
+                                    ? "shadow-sm bg-white/75"
+                                    : "bg-content-muted/45"
+                            )}
+                        />
+                    </button>
+                )}
                 {children}
-                {showCloseButton && dismissable && (
+                {showCloseButton && dismissable && !grab && (
                     <ClosePopupIcon onClick={close} overArt={closeOverArt} />
                 )}
             </div>
