@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { headlineOf } from "@playrates/shared";
+import { headlineOf, RATING_CATEGORIES } from "@playrates/shared";
 import { ApiError } from "../api";
 import { useGame, usePlatformSystems } from "../hooks/queries/useGames";
 import {
@@ -20,6 +20,7 @@ import Toggle from "./ui/Toggle";
 import Field from "./ui/Field";
 import { Input, NumberInput, Textarea } from "./ui/Input";
 import RatingMeter from "./ui/RatingMeter";
+import { RATING_CATEGORY_LABEL } from "../constants/ratingCategories";
 import HypeMeter from "./gamelog/HypeMeter";
 import Dropdown from "./ui/Dropdown";
 import { systemOptions } from "../lib/platformIcons";
@@ -53,7 +54,13 @@ import {
     takenBy,
     type LogTab,
 } from "./gamelog/logTabs";
-import { ChevronDown, Maximize2, Plus, X } from "lucide-react";
+import {
+    ChevronDown,
+    Maximize2,
+    Plus,
+    SlidersHorizontal,
+    X,
+} from "lucide-react";
 import { cn } from "../lib/cn";
 import { formatPercent, formatRating, releaseYear } from "../lib/format";
 import { completionTone } from "../lib/completionTone";
@@ -595,6 +602,52 @@ const CreateOrEditGameLogPopup = ({
                             <p className="mt-2 text-label-sm text-content-muted">
                                 You gave it {otherRatings.join(", ")}
                             </p>
+                        )}
+                        {/* Scored by category, the rating is their mean;
+                            set on the bar above, it's one score again. */}
+                        <button
+                            type="button"
+                            aria-expanded={draft.breakdown !== null}
+                            aria-controls="rating-categories"
+                            onClick={() =>
+                                dispatch({
+                                    type: "breakdown",
+                                    value: draft.breakdown === null ? {} : null,
+                                })
+                            }
+                            className="relative mt-3 inline-flex cursor-pointer items-center gap-1.5 text-label font-medium text-brand-text before:absolute before:-inset-3 before:content-[''] hover:underline"
+                        >
+                            <SlidersHorizontal size={14} aria-hidden />
+                            {draft.breakdown === null
+                                ? "Rate by category"
+                                : "Rate as one score"}
+                        </button>
+                        {draft.breakdown !== null && (
+                            <div
+                                id="rating-categories"
+                                className="mt-4 flex flex-col gap-4"
+                            >
+                                {RATING_CATEGORIES.map((category) => (
+                                    <RatingMeter
+                                        key={category}
+                                        step={1}
+                                        compact
+                                        titled
+                                        hint={false}
+                                        label={RATING_CATEGORY_LABEL[category]}
+                                        value={
+                                            draft.breakdown?.[category] ?? null
+                                        }
+                                        onChange={(value) =>
+                                            dispatch({
+                                                type: "categoryScore",
+                                                category,
+                                                value,
+                                            })
+                                        }
+                                    />
+                                ))}
+                            </div>
                         )}
                     </div>
                 )}

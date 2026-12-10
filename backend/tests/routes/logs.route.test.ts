@@ -72,6 +72,86 @@ describe("hype on a backlog log", () => {
     }
   });
 });
+describe("an advanced rating", () => {
+  it("sets the rating to its scores' mean, to the nearest half point", async () => {
+    const { app, state } = buildTestApp({ seed: seed() });
+
+    // (9 + 8 + 6) / 3 = 7.67, so 7.5.
+    const created = await post(app, {
+      gameId: 1,
+      status: "played",
+      rating: 2,
+      ratingBreakdown: { gameplay: 9, story: 8, soundtrack: 6 },
+    });
+
+    expect(created.status).toBe(201);
+    expect(created.body.rating).toBe(7.5);
+    expect(created.body.ratingBreakdown).toEqual({
+      gameplay: 9,
+      story: 8,
+      soundtrack: 6,
+    });
+    expect(state.gameLogs[0]!.rating_breakdown).toEqual({
+      gameplay: 9,
+      story: 8,
+      soundtrack: 6,
+    });
+  });
+
+  /* A tab from before breakdowns sends a rating alone; the breakdown it
+     can't see mustn't be left saying something else. */
+  it("goes when a rating is set on its own, and stays through other edits", async () => {
+    const { app } = buildTestApp({ seed: seed() });
+    const created = await post(app, {
+      gameId: 1,
+      status: "played",
+      ratingBreakdown: { gameplay: 10, art: 9 },
+    });
+    expect(created.body.rating).toBe(9.5);
+
+    const kept = await request(app)
+      .patch(`/api/v1/me/logs/${created.body.id}`)
+      .set(as(USER_A))
+      .send({ hoursPlayed: 12 });
+    expect(kept.body.ratingBreakdown).toEqual({ gameplay: 10, art: 9 });
+
+    const rated = await request(app)
+      .patch(`/api/v1/me/logs/${created.body.id}`)
+      .set(as(USER_A))
+      .send({ rating: 6 });
+    expect(rated.body.rating).toBe(6);
+    expect(rated.body.ratingBreakdown).toBeNull();
+  });
+
+  it("takes an empty breakdown as none, leaving the rating as sent", async () => {
+    const { app } = buildTestApp({ seed: seed() });
+    const created = await post(app, {
+      gameId: 1,
+      status: "played",
+      rating: 8,
+      ratingBreakdown: {},
+    });
+    expect(created.body.rating).toBe(8);
+    expect(created.body.ratingBreakdown).toBeNull();
+  });
+
+  it("refuses a category it doesn't know, or a score off the scale", async () => {
+    const { app } = buildTestApp({ seed: seed() });
+    for (const ratingBreakdown of [
+      { graphics: 8 },
+      { gameplay: 11 },
+      { gameplay: 0 },
+      { story: 7.5 },
+    ]) {
+      const response = await post(app, {
+        gameId: 1,
+        status: "played",
+        ratingBreakdown,
+      });
+      expect(response.status, JSON.stringify(ratingBreakdown)).toBe(422);
+    }
+  });
+});
 
 describe("a log per platform", () => {
   it("logs a game a second time on another console", async () => {

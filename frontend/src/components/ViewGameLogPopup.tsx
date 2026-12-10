@@ -1,5 +1,5 @@
-import { useState } from "react";
-import type { LogWithReview } from "@playrates/shared";
+import { Fragment, useState } from "react";
+import { RATING_CATEGORIES, type LogWithReview } from "@playrates/shared";
 import { displayStatusFor } from "../constants/gameStatus";
 import { plateClass } from "./ui/plateClass";
 import Progress from "./ui/Progress";
@@ -13,6 +13,7 @@ import { useUser } from "../contexts/AuthContext";
 import { ChevronRight } from "lucide-react";
 import { Link } from "react-router-dom";
 import RatingBadge from "./ui/RatingBadge";
+import { RATING_CATEGORY_LABEL } from "../constants/ratingCategories";
 import AchievementRing from "./gamelog/AchievementRing";
 import { formatDate, formatHours } from "../lib/format";
 import Popup from "./ui/Popup";
@@ -119,6 +120,36 @@ const LogDetails = ({
                                       ? "Your rating"
                                       : "Their rating"}
                             </span>
+                            {gamelog.ratingBreakdown && (
+                                <dl
+                                    aria-label="Rated by category"
+                                    className="mt-1 grid grid-cols-[auto_auto] justify-start gap-x-5 gap-y-1 text-body-sm"
+                                >
+                                    {RATING_CATEGORIES.filter(
+                                        (c) => gamelog.ratingBreakdown?.[c]
+                                    ).map((category) => (
+                                        <Fragment key={category}>
+                                            <dt className="text-content-secondary">
+                                                {
+                                                    RATING_CATEGORY_LABEL[
+                                                        category
+                                                    ]
+                                                }
+                                            </dt>
+                                            <dd className="font-mono font-semibold text-content tabular-nums">
+                                                {
+                                                    gamelog.ratingBreakdown?.[
+                                                        category
+                                                    ]
+                                                }
+                                                <span className="text-content-muted">
+                                                    /10
+                                                </span>
+                                            </dd>
+                                        </Fragment>
+                                    ))}
+                                </dl>
+                            )}
                         </div>
                     )}
 

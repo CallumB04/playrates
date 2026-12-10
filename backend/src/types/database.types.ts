@@ -200,6 +200,9 @@ export interface GameLogRow {
   last_played: string | null;
   /** 1 to 5 flames on a backlog log, otherwise null (a CHECK holds it). */
   hype: number | null;
+  /** Category scores, 1 to 10 each, when it was rated that way. Absent
+   *  from rows read before the column. */
+  rating_breakdown?: Record<string, number> | null;
   created_at: string;
   updated_at: string;
 }

@@ -665,14 +665,14 @@ isOneToOne: false
                   ]
                 },"game_logs": {
                   Row: {
-                    "achievements_completed": number | null,"achievements_total": number | null,"completion": number | null,"created_at": string,"finish_date": string | null,"game_id": number,"hours_played": number | null,"hours_to_beat": number | null,"hype": number | null,"id": number,"last_played": string | null,"platform_slug": string | null,"played_status": string | null,"rating": number | null,"start_date": string | null,"status": string,"system_slug": string | null,"updated_at": string,"user_id": string
+                    "achievements_completed": number | null,"achievements_total": number | null,"completion": number | null,"created_at": string,"finish_date": string | null,"game_id": number,"hours_played": number | null,"hours_to_beat": number | null,"hype": number | null,"id": number,"last_played": string | null,"platform_slug": string | null,"played_status": string | null,"rating": number | null,"rating_breakdown": Json | null,"start_date": string | null,"status": string,"system_slug": string | null,"updated_at": string,"user_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "achievements_completed"?: number | null,"achievements_total"?: number | null,"completion"?: never,"created_at"?: string,"finish_date"?: string | null,"game_id": number,"hours_played"?: number | null,"hours_to_beat"?: number | null,"hype"?: number | null,"id"?: never,"last_played"?: never,"platform_slug"?: string | null,"played_status"?: string | null,"rating"?: number | null,"start_date"?: string | null,"status": string,"system_slug"?: string | null,"updated_at"?: string,"user_id": string
+                    "achievements_completed"?: number | null,"achievements_total"?: number | null,"completion"?: never,"created_at"?: string,"finish_date"?: string | null,"game_id": number,"hours_played"?: number | null,"hours_to_beat"?: number | null,"hype"?: number | null,"id"?: never,"last_played"?: never,"platform_slug"?: string | null,"played_status"?: string | null,"rating"?: number | null,"rating_breakdown"?: Json | null,"start_date"?: string | null,"status": string,"system_slug"?: string | null,"updated_at"?: string,"user_id": string
                   }
                   Update: {
-                    "achievements_completed"?: number | null,"achievements_total"?: number | null,"completion"?: never,"created_at"?: string,"finish_date"?: string | null,"game_id"?: number,"hours_played"?: number | null,"hours_to_beat"?: number | null,"hype"?: number | null,"id"?: never,"last_played"?: never,"platform_slug"?: string | null,"played_status"?: string | null,"rating"?: number | null,"start_date"?: string | null,"status"?: string,"system_slug"?: string | null,"updated_at"?: string,"user_id"?: string
+                    "achievements_completed"?: number | null,"achievements_total"?: number | null,"completion"?: never,"created_at"?: string,"finish_date"?: string | null,"game_id"?: number,"hours_played"?: number | null,"hours_to_beat"?: number | null,"hype"?: number | null,"id"?: never,"last_played"?: never,"platform_slug"?: string | null,"played_status"?: string | null,"rating"?: number | null,"rating_breakdown"?: Json | null,"start_date"?: string | null,"status"?: string,"system_slug"?: string | null,"updated_at"?: string,"user_id"?: string
                   }
                   Relationships: [
                     {
@@ -2089,6 +2089,9 @@ isOneToOne: false
 { Args: { "p_user_id": string,"p_year"?: number }; Returns: {
               "average_rating": number,"backlog": number,"game_count": number,"hours_played": number,"log_count": number,"played": number,"playing": number,"rated_games": number,"wishlist": number
             }[]
+                           },
+"valid_rating_breakdown":
+{ Args: { "p": Json }; Returns: boolean
                            },
 "weekly_digest":
 { Args: { "p_from": string,"p_since": string,"p_to": string }; Returns: {

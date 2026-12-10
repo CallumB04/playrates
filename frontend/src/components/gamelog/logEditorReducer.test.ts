@@ -349,3 +349,84 @@ describe("filledDetails", () => {
         ).toBe(3);
     });
 });
+
+describe("an advanced rating", () => {
+    it("sets the rating to the scores' mean, to the nearest half point", () => {
+        let state = logReducer(draft({ rating: 4 }), {
+            type: "breakdown",
+            value: {},
+        });
+        // Nothing scored yet: the rating stands.
+        expect(state.rating).toBe(4);
+
+        state = logReducer(state, {
+            type: "categoryScore",
+            category: "gameplay",
+            value: 9,
+        });
+        state = logReducer(state, {
+            type: "categoryScore",
+            category: "story",
+            value: 6,
+        });
+        expect(state.breakdown).toEqual({ gameplay: 9, story: 6 });
+        expect(state.rating).toBe(7.5);
+
+        state = logReducer(state, {
+            type: "categoryScore",
+            category: "story",
+            value: null,
+        });
+        expect(state.breakdown).toEqual({ gameplay: 9 });
+        expect(state.rating).toBe(9);
+    });
+
+    it("is one score again once the rating is set on its own", () => {
+        const state = logReducer(
+            draft({ rating: 8, breakdown: { gameplay: 8 } }),
+            { type: "rating", value: 6 }
+        );
+        expect(state).toMatchObject({ rating: 6, breakdown: null });
+    });
+
+    it("keeps the rating it made when switched back to one score", () => {
+        const state = logReducer(
+            draft({ rating: 7.5, breakdown: { gameplay: 9, story: 6 } }),
+            { type: "breakdown", value: null }
+        );
+        expect(state).toMatchObject({ rating: 7.5, breakdown: null });
+    });
+
+    it("comes back with a log rated that way, and goes to the API scored", () => {
+        const state = logReducer(draft(), {
+            type: "hydrate",
+            log: {
+                id: 1,
+                gameId: 1,
+                status: "played",
+                playedStatus: null,
+                rating: 8.5,
+                ratingBreakdown: { art: 9, soundtrack: 8 },
+                hoursPlayed: null,
+                hoursToBeat: null,
+                startDate: null,
+                finishDate: null,
+                platform: null,
+                system: null,
+                achievementsTotal: null,
+                achievementsCompleted: null,
+                createdAt: "",
+                updatedAt: "",
+            },
+        });
+        expect(state.breakdown).toEqual({ art: 9, soundtrack: 8 });
+        expect(toGameLogInput(state).ratingBreakdown).toEqual({
+            art: 9,
+            soundtrack: 8,
+        });
+        // Switched on but nothing scored is no breakdown at all.
+        expect(
+            toGameLogInput(draft({ breakdown: {} })).ratingBreakdown
+        ).toBeNull();
+    });
+});

@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import RatingMeter from "./RatingMeter";
@@ -68,5 +68,26 @@ describe("RatingMeter", () => {
         expect(segments).toHaveLength(20);
         expect(segments[0]).toHaveAccessibleName("0.5 out of 10");
         expect(segments[19]).toHaveAccessibleName("10 out of 10");
+    });
+
+    it("scores a category in whole points, 1 to 10", () => {
+        const onChange = vi.fn();
+        render(
+            <RatingMeter
+                value={null}
+                onChange={onChange}
+                label="Gameplay"
+                step={1}
+            />
+        );
+        const segments = screen.getAllByRole("button");
+        expect(segments).toHaveLength(10);
+        expect(segments[0]).toHaveAccessibleName("1 out of 10");
+        expect(screen.getByRole("slider")).toHaveAttribute(
+            "aria-valuemin",
+            "1"
+        );
+        fireEvent.keyDown(screen.getByRole("slider"), { key: "End" });
+        expect(onChange).toHaveBeenCalledWith(10);
     });
 });

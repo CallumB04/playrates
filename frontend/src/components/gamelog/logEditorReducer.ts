@@ -1,8 +1,12 @@
-import type {
-    GameLog,
-    GameLogInput,
-    GameStatus,
-    PlayedStatus,
+import {
+    cleanBreakdown,
+    overallRating,
+    type GameLog,
+    type GameLogInput,
+    type GameStatus,
+    type PlayedStatus,
+    type RatingBreakdown,
+    type RatingCategory,
 } from "@playrates/shared";
 import { parseHours } from "../../lib/parseHours";
 
@@ -24,6 +28,9 @@ export interface LogDraft {
     reviewSpoilers: boolean;
     /** 1 to 5 flames, for a backlog log. */
     hype: number | null;
+    /** Rated by category: the scores so far, {} before the first. Null
+     *  when rated as one score. */
+    breakdown: RatingBreakdown | null;
 }
 
 export const emptyDraft: LogDraft = {
@@ -42,6 +49,7 @@ export const emptyDraft: LogDraft = {
     reviewIsPublic: true,
     reviewSpoilers: false,
     hype: null,
+    breakdown: null,
 };
 
 export type LogAction =
@@ -50,6 +58,13 @@ export type LogAction =
     | { type: "system"; value: string; platform: string }
     | { type: "playedStatus"; value: PlayedStatus | null }
     | { type: "rating"; value: number | null }
+    /** Rating by category, on ({}) or off (null). */
+    | { type: "breakdown"; value: RatingBreakdown | null }
+    | {
+          type: "categoryScore";
+          category: RatingCategory;
+          value: number | null;
+      }
     | { type: "hype"; value: number | null }
     | {
           type: "hydrate";
@@ -87,8 +102,29 @@ export const logReducer = (state: LogDraft, action: LogAction): LogDraft => {
                 platform: action.platform,
             };
 
+        // Set as one score, it's no longer the categories' to work out.
         case "rating":
-            return { ...state, rating: action.value };
+            return { ...state, rating: action.value, breakdown: null };
+
+        case "breakdown":
+            return {
+                ...state,
+                breakdown: action.value,
+                rating: overallRating(action.value) ?? state.rating,
+            };
+
+        // The rating follows the scores, as the API will work it out; with
+        // every score cleared it keeps what it was.
+        case "categoryScore": {
+            const breakdown = { ...state.breakdown };
+            if (action.value === null) delete breakdown[action.category];
+            else breakdown[action.category] = action.value;
+            return {
+                ...state,
+                breakdown,
+                rating: overallRating(breakdown) ?? state.rating,
+            };
+        }
 
         case "hype":
             return { ...state, hype: action.value };
@@ -122,6 +158,7 @@ export const logReducer = (state: LogDraft, action: LogAction): LogDraft => {
                 reviewIsPublic: review?.isPublic ?? true,
                 reviewSpoilers: review?.containsSpoilers ?? false,
                 hype: log.hype ?? null,
+                breakdown: log.ratingBreakdown ?? null,
             };
         }
     }
@@ -162,6 +199,7 @@ export const toGameLogInput = (draft: LogDraft): GameLogInput => ({
     achievementsCompleted: toNumber(draft.achievementsCompleted),
     achievementsTotal: toNumber(draft.achievementsTotal),
     hype: draft.status === "backlog" ? draft.hype : null,
+    ratingBreakdown: cleanBreakdown(draft.breakdown),
 });
 
 /** Mirrors the database CHECKs, so the form can point at the bad field

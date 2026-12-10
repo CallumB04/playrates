@@ -13,7 +13,11 @@ import {
   UsernameSchema,
 } from "@playrates/shared";
 import { toRange } from "../../src/lib/pagination.js";
-import { canSeeProfile } from "@playrates/shared";
+import {
+  canSeeProfile,
+  cleanBreakdown,
+  overallRating,
+} from "@playrates/shared";
 
 describe("boolean query parameters", () => {
   /**
@@ -217,5 +221,23 @@ describe("the retired weekly digest", () => {
     expect(EmailPrefsPatchSchema.safeParse({ digest: false }).success).toBe(
       true,
     );
+  });
+});
+
+describe("an advanced rating's overall score", () => {
+  it("is the scores' mean, to the nearest half point", () => {
+    expect(overallRating({ gameplay: 9, story: 8, soundtrack: 6 })).toBe(7.5);
+    expect(overallRating({ gameplay: 7, story: 8 })).toBe(7.5);
+    expect(overallRating({ art: 10 })).toBe(10);
+    expect(overallRating({ gameplay: 1 })).toBe(1);
+  });
+
+  it("is none without a score, and leaves out what isn't one", () => {
+    expect(overallRating({})).toBeNull();
+    expect(overallRating(null)).toBeNull();
+    expect(cleanBreakdown({ gameplay: 8, story: undefined })).toEqual({
+      gameplay: 8,
+    });
+    expect(cleanBreakdown({})).toBeNull();
   });
 });

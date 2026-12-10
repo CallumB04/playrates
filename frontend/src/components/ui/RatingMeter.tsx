@@ -4,12 +4,6 @@ import { formatRating } from "../../lib/format";
 import { cn } from "../../lib/cn";
 
 const MAX = 10;
-const STEP = 0.5;
-const MIN = STEP; // Zero is not the bottom of the scale, it is no rating.
-const SEGMENTS = MAX / STEP; // 20, one per allowed value
-
-const clamp = (value: number): number =>
-    Math.min(MAX, Math.max(MIN, Math.round(value / STEP) * STEP));
 
 interface RatingMeterProps {
     value: number | null;
@@ -23,6 +17,10 @@ interface RatingMeterProps {
     /** The label as the row's title, not a quiet caption: a game's name
      *  in a list of them. */
     titled?: boolean;
+    /** Half points, as a rating is; whole ones for a category score. */
+    step?: 0.5 | 1;
+    /** Shorter, for a stack of them. */
+    compact?: boolean;
     className?: string;
 }
 
@@ -37,8 +35,14 @@ const RatingMeter = ({
     disabled = false,
     hint = true,
     titled = false,
+    step: STEP = 0.5,
+    compact = false,
     className,
 }: RatingMeterProps) => {
+    const MIN = STEP; // Zero is not the bottom of the scale, it is no rating.
+    const SEGMENTS = MAX / STEP; // one per allowed value
+    const clamp = (next: number): number =>
+        Math.min(MAX, Math.max(MIN, Math.round(next / STEP) * STEP));
     const [hover, setHover] = useState<number | null>(null);
     const [dragging, setDragging] = useState(false);
     const trackRef = useRef<HTMLDivElement>(null);
@@ -156,7 +160,8 @@ const RatingMeter = ({
                     setHover(null);
                 }}
                 className={cn(
-                    "flex h-14 w-full touch-none gap-[3px] rounded-sm select-none sm:h-9",
+                    "flex w-full touch-none gap-[3px] rounded-sm select-none",
+                    compact ? "h-10 sm:h-7" : "h-14 sm:h-9",
                     "focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-brand",
                     disabled && "pointer-events-none opacity-60"
                 )}
@@ -177,7 +182,7 @@ const RatingMeter = ({
                                 // Whole points sit a shade darker, so the scale
                                 // is readable without printing ten numbers.
                                 on
-                                    ? step % 1 === 0
+                                    ? step % 1 === 0 || STEP === 1
                                         ? "bg-brand"
                                         : "bg-brand/70"
                                     : "bg-surface-sunken hover:bg-surface-hover",

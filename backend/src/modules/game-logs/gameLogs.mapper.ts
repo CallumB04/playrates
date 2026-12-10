@@ -1,8 +1,11 @@
-import type {
-  GameLog,
-  GameLogInput,
-  GameStatus,
-  PlayedStatus,
+import {
+  cleanBreakdown,
+  overallRating,
+  type GameLog,
+  type GameLogInput,
+  type GameStatus,
+  type PlayedStatus,
+  type RatingBreakdown,
 } from "@playrates/shared";
 import type { GameLogRow } from "../../types/database.types.js";
 import type { GameRowWithPlatforms } from "../games/games.mapper.js";
@@ -46,6 +49,7 @@ export const toGameLog = (row: GameLogRow): GameLog => ({
   achievementsTotal: row.achievements_total,
   achievementsCompleted: row.achievements_completed,
   hype: row.hype ?? null,
+  ratingBreakdown: cleanBreakdown(row.rating_breakdown as RatingBreakdown),
   createdAt: row.created_at,
   updatedAt: row.updated_at,
 });
@@ -82,6 +86,15 @@ export const toGameLogRow = (
 
   if (input.status !== undefined) row.status = input.status;
   if (input.rating !== undefined) row.rating = input.rating ?? null;
+  // A breakdown sets the rating; a rating set on its own clears one, so
+  // the two never disagree, from a tab that knows breakdowns or not.
+  if (input.ratingBreakdown !== undefined) {
+    const breakdown = cleanBreakdown(input.ratingBreakdown);
+    row.rating_breakdown = breakdown;
+    if (breakdown) row.rating = overallRating(breakdown);
+  } else if (input.rating !== undefined) {
+    row.rating_breakdown = null;
+  }
   if (input.hoursPlayed !== undefined) {
     row.hours_played = input.hoursPlayed ?? null;
   }
