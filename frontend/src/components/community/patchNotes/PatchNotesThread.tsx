@@ -175,9 +175,6 @@ const PatchNotesThread = ({
                     <h1 className="font-display text-title text-content">
                         {detail.thread.title}
                     </h1>
-                    <p className="mt-1 text-body-sm text-content-secondary">
-                        What’s changed on the site, newest at the top.
-                    </p>
                 </div>
                 {/* Beside the title, where only whoever writes them sees it. */}
                 {detail.canPost && !writing && (

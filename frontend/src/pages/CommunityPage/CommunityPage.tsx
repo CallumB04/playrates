@@ -123,7 +123,6 @@ const CommunityPage = () => {
         <div className="flex flex-col gap-6">
             <PageHeader
                 title="Community"
-                note="Threads about the games people here are playing."
                 actions={
                     <>
                         <div className="flex flex-col gap-2 sm:flex-row-reverse">

@@ -94,10 +94,7 @@ const PeoplePage = () => {
 
     return (
         <>
-            <PageHeader
-                title="People"
-                note="Find people who play and rate like you."
-            />
+            <PageHeader title="People" />
             <div className="flex flex-col gap-8">
                 <label className="flex flex-col gap-2">
                     <span className="text-label text-content-secondary">

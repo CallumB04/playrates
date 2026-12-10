@@ -149,9 +149,6 @@ const MostHyped = ({ reveals }: { reveals: ShowcaseReveal[] }) => {
                 >
                     Most hyped
                 </h3>
-                <p className="text-body-sm text-content-secondary">
-                    What everyone’s most excited for
-                </p>
             </header>
             <ol className="flex flex-col divide-y divide-subtle border-t border-subtle">
                 {top.map((reveal, i) => {

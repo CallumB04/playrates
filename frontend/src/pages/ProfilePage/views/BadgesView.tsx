@@ -144,11 +144,11 @@ const BadgesView = ({ username, isOwner }: BadgesViewProps) => {
                         <h2 className="text-label text-content-muted">
                             Pinned beside your level
                         </h2>
-                        <p className="mt-0.5 text-label-sm text-content-muted">
-                            {picking
-                                ? `Tap badges below, in order. ${picking.length} of ${slots}.`
-                                : "Shown on your profile’s Level card."}
-                        </p>
+                        {picking && (
+                            <p className="mt-0.5 text-label-sm text-content-muted">
+                                {`Tap badges below, in order. ${picking.length} of ${slots}.`}
+                            </p>
+                        )}
                     </div>
                     <ul className="flex flex-wrap items-center gap-2">
                         {Array.from({ length: slots }, (_, i) => {

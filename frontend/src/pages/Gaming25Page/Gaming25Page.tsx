@@ -180,11 +180,6 @@ const LoadedGaming25 = ({ grid }: { grid: Gaming25 }) => {
                             ? "Your Gaming 25 is done"
                             : `Share ${isOwner ? "your" : `${username}’s`} Gaming 25`
                     }
-                    lede={
-                        sharing === "done"
-                            ? "That’s all 25. Share it with your friends."
-                            : undefined
-                    }
                     url={url}
                     text={
                         isOwner
