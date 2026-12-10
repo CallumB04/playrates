@@ -45,7 +45,7 @@ const Tile = ({
     children: ReactNode;
 }) => (
     <div className="flex h-full min-w-0 flex-col rounded-md bg-surface-sunken px-3 py-3 sm:px-4">
-        {/* Wraps on a phone, where "Avg. completion" is wider than its
+        {/* Wraps on a phone, where "Avg. achievements" is wider than its
             tile; the figures sit on the tiles' foot so they stay level. */}
         <span className="line-clamp-2 text-label-sm text-content-muted">
             {label}
@@ -115,12 +115,14 @@ const ScoreCards = ({
             </Group>
 
             <Group label="On PlayRates">
-                <div className="grid h-full min-h-20 grid-cols-3 gap-2">
+                {/* "achievements" is the longest word here, and on a
+                    phone a third of the row is a few pixels short of it. */}
+                <div className="grid h-full min-h-20 grid-cols-[minmax(0,0.85fr)_minmax(0,1fr)_minmax(0,1.2fr)] gap-2 sm:grid-cols-3">
                     <Tile label="Logs">{formatCount(game.logCount)}</Tile>
                     <Tile label="Avg. hours" loading={!stats}>
                         {formatHours(stats?.avgHoursPlayed ?? 0)}
                     </Tile>
-                    <Tile label="Avg. completion" loading={!stats}>
+                    <Tile label="Avg. achievements" loading={!stats}>
                         <AverageCompletion
                             value={stats?.avgCompletion ?? null}
                         />

@@ -92,7 +92,7 @@ export const shelfSortOptions = (
     { value: "released", label: "Release date", ...OLD_NEW },
     {
         value: "completion",
-        label: "Completion",
+        label: "Achievements",
         ascending: "Least first",
         descending: "Most first",
     },
