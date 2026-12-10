@@ -49,6 +49,13 @@ export const toEmailStats = ({
     }
   }
 
+  let broadcastsLast24h = 0;
+  for (const row of window) {
+    if (!row.transactional && row.status === "sent") {
+      broadcastsLast24h += row.recipients;
+    }
+  }
+
   const broadcasts = { count: 0, recipients: 0 };
   for (const row of days) {
     if (row.transactional || row.status !== "sent") continue;
@@ -64,6 +71,7 @@ export const toEmailStats = ({
       .map(([kind, sent]) => ({ kind, sent }))
       .sort((a, b) => b.sent - a.sent || a.kind.localeCompare(b.kind)),
     broadcasts,
+    broadcastsLast24h,
     newsSubscribers,
   };
 };
