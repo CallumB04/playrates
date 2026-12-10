@@ -2,24 +2,17 @@ import { describe, expect, it } from "vitest";
 import { render, screen } from "@testing-library/react";
 import TimeToBeatPlate from "./TimeToBeatPlate";
 
+const times = { hastily: 3, normally: 4.5, completely: null, count: 12 };
+const value = (term: string) =>
+    screen.getByText(term).closest("dt")?.nextElementSibling?.textContent;
+
 describe("TimeToBeatPlate", () => {
-    it("pairs each of IGDB's times with its playstyle", () => {
-        render(
-            <TimeToBeatPlate
-                times={{
-                    hastily: 3,
-                    normally: 4.5,
-                    completely: null,
-                    count: 12,
-                }}
-            />
-        );
-        const value = (term: string) =>
-            screen.getByText(term).nextElementSibling?.textContent;
-        expect(value("Rushed")).toBe("3h");
-        expect(value("With extras")).toBe("4.5h");
+    it("names IGDB's times as players know them, in hours", () => {
+        render(<TimeToBeatPlate times={times} />);
+        expect(value("Main story")).toBe("3h");
+        expect(value("Main + extras")).toBe("4.5h");
         // No 100% time is a dash, not nought hours.
-        expect(value("To 100%")).toBe("–");
-        expect(screen.getByText("via IGDB")).toBeInTheDocument();
+        expect(value("Completionist")).toBe("–");
+        expect(screen.getByText("12 players via IGDB")).toBeInTheDocument();
     });
 });
