@@ -8,7 +8,9 @@ const ListFoot = ({ pagination }: { pagination: PaginationState }) => {
     if (total === 0) return null;
 
     return (
-        <div className="mt-3.5 flex flex-wrap items-center justify-between gap-3">
+        // On a phone the two don't share a row, and the buttons wrapped
+        // to sit off to the left: stacked and centred there instead.
+        <div className="mt-3.5 flex flex-col items-center gap-3 sm:flex-row sm:flex-wrap sm:justify-between">
             <p className="text-label text-content-muted">
                 Entries {formatCount((page - 1) * perPage + 1)}–
                 {formatCount(Math.min(page * perPage, total))} of{" "}

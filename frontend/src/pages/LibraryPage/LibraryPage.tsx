@@ -209,7 +209,8 @@ const LibraryPage = () => {
                 </div>
             )}
 
-            <div className="flex flex-wrap items-center justify-between gap-4 border-t border-subtle pt-5">
+            {/* Stacked and centred on a phone, as the profile's lists are. */}
+            <div className="flex flex-col items-center gap-4 border-t border-subtle pt-5 sm:flex-row sm:flex-wrap sm:justify-between">
                 <PaginationSummary pagination={pagination} />
                 <Pagination pagination={pagination} />
             </div>
