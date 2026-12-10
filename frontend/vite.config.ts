@@ -20,6 +20,28 @@ const versionFile = (): Plugin => ({
     },
 });
 
+/** Lists every file the build made, for the service worker: it keeps them,
+ *  so the app opens offline, any page of it, not only those visited. Its
+ *  names change with their contents, so a deploy is a new list, not a
+ *  stale copy. Source maps aside, which nobody's phone needs. */
+const assetManifest = (): Plugin => ({
+    name: "playrates-asset-manifest",
+    apply: "build",
+    generateBundle(_options, bundle) {
+        const files = Object.keys(bundle)
+            .filter(
+                (file) => file.startsWith("assets/") && !file.endsWith(".map")
+            )
+            .sort()
+            .map((file) => `/${file}`);
+        this.emitFile({
+            type: "asset",
+            fileName: "asset-manifest.json",
+            source: JSON.stringify({ id: BUILD_ID, files }),
+        });
+    },
+});
+
 /** Preloads the body font, which the stylesheet would otherwise only ask
  *  for once it has loaded and been read. Latin only: it's the subset nearly
  *  every page draws with. */
@@ -49,7 +71,13 @@ const preloadBodyFont = (): Plugin => ({
 
 export default defineConfig({
     base: "/",
-    plugins: [react(), tailwindcss(), versionFile(), preloadBodyFont()],
+    plugins: [
+        react(),
+        tailwindcss(),
+        versionFile(),
+        preloadBodyFont(),
+        assetManifest(),
+    ],
     define: {
         __BUILD_ID__: JSON.stringify(BUILD_ID),
     },

@@ -1,6 +1,7 @@
 import { lazy, Suspense, useEffect, useRef, type ReactNode } from "react";
 import { Navigate, Route, Routes, useLocation } from "react-router-dom";
 import Header from "./components/layout/Header";
+import OfflineBanner from "./components/layout/OfflineBanner";
 import TabBar from "./components/layout/TabBar";
 import PageShell from "./components/layout/PageShell";
 import { cn } from "./lib/cn";
@@ -111,6 +112,7 @@ function App() {
                 Skip to content
             </a>
             {!bare && <Header />}
+            <OfflineBanner />
             {/* A full screen at least, so a short page (an empty community, a
                 search with no results) doesn't end on the footer. */}
             <main

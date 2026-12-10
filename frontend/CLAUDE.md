@@ -150,8 +150,19 @@ variant or tone instead of overriding it at the call site.
 - Each page renders inside an `ErrorBoundary` keyed to the path, which
   reports to the API and reloads into a new build when a chunk has gone.
   Caught errors that matter go through `reportError`.
-- `public/sw.js` never caches the app or its data: only the offline page.
-  Push notifications open same-origin links only.
+- Offline, the app is read-only. `public/sw.js` keeps the build's files
+  (listed in `asset-manifest.json`; their names change with their contents)
+  and a copy of the last page, which every route shares; pages still come
+  from the network first, so a deploy is never held back. It never caches
+  API responses: `app/persistCache.ts` keeps the signed-in member's queries
+  in IndexedDB for a week, per member and build, and clears them on log-out.
+  A new query family that's a search or someone else's view of the site is
+  left out of `isKept`.
+- Every change is refused while offline, in `api/client.ts`, so nothing
+  queues to land later. The banner (`layout/OfflineBanner`) says why, the
+  log flow explains instead of opening the editor, and an error toast raised
+  offline says it was for being offline.
+- Push notifications open same-origin links only.
 - No `dangerouslySetInnerHTML` or `innerHTML` (lint enforces it). Member text
   renders through React, rich text through `RichTextView`.
 

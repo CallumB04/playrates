@@ -1,8 +1,9 @@
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { http, HttpResponse } from "msw";
 import { server } from "../test/msw/server";
 import { ApiError, api } from "./client";
 import { fetchGames, fetchProfileByUsername } from "./index";
+import { goOffline } from "../test/offline";
 
 const API = "http://localhost:3000/api/v1";
 
@@ -223,5 +224,37 @@ describe("urlFor", () => {
             `${window.location.origin}/api/v1/games?limit=2`
         );
         vi.doUnmock("../lib/env");
+    });
+
+    describe("offline", () => {
+        afterEach(() => vi.restoreAllMocks());
+
+        /* Refused before it leaves, rather than queued to land later
+           behind the member's back, or failing as a vague network error. */
+        it("refuses a change without sending it, and says why", async () => {
+            const sent = vi.fn();
+            server.use(
+                http.post(`${API}/me/logs`, () => {
+                    sent();
+                    return HttpResponse.json({});
+                })
+            );
+            goOffline();
+
+            const error = await api
+                .post("/me/logs", { gameId: 1 })
+                .catch((e: unknown) => e);
+
+            expect(error).toBeInstanceOf(ApiError);
+            expect(error).toMatchObject({ code: "offline" });
+            expect((error as ApiError).message).toMatch(/You’re offline/);
+            expect(sent).not.toHaveBeenCalled();
+        });
+
+        it("still asks for reads, which the browser may yet answer", async () => {
+            goOffline();
+            const page = await fetchGames();
+            expect(page.data).toHaveLength(2);
+        });
     });
 });

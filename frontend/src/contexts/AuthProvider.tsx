@@ -5,6 +5,8 @@ import { effectiveTimeZone, setDisplayTimeZone } from "../lib/format";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import type { MyProfile } from "@playrates/shared";
 import { fetchMyProfile, queryKeys, sendHeartbeat } from "../api";
+import { isOffline } from "../lib/offline";
+import { readStoredSession } from "../lib/storedSession";
 import { supabase } from "../lib/supabase";
 import { CONFIRMED_PARAM } from "../lib/authLinks";
 import { readAuthRedirectError } from "../lib/authRedirect";
@@ -28,7 +30,13 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
 
         supabase.auth.getSession().then(({ data }) => {
             if (!active) return;
-            setSession(data.session);
+            /* Offline, an expired sign-in can't be refreshed and comes back
+               empty. The member is still signed in, so the one kept on the
+               device stands in, to show their saved data; nothing can be
+               sent with it until the connection returns and it's refreshed. */
+            setSession(
+                data.session ?? (isOffline() ? readStoredSession() : null)
+            );
             setIsRestoring(false);
 
             const redirectError = readAuthRedirectError(window.location.href);
@@ -58,9 +66,17 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
             }
         });
 
+        // Back online: the real, refreshed sign-in replaces the kept one.
+        const refresh = () =>
+            void supabase.auth.getSession().then(({ data }) => {
+                if (active && data.session) setSession(data.session);
+            });
+        window.addEventListener("online", refresh);
+
         return () => {
             active = false;
             subscription.unsubscribe();
+            window.removeEventListener("online", refresh);
         };
     }, [notify]);
 

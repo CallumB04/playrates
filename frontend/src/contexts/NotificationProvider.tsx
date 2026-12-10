@@ -6,6 +6,7 @@ import {
     type ToastAction,
 } from "./notificationQueue";
 import { NotificationContext } from "./NotificationContext";
+import { isOffline, OFFLINE_CHANGE_MESSAGE } from "../lib/offline";
 
 // A counter rather than Date.now(): two toasts raised in the same millisecond
 // would share a React key, and the second would inherit the first's timers.
@@ -21,17 +22,21 @@ export const NotificationProvider = ({ children }: { children: ReactNode }) => {
             severity?: NotificationSeverity,
             action?: ToastAction,
             options?: { join?: ReactNode }
-        ) =>
+        ) => {
+            /* Offline, whatever failed failed for that one reason, so it
+               says so, rather than each screen's own "Couldn't save". */
+            const offline = type === "error" && isOffline();
             dispatch({
                 kind: "push",
                 id: nextId++,
-                text,
+                text: offline ? OFFLINE_CHANGE_MESSAGE : text,
                 type,
                 severity,
-                action,
+                action: offline ? undefined : action,
                 at: Date.now(),
                 join: options?.join,
-            }),
+            });
+        },
         []
     );
 

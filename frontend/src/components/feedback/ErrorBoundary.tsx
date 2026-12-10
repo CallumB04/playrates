@@ -1,5 +1,6 @@
 import Button from "../ui/Button";
-import { TriangleAlert } from "lucide-react";
+import { TriangleAlert, WifiOff } from "lucide-react";
+import { isOffline } from "../../lib/offline";
 import { Component, type ErrorInfo, type ReactNode } from "react";
 import { siteHasNewerBuild } from "../../lib/buildVersion";
 import { reportError } from "../../lib/errorReporting";
@@ -70,12 +71,31 @@ class ErrorBoundary extends Component<Props, State> {
             );
         }
 
+        /* Offline, a page fails for want of what isn't saved on the device,
+           which reloading won't fix until the connection is back. */
+        const offline = isOffline();
         return (
             <div className="flex min-h-[60dvh] w-full flex-col items-center justify-center gap-4 px-4 text-center font-display">
-                <TriangleAlert size={40} className="text-danger" aria-hidden />
-                <h1 className="text-2xl text-content">Something went wrong</h1>
+                {offline ? (
+                    <WifiOff
+                        size={40}
+                        className="text-warning-content"
+                        aria-hidden
+                    />
+                ) : (
+                    <TriangleAlert
+                        size={40}
+                        className="text-danger"
+                        aria-hidden
+                    />
+                )}
+                <h1 className="text-2xl text-content">
+                    {offline ? "You’re offline" : "Something went wrong"}
+                </h1>
                 <p className="max-w-prose text-content-secondary">
-                    The page didn’t load properly. Reload to try again.
+                    {offline
+                        ? "This page isn’t saved on this device. Reload once you’re back online."
+                        : "The page didn’t load properly. Reload to try again."}
                 </p>
                 <Button onClick={() => window.location.reload()}>
                     Reload page

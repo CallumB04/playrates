@@ -7,6 +7,8 @@ import {
     type ReactNode,
 } from "react";
 import { whenIdle } from "../../lib/whenIdle";
+import { isOffline, OFFLINE_LOGGING_MESSAGE } from "../../lib/offline";
+import { useNotify } from "../../contexts/NotificationContext";
 import { LogFlowContext, type LogFlow } from "./useLogFlow";
 
 /* The editor and viewer are most of what a page would otherwise carry for
@@ -37,27 +39,37 @@ type Open =
  */
 export const LogFlowProvider = ({ children }: { children: ReactNode }) => {
     const [current, setCurrent] = useState<Open>(null);
-    const flow = useMemo<LogFlow>(
-        () => ({
+    const notify = useNotify();
+    const flow = useMemo<LogFlow>(() => {
+        /* Offline, nothing could be saved, so the editor and the list
+           picker don't open on a form that can only fail: it says why.
+           Viewing a log still works, from what's saved. */
+        const changing = (open: Exclude<Open, null>) => {
+            if (isOffline()) {
+                notify(OFFLINE_LOGGING_MESSAGE, "info");
+                return;
+            }
+            setCurrent(open);
+        };
+        return {
             open: (gameId) =>
-                setCurrent({ kind: "editor", gameId, focusReview: false }),
+                changing({ kind: "editor", gameId, focusReview: false }),
             review: (gameId) =>
-                setCurrent({ kind: "editor", gameId, focusReview: true }),
+                changing({ kind: "editor", gameId, focusReview: true }),
             add: (gameId) =>
-                setCurrent({
+                changing({
                     kind: "editor",
                     gameId,
                     logId: null,
                     focusReview: false,
                 }),
             edit: (gameId, logId, focusReview = false) =>
-                setCurrent({ kind: "editor", gameId, logId, focusReview }),
+                changing({ kind: "editor", gameId, logId, focusReview }),
             view: (gameId, options) =>
                 setCurrent({ kind: "viewer", gameId, ...options }),
-            addToList: (gameId) => setCurrent({ kind: "lists", gameId }),
-        }),
-        []
-    );
+            addToList: (gameId) => changing({ kind: "lists", gameId }),
+        };
+    }, [notify]);
 
     const close = () => setCurrent(null);
 

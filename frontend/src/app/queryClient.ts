@@ -1,5 +1,16 @@
-import { MutationCache, QueryClient } from "@tanstack/react-query";
+import {
+    MutationCache,
+    onlineManager,
+    QueryClient,
+} from "@tanstack/react-query";
 import { ApiError, queryKeys } from "../api";
+import { isOffline } from "../lib/offline";
+
+/* The query library takes itself to be online until it hears otherwise, so
+   a page opened offline asked the network, failed, and showed an error over
+   what was saved. Told at the start, it waits instead, showing the saved
+   copy, and asks once the connection is back. */
+onlineManager.setOnline(!isOffline());
 
 /* Anything you do might earn XP, finish a quest or unlock a badge, so any
    change refreshes your progress, a beat later for the database to land. */
@@ -24,7 +35,9 @@ export const queryClient = new QueryClient({
     defaultOptions: {
         queries: {
             staleTime: 60_000,
-            gcTime: 5 * 60_000,
+            /* A week, as long as the device keeps what was seen for offline:
+               a query dropped from here is dropped from what's kept too. */
+            gcTime: 7 * 24 * 60 * 60_000,
             refetchOnWindowFocus: false,
             retry: (failureCount, error) => {
                 if (

@@ -11,7 +11,7 @@ const External = ({ href, children }: { href: string; children: string }) => (
 );
 
 /* When the substance of this page changes, move the date. */
-const UPDATED = "2026-11-17";
+const UPDATED = "2026-12-10";
 
 const PrivacyPage = () => (
     <ProsePage
@@ -365,9 +365,16 @@ const PrivacyPage = () => (
             Two more are kept only until you close the tab:{" "}
             <code>pr_invite_banner_closed</code>, when you close the invite
             banner, and <code>playrates:reloaded-for-new-build</code>, so a page
-            that reloads for a new version of the site doesn’t do it twice. A
-            small background script, the service worker, also keeps a copy of
-            the page you see when you’re offline.
+            that reloads for a new version of the site doesn’t do it twice.
+        </p>
+        <p>
+            So PlayRates opens without a connection, a small background script,
+            the service worker, keeps a copy of the site’s code and of the last
+            page you loaded. While you’re logged in, what you’ve seen on
+            PlayRates (your shelves, logs and profile, and the pages you’ve
+            opened) is also kept in your browser’s IndexedDB storage, for up to
+            a week, so you can read it offline. It’s deleted when you log out,
+            and never sent anywhere.
         </p>
         <p>
             All of them are there for things you asked for or that the site
