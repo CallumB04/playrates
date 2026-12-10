@@ -73,75 +73,68 @@ describe("hype on a backlog log", () => {
   });
 });
 describe("an advanced rating", () => {
-  it("sets the rating to its scores' mean, to the nearest half point", async () => {
+  const all = { gameplay: 9, story: 8, art: 7, soundtrack: 6, characters: 8 };
+
+  it("keeps all five scores, and the rating as sent beside them", async () => {
     const { app, state } = buildTestApp({ seed: seed() });
 
-    // (9 + 8 + 6) / 3 = 7.67, so 7.5.
     const created = await post(app, {
       gameId: 1,
       status: "played",
-      rating: 2,
-      ratingBreakdown: { gameplay: 9, story: 8, soundtrack: 6 },
+      rating: 9,
+      ratingBreakdown: all,
     });
 
     expect(created.status).toBe(201);
+    expect(created.body.rating).toBe(9);
+    expect(created.body.ratingBreakdown).toEqual(all);
+    expect(state.gameLogs[0]!.rating_breakdown).toEqual(all);
+  });
+
+  it("makes their average the rating when no rating is sent", async () => {
+    const { app } = buildTestApp({ seed: seed() });
+    // (9 + 8 + 7 + 6 + 8) / 5 = 7.6, so 7.5.
+    const created = await post(app, {
+      gameId: 1,
+      status: "played",
+      ratingBreakdown: all,
+    });
     expect(created.body.rating).toBe(7.5);
-    expect(created.body.ratingBreakdown).toEqual({
-      gameplay: 9,
-      story: 8,
-      soundtrack: 6,
-    });
-    expect(state.gameLogs[0]!.rating_breakdown).toEqual({
-      gameplay: 9,
-      story: 8,
-      soundtrack: 6,
-    });
   });
 
-  /* A tab from before breakdowns sends a rating alone; the breakdown it
-     can't see mustn't be left saying something else. */
-  it("goes when a rating is set on its own, and stays through other edits", async () => {
+  it("stays through other edits and a new rating, and goes when cleared", async () => {
     const { app } = buildTestApp({ seed: seed() });
     const created = await post(app, {
       gameId: 1,
       status: "played",
-      ratingBreakdown: { gameplay: 10, art: 9 },
+      ratingBreakdown: all,
     });
-    expect(created.body.rating).toBe(9.5);
+    const patch = (body: object) =>
+      request(app)
+        .patch(`/api/v1/me/logs/${created.body.id}`)
+        .set(as(USER_A))
+        .send(body);
 
-    const kept = await request(app)
-      .patch(`/api/v1/me/logs/${created.body.id}`)
-      .set(as(USER_A))
-      .send({ hoursPlayed: 12 });
-    expect(kept.body.ratingBreakdown).toEqual({ gameplay: 10, art: 9 });
-
-    const rated = await request(app)
-      .patch(`/api/v1/me/logs/${created.body.id}`)
-      .set(as(USER_A))
-      .send({ rating: 6 });
+    expect((await patch({ hoursPlayed: 12 })).body.ratingBreakdown).toEqual(
+      all,
+    );
+    const rated = await patch({ rating: 6 });
     expect(rated.body.rating).toBe(6);
-    expect(rated.body.ratingBreakdown).toBeNull();
+    expect(rated.body.ratingBreakdown).toEqual(all);
+    const cleared = await patch({ ratingBreakdown: null });
+    expect(cleared.body.ratingBreakdown).toBeNull();
+    expect(cleared.body.rating).toBe(6);
   });
 
-  it("takes an empty breakdown as none, leaving the rating as sent", async () => {
-    const { app } = buildTestApp({ seed: seed() });
-    const created = await post(app, {
-      gameId: 1,
-      status: "played",
-      rating: 8,
-      ratingBreakdown: {},
-    });
-    expect(created.body.rating).toBe(8);
-    expect(created.body.ratingBreakdown).toBeNull();
-  });
-
-  it("refuses a category it doesn't know, or a score off the scale", async () => {
+  it("refuses some categories left out, one it doesn't know, or a score off the scale", async () => {
     const { app } = buildTestApp({ seed: seed() });
     for (const ratingBreakdown of [
-      { graphics: 8 },
-      { gameplay: 11 },
-      { gameplay: 0 },
-      { story: 7.5 },
+      {},
+      { gameplay: 9, story: 8 },
+      { ...all, graphics: 8 },
+      { ...all, gameplay: 11 },
+      { ...all, gameplay: 0 },
+      { ...all, story: 7.5 },
     ]) {
       const response = await post(app, {
         gameId: 1,

@@ -1,12 +1,10 @@
 import {
     cleanBreakdown,
-    overallRating,
     type GameLog,
     type GameLogInput,
     type GameStatus,
     type PlayedStatus,
     type RatingBreakdown,
-    type RatingCategory,
 } from "@playrates/shared";
 import { parseHours } from "../../lib/parseHours";
 
@@ -59,11 +57,12 @@ export type LogAction =
     | { type: "playedStatus"; value: PlayedStatus | null }
     | { type: "rating"; value: number | null }
     /** Rating by category, on ({}) or off (null). */
-    | { type: "breakdown"; value: RatingBreakdown | null }
+    /** Scores by category, saved from their own popup, with the rating
+     *  to go beside them: their average, or the one there already. */
     | {
-          type: "categoryScore";
-          category: RatingCategory;
-          value: number | null;
+          type: "breakdown";
+          value: RatingBreakdown | null;
+          rating?: number | null;
       }
     | { type: "hype"; value: number | null }
     | {
@@ -102,29 +101,16 @@ export const logReducer = (state: LogDraft, action: LogAction): LogDraft => {
                 platform: action.platform,
             };
 
-        // Set as one score, it's no longer the categories' to work out.
         case "rating":
-            return { ...state, rating: action.value, breakdown: null };
+            return { ...state, rating: action.value };
 
         case "breakdown":
             return {
                 ...state,
                 breakdown: action.value,
-                rating: overallRating(action.value) ?? state.rating,
+                rating:
+                    action.rating === undefined ? state.rating : action.rating,
             };
-
-        // The rating follows the scores, as the API will work it out; with
-        // every score cleared it keeps what it was.
-        case "categoryScore": {
-            const breakdown = { ...state.breakdown };
-            if (action.value === null) delete breakdown[action.category];
-            else breakdown[action.category] = action.value;
-            return {
-                ...state,
-                breakdown,
-                rating: overallRating(breakdown) ?? state.rating,
-            };
-        }
 
         case "hype":
             return { ...state, hype: action.value };

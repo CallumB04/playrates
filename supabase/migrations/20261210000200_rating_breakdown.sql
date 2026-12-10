@@ -1,15 +1,14 @@
 -- An advanced rating: a log scored by category (gameplay, story, art,
--- soundtrack, characters), each a whole 1 to 10, any left out. The log's
--- rating is their mean to the nearest half point, which the API works out,
--- so everything that reads a rating reads it as before.
+-- soundtrack, characters), each a whole 1 to 10, all five or none. It
+-- stands beside the log's rating, which its owner can set to the scores'
+-- average or keep, so everything that reads a rating reads it as before.
 
 set search_path = pg_catalog, public;
 
 alter table public.game_logs
     add column if not exists rating_breakdown jsonb;
 
-/* An object of the known categories, each an integer from 1 to 10, with at
-   least one: an empty breakdown is stored as none. */
+/* An object of all five categories, each an integer from 1 to 10. */
 create or replace function public.valid_rating_breakdown(p jsonb)
 returns boolean
 language sql
@@ -19,7 +18,7 @@ set search_path = pg_catalog, public
 as $$
     select p is null or (
         jsonb_typeof(p) = 'object'
-        and exists (select 1 from jsonb_object_keys(p))
+        and (select count(*) from jsonb_object_keys(p)) = 5
         and not exists (
             select 1
             from jsonb_each(p) as e (key, value)

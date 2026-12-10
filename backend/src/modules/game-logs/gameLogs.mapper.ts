@@ -86,14 +86,15 @@ export const toGameLogRow = (
 
   if (input.status !== undefined) row.status = input.status;
   if (input.rating !== undefined) row.rating = input.rating ?? null;
-  // A breakdown sets the rating; a rating set on its own clears one, so
-  // the two never disagree, from a tab that knows breakdowns or not.
+  /* Scores by category stand beside the rating rather than replace it:
+     someone can keep the rating they had. Sent without one, the rating is
+     their average. */
   if (input.ratingBreakdown !== undefined) {
     const breakdown = cleanBreakdown(input.ratingBreakdown);
     row.rating_breakdown = breakdown;
-    if (breakdown) row.rating = overallRating(breakdown);
-  } else if (input.rating !== undefined) {
-    row.rating_breakdown = null;
+    if (breakdown && input.rating === undefined) {
+      row.rating = overallRating(breakdown);
+    }
   }
   if (input.hoursPlayed !== undefined) {
     row.hours_played = input.hoursPlayed ?? null;

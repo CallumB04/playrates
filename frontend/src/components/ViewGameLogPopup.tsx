@@ -1,4 +1,4 @@
-import { Fragment, useState } from "react";
+import { useState } from "react";
 import { RATING_CATEGORIES, type LogWithReview } from "@playrates/shared";
 import { displayStatusFor } from "../constants/gameStatus";
 import { plateClass } from "./ui/plateClass";
@@ -77,98 +77,94 @@ const LogDetails = ({
     return (
         <>
             <div>
-                {/* The two figures worth crossing the room for. */}
-                <div
-                    className={plateClass(
-                        "pressed",
-                        "shallow",
-                        "flex items-stretch gap-5 p-4"
-                    )}
-                >
-                    {gamelog.status === "backlog" ? (
-                        // Not played, so not rated: how much it's wanted is
-                        // the figure a backlog game has.
-                        <div className="flex min-w-0 flex-1 flex-col justify-center gap-2.5">
-                            {gamelog.hype ? (
-                                <HypeFlames hype={gamelog.hype} size="lg" />
+                {/* The two figures worth crossing the room for, side by
+                    side at any width; the category scores under them. */}
+                <div className={plateClass("pressed", "shallow", "p-4")}>
+                    <div className="flex items-center gap-4">
+                        <div className="flex min-w-0 flex-1 flex-col gap-1.5">
+                            {gamelog.status === "backlog" ? (
+                                // Not played, so not rated: how much it's
+                                // wanted is the figure a backlog game has.
+                                <>
+                                    {gamelog.hype ? (
+                                        <HypeFlames
+                                            hype={gamelog.hype}
+                                            size="lg"
+                                        />
+                                    ) : (
+                                        <span className="text-body-sm text-content-muted">
+                                            –
+                                        </span>
+                                    )}
+                                    <span className="text-label-sm text-content-muted">
+                                        {gamelog.hype
+                                            ? isMine
+                                                ? "Your hype"
+                                                : "Their hype"
+                                            : "No hype yet"}
+                                    </span>
+                                </>
                             ) : (
-                                <span className="text-body-sm text-content-muted">
-                                    –
-                                </span>
-                            )}
-                            <span className="text-label-sm text-content-muted">
-                                {gamelog.hype
-                                    ? isMine
-                                        ? "Your hype"
-                                        : "Their hype"
-                                    : "No hype yet"}
-                            </span>
-                        </div>
-                    ) : (
-                        <div className="flex min-w-0 flex-1 flex-col justify-center gap-2.5">
-                            <RatingBadge value={gamelog.rating} size="lg" />
-                            <Progress
-                                size="sm"
-                                value={(gamelog.rating ?? 0) / 10}
-                                label="Rating out of 10"
-                                className="w-full"
-                            />
-                            <span className="text-label-sm text-content-muted">
-                                {gamelog.rating === null
-                                    ? "Not rated"
-                                    : isMine
-                                      ? "Your rating"
-                                      : "Their rating"}
-                            </span>
-                            {gamelog.ratingBreakdown && (
-                                <dl
-                                    aria-label="Rated by category"
-                                    className="mt-1 grid grid-cols-[auto_auto] justify-start gap-x-5 gap-y-1 text-body-sm"
-                                >
-                                    {RATING_CATEGORIES.filter(
-                                        (c) => gamelog.ratingBreakdown?.[c]
-                                    ).map((category) => (
-                                        <Fragment key={category}>
-                                            <dt className="text-content-secondary">
-                                                {
-                                                    RATING_CATEGORY_LABEL[
-                                                        category
-                                                    ]
-                                                }
-                                            </dt>
-                                            <dd className="font-mono font-semibold text-content tabular-nums">
-                                                {
-                                                    gamelog.ratingBreakdown?.[
-                                                        category
-                                                    ]
-                                                }
-                                                <span className="text-content-muted">
-                                                    /10
-                                                </span>
-                                            </dd>
-                                        </Fragment>
-                                    ))}
-                                </dl>
+                                <>
+                                    <RatingBadge
+                                        value={gamelog.rating}
+                                        size="lg"
+                                    />
+                                    <span className="text-label-sm text-content-muted">
+                                        {gamelog.rating === null
+                                            ? "Not rated"
+                                            : isMine
+                                              ? "Your rating"
+                                              : "Their rating"}
+                                    </span>
+                                </>
                             )}
                         </div>
-                    )}
 
-                    {achievementsTotal > 0 && (
-                        <div className="flex shrink-0 flex-col items-center gap-1.5 border-l border-subtle pl-5">
-                            <AchievementRing
-                                done={achievementsDone}
-                                total={achievementsTotal}
-                            />
-                            <span className="font-mono text-label-sm text-content-secondary">
-                                {achievementsDone} of {achievementsTotal}
-                            </span>
-                            {/* The word the rest of the app uses for this —
-                                the shelf sorts by "Completion" too. */}
-                            <span className="text-label-sm text-content-muted">
-                                Completion
-                            </span>
-                        </div>
-                    )}
+                        {achievementsTotal > 0 && (
+                            <div className="flex shrink-0 items-center gap-3 border-l border-subtle pl-4">
+                                <AchievementRing
+                                    done={achievementsDone}
+                                    total={achievementsTotal}
+                                />
+                                <div className="flex flex-col gap-0.5">
+                                    <span className="font-mono text-label-sm text-content-secondary">
+                                        {achievementsDone} of{" "}
+                                        {achievementsTotal}
+                                    </span>
+                                    <span className="text-label-sm text-content-muted">
+                                        Achievements
+                                    </span>
+                                </div>
+                            </div>
+                        )}
+                    </div>
+
+                    {gamelog.status !== "backlog" &&
+                        gamelog.ratingBreakdown && (
+                            <dl
+                                aria-label="Rated by category"
+                                className="mt-4 grid grid-cols-2 gap-x-6 gap-y-2 border-t border-subtle pt-3.5 sm:grid-cols-5 sm:gap-x-4"
+                            >
+                                {RATING_CATEGORIES.map((category) => (
+                                    <div
+                                        key={category}
+                                        className="flex items-baseline justify-between gap-2 sm:flex-col sm:justify-start sm:gap-0.5"
+                                    >
+                                        <dt className="truncate text-label-sm text-content-muted">
+                                            {RATING_CATEGORY_LABEL[category]}
+                                        </dt>
+                                        <dd className="font-mono text-body-sm font-semibold text-content tabular-nums">
+                                            {
+                                                gamelog.ratingBreakdown?.[
+                                                    category
+                                                ]
+                                            }
+                                        </dd>
+                                    </div>
+                                ))}
+                            </dl>
+                        )}
                 </div>
 
                 {hasHours && (

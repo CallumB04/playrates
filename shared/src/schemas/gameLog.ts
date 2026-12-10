@@ -38,8 +38,8 @@ const RatingSchema = z
  *  backlog log's alone: the service clears it as the log moves on. */
 export const HYPE_MAX = 5;
 
-/** What an advanced rating scores, each from 1 to 10. Any can be left out,
- *  as a game with no story has none to score. */
+/** What an advanced rating scores, each a whole 1 to 10. All five or none:
+ *  an average of three of them isn't the same kind of figure. */
 export const RATING_CATEGORIES = [
   "gameplay",
   "story",
@@ -48,40 +48,43 @@ export const RATING_CATEGORIES = [
   "characters",
 ] as const;
 export type RatingCategory = (typeof RATING_CATEGORIES)[number];
-export type RatingBreakdown = Partial<Record<RatingCategory, number>>;
+export type RatingBreakdown = Record<RatingCategory, number>;
 
 const CategoryScoreSchema = z.number().int().min(1).max(10);
 export const RatingBreakdownSchema = z
   .object(
     Object.fromEntries(
-      RATING_CATEGORIES.map((c) => [c, CategoryScoreSchema.optional()]),
-    ) as Record<RatingCategory, z.ZodOptional<typeof CategoryScoreSchema>>,
+      RATING_CATEGORIES.map((c) => [c, CategoryScoreSchema]),
+    ) as Record<RatingCategory, typeof CategoryScoreSchema>,
   )
   .strict();
 
-/** Only the categories with a score, or null with none: an empty breakdown
- *  is no breakdown. */
+/** The breakdown when every category has a whole score from 1 to 10, else
+ *  null: a part-filled one is treated as none. */
 export const cleanBreakdown = (
-  breakdown: RatingBreakdown | null | undefined,
+  breakdown: Partial<Record<RatingCategory, unknown>> | null | undefined,
 ): RatingBreakdown | null => {
   if (!breakdown) return null;
-  const kept: RatingBreakdown = {};
+  const kept = {} as RatingBreakdown;
   for (const category of RATING_CATEGORIES) {
     const score = breakdown[category];
-    if (typeof score === "number") kept[category] = score;
+    if (typeof score !== "number" || !Number.isInteger(score)) return null;
+    if (score < 1 || score > 10) return null;
+    kept[category] = score;
   }
-  return Object.keys(kept).length > 0 ? kept : null;
+  return kept;
 };
 
 /** The rating a breakdown makes: its scores' mean, to the nearest half
- *  point, as every rating is. */
+ *  point. Null for a breakdown that isn't whole. */
 export const overallRating = (
-  breakdown: RatingBreakdown | null | undefined,
+  breakdown: Partial<Record<RatingCategory, unknown>> | null | undefined,
 ): number | null => {
-  const scores = Object.values(cleanBreakdown(breakdown) ?? {});
-  if (scores.length === 0) return null;
+  const whole = cleanBreakdown(breakdown);
+  if (!whole) return null;
+  const scores = Object.values(whole);
   const mean = scores.reduce((a, b) => a + b, 0) / scores.length;
-  return Math.min(10, Math.max(0.5, Math.round(mean * 2) / 2));
+  return Math.round(mean * 2) / 2;
 };
 export const HypeSchema = z.number().int().min(1).max(HYPE_MAX);
 

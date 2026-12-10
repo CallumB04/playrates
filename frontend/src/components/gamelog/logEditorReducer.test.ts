@@ -351,53 +351,42 @@ describe("filledDetails", () => {
 });
 
 describe("an advanced rating", () => {
-    it("sets the rating to the scores' mean, to the nearest half point", () => {
-        let state = logReducer(draft({ rating: 4 }), {
-            type: "breakdown",
-            value: {},
-        });
-        // Nothing scored yet: the rating stands.
-        expect(state.rating).toBe(4);
+    const all = { gameplay: 9, story: 8, art: 7, soundtrack: 6, characters: 8 };
 
-        state = logReducer(state, {
-            type: "categoryScore",
-            category: "gameplay",
-            value: 9,
+    it("sets the rating it was saved with, its average say", () => {
+        const state = logReducer(draft({ rating: 4 }), {
+            type: "breakdown",
+            value: all,
+            rating: 7.5,
         });
-        state = logReducer(state, {
-            type: "categoryScore",
-            category: "story",
+        expect(state).toMatchObject({ rating: 7.5, breakdown: all });
+    });
+
+    it("leaves the rating there already when told to keep it", () => {
+        const state = logReducer(draft({ rating: 9 }), {
+            type: "breakdown",
+            value: all,
+        });
+        expect(state).toMatchObject({ rating: 9, breakdown: all });
+    });
+
+    it("stays when the rating is changed on its own", () => {
+        const state = logReducer(draft({ rating: 8, breakdown: all }), {
+            type: "rating",
             value: 6,
         });
-        expect(state.breakdown).toEqual({ gameplay: 9, story: 6 });
-        expect(state.rating).toBe(7.5);
+        expect(state).toMatchObject({ rating: 6, breakdown: all });
+    });
 
-        state = logReducer(state, {
-            type: "categoryScore",
-            category: "story",
+    it("goes when removed, leaving the rating", () => {
+        const state = logReducer(draft({ rating: 7.5, breakdown: all }), {
+            type: "breakdown",
             value: null,
         });
-        expect(state.breakdown).toEqual({ gameplay: 9 });
-        expect(state.rating).toBe(9);
-    });
-
-    it("is one score again once the rating is set on its own", () => {
-        const state = logReducer(
-            draft({ rating: 8, breakdown: { gameplay: 8 } }),
-            { type: "rating", value: 6 }
-        );
-        expect(state).toMatchObject({ rating: 6, breakdown: null });
-    });
-
-    it("keeps the rating it made when switched back to one score", () => {
-        const state = logReducer(
-            draft({ rating: 7.5, breakdown: { gameplay: 9, story: 6 } }),
-            { type: "breakdown", value: null }
-        );
         expect(state).toMatchObject({ rating: 7.5, breakdown: null });
     });
 
-    it("comes back with a log rated that way, and goes to the API scored", () => {
+    it("comes back with a log rated that way, and goes to the API", () => {
         const state = logReducer(draft(), {
             type: "hydrate",
             log: {
@@ -406,7 +395,7 @@ describe("an advanced rating", () => {
                 status: "played",
                 playedStatus: null,
                 rating: 8.5,
-                ratingBreakdown: { art: 9, soundtrack: 8 },
+                ratingBreakdown: all,
                 hoursPlayed: null,
                 hoursToBeat: null,
                 startDate: null,
@@ -419,14 +408,8 @@ describe("an advanced rating", () => {
                 updatedAt: "",
             },
         });
-        expect(state.breakdown).toEqual({ art: 9, soundtrack: 8 });
-        expect(toGameLogInput(state).ratingBreakdown).toEqual({
-            art: 9,
-            soundtrack: 8,
-        });
-        // Switched on but nothing scored is no breakdown at all.
-        expect(
-            toGameLogInput(draft({ breakdown: {} })).ratingBreakdown
-        ).toBeNull();
+        expect(state.breakdown).toEqual(all);
+        expect(toGameLogInput(state).ratingBreakdown).toEqual(all);
+        expect(toGameLogInput(draft()).ratingBreakdown).toBeNull();
     });
 });
