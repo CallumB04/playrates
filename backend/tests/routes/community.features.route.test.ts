@@ -106,6 +106,20 @@ describe("who hears about a new message", () => {
     });
   });
 
+  it("quotes a long reply cut short, with an ellipsis to say so", async () => {
+    const { app, state } = buildTestApp({ seed: seed() });
+
+    await post(app, USER_C, {
+      body: doc(`${"This is a long reply. ".repeat(10)}The end.`),
+      parentId: 2,
+    });
+
+    const { excerpt } = state.notifications.find((n) => n.user_id === USER_B)!
+      .data as { excerpt: string };
+    expect(excerpt).toMatch(/^This is a long reply\. .*[a-z.]…$/);
+    expect(excerpt.length).toBeLessThanOrEqual(140);
+  });
+
   /* A opens the thread and B answers it (2). A answers B, then C answers
      A in the same conversation: B hears of both, being part of it. D then
      answers the thread itself, and only A hears of that. */

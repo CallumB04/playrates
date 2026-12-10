@@ -5,7 +5,7 @@ import GameCover from "../game/GameCover";
 import { cn } from "../../lib/cn";
 import ActivitySparkline from "./ActivitySparkline";
 import ArtBackdrop from "../game/ArtBackdrop";
-import { NewMessageCount, PeopleCount } from "./ThreadStats";
+import { MessageCount, PeopleCount } from "./ThreadStats";
 import { threadPath } from "./paths";
 
 /* A colour for each place: the brand's for the leader, and #2 and #3 a
@@ -95,9 +95,7 @@ const TrendingCard = ({ thread, tone }: TrendingCardProps) => {
                     </span>
                     <span className="mt-auto flex items-end justify-between gap-3 pt-1.5">
                         <span className="flex shrink-0 flex-col gap-0.5 text-label-sm text-content-secondary">
-                            <NewMessageCount
-                                count={thread.recentMessageCount}
-                            />
+                            <MessageCount count={thread.messageCount} />
                             <PeopleCount count={thread.contributorCount} />
                         </span>
                         <ActivitySparkline

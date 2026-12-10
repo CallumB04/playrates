@@ -22,7 +22,7 @@ import {
   firstHeading,
   imageSources,
   isUpvoteMilestone,
-  toPlainText,
+  toExcerpt,
 } from "@playrates/shared";
 import {
   react,
@@ -57,6 +57,9 @@ import type {
   MessageCardRow,
   ThreadCardRow,
 } from "./community.repository.js";
+
+/** Trending shows at least this many threads where that many exist. */
+const TRENDING_MIN = 3;
 
 export const createCommunityService = (
   repo: CommunityRepository,
@@ -211,10 +214,22 @@ export const createCommunityService = (
       limit: number,
       viewerId?: string,
     ): Promise<TrendingThread[]> {
-      const rows = await repo.listTrending(
-        limit,
-        (await viewerProfile(viewerId))?.show_sexual_content ?? false,
-      );
+      const explicit =
+        (await viewerProfile(viewerId))?.show_sexual_content ?? false;
+      const recent = await repo.listTrending(limit, explicit);
+      // A quiet fortnight still shows a few threads: the busiest ever.
+      const floor = Math.min(limit, TRENDING_MIN);
+      const rows =
+        recent.length >= floor
+          ? recent
+          : [
+              ...recent,
+              ...(await repo.listBusiest(
+                floor - recent.length,
+                explicit,
+                recent.map((row) => row.id),
+              )),
+            ];
       return Promise.all(
         rows.map(async (row, index) => ({
           ...toThreadCard(row),
@@ -363,10 +378,7 @@ export const createCommunityService = (
       }
       hear(thread.author_id, "thread");
 
-      const excerpt = toPlainText(input.body, { hideSpoilers: true }).slice(
-        0,
-        140,
-      );
+      const excerpt = toExcerpt(input.body, 140, { hideSpoilers: true });
       for (const [recipient, reason] of reasons) {
         await notifications.raise({
           userId: recipient,
@@ -531,9 +543,9 @@ export const createCommunityService = (
             threadId: thread.id,
             threadTitle: thread.title,
             messageId,
-            excerpt: toPlainText(message.body as RichTextDoc, {
+            excerpt: toExcerpt(message.body as RichTextDoc, 140, {
               hideSpoilers: true,
-            }).slice(0, 140),
+            }),
             ...(thread.game_has_sexual_content ? { adult: true } : {}),
           },
         );

@@ -1,5 +1,5 @@
 import type { PatchNote, ReactionState } from "@playrates/shared";
-import { toPlainText } from "@playrates/shared";
+import { toExcerpt } from "@playrates/shared";
 import type {
   CommunityAuthor,
   CommunityMessage,
@@ -80,7 +80,7 @@ export const toLatestReply = (row: LatestReplyRow): LatestReply => ({
   threadTitle: row.thread_title,
   // Quoted where nobody chose to open it, so its spoilers stay covered.
   excerpt: row.body
-    ? toPlainText(row.body as RichTextDoc, { hideSpoilers: true }).slice(0, 140)
+    ? toExcerpt(row.body as RichTextDoc, 140, { hideSpoilers: true })
     : "",
   author: toAuthor(row.author_id, row),
   createdAt: row.created_at,

@@ -22,8 +22,8 @@ const Stat = ({
     </span>
 );
 
-/** Messages in a thread within the trending window. */
-export const NewMessageCount = ({
+/** Every message in a thread, however long ago. */
+export const MessageCount = ({
     count,
     className,
 }: {
@@ -33,7 +33,7 @@ export const NewMessageCount = ({
     <Stat
         icon={MessageSquare}
         figure={formatMessageCount(count)}
-        label={count === 1 ? "new message" : "new messages"}
+        label={count === 1 ? "message" : "messages"}
         className={className}
     />
 );

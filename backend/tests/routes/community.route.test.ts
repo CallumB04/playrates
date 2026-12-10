@@ -609,7 +609,7 @@ describe("community votes", () => {
 });
 
 describe("trending", () => {
-  it("ranks by messages in the last fourteen days only", async () => {
+  it("ranks by messages in the last fourteen days, then fills to three from the busiest", async () => {
     const seed = communitySeed();
     const { app } = buildTestApp({
       seed: {
@@ -645,12 +645,86 @@ describe("trending", () => {
 
     const response = await request(app).get("/api/v1/community/trending");
 
-    expect(response.body.map((t: { id: number }) => t.id)).toEqual([1, 4]);
-    expect(response.body[0]).toMatchObject({ rank: 1, recentMessageCount: 2 });
+    // Old and busy trails the two with recent messages: it only fills.
+    expect(response.body.map((t: { id: number }) => t.id)).toEqual([1, 4, 3]);
+    expect(response.body[0]).toMatchObject({
+      rank: 1,
+      recentMessageCount: 2,
+      messageCount: 3,
+    });
+    expect(response.body[2]).toMatchObject({
+      rank: 3,
+      recentMessageCount: 0,
+      messageCount: 5,
+    });
     expect(response.body[0].activity).toHaveLength(14);
     expect(
       response.body[0].activity.reduce((a: number, b: number) => a + b, 0),
     ).toBe(2);
+  });
+});
+
+describe("trending in a quiet fortnight", () => {
+  const quietSeed = (adultThree = false) => {
+    const seed = communitySeed();
+    const old = (id: number, threadId: number) =>
+      buildMessage({ id, thread_id: threadId, created_at: daysAgo(30) });
+    return {
+      ...seed,
+      games: [
+        buildGame(),
+        buildGame({ id: 2, has_sexual_content: adultThree }),
+      ],
+      communityThreads: [
+        buildThread({ id: 1 }),
+        buildThread({
+          id: 2,
+          subject_kind: "patch_notes",
+          game_id: null,
+          author_id: ADMIN,
+        }),
+        buildThread({ id: 3, game_id: 2 }),
+        buildThread({ id: 4 }),
+        buildThread({ id: 5 }),
+      ],
+      communityMessages: [
+        old(1, 1),
+        ...[10, 11, 12].map((id) => old(id, 3)),
+        ...[20, 21].map((id) => old(id, 4)),
+        old(30, 5),
+        // patch notes are busiest of all, and still never trend
+        ...[40, 41, 42, 43, 44].map((id) => old(id, 2)),
+      ],
+    };
+  };
+
+  it("shows the three busiest threads ever when nothing is recent", async () => {
+    const { app } = buildTestApp({ seed: quietSeed() });
+
+    const response = await request(app).get("/api/v1/community/trending");
+
+    expect(response.body.map((t: { id: number }) => t.id)).toEqual([3, 4, 1]);
+    expect(response.body.map((t: { rank: number }) => t.rank)).toEqual([
+      1, 2, 3,
+    ]);
+  });
+
+  it("asks for no more than the caller wanted", async () => {
+    const { app } = buildTestApp({ seed: quietSeed() });
+
+    const response = await request(app).get(
+      "/api/v1/community/trending?limit=1",
+    );
+
+    expect(response.body.map((t: { id: number }) => t.id)).toEqual([3]);
+  });
+
+  it("keeps an adult game's thread out of the fill for someone who hasn't opted in", async () => {
+    const { app } = buildTestApp({ seed: quietSeed(true) });
+
+    const response = await request(app).get("/api/v1/community/trending");
+
+    expect(response.body.map((t: { id: number }) => t.id)).toEqual([4, 1, 5]);
   });
 });
 
