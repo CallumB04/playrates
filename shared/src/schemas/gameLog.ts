@@ -136,6 +136,8 @@ export const GAME_LOG_SORTS = [
   "ending",
   /** How much you want to play it: the backlog shelf's alone. */
   "hype",
+  /** How long IGDB's players took, beside hoursToBeat, the member's own. */
+  "gameTimeToBeat",
 ] as const;
 
 export const GameLogSortSchema = z.enum(GAME_LOG_SORTS).default("rating");
@@ -250,6 +252,7 @@ export type ShelfGame = Pick<
   | "platforms"
   | "avgRating"
   | "criticScore"
+  | "timeToBeat"
 >;
 
 /** A game on a shelf: one tile, however many consoles it was logged on. */

@@ -1,4 +1,4 @@
-import type { Game } from "@playrates/shared";
+import type { Game, GameTimeToBeat } from "@playrates/shared";
 import type { GameRow } from "../../types/database.types.js";
 import { igdbImage } from "../../providers/games/igdb/igdb.mapper.js";
 
@@ -40,7 +40,21 @@ export const toGame = (row: GameRowWithRelations): Game => ({
   logCount: row.log_count,
   avgRating: num(row.avg_rating),
   ratingCount: row.rating_count,
+  timeToBeat: toTimeToBeat(row),
 });
+
+const hours = (seconds: number | null | undefined): number | null =>
+  seconds ? seconds / 3600 : null;
+
+const toTimeToBeat = (row: GameRow): GameTimeToBeat | null => {
+  const times = {
+    hastily: hours(row.time_to_beat_hastily),
+    normally: hours(row.time_to_beat_normally),
+    completely: hours(row.time_to_beat_completely),
+  };
+  if (Object.values(times).every((t) => t === null)) return null;
+  return { ...times, count: row.time_to_beat_count ?? 0 };
+};
 
 /** Kept for the existing import name. */
 export type GameRowWithPlatforms = GameRowWithRelations;

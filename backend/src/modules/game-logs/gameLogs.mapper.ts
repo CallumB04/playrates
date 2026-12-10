@@ -26,6 +26,7 @@ export interface GameLogWithGame extends GameLog {
     /** So a shelf ordered by one of these can print what it ordered on. */
     | "avgRating"
     | "criticScore"
+    | "timeToBeat"
   > | null;
 }
 
@@ -67,6 +68,7 @@ export const toGameLogWithGame = (row: GameLogRowWithGame): GameLogWithGame => {
       platforms: game.platforms,
       avgRating: game.avgRating,
       criticScore: game.criticScore,
+      timeToBeat: game.timeToBeat,
     },
   };
 };

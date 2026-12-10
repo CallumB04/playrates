@@ -100,3 +100,113 @@ describe("when the morning job fails", () => {
     expect(alert?.text).not.toContain("Wishlist release emails:");
   });
 });
+
+describe("times to beat from IGDB", () => {
+  const timesSeed = () => ({
+    ...seed(),
+    games: [
+      buildGame({ id: 1, title: "Long", igdb_id: 10, is_trending: false }),
+      buildGame({ id: 2, title: "Short", igdb_id: 20, is_trending: false }),
+      buildGame({ id: 3, title: "Lone", igdb_id: 30, is_trending: false }),
+      buildGame({ id: 4, title: "Unknown", igdb_id: 40, is_trending: false }),
+      buildGame({ id: 5, title: "Endless", igdb_id: 50, is_trending: false }),
+      buildGame({
+        id: 6,
+        title: "Not out",
+        igdb_id: 60,
+        is_trending: false,
+        release_date: "2999-01-01",
+      }),
+    ],
+  });
+  const withTimes = (): GamesProvider => ({
+    ...provider([]),
+    allTimesToBeat: vi.fn(async () => [
+      {
+        externalId: 10,
+        hastily: 36_000,
+        normally: 72_000,
+        completely: 0,
+        count: 9,
+      },
+      {
+        externalId: 20,
+        hastily: 3_600,
+        normally: 7_200,
+        completely: 18_000,
+        count: 5,
+      },
+      // One person's answer is shown, but not sorted by.
+      {
+        externalId: 30,
+        hastily: null,
+        normally: 1_800,
+        completely: null,
+        count: 1,
+      },
+      { externalId: 99, hastily: 60, normally: 60, completely: 60, count: 50 },
+      // An endless game's "time", and a game nobody can have finished yet.
+      {
+        externalId: 50,
+        hastily: 3_600,
+        normally: 3_600_000,
+        completely: null,
+        count: 40,
+      },
+      {
+        externalId: 60,
+        hastily: 3_600,
+        normally: 7_200,
+        completely: null,
+        count: 40,
+      },
+    ]),
+  });
+
+  it("writes them in the morning job, and says how many changed", async () => {
+    const { app, state } = buildTestApp({
+      seed: timesSeed(),
+      provider: withTimes(),
+    });
+
+    const response = await run(app);
+
+    // Endless keeps its rushed time; Not out gets nothing.
+    expect(response.body).toMatchObject({ timesToBeat: 4 });
+    expect(state.games.find((g) => g.id === 2)).toMatchObject({
+      time_to_beat_normally: 7_200,
+      time_to_beat_completely: 18_000,
+      time_to_beat_sort: 7_200,
+    });
+    expect((await run(app)).body).toMatchObject({ timesToBeat: 0 });
+  });
+
+  it("hands a game's times out in hours, with a zero as no time", async () => {
+    const { app } = buildTestApp({ seed: timesSeed(), provider: withTimes() });
+    await run(app);
+
+    const game = await request(app).get("/api/v1/games/1");
+
+    expect(game.body.timeToBeat).toEqual({
+      hastily: 10,
+      normally: 20,
+      completely: null,
+      count: 9,
+    });
+    const unknown = await request(app).get("/api/v1/games/4");
+    expect(unknown.body.timeToBeat).toBeNull();
+  });
+
+  it("sorts the library by them, leaving out games without a settled time", async () => {
+    const { app } = buildTestApp({ seed: timesSeed(), provider: withTimes() });
+    await run(app);
+
+    const titles = async (sort: string) =>
+      (await request(app).get(`/api/v1/games?sort=${sort}`)).body.data.map(
+        (g: { title: string }) => g.title,
+      );
+
+    expect(await titles("shortest")).toEqual(["Short", "Long"]);
+    expect(await titles("longest")).toEqual(["Long", "Short"]);
+  });
+});

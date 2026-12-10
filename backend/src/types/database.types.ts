@@ -119,6 +119,14 @@ export interface GameRow {
   /** The critic score weighed by that count, kept by a trigger. Absent
    *  from rows read before the column was added. */
   acclaim?: number | null;
+  /** IGDB players' time to beat, in seconds: rushed, with some extras, to
+   *  100%, and how many sent one. Absent from rows read before them. */
+  time_to_beat_hastily?: number | null;
+  time_to_beat_normally?: number | null;
+  time_to_beat_completely?: number | null;
+  time_to_beat_count?: number | null;
+  /** The "with extras" time once three agree: what the library sorts by. */
+  time_to_beat_sort?: number | null;
   /** IGDB ids of games like it; resolved against the catalogue on read. */
   similar_igdb_ids: number[];
   /** IGDB's series (a franchise, stored negative, where there is none). */

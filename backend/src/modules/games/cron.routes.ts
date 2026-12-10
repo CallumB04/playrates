@@ -7,6 +7,7 @@ import type { Alerts, JobFailure } from "../admin/alerts.js";
 import type { EmailService } from "../email/email.service.js";
 import type { ProgressService } from "../progress/progress.service.js";
 import type { GamesRepository } from "./games.repository.js";
+import { refreshTimesToBeat } from "./timeToBeat.js";
 import { refreshTrending } from "./trending.js";
 
 interface Deps {
@@ -73,6 +74,10 @@ export const createCronRouter = ({
       "Trending list",
       refreshTrending(provider, repo),
     );
+    const timesToBeat = await part(
+      "Times to beat",
+      refreshTimesToBeat(provider, repo),
+    );
     const day = new Date().toISOString().slice(0, 10);
     const wishlist = await part(
       "Wishlist release emails",
@@ -85,7 +90,7 @@ export const createCronRouter = ({
     );
     await alerts.jobFailed("trending", failures);
     if (failures[0]?.part === "Trending list") throw failures[0].error;
-    res.json({ ...trending, wishlist, audience });
+    res.json({ ...trending, ...timesToBeat, wishlist, audience });
   });
 
   // Streaks about to go and tasks nearly done, in the inbox once a day.

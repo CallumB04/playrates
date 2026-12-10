@@ -342,3 +342,42 @@ describe("IGDB provider", () => {
     );
   });
 });
+
+describe("IGDB times to beat", () => {
+  const time = (game_id: number) => ({
+    game_id,
+    hastily: 3600,
+    normally: 7200,
+    count: 4,
+  });
+
+  it("pages through every one, and reads a missing time as none", async () => {
+    const api = upstream([
+      () => Response.json(Array.from({ length: 500 }, (_, i) => time(i + 1))),
+      () => Response.json([{ game_id: 501 }]),
+    ]);
+    const igdb = createIgdbProvider("id", "secret", api.fetchImpl);
+
+    const all = await igdb.allTimesToBeat();
+
+    expect(all).toHaveLength(501);
+    expect(all[0]).toEqual({
+      externalId: 1,
+      hastily: 3600,
+      normally: 7200,
+      completely: null,
+      count: 4,
+    });
+    expect(all[500]).toEqual({
+      externalId: 501,
+      hastily: null,
+      normally: null,
+      completely: null,
+      count: 0,
+    });
+    expect(api.queries.map((q) => q.body)).toEqual([
+      expect.stringContaining("offset 0;"),
+      expect.stringContaining("offset 500;"),
+    ]);
+  });
+});

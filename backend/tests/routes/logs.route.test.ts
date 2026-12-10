@@ -476,6 +476,48 @@ describe("shelves of games", () => {
     expect(await shelfOrder("sort=hoursToBeat&direction=asc")).toEqual([2, 1]);
   });
 
+  /* IGDB's players' time, not the member's own: a backlog has nothing
+     beaten, and this is where "what's short" is asked. */
+  it("sorts a backlog by the average time to beat, a game without one last", async () => {
+    const { app } = buildTestApp({
+      seed: {
+        ...seed(),
+        games: [
+          buildGame({ id: 1, time_to_beat_normally: 36_000 }),
+          buildGame({ id: 2, slug: "second", time_to_beat_normally: 7_200 }),
+          buildGame({ id: 3, slug: "third" }),
+        ],
+        gameLogs: [1, 2, 3].map((id) =>
+          buildGameLog({
+            id,
+            game_id: id,
+            status: "backlog",
+            played_status: null,
+            hours_to_beat: null,
+          }),
+        ),
+      },
+    });
+    const order = async (direction: string) => {
+      const response = await request(app)
+        .get(
+          `/api/v1/me/shelf?status=backlog&sort=gameTimeToBeat&direction=${direction}`,
+        )
+        .set(as(USER_A));
+      expect(response.status).toBe(200);
+      return response.body.data;
+    };
+
+    const shortest = await order("asc");
+    expect(shortest.map((e: { gameId: number }) => e.gameId)).toEqual([
+      2, 1, 3,
+    ]);
+    expect(shortest[0].game.timeToBeat).toMatchObject({ normally: 2 });
+    expect(
+      (await order("desc")).map((e: { gameId: number }) => e.gameId),
+    ).toEqual([1, 2, 3]);
+  });
+
   it("sorts the played shelf by how each game ended, best first", async () => {
     const endings: Record<number, string | null> = {
       1: "retired",

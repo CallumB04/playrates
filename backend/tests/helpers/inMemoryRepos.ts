@@ -859,6 +859,10 @@ export const createInMemoryRepos = (
             (g) => g.release_date !== null && g.release_date > today,
           );
         }
+        // Only games with a time to sort by.
+        if (query.sort === "shortest" || query.sort === "longest") {
+          rows = rows.filter((g) => g.time_to_beat_sort != null);
+        }
 
         // Mirrors the SQL sort map, tiebreaker included.
         const by = {
@@ -870,6 +874,10 @@ export const createInMemoryRepos = (
             b.rating_count - a.rating_count,
           critic: (a: GameRow, b: GameRow) =>
             (b.critic_score ?? -1) - (a.critic_score ?? -1),
+          shortest: (a: GameRow, b: GameRow) =>
+            a.time_to_beat_sort! - b.time_to_beat_sort!,
+          longest: (a: GameRow, b: GameRow) =>
+            b.time_to_beat_sort! - a.time_to_beat_sort!,
           // As game_acclaim() works it out in the database.
           acclaimed: (a: GameRow, b: GameRow) => {
             const acclaim = (g: GameRow) =>
@@ -1010,6 +1018,43 @@ export const createInMemoryRepos = (
       async setTrending(id, isTrending) {
         const game = state.games.find((g) => g.id === id);
         if (game) game.is_trending = isTrending;
+      },
+      // As set_games_time_to_beat does it: zero is no answer, past 200
+      // hours (500 to 100%) is noise, a game not out has none, and the
+      // sort figure waits for three submissions.
+      async setTimesToBeat(rows) {
+        const today = new Date().toISOString().slice(0, 10);
+        const within = (seconds: number | null, hours: number) =>
+          seconds && seconds <= hours * 3600 ? seconds : null;
+        let changed = 0;
+        for (const row of rows) {
+          const game = state.games.find((g) => g.igdb_id === row.externalId);
+          if (!game) continue;
+          const out = !!game.release_date && game.release_date <= today;
+          const next = {
+            time_to_beat_hastily: out ? within(row.hastily, 200) : null,
+            time_to_beat_normally: out ? within(row.normally, 200) : null,
+            time_to_beat_completely: out ? within(row.completely, 500) : null,
+            time_to_beat_count: out ? row.count : null,
+          };
+          if (
+            (game.time_to_beat_hastily ?? null) === next.time_to_beat_hastily &&
+            (game.time_to_beat_normally ?? null) ===
+              next.time_to_beat_normally &&
+            (game.time_to_beat_completely ?? null) ===
+              next.time_to_beat_completely &&
+            (game.time_to_beat_count ?? null) === next.time_to_beat_count
+          )
+            continue;
+          Object.assign(game, next, {
+            time_to_beat_sort:
+              (next.time_to_beat_count ?? 0) >= 3
+                ? next.time_to_beat_normally
+                : null,
+          });
+          changed += 1;
+        }
+        return changed;
       },
       async replaceTrending(ids) {
         for (const g of state.games) {
@@ -1181,6 +1226,8 @@ export const createInMemoryRepos = (
               return l.rating;
             case "hype":
               return l.hype;
+            case "gameTimeToBeat":
+              return game?.time_to_beat_normally ?? null;
           }
         };
 
@@ -1309,6 +1356,8 @@ export const createInMemoryRepos = (
               );
               return hype.length ? Math.max(...hype) : null;
             }
+            case "gameTimeToBeat":
+              return game?.time_to_beat_normally ?? null;
           }
         };
         const latest = (g: (typeof games)[number]) =>

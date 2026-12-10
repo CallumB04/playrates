@@ -37,6 +37,18 @@ export interface Game {
   /** Mean PlayRates rating, and how many it is made of. */
   avgRating: number | null;
   ratingCount: number;
+  /** IGDB players' times, when it has any. Absent from an older API. */
+  timeToBeat?: GameTimeToBeat | null;
+}
+
+/** How long IGDB's players took, in hours: rushed through the story, with
+ *  some extras, and to 100%. Each can be missing; `count` is how many
+ *  answered. */
+export interface GameTimeToBeat {
+  hastily: number | null;
+  normally: number | null;
+  completely: number | null;
+  count: number;
 }
 
 /** One of a game's wide pictures, offered as a profile's background. */
@@ -92,6 +104,9 @@ export const GAME_SORTS = [
   // The critics' score, weighed by how many players know the game. Not a
   // library sort: a year's best.
   "acclaimed",
+  // IGDB players' time to beat; only games with one.
+  "shortest",
+  "longest",
 ] as const;
 export const GameSortSchema = z.enum(GAME_SORTS).default("logged");
 export type GameSort = z.infer<typeof GameSortSchema>;

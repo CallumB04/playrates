@@ -86,6 +86,47 @@ describe("shelfSortOptions", () => {
     });
 });
 
+describe("sorting by time to beat", () => {
+    const label = (mine: boolean, shelf: GameStatus, value: string) =>
+        shelfSortOptions(mine, shelf).find((s) => s.value === value)?.label;
+
+    /* Theirs and IGDB's players' are often far apart, so they never share
+       a name. */
+    it("names the member's own time apart from the average", () => {
+        expect(label(true, "played", "hoursToBeat")).toBe("Your time to beat");
+        expect(label(false, "played", "hoursToBeat")).toBe("User time to beat");
+        expect(label(true, "played", "gameTimeToBeat")).toBe(
+            "Avg. time to beat"
+        );
+    });
+
+    it("offers only the average where nothing has been beaten", () => {
+        for (const shelf of ["backlog", "wishlist"] as const) {
+            expect(label(true, shelf, "hoursToBeat")).toBeUndefined();
+            expect(label(true, shelf, "gameTimeToBeat")).toBe(
+                "Avg. time to beat"
+            );
+        }
+        expect(sortForShelf("hoursToBeat", "backlog")).toBe("hype");
+        expect(sortForShelf("hoursToBeat", "wishlist")).toBe("rating");
+        expect(sortForShelf("gameTimeToBeat", "backlog")).toBe(
+            "gameTimeToBeat"
+        );
+    });
+
+    it("shows the average with extras under the cover", () => {
+        const timed = log();
+        timed.game!.timeToBeat = {
+            hastily: 8,
+            normally: 12.5,
+            completely: 30,
+            count: 4,
+        };
+        expect(shelfFoot(timed, "gameTimeToBeat").value).toBe("12.5h");
+        expect(shelfFoot(log(), "gameTimeToBeat").value).toBe("–");
+    });
+});
+
 describe("sorting by how it ended", () => {
     it("is offered on the played shelf alone", () => {
         const offers = (shelf: GameStatus) =>

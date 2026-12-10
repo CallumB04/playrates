@@ -62,6 +62,16 @@ export interface GamePage {
   hasNext: boolean;
 }
 
+/** How long a game takes, from the provider's players: rushed, with some
+ *  extras, and to 100%, in seconds, with how many people answered. */
+export interface ExternalTimeToBeat {
+  externalId: number;
+  hastily: number | null;
+  normally: number | null;
+  completely: number | null;
+  count: number;
+}
+
 export interface GamesProvider {
   readonly name: string;
   /** True when the provider has the configuration it needs to run. */
@@ -86,6 +96,8 @@ export interface GamesProvider {
   fromSteam(appids: number[]): Promise<Map<number, number>>;
   /** Many games by upstream id, filter or not, as getById. */
   getByIds(externalIds: number[]): Promise<ExternalGame[]>;
+  /** Every game's time to beat the provider has. */
+  allTimesToBeat(): Promise<ExternalTimeToBeat[]>;
 }
 
 /** Used when no credentials are set. Returns empty results rather than throwing,
@@ -115,6 +127,9 @@ export const nullGamesProvider: GamesProvider = {
     return new Map();
   },
   async getByIds() {
+    return [];
+  },
+  async allTimesToBeat() {
     return [];
   },
 };

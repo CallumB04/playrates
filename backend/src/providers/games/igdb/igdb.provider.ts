@@ -4,7 +4,7 @@ import type {
   GamePage,
   GamesProvider,
 } from "../GamesProvider.js";
-import type { AltCover } from "../GamesProvider.js";
+import type { AltCover, ExternalTimeToBeat } from "../GamesProvider.js";
 import {
   altNames,
   pickBackdrops,
@@ -21,6 +21,18 @@ const TOKEN_URL = "https://id.twitch.tv/oauth2/token";
  *  games with everything expanded can take a few seconds, and a job can
  *  wait. Someone waiting on a search or an import can't: past 15s their
  *  browser has given up anyway. */
+interface IgdbTimeToBeat {
+  game_id: number;
+  hastily?: number;
+  normally?: number;
+  completely?: number;
+  count?: number;
+}
+
+/* IGDB holds about ten thousand, so this is a guard against a runaway
+   loop, not a limit anyone reaches. */
+const TIME_TO_BEAT_PAGES = 60;
+
 interface Patience {
   timeoutMs: number;
   attempts: number;
@@ -442,6 +454,27 @@ export const createIgdbProvider = (
         );
       }
       return withEditions(all);
+    },
+
+    async allTimesToBeat() {
+      const all: ExternalTimeToBeat[] = [];
+      for (let page = 0; page < TIME_TO_BEAT_PAGES; page++) {
+        const rows = await query<IgdbTimeToBeat[]>(
+          "game_time_to_beats",
+          `fields game_id,hastily,normally,completely,count; sort id asc; limit ${MAX_LIMIT}; offset ${page * MAX_LIMIT};`,
+        );
+        for (const row of rows) {
+          all.push({
+            externalId: row.game_id,
+            hastily: row.hastily ?? null,
+            normally: row.normally ?? null,
+            completely: row.completely ?? null,
+            count: row.count ?? 0,
+          });
+        }
+        if (rows.length < MAX_LIMIT) break;
+      }
+      return all;
     },
 
     async seriesOf(igdbIds) {

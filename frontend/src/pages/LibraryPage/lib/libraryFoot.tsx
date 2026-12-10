@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import type { Game, GameSort } from "@playrates/shared";
 import type { GameLogSummary } from "@playrates/shared";
 import {
+    formatHours,
     formatLogCount,
     formatReleaseShort,
     releaseYear,
@@ -38,6 +39,9 @@ export const libraryFoot = (
         case "acclaimed":
             // The same coloured box as on the game page.
             return { value: <CriticScore score={game.criticScore} /> };
+        case "shortest":
+        case "longest":
+            return { value: formatHours(game.timeToBeat?.normally) };
         case "released":
             return { value: releaseYear(game.releaseDate) };
         case "upcoming":

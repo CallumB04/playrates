@@ -24,6 +24,20 @@ describe("libraryFoot", () => {
         expect(libraryFoot(game(), "logged").value).toBe("1,284 logs");
     });
 
+    it("shows the time to beat with extras when sorted by length", () => {
+        const timed = game({
+            timeToBeat: {
+                hastily: 8,
+                normally: 12.5,
+                completely: 30,
+                count: 4,
+            },
+        });
+        expect(libraryFoot(timed, "shortest").value).toBe("12.5h");
+        expect(libraryFoot(timed, "longest").value).toBe("12.5h");
+        expect(libraryFoot(game(), "shortest").value).toBe("–");
+    });
+
     it("says log, singular, when there is one", () => {
         expect(libraryFoot(game({ logCount: 1 }), "logged").value).toBe(
             "1 log"
