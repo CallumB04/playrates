@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { mayDrag, readGesture, shouldDismiss } from "./sheetDrag";
+import { mayDrag, readGesture, releaseSpeed, shouldDismiss } from "./sheetDrag";
 
 const el = (html: string) => {
     document.body.innerHTML = html;
@@ -52,19 +52,52 @@ describe("readGesture", () => {
 
 describe("shouldDismiss", () => {
     it("closes past a quarter of the sheet", () => {
-        expect(shouldDismiss({ distance: 210, height: 800, ms: 2000 })).toBe(
+        expect(shouldDismiss({ distance: 210, height: 800, speed: 0 })).toBe(
             true
         );
-        expect(shouldDismiss({ distance: 190, height: 800, ms: 2000 })).toBe(
+        expect(shouldDismiss({ distance: 190, height: 800, speed: 0 })).toBe(
             false
         );
     });
 
     it("closes on a quick flick, however short", () => {
-        expect(shouldDismiss({ distance: 60, height: 800, ms: 80 })).toBe(true);
+        expect(shouldDismiss({ distance: 60, height: 800, speed: 0.8 })).toBe(
+            true
+        );
     });
 
     it("springs back from a nudge, however quick", () => {
-        expect(shouldDismiss({ distance: 10, height: 800, ms: 5 })).toBe(false);
+        expect(shouldDismiss({ distance: 10, height: 800, speed: 2 })).toBe(
+            false
+        );
+    });
+});
+
+describe("releaseSpeed", () => {
+    it("reads the speed from the last moments, not the whole drag", () => {
+        const samples = [
+            { y: 0, at: 0 },
+            { y: 40, at: 1000 },
+            { y: 80, at: 1050 },
+            { y: 120, at: 1100 },
+        ];
+        expect(releaseSpeed(samples, 1110)).toBeCloseTo(0.8);
+    });
+
+    it("is nought once the finger has come to rest", () => {
+        expect(
+            releaseSpeed(
+                [
+                    { y: 0, at: 0 },
+                    { y: 60, at: 20 },
+                ],
+                500
+            )
+        ).toBe(0);
+    });
+
+    it("is nought with nothing to go on", () => {
+        expect(releaseSpeed([], 0)).toBe(0);
+        expect(releaseSpeed([{ y: 10, at: 5 }], 5)).toBe(0);
     });
 });

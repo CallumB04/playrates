@@ -20,8 +20,10 @@
     --animate-dialog-in: dialog-in 220ms cubic-bezier(0.23, 1, 0.32, 1);
     --animate-dialog-out: dialog-out 175ms cubic-bezier(0.23, 1, 0.32, 1)
         forwards;
-    --animate-sheet-in: sheet-rise 320ms cubic-bezier(0.23, 1, 0.32, 1);
-    --animate-sheet-out: sheet-out 255ms cubic-bezier(0.23, 1, 0.32, 1)
+    /* A sheet eases in and out more gently than furniture does: the
+       strong ease-out had it leap off a finger and snap back. */
+    --animate-sheet-in: sheet-rise 420ms cubic-bezier(0.32, 0.72, 0, 1);
+    --animate-sheet-out: sheet-out 320ms cubic-bezier(0.32, 0.72, 0, 1)
         forwards;
     --animate-veil-in: veil 220ms cubic-bezier(0.23, 1, 0.32, 1);
     --animate-veil-out: veil 175ms cubic-bezier(0.23, 1, 0.32, 1) reverse
@@ -42,7 +44,10 @@
 :root {
     --exit-pop: 145;
     --exit-dialog: 175;
-    --exit-sheet: 255;
+    --exit-sheet: 320;
+    /* A pulled sheet springing back, set from useSheetDrag. */
+    --ease-sheet: cubic-bezier(0.32, 0.72, 0, 1);
+    --sheet-settle: 420ms;
 }
 
 /* A menu or a popover, grown from its trigger. Where it hangs from is
@@ -242,5 +247,6 @@
         --exit-pop: 0;
         --exit-dialog: 0;
         --exit-sheet: 0;
+        --sheet-settle: 0ms;
     }
 }

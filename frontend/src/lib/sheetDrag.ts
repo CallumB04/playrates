@@ -34,15 +34,31 @@ export const readGesture = (
     return dy > 0 && dy > Math.abs(dx) ? "drag" : "other";
 };
 
+/* How far back a flick's speed is read from. The whole drag's average
+   missed a slow pull ending in a flick, and counted one that stopped. */
+const FLICK_WINDOW = 100; // ms
+
+/** How fast the finger was going as it let go, in px per ms down, from
+ *  where it was over the last moments. Nought if it had come to rest. */
+export const releaseSpeed = (
+    samples: readonly { y: number; at: number }[],
+    now: number
+): number => {
+    const last = samples[samples.length - 1];
+    if (!last || now - last.at > FLICK_WINDOW) return 0;
+    const first = samples.find((s) => last.at - s.at <= FLICK_WINDOW) ?? last;
+    const ms = last.at - first.at;
+    return ms > 0 ? (last.y - first.y) / ms : 0;
+};
+
 /** Whether letting go here closes the sheet. */
 export const shouldDismiss = ({
     distance,
     height,
-    ms,
+    speed,
 }: {
     distance: number;
     height: number;
-    ms: number;
+    speed: number;
 }): boolean =>
-    distance > height * DISTANCE ||
-    (distance > DRAG_SLOP * 2 && distance / Math.max(ms, 1) > FLICK);
+    distance > height * DISTANCE || (distance > DRAG_SLOP * 2 && speed > FLICK);

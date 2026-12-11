@@ -187,7 +187,7 @@ describe("Modal", () => {
         // The panel keeps its own skin and gains the caller's width.
         expect(dialog.className).toContain("shadow-modal");
         expect(dialog.className).toContain("w-[600px]");
-        expect(dialog.parentElement!.className).toContain(
+        expect(dialog.previousElementSibling!.className).toContain(
             "bg-overlay-backdrop"
         );
     });
@@ -290,6 +290,20 @@ describe("Modal", () => {
             expect(onClose).not.toHaveBeenCalled();
             expect(dialog.style.transform).toBe("translateY(0px)");
             now.mockRestore();
+        });
+
+        it("dims the page behind it as it's pulled, never the sheet itself", () => {
+            const { dialog } = sheet();
+            fireEvent.touchStart(dialog, {
+                touches: [{ clientX: 100, clientY: 100 }],
+            });
+            fireEvent.touchMove(dialog, {
+                touches: [{ clientX: 100, clientY: 500 }],
+            });
+            const veil = dialog.previousElementSibling as HTMLElement;
+            expect(veil.style.opacity).toBe("0.5");
+            expect(dialog.parentElement!.style.opacity).toBe("");
+            expect(dialog.style.opacity).toBe("");
         });
 
         it("scrolls its content rather than moving, when scrolled down", () => {

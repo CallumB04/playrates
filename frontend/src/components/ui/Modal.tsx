@@ -37,8 +37,12 @@ interface ModalProps {
  * retracted, so a `90vh` panel is taller than what you can see.
  */
 const BACKDROP =
-    "fixed inset-0 z-50 flex h-dvh w-full items-end justify-center bg-overlay-backdrop backdrop-blur-sm motion-veil " +
-    "sm:items-center sm:px-4";
+    "fixed inset-0 z-50 flex h-dvh w-full items-end justify-center sm:items-center sm:px-4";
+
+/* Its own layer, not the backdrop's background: dimmed as a sheet is pulled
+   away, it fades without taking the sheet with it. */
+const VEIL =
+    "absolute inset-0 bg-overlay-backdrop backdrop-blur-sm motion-veil";
 
 /* Full width below sm whatever width the caller asks for: a sheet is the
    screen's width, and a max-w meant for the dialog left it short of the
@@ -68,6 +72,7 @@ const Modal = ({
     grabOverArt = false,
 }: ModalProps) => {
     const panelRef = useRef<HTMLDivElement>(null);
+    const veilRef = useRef<HTMLDivElement>(null);
     const { leaving, leave } = useExit(panelRef);
     // Its own ways out play the exit; a caller closing it (after a save)
     // takes it away at once, as it always did.
@@ -80,13 +85,7 @@ const Modal = ({
     // Rendered or not, rather than hidden by a class: Tab can't land on
     // what isn't there.
     const grab = dismissable && grabbable && !wide;
-    const { offset, settling } = useSheetDrag(panelRef, {
-        enabled: grab,
-        onDismiss: close,
-    });
-    const pulled = panelRef.current
-        ? Math.min(1, offset / Math.max(1, panelRef.current.offsetHeight))
-        : 0;
+    useSheetDrag(panelRef, veilRef, { enabled: grab, onDismiss: close });
 
     useOverlay(dismiss);
 
@@ -128,8 +127,13 @@ const Modal = ({
             className={BACKDROP}
             data-leaving={leaving || undefined}
             onMouseDown={dismiss}
-            style={offset ? { opacity: 1 - pulled * 0.6 } : undefined}
         >
+            <div
+                ref={veilRef}
+                aria-hidden
+                data-leaving={leaving || undefined}
+                className={VEIL}
+            />
             <div
                 ref={panelRef}
                 data-leaving={leaving || undefined}
@@ -138,16 +142,6 @@ const Modal = ({
                 aria-labelledby={labelledBy}
                 tabIndex={-1}
                 className={cn(PANEL, className)}
-                style={
-                    offset || settling
-                        ? {
-                              transform: `translateY(${offset}px)`,
-                              transition: settling
-                                  ? "transform 220ms cubic-bezier(0.23, 1, 0.32, 1)"
-                                  : "none",
-                          }
-                        : undefined
-                }
                 onMouseDown={(event) => event.stopPropagation()}
                 onKeyDown={trapTab}
             >
