@@ -408,6 +408,16 @@ const EditProfilePopup: React.FC<EditProfilePopupProps> = ({
                 </Panel>
                 <Panel id={panelId("socials")} shown={view === "socials"}>
                     {inputsFor("socials")}
+                    <div className="flex flex-col gap-1">
+                        <p className="text-label text-content">Gamer IDs</p>
+                        <p className="text-label-sm text-content-muted">
+                            For friends to add you. Nobody else sees them unless
+                            you change that in Settings.
+                        </p>
+                    </div>
+                    <div className="grid gap-3 sm:grid-cols-2">
+                        {inputsFor("socials", true)}
+                    </div>
                     <PrivacyNote />
                 </Panel>
                 <Panel id={panelId("look")} shown={view === "look"}>

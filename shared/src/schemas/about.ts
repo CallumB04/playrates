@@ -20,8 +20,32 @@ export const ABOUT_FIELDS = [
   "website",
   "discord",
   "steam",
+  "psn",
+  "xbox",
+  "switchCode",
+  "riot",
+  "epic",
+  "tiktok",
+  "youtube",
+  "twitch",
 ] as const;
 export type AboutField = (typeof ABOUT_FIELDS)[number];
+
+/** Names to add someone by on a console or launcher. Copied, never linked. */
+export const GAMER_ID_FIELDS = [
+  "psn",
+  "xbox",
+  "switchCode",
+  "riot",
+  "epic",
+] as const satisfies readonly AboutField[];
+
+/** Channels on other sites, each always a link to that site. */
+export const CHANNEL_FIELDS = [
+  "tiktok",
+  "youtube",
+  "twitch",
+] as const satisfies readonly AboutField[];
 
 /** On the About card beside the fields, but not typed in there: their age,
  *  worked out from a birthday given once, when they joined, and when they
@@ -43,17 +67,29 @@ export type AboutVisibility = Record<AboutKey, ProfileVisibility>;
  *  given, at sign-up; accounts from before that were pinned hidden. An age
  *  starts with friends: members can be 13. When someone joined and was last
  *  on were public before they could be hidden, and stay so until changed. */
-export const DEFAULT_ABOUT_VISIBILITY: AboutVisibility = {
-  firstName: "everyone",
-  pronouns: "everyone",
-  location: "everyone",
-  website: "everyone",
-  discord: "everyone",
-  steam: "everyone",
-  age: "friends",
-  joined: "everyone",
-  lastSeen: "everyone",
-};
+export const DEFAULT_ABOUT_VISIBILITY = Object.fromEntries(
+  ABOUT_KEYS.map((key) => [
+    key,
+    key === "age" || (GAMER_ID_FIELDS as readonly string[]).includes(key)
+      ? "friends"
+      : "everyone",
+  ]),
+) as AboutVisibility;
+
+/** Where a field starts before its owner says otherwise. The fields added
+ *  after the launch rehearsal start no wider than the profile itself:
+ *  gamer IDs at friends at most, channels at the profile's own setting. */
+export const aboutDefaultFor = (
+  key: AboutKey,
+  profile: ProfileVisibility,
+): ProfileVisibility =>
+  (GAMER_ID_FIELDS as readonly string[]).includes(key)
+    ? profile === "private"
+      ? profile
+      : "friends"
+    : (CHANNEL_FIELDS as readonly string[]).includes(key)
+      ? profile
+      : DEFAULT_ABOUT_VISIBILITY[key];
 
 /** The facts a viewer may see. `lastSeen` is a day, YYYY-MM-DD in UTC:
  *  the hour someone was on is more than a profile needs to say. */
@@ -95,18 +131,13 @@ export const BirthDateSchema = z
 /** The fields a viewer may see, and only those that are filled in. */
 export type ProfileAbout = Partial<Record<AboutField, string>>;
 
+// Built from the keys rather than spelled out: it's on every first page.
 export const AboutVisibilitySchema = z
-  .object({
-    firstName: VisibilitySchema,
-    pronouns: VisibilitySchema,
-    location: VisibilitySchema,
-    website: VisibilitySchema,
-    discord: VisibilitySchema,
-    steam: VisibilitySchema,
-    age: VisibilitySchema,
-    joined: VisibilitySchema,
-    lastSeen: VisibilitySchema,
-  })
+  .object(
+    Object.fromEntries(ABOUT_KEYS.map((key) => [key, VisibilitySchema])) as {
+      [K in AboutKey]: typeof VisibilitySchema;
+    },
+  )
   .partial()
   .strict();
 
@@ -138,6 +169,45 @@ export const steamProfileUrl = (input: string): string | null => {
   return null;
 };
 
+/** A channel's address from a pasted link, an @handle or the bare name.
+ *  Null for anything else, so the link can only ever go to that site. */
+const channelUrl =
+  (host: string, base: string, name: RegExp) =>
+  (input: string): string | null => {
+    const value = input.trim();
+    const handle = (
+      new RegExp(
+        `^(?:https?://)?(?:www\\.|m\\.)?${host}/([^/?#]+)/?([?#].*)?$`,
+        "i",
+      ).exec(value)?.[1] ?? value
+    ).replace(/^@/, "");
+    return name.test(handle) ? base + handle : null;
+  };
+
+export const tiktokUrl = channelUrl(
+  "tiktok\\.com",
+  "https://www.tiktok.com/@",
+  /^[\w.]{2,24}$/,
+);
+export const youtubeUrl = channelUrl(
+  "youtube\\.com",
+  "https://www.youtube.com/@",
+  /^[\w.-]{3,30}$/,
+);
+export const twitchUrl = channelUrl(
+  "twitch\\.tv",
+  "https://www.twitch.tv/",
+  /^\w{4,25}$/,
+);
+
+/** A Switch friend code from its twelve digits, however it was typed. */
+export const switchFriendCode = (input: string): string | null => {
+  const d = input.replace(/^\s*SW|[\s-]/gi, "");
+  return /^\d{12}$/.test(d)
+    ? `SW-${d.slice(0, 4)}-${d.slice(4, 8)}-${d.slice(8)}`
+    : null;
+};
+
 /** A Discord username, or the older name#1234 form. */
 export const DISCORD_USERNAME = /^[A-Za-z0-9_.]{2,32}(?:#\d{4})?$/;
 
@@ -148,7 +218,59 @@ const clearable = <T extends z.ZodType>(rule: T) =>
     .nullable()
     .optional();
 
+const linked = (to: (input: string) => string | null, message: string) =>
+  clearable(
+    z
+      .string()
+      .trim()
+      .max(200, "200 characters at most")
+      .refine((v) => to(v) !== null, message),
+  );
+
 export const AboutFieldsSchema = z.object({
+  psn: clearable(
+    z
+      .string()
+      .trim()
+      .regex(/^[A-Za-z][\w-]{2,15}$/, "That isn’t a PSN ID"),
+  ),
+  xbox: clearable(
+    z
+      .string()
+      .trim()
+      .regex(/^[A-Za-z0-9 ]{1,15}(#\d{1,4})?$/, "That isn’t an Xbox gamertag"),
+  ),
+  switchCode: clearable(
+    z
+      .string()
+      .trim()
+      .max(20)
+      .refine(
+        (v) => switchFriendCode(v) !== null,
+        "A friend code is SW and twelve digits",
+      ),
+  ),
+  riot: clearable(
+    z
+      .string()
+      .trim()
+      .regex(
+        /^[^#]{3,16}#[A-Za-z0-9]{3,5}$/,
+        "A Riot ID is a name, # and a tag",
+      ),
+  ),
+  epic: clearable(
+    z
+      .string()
+      .trim()
+      .regex(/^[\w .-]{3,16}$/, "That isn’t an Epic name"),
+  ),
+  tiktok: linked(tiktokUrl, "Paste your TikTok address, or your @name"),
+  youtube: linked(
+    youtubeUrl,
+    "Paste your YouTube channel’s address, or its @handle",
+  ),
+  twitch: linked(twitchUrl, "Paste your Twitch address, or your channel name"),
   pronouns: clearable(z.string().trim().max(30, "30 characters at most")),
   location: clearable(z.string().trim().max(60, "60 characters at most")),
   website: clearable(

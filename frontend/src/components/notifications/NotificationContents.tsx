@@ -267,10 +267,15 @@ export const CommunityActivityContent = ({
         >
             <p className={TITLE}>
                 <span className="group-hover:underline">
-                    {formatMessageCount(count)} new {plural(count, "message")}
+                    {formatMessageCount(count)} new{" "}
+                    {notification.following
+                        ? plural(count, "reply", "replies")
+                        : plural(count, "message")}
                 </span>{" "}
                 <span className="font-normal text-content-secondary">
-                    in your thread
+                    {notification.following
+                        ? "in a thread you follow"
+                        : "in your thread"}
                 </span>
             </p>
             {!notification.hidden && (

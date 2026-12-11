@@ -1009,14 +1009,14 @@ isOneToOne: false
                   ]
                 },"profiles": {
                   Row: {
-                    "about_visibility": NonNullable<Json>,"accent": string,"adult_confirmed_at": string | null,"avatar_url": string | null,"background_game_id": number | null,"background_position": number | null,"background_url": string | null,"bio": string,"birth_date": string | null,"card_theme": string | null,"created_at": string,"discord": string | null,"effects": (string)[],"email_prefs": NonNullable<Json>,"first_name": string | null,"frame": string | null,"friend_requests_from": string,"hide_from_search": boolean,"hide_online": boolean,"id": string,"is_admin": boolean,"last_seen_at": string,"location": string | null,"name_colour": string | null,"name_font": string | null,"notifications_seen_at": string | null,"onboarded_at": string | null,"pinned_lists": (number)[],"pinned_reviews": (number)[],"profile_visibility": string,"pronouns": string | null,"referred_by": string | null,"revealed_at": string | null,"section_order": (string)[],"show_on_leaderboards": boolean,"show_sexual_content": boolean,"showcase_badges": (string)[],"showcase_layout": string,"steam": string | null,"timezone": string,"tokens": number,"updated_at": string,"username": string,"username_chosen_at": string | null,"website": string | null,"xp": number,"xp_seen_event_id": number
+                    "about_visibility": NonNullable<Json>,"accent": string,"adult_confirmed_at": string | null,"avatar_url": string | null,"background_game_id": number | null,"background_position": number | null,"background_url": string | null,"bio": string,"birth_date": string | null,"card_theme": string | null,"created_at": string,"discord": string | null,"effects": (string)[],"email_prefs": NonNullable<Json>,"epic": string | null,"first_name": string | null,"frame": string | null,"friend_requests_from": string,"hide_from_search": boolean,"hide_online": boolean,"id": string,"is_admin": boolean,"last_seen_at": string,"location": string | null,"name_colour": string | null,"name_font": string | null,"notifications_seen_at": string | null,"onboarded_at": string | null,"pinned_lists": (number)[],"pinned_reviews": (number)[],"profile_visibility": string,"pronouns": string | null,"psn": string | null,"referred_by": string | null,"revealed_at": string | null,"riot": string | null,"section_order": (string)[],"show_on_leaderboards": boolean,"show_sexual_content": boolean,"showcase_badges": (string)[],"showcase_layout": string,"steam": string | null,"switch_code": string | null,"tiktok": string | null,"timezone": string,"tokens": number,"twitch": string | null,"updated_at": string,"username": string,"username_chosen_at": string | null,"website": string | null,"xbox": string | null,"xp": number,"xp_seen_event_id": number,"youtube": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "about_visibility"?: NonNullable<Json>,"accent"?: string,"adult_confirmed_at"?: string | null,"avatar_url"?: string | null,"background_game_id"?: number | null,"background_position"?: number | null,"background_url"?: string | null,"bio"?: string,"birth_date"?: string | null,"card_theme"?: string | null,"created_at"?: string,"discord"?: string | null,"effects"?: (string)[],"email_prefs"?: NonNullable<Json>,"first_name"?: string | null,"frame"?: string | null,"friend_requests_from"?: string,"hide_from_search"?: boolean,"hide_online"?: boolean,"id": string,"is_admin"?: boolean,"last_seen_at"?: string,"location"?: string | null,"name_colour"?: string | null,"name_font"?: string | null,"notifications_seen_at"?: string | null,"onboarded_at"?: string | null,"pinned_lists"?: (number)[],"pinned_reviews"?: (number)[],"profile_visibility"?: string,"pronouns"?: string | null,"referred_by"?: string | null,"revealed_at"?: string | null,"section_order"?: (string)[],"show_on_leaderboards"?: boolean,"show_sexual_content"?: boolean,"showcase_badges"?: (string)[],"showcase_layout"?: string,"steam"?: string | null,"timezone"?: string,"tokens"?: number,"updated_at"?: string,"username": string,"username_chosen_at"?: string | null,"website"?: string | null,"xp"?: number,"xp_seen_event_id"?: number
+                    "about_visibility"?: NonNullable<Json>,"accent"?: string,"adult_confirmed_at"?: string | null,"avatar_url"?: string | null,"background_game_id"?: number | null,"background_position"?: number | null,"background_url"?: string | null,"bio"?: string,"birth_date"?: string | null,"card_theme"?: string | null,"created_at"?: string,"discord"?: string | null,"effects"?: (string)[],"email_prefs"?: NonNullable<Json>,"epic"?: string | null,"first_name"?: string | null,"frame"?: string | null,"friend_requests_from"?: string,"hide_from_search"?: boolean,"hide_online"?: boolean,"id": string,"is_admin"?: boolean,"last_seen_at"?: string,"location"?: string | null,"name_colour"?: string | null,"name_font"?: string | null,"notifications_seen_at"?: string | null,"onboarded_at"?: string | null,"pinned_lists"?: (number)[],"pinned_reviews"?: (number)[],"profile_visibility"?: string,"pronouns"?: string | null,"psn"?: string | null,"referred_by"?: string | null,"revealed_at"?: string | null,"riot"?: string | null,"section_order"?: (string)[],"show_on_leaderboards"?: boolean,"show_sexual_content"?: boolean,"showcase_badges"?: (string)[],"showcase_layout"?: string,"steam"?: string | null,"switch_code"?: string | null,"tiktok"?: string | null,"timezone"?: string,"tokens"?: number,"twitch"?: string | null,"updated_at"?: string,"username": string,"username_chosen_at"?: string | null,"website"?: string | null,"xbox"?: string | null,"xp"?: number,"xp_seen_event_id"?: number,"youtube"?: string | null
                   }
                   Update: {
-                    "about_visibility"?: NonNullable<Json>,"accent"?: string,"adult_confirmed_at"?: string | null,"avatar_url"?: string | null,"background_game_id"?: number | null,"background_position"?: number | null,"background_url"?: string | null,"bio"?: string,"birth_date"?: string | null,"card_theme"?: string | null,"created_at"?: string,"discord"?: string | null,"effects"?: (string)[],"email_prefs"?: NonNullable<Json>,"first_name"?: string | null,"frame"?: string | null,"friend_requests_from"?: string,"hide_from_search"?: boolean,"hide_online"?: boolean,"id"?: string,"is_admin"?: boolean,"last_seen_at"?: string,"location"?: string | null,"name_colour"?: string | null,"name_font"?: string | null,"notifications_seen_at"?: string | null,"onboarded_at"?: string | null,"pinned_lists"?: (number)[],"pinned_reviews"?: (number)[],"profile_visibility"?: string,"pronouns"?: string | null,"referred_by"?: string | null,"revealed_at"?: string | null,"section_order"?: (string)[],"show_on_leaderboards"?: boolean,"show_sexual_content"?: boolean,"showcase_badges"?: (string)[],"showcase_layout"?: string,"steam"?: string | null,"timezone"?: string,"tokens"?: number,"updated_at"?: string,"username"?: string,"username_chosen_at"?: string | null,"website"?: string | null,"xp"?: number,"xp_seen_event_id"?: number
+                    "about_visibility"?: NonNullable<Json>,"accent"?: string,"adult_confirmed_at"?: string | null,"avatar_url"?: string | null,"background_game_id"?: number | null,"background_position"?: number | null,"background_url"?: string | null,"bio"?: string,"birth_date"?: string | null,"card_theme"?: string | null,"created_at"?: string,"discord"?: string | null,"effects"?: (string)[],"email_prefs"?: NonNullable<Json>,"epic"?: string | null,"first_name"?: string | null,"frame"?: string | null,"friend_requests_from"?: string,"hide_from_search"?: boolean,"hide_online"?: boolean,"id"?: string,"is_admin"?: boolean,"last_seen_at"?: string,"location"?: string | null,"name_colour"?: string | null,"name_font"?: string | null,"notifications_seen_at"?: string | null,"onboarded_at"?: string | null,"pinned_lists"?: (number)[],"pinned_reviews"?: (number)[],"profile_visibility"?: string,"pronouns"?: string | null,"psn"?: string | null,"referred_by"?: string | null,"revealed_at"?: string | null,"riot"?: string | null,"section_order"?: (string)[],"show_on_leaderboards"?: boolean,"show_sexual_content"?: boolean,"showcase_badges"?: (string)[],"showcase_layout"?: string,"steam"?: string | null,"switch_code"?: string | null,"tiktok"?: string | null,"timezone"?: string,"tokens"?: number,"twitch"?: string | null,"updated_at"?: string,"username"?: string,"username_chosen_at"?: string | null,"website"?: string | null,"xbox"?: string | null,"xp"?: number,"xp_seen_event_id"?: number,"youtube"?: string | null
                   }
                   Relationships: [
                     {
@@ -1299,6 +1299,44 @@ isOneToOne: false
       referencedColumns: ["id"]
     },{
       foreignKeyName: "task_swaps_user_id_fkey"
+      columns: ["user_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"thread_follows": {
+                  Row: {
+                    "created_at": string,"following": boolean,"thread_id": number,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"following"?: boolean,"thread_id": number,"user_id": string
+                  }
+                  Update: {
+                    "created_at"?: string,"following"?: boolean,"thread_id"?: number,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "thread_follows_thread_id_fkey"
+      columns: ["thread_id"]
+isOneToOne: false
+      referencedRelation: "community_thread_cards"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "thread_follows_thread_id_fkey"
+      columns: ["thread_id"]
+isOneToOne: false
+      referencedRelation: "community_threads"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "thread_follows_user_id_fkey"
+      columns: ["user_id"]
+isOneToOne: false
+      referencedRelation: "admin_user_directory"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "thread_follows_user_id_fkey"
       columns: ["user_id"]
 isOneToOne: false
       referencedRelation: "profiles"
@@ -1915,6 +1953,9 @@ isOneToOne: false
                            },
 "bump_community_thread_activity":
 { Args: { "p_data": Json,"p_dedupe_key": string,"p_user_id": string }; Returns: undefined
+                           },
+"bump_followed_thread":
+{ Args: { "p_data": Json,"p_dedupe_key": string,"p_user_id": string }; Returns: number
                            },
 "bump_igdb_usage":
 { Args: { "p_error": string,"p_failed": boolean }; Returns: undefined

@@ -65,6 +65,13 @@ export interface SharedPlayer {
   games: { id: number; title: string; coverUrl: string | null }[];
 }
 
+/** Someone who joined this week, for a newcomer's first day on Find
+ *  people. Only those whose profile the viewer may see. */
+export interface NewMember {
+  user: FriendUser;
+  joinedAt: string;
+}
+
 /** Someone who rated a game highly, with what they gave it. */
 export interface GameFan {
   user: FriendUser;

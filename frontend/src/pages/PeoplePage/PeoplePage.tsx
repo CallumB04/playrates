@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useId, useState, type ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
 import type { FriendUser, Profile } from "@playrates/shared";
 import { queryKeys, searchProfiles } from "../../api";
@@ -11,7 +11,12 @@ import PageHeader from "../../components/ui/PageHeader";
 import { TextSkeleton } from "../../components/ui/Skeleton";
 import { useAccountForm } from "../../contexts/AccountFormContext";
 import { useAuth } from "../../contexts/AuthContext";
-import { useTasteMatches } from "../../hooks/queries/useFriends";
+import {
+    useNewMembers,
+    useSharedPlayers,
+    useTasteMatches,
+} from "../../hooks/queries/useFriends";
+import { formatCountOf, relativeTime } from "../../lib/format";
 import { useDebouncedValue } from "../../hooks/useDebouncedValue";
 import { usePageMeta } from "../../hooks/usePageMeta";
 
@@ -51,6 +56,84 @@ const Results = ({ term }: { term: string }) => {
     );
 };
 
+/** One row per person, in the page's one card style. */
+const People = ({
+    people,
+}: {
+    people: { user: FriendUser; trailing: string }[];
+}) => (
+    <ul
+        className={cardClass("grid gap-0.5 p-1.5 sm:grid-cols-2", {
+            padding: "none",
+        })}
+    >
+        {people.map(({ user, trailing }) => (
+            <li key={user.id}>
+                <FriendProfile
+                    user={user}
+                    density="comfortable"
+                    trailing={trailing}
+                />
+            </li>
+        ))}
+    </ul>
+);
+
+const SharedPlayers = () => {
+    const { data, isPending } = useSharedPlayers();
+    if (isPending) return <TextSkeleton lines={3} />;
+    if (!data || data.length === 0) {
+        return (
+            <EmptyNote>
+                Nobody yet. Add the games you’ve played and the people who play
+                them will show up here.
+            </EmptyNote>
+        );
+    }
+    return (
+        <People
+            people={data.map(({ user, shared }) => ({
+                user,
+                trailing: `${formatCountOf(shared, "game")} in common`,
+            }))}
+        />
+    );
+};
+
+const NewMembers = () => {
+    const { data, isPending } = useNewMembers();
+    if (isPending) return <TextSkeleton lines={3} />;
+    if (!data || data.length === 0) {
+        return <EmptyNote>Nobody new this week yet.</EmptyNote>;
+    }
+    return (
+        <People
+            people={data.map(({ user, joinedAt }) => ({
+                user,
+                trailing: `Joined ${relativeTime(joinedAt)}`,
+            }))}
+        />
+    );
+};
+
+const Section = ({
+    title,
+    help,
+    children,
+}: {
+    title: string;
+    help: string;
+    children: ReactNode;
+}) => (
+    <section className="flex flex-col gap-3">
+        <div className="border-b border-subtle pb-2.5">
+            <h2 className="font-display text-section text-content">{title}</h2>
+            <p className="mt-1 text-label text-content-muted">{help}</p>
+        </div>
+        {children}
+    </section>
+);
+
 const Matches = () => {
     const { data, isPending } = useTasteMatches();
     if (isPending) return <TextSkeleton lines={4} />;
@@ -63,21 +146,12 @@ const Matches = () => {
         );
     }
     return (
-        <ul
-            className={cardClass("grid gap-0.5 p-1.5 sm:grid-cols-2", {
-                padding: "none",
-            })}
-        >
-            {data.map(({ user, shared, agreement }) => (
-                <li key={user.id}>
-                    <FriendProfile
-                        user={user}
-                        density="comfortable"
-                        trailing={`${agreement}% alike · ${shared} games`}
-                    />
-                </li>
-            ))}
-        </ul>
+        <People
+            people={data.map(({ user, shared, agreement }) => ({
+                user,
+                trailing: `${agreement}% alike · ${formatCountOf(shared, "game")}`,
+            }))}
+        />
     );
 };
 
@@ -90,6 +164,7 @@ const PeoplePage = () => {
     const { user } = useAuth();
     const { openSignup } = useAccountForm();
     const [term, setTerm] = useState("");
+    const hintId = useId();
     const search = useDebouncedValue(term.trim(), 250);
 
     return (
@@ -107,39 +182,55 @@ const PeoplePage = () => {
                         placeholder="Username"
                         autoComplete="off"
                         maxLength={200}
+                        aria-describedby={
+                            term.trim().length === 1 ? hintId : undefined
+                        }
                     />
+                    {term.trim().length === 1 && (
+                        <span
+                            id={hintId}
+                            className="text-label text-content-muted"
+                        >
+                            Type two letters or more to search.
+                        </span>
+                    )}
                 </label>
 
                 {search.length >= 2 ? (
                     <Results term={search} />
-                ) : (
-                    <section className="flex flex-col gap-3">
-                        <div className="border-b border-subtle pb-2.5">
-                            <h2 className="font-display text-section text-content">
-                                Rate like you
-                            </h2>
-                            <p className="mt-1 text-label text-content-muted">
-                                From the games you have both rated, three at
-                                least.
-                            </p>
-                        </div>
-                        {user ? (
+                ) : user ? (
+                    <>
+                        <Section
+                            title="Plays what you play"
+                            help="People who’ve logged the same games as you. Public profiles only."
+                        >
+                            <SharedPlayers />
+                        </Section>
+                        <Section
+                            title="New this week"
+                            help="Joined in the last seven days."
+                        >
+                            <NewMembers />
+                        </Section>
+                        <Section
+                            title="Rate like you"
+                            help="From the games you have both rated, three at least. Public profiles only."
+                        >
                             <Matches />
-                        ) : (
-                            <div className="flex flex-col items-start gap-3">
-                                <p className="text-body-sm text-content-secondary">
-                                    Sign up and rate a few games to see who
-                                    rates them like you.
-                                </p>
-                                <Button
-                                    onClick={() => openSignup()}
-                                    className="w-full sm:w-auto"
-                                >
-                                    Join PlayRates
-                                </Button>
-                            </div>
-                        )}
-                    </section>
+                        </Section>
+                    </>
+                ) : (
+                    <div className="flex flex-col items-start gap-3">
+                        <p className="text-body-sm text-content-secondary">
+                            Sign up to see who plays and rates the games you do.
+                        </p>
+                        <Button
+                            onClick={() => openSignup()}
+                            className="w-full sm:w-auto"
+                        >
+                            Join PlayRates
+                        </Button>
+                    </div>
                 )}
             </div>
         </>

@@ -367,6 +367,42 @@ export const createInMemoryCommunity = (
       );
     },
 
+    async follow(userId, threadId) {
+      if (
+        !state.threadFollows.some(
+          (f) => f.user_id === userId && f.thread_id === threadId,
+        )
+      ) {
+        state.threadFollows.push({
+          user_id: userId,
+          thread_id: threadId,
+          following: true,
+        });
+      }
+    },
+    async setFollowing(userId, threadId, following) {
+      const row = state.threadFollows.find(
+        (f) => f.user_id === userId && f.thread_id === threadId,
+      );
+      if (row) row.following = following;
+      else
+        state.threadFollows.push({
+          user_id: userId,
+          thread_id: threadId,
+          following,
+        });
+    },
+    async isFollowing(userId, threadId) {
+      return state.threadFollows.some(
+        (f) => f.user_id === userId && f.thread_id === threadId && f.following,
+      );
+    },
+    async followers(threadId) {
+      return state.threadFollows
+        .filter((f) => f.thread_id === threadId && f.following)
+        .map((f) => f.user_id);
+    },
+
     reactions: createMemoryReactionRepo(
       () => state.communityVotes,
       (next) => (state.communityVotes = next),

@@ -17,7 +17,9 @@ export const replyPhrase = (reason: ReplyReason = "reply"): string =>
         ? "replied in your thread"
         : reason === "conversation"
           ? "also replied in"
-          : "replied to you in";
+          : reason === "following"
+            ? "replied in"
+            : "replied to you in";
 
 /** What a reply's line ends on. Hidden, "a thread about an adult game"
  *  says no more than "your thread" already has. */
@@ -35,7 +37,9 @@ const one = (n: AppNotification): string => {
         case "community_reply":
             return `${n.actor.username} ${replyPhrase(n.reason)}${replyTarget(n)}`;
         case "community_thread_activity":
-            return `${formatMessageCount(n.count)} new ${plural(n.count, "message")} in your thread`;
+            return n.following
+                ? `${formatMessageCount(n.count)} new ${plural(n.count, "reply", "replies")} in ${n.threadTitle}`
+                : `${formatMessageCount(n.count)} new ${plural(n.count, "message")} in your thread`;
         case "community_upvote_milestone":
             return `${formatCount(n.milestone)} reactions on your message in ${n.threadTitle}`;
         case "review_upvote_milestone":

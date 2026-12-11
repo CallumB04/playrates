@@ -1,5 +1,4 @@
 import type {
-    BlockedUser,
     FriendActivity,
     FriendEdge,
     FriendRelation,
@@ -74,15 +73,4 @@ export const acceptFriendRequest = async (
 /** Declines, cancels or unfriends, depending on the current status. */
 export const removeFriendship = async (userId: string): Promise<void> => {
     await api.delete(`/me/friends/${userId}`);
-};
-
-export const fetchBlocked = async (): Promise<BlockedUser[]> =>
-    (await api.get<{ data: BlockedUser[] }>("/me/blocks")).data.data;
-
-export const blockUser = async (userId: string): Promise<void> => {
-    await api.post("/me/blocks", { userId });
-};
-
-export const unblockUser = async (userId: string): Promise<void> => {
-    await api.delete(`/me/blocks/${userId}`);
 };

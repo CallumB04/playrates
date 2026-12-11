@@ -19,6 +19,10 @@ export const withBlocks = (
       if (await blocked(draft.userId, draft.actorId)) return;
       await notifications.raise(draft);
     },
+    async bumpFollowedThread(userId, dedupeKey, data, actorId) {
+      if (await blocked(userId, actorId)) return 0;
+      return notifications.bumpFollowedThread(userId, dedupeKey, data, actorId);
+    },
     async raiseOnce(drafts) {
       const allowed = [];
       for (const d of drafts) {

@@ -16,6 +16,7 @@ import {
   type ThreadListQuery,
   type UpdateMessageInput,
   ReactBodySchema,
+  FollowThreadSchema,
 } from "@playrates/shared";
 import { validate } from "../../middleware/validate.js";
 import { AppError } from "../../lib/AppError.js";
@@ -132,6 +133,18 @@ export const createCommunityRouter = ({
       const { threadId } = req.valid!.params as { threadId: number };
       await service.deleteThread(callerId(req), threadId);
       res.status(204).end();
+    },
+  );
+
+  router.put(
+    "/threads/:threadId/follow",
+    requireAuth,
+    validate({ params: ThreadIdParamSchema, body: FollowThreadSchema }),
+    async (req, res) => {
+      const { threadId } = req.valid!.params as { threadId: number };
+      const { following } = req.valid!.body as { following: boolean };
+      await service.setFollowing(callerId(req), threadId, following);
+      res.json({ following });
     },
   );
 

@@ -18,7 +18,7 @@ import {
   ABOUT_KEYS,
   ageOn,
   canSeeProfile,
-  DEFAULT_ABOUT_VISIBILITY,
+  aboutDefaultFor,
   DEFAULT_BACKGROUND_POSITION,
   FALLBACK_ACCENT,
   PROFILE_VISIBILITIES,
@@ -73,6 +73,14 @@ const ABOUT_COLUMNS: Record<AboutField, keyof ProfileRow> = {
   website: "website",
   discord: "discord",
   steam: "steam",
+  psn: "psn",
+  xbox: "xbox",
+  switchCode: "switch_code",
+  riot: "riot",
+  epic: "epic",
+  tiktok: "tiktok",
+  youtube: "youtube",
+  twitch: "twitch",
 };
 
 /** Each field's visibility: what was stored, the default for the rest. A
@@ -85,7 +93,7 @@ export const aboutVisibilityOf = (row: ProfileRow): AboutVisibility => {
       key,
       key in stored
         ? toProfileVisibility(stored[key])
-        : DEFAULT_ABOUT_VISIBILITY[key],
+        : aboutDefaultFor(key, toProfileVisibility(row.profile_visibility)),
     ]),
   ) as AboutVisibility;
 };

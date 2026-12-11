@@ -206,13 +206,17 @@ export const replyEmail = (
       ? "replied in your thread"
       : reason === "conversation"
         ? "also replied in"
-        : "replied to you in";
+        : reason === "following"
+          ? "replied in"
+          : "replied to you in";
   const title =
     reason === "thread"
       ? `${data.actor} replied in your thread`
       : reason === "conversation"
         ? `${data.actor} also replied`
-        : `${data.actor} replied to you`;
+        : reason === "following"
+          ? `${data.actor} replied in a thread you follow`
+          : `${data.actor} replied to you`;
   return build({
     scope: "replies",
     links,

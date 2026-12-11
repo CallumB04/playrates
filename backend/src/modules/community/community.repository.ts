@@ -130,6 +130,16 @@ export interface CommunityRepository {
    *  them. */
   listBodiesByAuthor(userId: string): Promise<unknown[]>;
   deleteThread(id: number): Promise<void>;
+  /** Follows a thread, unless they've turned following it off. */
+  follow(userId: string, threadId: number): Promise<void>;
+  setFollowing(
+    userId: string,
+    threadId: number,
+    following: boolean,
+  ): Promise<void>;
+  /** Null when they've never followed it or turned it off. */
+  isFollowing(userId: string, threadId: number): Promise<boolean>;
+  followers(threadId: number): Promise<string[]>;
   /** Who reacted to which, and with what. */
   reactions: ReactionRepo;
 }
@@ -138,6 +148,47 @@ const THREADS = "community_thread_cards";
 const MESSAGES = "community_message_cards";
 
 export const createCommunityRepository = (db: Db): CommunityRepository => ({
+  async follow(userId, threadId) {
+    const { error } = await db
+      .from("thread_follows")
+      .upsert(
+        { user_id: userId, thread_id: threadId },
+        { onConflict: "user_id,thread_id", ignoreDuplicates: true },
+      );
+    if (error) throw error;
+  },
+
+  async setFollowing(userId, threadId, following) {
+    const { error } = await db
+      .from("thread_follows")
+      .upsert(
+        { user_id: userId, thread_id: threadId, following },
+        { onConflict: "user_id,thread_id" },
+      );
+    if (error) throw error;
+  },
+
+  async isFollowing(userId, threadId) {
+    const { data, error } = await db
+      .from("thread_follows")
+      .select("following")
+      .eq("user_id", userId)
+      .eq("thread_id", threadId)
+      .maybeSingle();
+    if (error) throw error;
+    return (data as { following: boolean } | null)?.following ?? false;
+  },
+
+  async followers(threadId) {
+    const { data, error } = await db
+      .from("thread_follows")
+      .select("user_id")
+      .eq("thread_id", threadId)
+      .eq("following", true);
+    if (error) throw error;
+    return ((data ?? []) as { user_id: string }[]).map((r) => r.user_id);
+  },
+
   async listThreads({
     gameId,
     participantId,

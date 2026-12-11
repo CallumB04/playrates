@@ -374,12 +374,26 @@ describe("SettingsPage's data export", () => {
 
     it("goes straight ahead after a sign-in from moments ago", async () => {
         auth.accessToken = signedIn(60);
-        const u = open("/settings?section=account-closure");
+        const u = open("/settings?section=your-data");
 
-        await u.click(screen.getByRole("button", { name: "Export my data" }));
+        await u.click(screen.getByRole("button", { name: "Download" }));
 
         await waitFor(() => expect(saveFile).toHaveBeenCalled());
         expect(screen.queryByText("Confirm it’s you")).not.toBeInTheDocument();
+        expect(
+            await screen.findByRole("button", { name: "Download again" })
+        ).toBeInTheDocument();
+    });
+
+    it("points the way to it from closing an account", async () => {
+        auth.accessToken = signedIn(60);
+        const u = open("/settings?section=account-closure");
+        await u.click(
+            screen.getByRole("button", { name: "Download your data first" })
+        );
+        expect(
+            screen.getByRole("button", { name: "Download" })
+        ).toBeInTheDocument();
     });
 
     it("asks for the password first when the sign-in is older", async () => {
@@ -392,9 +406,9 @@ describe("SettingsPage's data export", () => {
                     "invalid_credentials"
                 );
         });
-        const u = open("/settings?section=account-closure");
+        const u = open("/settings?section=your-data");
 
-        await u.click(screen.getByRole("button", { name: "Export my data" }));
+        await u.click(screen.getByRole("button", { name: "Download" }));
         expect(screen.getByText("Confirm it’s you")).toBeInTheDocument();
         expect(saveFile).not.toHaveBeenCalled();
 
@@ -417,9 +431,9 @@ describe("SettingsPage's data export", () => {
     // browser sends the password.
     it("doesn't cancel when Enter is pressed in the password field", async () => {
         auth.accessToken = signedIn(3600);
-        const u = open("/settings?section=account-closure");
+        const u = open("/settings?section=your-data");
 
-        await u.click(screen.getByRole("button", { name: "Export my data" }));
+        await u.click(screen.getByRole("button", { name: "Download" }));
         await u.type(
             screen.getByLabelText("Password"),
             "right-password{Enter}"
@@ -432,9 +446,9 @@ describe("SettingsPage's data export", () => {
     it("sends someone who signs in with Google back to Google", async () => {
         auth.providers = ["google"];
         auth.accessToken = signedIn(3600);
-        const u = open("/settings?section=account-closure");
+        const u = open("/settings?section=your-data");
 
-        await u.click(screen.getByRole("button", { name: "Export my data" }));
+        await u.click(screen.getByRole("button", { name: "Download" }));
 
         expect(
             screen.getByText("Log in with Google again to export your data.")

@@ -1,9 +1,11 @@
 import {
+  canSeeProfile,
   relationFor,
   type BlockedUser,
   type FriendActivity,
   type FriendEdge,
   type GameFan,
+  type NewMember,
   type SharedPlayer,
   type TasteMatch,
   type FriendRelation,
@@ -12,7 +14,11 @@ import {
 } from "@playrates/shared";
 import { AppError } from "../../lib/AppError.js";
 import { paginate, toRange } from "../../lib/pagination.js";
-import { isOnline, toAccent } from "../profiles/profiles.mapper.js";
+import {
+  isOnline,
+  toAccent,
+  toProfileVisibility,
+} from "../profiles/profiles.mapper.js";
 import type { ProfilesRepository } from "../profiles/profiles.repository.js";
 import {
   friendAcceptedKey,
@@ -56,6 +62,8 @@ const toEdge = (
 const TASTE_MATCHES_SHOWN = 12;
 const GAME_FANS_SHOWN = 8;
 const SHARED_PLAYERS_SHOWN = 6;
+const NEW_MEMBERS_SHOWN = 6;
+const WEEK_MS = 7 * 24 * 60 * 60 * 1000;
 
 export const createFriendsService = (
   repo: FriendsRepository,
@@ -192,6 +200,42 @@ export const createFriendsService = (
             : [];
         }),
       }));
+    },
+
+    /** Who joined this week, leaving out the caller, their friends, anyone
+     *  blocked either way, and anyone whose profile they may not see. */
+    async newMembers(callerId: string): Promise<NewMember[]> {
+      const since = new Date(Date.now() - WEEK_MS).toISOString();
+      const [rows, edges, hidden] = await Promise.all([
+        // A few spare, for those the filters below leave out.
+        profiles.joinedSince(since, NEW_MEMBERS_SHOWN * 4),
+        repo.listForUser(callerId),
+        blocks.hiddenFrom(callerId),
+      ]);
+      const known = new Set(
+        edges.map((e) =>
+          e.user_a_id === callerId ? e.user_b_id : e.user_a_id,
+        ),
+      );
+      return rows
+        .filter(
+          (row) =>
+            row.id !== callerId &&
+            !known.has(row.id) &&
+            !hidden.has(row.id) &&
+            canSeeProfile(toProfileVisibility(row.profile_visibility), {
+              isOwner: false,
+              isFriend: false,
+            }),
+        )
+        .slice(0, NEW_MEMBERS_SHOWN)
+        .map((row) => ({
+          user: {
+            ...toFriendUser(row),
+            online: !row.hide_online && isOnline(row.last_seen_at),
+          },
+          joinedAt: row.created_at,
+        }));
     },
 
     async gameFans(gameId: number): Promise<GameFan[]> {

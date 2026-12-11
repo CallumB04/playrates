@@ -1,5 +1,6 @@
-import { describe, expect, it, vi } from "vitest";
-import { screen } from "@testing-library/react";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { screen, waitFor } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { Route, Routes } from "react-router-dom";
 import { http, HttpResponse } from "msw";
 import type { ThreadDetail } from "@playrates/shared";
@@ -7,9 +8,12 @@ import { server } from "../../test/msw/server";
 import { renderWithProviders } from "../../test/renderWithProviders";
 import ThreadPage from "./ThreadPage";
 
-vi.mock("../../contexts/AuthContext", () => ({
-    useAuth: () => ({ user: null }),
-}));
+const auth = vi.hoisted(() => ({ user: null as unknown }));
+vi.mock("../../contexts/AuthContext", () => ({ useAuth: () => auth }));
+
+beforeEach(() => {
+    auth.user = null;
+});
 vi.mock("../../contexts/AccountFormContext", () => ({
     useAccountForm: () => ({ openSignup: vi.fn(), openLogin: vi.fn() }),
 }));
@@ -44,9 +48,9 @@ const detail: ThreadDetail = {
     canDeleteThread: false,
 };
 
-const land = () => {
+const land = (thread: ThreadDetail = detail) => {
     server.use(
-        http.get(`${API}/community/threads/5`, () => HttpResponse.json(detail))
+        http.get(`${API}/community/threads/5`, () => HttpResponse.json(thread))
     );
     renderWithProviders(
         <Routes>
@@ -68,5 +72,43 @@ describe("ThreadPage", () => {
         land();
         await screen.findByRole("heading", { name: "Best boss?" });
         expect(art()).not.toBeNull();
+    });
+
+    it("offers no following to someone signed out", async () => {
+        land();
+        await screen.findByRole("heading", { name: "Best boss?" });
+        expect(
+            screen.queryByRole("switch", { name: "Follow this thread" })
+        ).toBeNull();
+    });
+
+    it("follows and unfollows from the thread, going back if it fails", async () => {
+        auth.user = { id: "me", username: "me" };
+        const sent: unknown[] = [];
+        let fail = false;
+        server.use(
+            http.put(
+                `${API}/community/threads/5/follow`,
+                async ({ request }) => {
+                    sent.push(await request.json());
+                    return fail
+                        ? new HttpResponse(null, { status: 500 })
+                        : HttpResponse.json({ following: true });
+                }
+            )
+        );
+        land({ ...detail, following: false });
+        const toggle = await screen.findByRole("switch", {
+            name: "Follow this thread",
+        });
+        expect(toggle).not.toBeChecked();
+
+        await userEvent.click(toggle);
+        expect(toggle).toBeChecked();
+        expect(sent).toEqual([{ following: true }]);
+
+        fail = true;
+        await userEvent.click(toggle);
+        await waitFor(() => expect(toggle).toBeChecked());
     });
 });

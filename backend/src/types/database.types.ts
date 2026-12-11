@@ -55,6 +55,16 @@ export interface ProfileRow {
   discord: string | null;
   /** Always a steamcommunity.com profile address, whatever was typed. */
   steam: string | null;
+  /** Gamer IDs and channels; optional for rows read before they were added.
+   *  Each channel is always that site's address. */
+  psn?: string | null;
+  xbox?: string | null;
+  switch_code?: string | null;
+  riot?: string | null;
+  epic?: string | null;
+  tiktok?: string | null;
+  youtube?: string | null;
+  twitch?: string | null;
   /** Each About field's visibility where it differs from the default. */
   about_visibility: Record<string, string>;
   /** Sparse email switches; a key not there is on. */

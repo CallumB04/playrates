@@ -155,6 +155,7 @@ export const queryKeys = {
         matches: ["friends", "me", "matches"] as const,
         shared: ["friends", "me", "shared"] as const,
         blocked: ["friends", "me", "blocked"] as const,
+        newMembers: ["friends", "me", "new"] as const,
         fans: (gameId: number) => ["friends", "fans", gameId] as const,
         byUsername: (username: string) => ["friends", username] as const,
     },

@@ -95,6 +95,15 @@ export interface NotificationsRepository {
     dedupeKey: string,
     data: Record<string, unknown>,
   ): Promise<void>;
+  /** A followed thread's row: counts up while unread, or starts again at
+   *  one. Returns the count, so the first of a batch can email. `actorId`
+   *  is who posted, for the blocks around it; the row keeps no actor. */
+  bumpFollowedThread(
+    userId: string,
+    dedupeKey: string,
+    data: Record<string, unknown>,
+    actorId: string,
+  ): Promise<number>;
   /** Raises the milestone, or moves an existing one up to it. A milestone
    *  already reached, or passed, is left alone. */
   raiseMilestone(
@@ -357,6 +366,16 @@ export const createNotificationsRepository = (
       p_data: data,
     });
     if (error) throw error;
+  },
+
+  async bumpFollowedThread(userId, dedupeKey, data) {
+    const { data: count, error } = await db.rpc("bump_followed_thread", {
+      p_user_id: userId,
+      p_dedupe_key: dedupeKey,
+      p_data: data,
+    });
+    if (error) throw error;
+    return Number(count ?? 1);
   },
 
   async raiseMilestone(userId, kind, dedupeKey, milestone, data) {

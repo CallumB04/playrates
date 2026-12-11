@@ -11,11 +11,13 @@ import { useAccountForm } from "../../contexts/AccountFormContext";
 import { useNotify } from "../../contexts/NotificationContext";
 import {
     useCommunityMutations,
+    useFollowThread,
     useThread,
 } from "../../hooks/queries/useCommunity";
 import { threadTrail, toPlainText } from "@playrates/shared";
 import { usePageMeta } from "../../hooks/usePageMeta";
 import Breadcrumbs from "../../components/ui/Breadcrumbs";
+import Toggle from "../../components/ui/Toggle";
 import Button from "../../components/ui/Button";
 import { cardClass } from "../../components/ui/cardClass";
 import ConfirmPopup from "../../components/ui/ConfirmPopup";
@@ -56,6 +58,25 @@ const OriginalAuthorBadge = () => (
     </span>
 );
 
+/** On for anyone who posts here; off stays off. */
+const FollowToggle = ({
+    threadId,
+    following,
+}: {
+    threadId: number;
+    following: boolean;
+}) => {
+    const follow = useFollowThread(threadId);
+    return (
+        <Toggle
+            checked={following}
+            onChange={(next) => follow.mutate(next)}
+            label="Follow this thread"
+            className="text-body-sm text-content-secondary"
+        />
+    );
+};
+
 const ThreadPage = () => {
     const { threadId } = useParams();
     const id = Number(threadId);
@@ -78,6 +99,8 @@ const ThreadPage = () => {
     });
 
     const [replyTo, setReplyTo] = useState<ReplyTarget | null>(null);
+    // Reply on the opening message: the composer at the foot says to whom.
+    const [answering, setAnswering] = useState<string | null>(null);
     const [pending, setPending] = useState<Pending | null>(null);
     const [reporting, setReporting] = useState<{
         targetType: "thread" | "message";
@@ -141,10 +164,16 @@ const ThreadPage = () => {
                   const parentId = replyParentId(message);
                   if (parentId === null) {
                       setReplyTo(null);
+                      setAnswering(message.author?.username ?? null);
                       composerRef.current?.scrollIntoView({
                           behavior: "smooth",
                           block: "center",
                       });
+                      composerRef.current
+                          ?.querySelector<HTMLElement>(
+                              "[contenteditable='true'], textarea"
+                          )
+                          ?.focus({ preventScroll: true });
                       return;
                   }
                   setReplyTo({
@@ -258,11 +287,19 @@ const ThreadPage = () => {
                     )}
 
                     <section className="flex flex-col gap-3">
-                        <h2 className="font-display text-section text-content">
-                            {replyCount(data) === 0
-                                ? "Replies"
-                                : `${formatMessageCount(replyCount(data))} ${plural(replyCount(data), "reply", "replies")}`}
-                        </h2>
+                        <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+                            <h2 className="font-display text-section text-content">
+                                {replyCount(data) === 0
+                                    ? "Replies"
+                                    : `${formatMessageCount(replyCount(data))} ${plural(replyCount(data), "reply", "replies")}`}
+                            </h2>
+                            {user && (
+                                <FollowToggle
+                                    threadId={data.thread.id}
+                                    following={!!data.following}
+                                />
+                            )}
+                        </div>
 
                         {data.messages.length <= 1 ? (
                             <EmptyNote>Nobody has replied yet.</EmptyNote>
@@ -357,6 +394,11 @@ const ThreadPage = () => {
                             <MessageComposer
                                 label="Add to the thread"
                                 placeholder="Add to the thread…"
+                                note={
+                                    answering
+                                        ? `Replying to ${answering}`
+                                        : undefined
+                                }
                                 submitLabel="Post reply"
                                 onSubmit={(body) => post(body)}
                             />

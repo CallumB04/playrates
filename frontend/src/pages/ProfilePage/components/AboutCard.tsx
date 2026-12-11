@@ -10,6 +10,7 @@ import {
     lastSeenText,
     linkLabel,
     steamLabel,
+    channelLabel,
 } from "../lib/about";
 import { cn } from "../../../lib/cn";
 
@@ -51,19 +52,23 @@ const ICON_BUTTON =
 
 const LinkChip = ({ field, value }: { field: AboutField; value: string }) => {
     const notify = useNotify();
-    const { icon: Icon, label } = LINK_ROWS.find((r) => r.field === field)!;
+    const {
+        icon: Icon,
+        label,
+        copy,
+    } = LINK_ROWS.find((r) => r.field === field)!;
     const inner = (text: string) => (
         <>
             <Icon size={14} aria-hidden className="shrink-0" />
             <span className="truncate">{text}</span>
         </>
     );
-    // A Discord name isn't an address, so the chip copies it instead.
-    if (field === "discord") {
+    // A name isn't an address, so the chip copies it instead.
+    if (copy) {
         return (
             <button
                 type="button"
-                aria-label={`Copy ${label} username ${value}`}
+                aria-label={`Copy ${label} ${copy} ${value}`}
                 onClick={() =>
                     void navigator.clipboard
                         .writeText(value)
@@ -83,7 +88,13 @@ const LinkChip = ({ field, value }: { field: AboutField; value: string }) => {
             rel="noopener noreferrer nofollow ugc"
             className={CHIP}
         >
-            {inner(field === "website" ? linkLabel(value) : steamLabel(value))}
+            {inner(
+                field === "website"
+                    ? linkLabel(value)
+                    : field === "steam"
+                      ? steamLabel(value)
+                      : channelLabel(value)
+            )}
         </a>
     );
 };
@@ -124,7 +135,7 @@ const AboutCard = ({ profile, owner }: AboutCardProps) => {
         })),
     ].filter((line) => owner || line.value);
     const links = LINK_ROWS.filter(
-        ({ field }) => owner || profile.about[field]
+        ({ field, quiet }) => profile.about[field] || (owner && !quiet)
     );
 
     if (!owner && !profile.bio && lines.length === 0 && links.length === 0)

@@ -124,6 +124,7 @@ export interface SeedData {
   reviews?: ReviewRow[];
   friendships?: FriendshipRow[];
   blocks?: BlockRow[];
+  threadFollows?: { user_id: string; thread_id: number; following: boolean }[];
   notifications?: NotificationRow[];
   platforms?: PlatformRow[];
   platformSystems?: PlatformSystemRow[];
@@ -166,6 +167,7 @@ export interface InMemoryState {
   reviewVotes: { review_id: number; user_id: string; reaction?: string }[];
   friendships: FriendshipRow[];
   blocks: BlockRow[];
+  threadFollows: { user_id: string; thread_id: number; following: boolean }[];
   notifications: NotificationRow[];
   /** When each member last opened the bell (profiles.notifications_seen_at). */
   notificationsSeenAt: Map<string, string>;
@@ -302,6 +304,7 @@ export const createInMemoryRepos = (
     reviewVotes: [],
     friendships: [...(seed.friendships ?? [])],
     blocks: [...(seed.blocks ?? [])],
+    threadFollows: [...(seed.threadFollows ?? [])],
     notifications: [...(seed.notifications ?? [])],
     platforms: [...(seed.platforms ?? [])],
     platformSystems: [...(seed.platformSystems ?? [])],
@@ -660,6 +663,9 @@ export const createInMemoryRepos = (
             (f) => f.user_a_id === userId || f.user_b_id === userId,
           ),
           blocks: state.blocks.filter((b) => b.blocker_id === userId),
+          threadFollows: state.threadFollows.filter(
+            (f) => f.user_id === userId,
+          ),
           notifications: state.notifications.filter(
             (n) => n.user_id === userId,
           ),
@@ -759,6 +765,12 @@ export const createInMemoryRepos = (
             (p) => p.username.toLowerCase() === username.toLowerCase(),
           ) ?? null
         );
+      },
+      async joinedSince(since, limit) {
+        return state.profiles
+          .filter((p) => p.created_at >= since && p.onboarded_at !== null)
+          .sort((a, b) => b.created_at.localeCompare(a.created_at))
+          .slice(0, limit);
       },
       async search(query, from, to) {
         const matched = state.profiles.filter((p) =>
@@ -2145,6 +2157,13 @@ export const createInMemoryRepos = (
           archived_at: null,
           created_at: new Date().toISOString(),
         });
+      },
+      async bumpFollowedThread(userId, dedupeKey, data) {
+        await this.bumpThreadActivity(userId, dedupeKey, data);
+        const row = state.notifications.find(
+          (n) => n.user_id === userId && n.dedupe_key === dedupeKey,
+        );
+        return Number(row?.data.count ?? 1);
       },
       async raiseMilestone(userId, kind, dedupeKey, milestone, data) {
         const existing = state.notifications.find(

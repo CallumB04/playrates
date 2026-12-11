@@ -45,6 +45,10 @@ export const createMyFriendsRouter = ({
     res.json({ data: await service.sharedPlayers(callerId(req)) });
   });
 
+  router.get("/new", async (req, res) => {
+    res.json({ data: await service.newMembers(callerId(req)) });
+  });
+
   // Before "/requests", to match the ordering rule the rest of the file follows.
   router.get(
     "/activity",

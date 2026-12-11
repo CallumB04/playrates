@@ -123,6 +123,16 @@ describe("blocking", () => {
     expect(stranger.body.blockedByYou).toBeUndefined();
   });
 
+  it("leaves each out of the other's search by name", async () => {
+    const { app } = buildTestApp({ seed: blockedSeed() });
+    const response = await request(app)
+      .get("/api/v1/profiles?search=friend")
+      .set("Authorization", authHeader(USER_A));
+    expect(response.body.data).toEqual([]);
+    const signedOut = await request(app).get("/api/v1/profiles?search=friend");
+    expect(signedOut.body.data).toHaveLength(1);
+  });
+
   describe("in the community", () => {
     const seed = () => ({
       ...blockedSeed(),
@@ -335,5 +345,62 @@ describe("a declined request", () => {
       status: "pending",
       requested_by: USER_B,
     });
+  });
+});
+
+describe("new this week", () => {
+  const DAY = 24 * 60 * 60 * 1000;
+  const ago = (days: number) => new Date(Date.now() - days * DAY).toISOString();
+  const joined = (id: string, username: string, days: number, more = {}) =>
+    buildProfile({
+      id,
+      username,
+      created_at: ago(days),
+      onboarded_at: ago(days),
+      ...more,
+    });
+  const seed = () => ({
+    ...baseSeed(),
+    profiles: [
+      buildProfile(),
+      joined(USER_B, "frienduser", 1),
+      joined(USER_C, "newpublic", 2),
+      joined("44444444-4444-4444-4444-444444444444", "newprivate", 2, {
+        profile_visibility: "private",
+      }),
+      joined("55555555-5555-5555-5555-555555555555", "newfriendsonly", 2, {
+        profile_visibility: "friends",
+      }),
+      joined("66666666-6666-6666-6666-666666666666", "lastmonth", 30),
+      joined("77777777-7777-7777-7777-777777777777", "notfinished", 1, {
+        onboarded_at: null,
+      }),
+      joined("88888888-8888-8888-8888-888888888888", "blockedme", 1),
+    ],
+    friendships: [buildFriendship({ status: "accepted" })],
+    blocks: [
+      {
+        blocker_id: "88888888-8888-8888-8888-888888888888",
+        blocked_id: USER_A,
+        created_at: NOW,
+      },
+    ],
+  });
+
+  it("shows only public newcomers from this week, leaving out friends and blocks", async () => {
+    const { app } = buildTestApp({ seed: seed() });
+    const response = await request(app)
+      .get("/api/v1/me/friends/new")
+      .set("Authorization", authHeader(USER_A));
+    expect(
+      response.body.data.map(
+        (m: { user: { username: string } }) => m.user.username,
+      ),
+    ).toEqual(["newpublic"]);
+  });
+
+  it("needs a sign-in", async () => {
+    const { app } = buildTestApp({ seed: seed() });
+    expect((await request(app).get("/api/v1/me/friends/new")).status).toBe(401);
   });
 });

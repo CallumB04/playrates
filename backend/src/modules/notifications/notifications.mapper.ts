@@ -24,6 +24,10 @@ export const communityThreadKey = (threadId: number): string =>
 export const communityReplyKey = (messageId: number): string =>
   `community_reply:${messageId}`;
 
+/** One per follower and thread, counting up until they look. */
+export const followedThreadKey = (threadId: number): string =>
+  `thread_follow:${threadId}`;
+
 /** One per message or review, raised again in place at each milestone. */
 export const communityUpvotesKey = (messageId: number): string =>
   `community_upvotes:${messageId}`;
@@ -123,6 +127,7 @@ export const toNotification = (
         gameTitle: str(row.data.gameTitle),
         coverUrl: str(row.data.coverUrl),
         count: Math.max(1, num(row.data.count) ?? 1),
+        ...(row.data.following === true ? { following: true } : {}),
       };
     }
 

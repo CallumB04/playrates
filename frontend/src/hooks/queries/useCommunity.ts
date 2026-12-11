@@ -10,6 +10,7 @@ import type {
     PatchNote,
     RichTextDoc,
     ReactionKey,
+    ThreadDetail,
 } from "@playrates/shared";
 import {
     createThread,
@@ -29,6 +30,7 @@ import {
     toggleMessageVote,
     type ThreadListFilters,
 } from "../../api";
+import { setThreadFollowing } from "../../api/endpoints/social";
 
 export const useThreads = (filters: ThreadListFilters, enabled = true) =>
     useQuery({
@@ -72,6 +74,25 @@ export const useThread = (threadId: number | undefined) =>
         queryFn: () => fetchThread(threadId!),
         enabled: typeof threadId === "number" && threadId > 0,
     });
+
+/** Following shows at once and goes back if the save fails. */
+export const useFollowThread = (threadId: number) => {
+    const client = useQueryClient();
+    const key = queryKeys.community.thread(threadId);
+    return useMutation({
+        mutationFn: (following: boolean) =>
+            setThreadFollowing(threadId, following),
+        onMutate: async (following) => {
+            await client.cancelQueries({ queryKey: key });
+            const before = client.getQueryData<ThreadDetail>(key);
+            if (before) client.setQueryData(key, { ...before, following });
+            return { before };
+        },
+        onError: (_error, _following, context) => {
+            if (context?.before) client.setQueryData(key, context.before);
+        },
+    });
+};
 
 /** Most recently posted in first, which the full list cannot do: it sorts
  *  by the threads' own activity. */

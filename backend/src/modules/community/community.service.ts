@@ -41,6 +41,7 @@ import type { NotificationsRepository } from "../notifications/notifications.rep
 import {
   communityReplyKey,
   communityUpvotesKey,
+  followedThreadKey,
 } from "../notifications/notifications.mapper.js";
 import {
   buildMessageTree,
@@ -319,11 +320,21 @@ export const createCommunityService = (
         visibleTo(hidden),
       );
       const viewer = await viewerFor(viewerId, thread, rows, hidden);
+      // Opening it is looking: its replies start counting again from here.
+      if (viewerId) {
+        await notifications.markReadByKey(
+          viewerId,
+          followedThreadKey(threadId),
+        );
+      }
       return {
         thread: toThreadCard(thread),
         messages: buildMessageTree(rows, viewer),
         canPost: viewer.isPatchNotes ? viewer.isAdmin : true,
         canDeleteThread: viewer.isAdmin && !viewer.isPatchNotes,
+        following: viewerId
+          ? await repo.isFollowing(viewerId, threadId)
+          : false,
       };
     },
 
@@ -346,6 +357,7 @@ export const createCommunityService = (
         title: input.title,
         body: input.body,
       });
+      await repo.follow(userId, threadId);
       return this.getThread(threadId, userId);
     },
 
@@ -401,6 +413,8 @@ export const createCommunityService = (
         if (id && id !== userId && !reasons.has(id)) reasons.set(id, reason);
       };
       if (answered && !answered.is_opening) hear(answered.author_id, "reply");
+      // Before the conversation, so a thread's author reads "your thread".
+      hear(thread.author_id, "thread");
       if (parentId !== null) {
         for (const m of await repo.listMessages(threadId)) {
           if (
@@ -411,7 +425,6 @@ export const createCommunityService = (
           }
         }
       }
-      hear(thread.author_id, "thread");
 
       const excerpt = toExcerpt(input.body, 140, { hideSpoilers: true });
       for (const [recipient, reason] of reasons) {
@@ -433,7 +446,43 @@ export const createCommunityService = (
         });
       }
 
+      if (thread.subject_kind !== "patch_notes") {
+        await repo.follow(userId, threadId);
+        // Everyone else following it, counted into one row each.
+        for (const follower of await repo.followers(threadId)) {
+          if (follower === userId || reasons.has(follower)) continue;
+          await notifications.bumpFollowedThread(
+            follower,
+            followedThreadKey(threadId),
+            {
+              threadId,
+              threadTitle: thread.title,
+              gameTitle: thread.game_title,
+              coverUrl: thread.game_cover_url,
+              following: true,
+              messageId: row.id,
+              excerpt,
+              ...(thread.game_has_sexual_content ? { adult: true } : {}),
+            },
+            userId,
+          );
+        }
+      }
+
       return messageFor(userId, row);
+    },
+
+    /** Follows a thread or stops, from the thread itself. */
+    async setFollowing(
+      userId: string,
+      threadId: number,
+      following: boolean,
+    ): Promise<void> {
+      const thread = await requireVisibleThread(threadId, userId);
+      if (thread.subject_kind === "patch_notes") {
+        throw AppError.validation("The patch notes can’t be followed");
+      }
+      await repo.setFollowing(userId, threadId, following);
     },
 
     /** A new release in the patch notes: the note as written, and the body

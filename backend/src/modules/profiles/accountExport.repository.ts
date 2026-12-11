@@ -11,6 +11,7 @@ export interface AccountData {
   reviewVotes: unknown[];
   friendships: unknown[];
   blocks: unknown[];
+  threadFollows: unknown[];
   notifications: unknown[];
   communityThreads: unknown[];
   communityMessages: unknown[];
@@ -88,6 +89,7 @@ export const createAccountExportRepository = (
         reviewVotes,
         friendships,
         blocks,
+        threadFollows,
         notifications,
         communityThreads,
         communityMessages,
@@ -120,6 +122,7 @@ export const createAccountExportRepository = (
         ),
         // Who they blocked; who blocked them is someone else's.
         everything("blocks", "created_at", own("blocker_id")),
+        everything("thread_follows", "created_at", own("user_id")),
         everything("notifications", "id", own("user_id")),
         everything("community_threads", "id", own("author_id")),
         everything("community_messages", "id", own("author_id")),
@@ -169,6 +172,7 @@ export const createAccountExportRepository = (
         reviewVotes,
         friendships,
         blocks,
+        threadFollows,
         notifications,
         communityThreads,
         communityMessages,

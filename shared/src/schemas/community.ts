@@ -160,7 +160,11 @@ export interface ThreadDetail {
    *  who is not an admin; true when signed out, where posting asks for one. */
   canPost: boolean;
   canDeleteThread: boolean;
+  /** Whether the viewer follows it. Absent from an API older than it. */
+  following?: boolean;
 }
+
+export const FollowThreadSchema = z.object({ following: z.boolean() }).strict();
 
 export interface PatchNotesSummary {
   thread: ThreadCard;

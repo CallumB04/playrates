@@ -17,6 +17,7 @@ import {
     Smartphone,
     Sun,
     TriangleAlert,
+    HardDriveDownload,
     UserRound,
 } from "lucide-react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
@@ -86,6 +87,7 @@ const SECTIONS: SettingsSection[] = [
     { id: "emails", label: "Emails", icon: Mail },
     { id: "app", label: "App", icon: Smartphone },
     { id: "content", label: "Content", icon: SlidersHorizontal },
+    { id: "your-data", label: "Your data", icon: HardDriveDownload },
     { id: "account-closure", label: "Close account", icon: TriangleAlert },
 ];
 
@@ -235,6 +237,7 @@ const SettingsPage = () => {
                 blob,
                 `playrates-${user?.username ?? "account"}-${day}.json`
             );
+            notify("Your data is in your downloads", "success");
         },
         onError: (error) =>
             needsSignIn(error)
@@ -708,21 +711,48 @@ const SettingsPage = () => {
                     />
                 </Setting>
             </Group>
-            {steamAvailable && (
-                <Group title="Import">
+            </>
+        ),
+
+        "your-data": (
+            <>
+                <Group>
                     <Setting
-                        label="Steam library"
-                        help="Bring in the games you own on Steam. You choose what goes on your shelves."
+                        wide
+                        label="Download your data"
+                        help="Everything PlayRates keeps about you, in one file: your profile, games, reviews, lists, friends, threads, notifications and settings."
                     >
                         <Button
                             variant="secondary"
-                            onClick={() => setImportingSteam(true)}
+                            className="w-full sm:w-auto"
+                            onClick={() => confirmThen("export")}
+                            disabled={exportData.isPending}
                         >
-                            Import
+                            {exportData.isPending
+                                ? "Preparing…"
+                                : exportData.isSuccess
+                                  ? "Download again"
+                                  : "Download"}
                         </Button>
                     </Setting>
                 </Group>
-            )}
+                {steamAvailable && (
+                    <Group title="Import">
+                        <Setting
+                            wide
+                            label="Import from Steam"
+                            help="Bring in the games you own on Steam. You choose what goes on your shelves."
+                        >
+                            <Button
+                                variant="secondary"
+                                className="w-full sm:w-auto"
+                                onClick={() => setImportingSteam(true)}
+                            >
+                                Import
+                            </Button>
+                        </Setting>
+                    </Group>
+                )}
             </>
         ),
 
@@ -739,10 +769,9 @@ const SettingsPage = () => {
                     <Button
                         variant="secondary"
                         className="w-full sm:w-auto"
-                        onClick={() => confirmThen("export")}
-                        disabled={exportData.isPending}
+                        onClick={() => setSection("your-data")}
                     >
-                        {exportData.isPending ? "Exporting…" : "Export my data"}
+                        Download your data first
                     </Button>
                     <Button
                         variant="danger"

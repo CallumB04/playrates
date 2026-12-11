@@ -67,7 +67,12 @@ export interface FriendAcceptedNotification extends NotificationBase {
 
 /** Why a reply reached you: it answered you, it's in your thread, or it's
  *  in a conversation you're part of (a message and its replies). */
-export const REPLY_REASONS = ["reply", "thread", "conversation"] as const;
+export const REPLY_REASONS = [
+  "reply",
+  "thread",
+  "conversation",
+  "following",
+] as const;
 export type ReplyReason = (typeof REPLY_REASONS)[number];
 
 /** A stored reason, or "reply" for one raised before there were others. */
@@ -94,8 +99,9 @@ export interface CommunityReplyNotification extends NotificationBase {
   hidden?: boolean;
 }
 
-/** New messages in a thread you started. One per thread: it counts up while
- *  unread, and the next message after reading it starts again at one. */
+/** New messages in a thread you started or follow. One per thread: it
+ *  counts up while unread, and the next message after reading it starts
+ *  again at one. */
 export interface CommunityThreadActivityNotification extends NotificationBase {
   kind: "community_thread_activity";
   threadId: number;
@@ -103,6 +109,8 @@ export interface CommunityThreadActivityNotification extends NotificationBase {
   gameTitle: string | null;
   coverUrl: string | null;
   count: number;
+  /** A thread they follow rather than one of theirs. */
+  following?: boolean;
   hidden?: boolean;
 }
 
