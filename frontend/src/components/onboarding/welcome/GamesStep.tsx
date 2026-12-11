@@ -233,12 +233,15 @@ const CoverPick = ({
 const searchOf = (typed: string): string | undefined =>
     typed.length >= 2 ? typed : undefined;
 
+/* Before a search, nothing rated for adults: members can be 13. A search
+   finds whatever they've played. */
 const filtersFor = (typed: string): GameListFilters => ({
     // The game typed first, not the most logged game with those letters in.
     sort: searchOf(typed) ? "relevance" : "logged",
     limit: SHOWN,
     count: false,
     search: searchOf(typed),
+    forTeens: searchOf(typed) ? undefined : true,
 });
 
 /**

@@ -34,6 +34,8 @@ export interface ExternalGame {
   website: string | null;
   /** In words: "Mature", "Everyone 10+". */
   esrbRating: string | null;
+  /** PEGI's age: "3", "7", "12", "16" or "18". */
+  pegiRating?: string | null;
   hasSexualContent: boolean;
   /** Professional reviews, averaged, 0-100. */
   criticScore: number | null;

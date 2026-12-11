@@ -68,10 +68,17 @@ describe("buildGameFacts", () => {
         expect(hasFacts(facts())).toBe(true);
     });
 
-    it("prints the age rating in words", () => {
+    it("names each board's age rating it knows", () => {
         expect(facts({ esrbRating: "Everyone 10+" }).rated).toBe(
-            "Everyone 10+"
+            "ESRB Everyone 10+"
         );
+        expect(facts({ esrbRating: "Mature", pegiRating: "18" }).rated).toBe(
+            "ESRB Mature · PEGI 18"
+        );
+        expect(facts({ esrbRating: null, pegiRating: "7" }).rated).toBe(
+            "PEGI 7"
+        );
+        expect(facts({ esrbRating: null, pegiRating: null }).rated).toBeNull();
     });
 });
 

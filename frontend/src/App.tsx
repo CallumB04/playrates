@@ -33,6 +33,7 @@ const ThreadPage = lazy(() => import("./pages/CommunityPage/ThreadPage"));
 const PrivacyPage = lazy(() => import("./pages/legal/PrivacyPage"));
 const TermsPage = lazy(() => import("./pages/legal/TermsPage"));
 const ContactPage = lazy(() => import("./pages/legal/ContactPage"));
+const ParentsPage = lazy(() => import("./pages/legal/ParentsPage"));
 const ProfilePageRoute = lazy(
     () => import("./pages/ProfilePage/ProfilePageRoute")
 );
@@ -258,6 +259,10 @@ function App() {
                                     <Route
                                         path="/contact"
                                         element={<ContactPage />}
+                                    />
+                                    <Route
+                                        path="/parents"
+                                        element={<ParentsPage />}
                                     />
 
                                     <Route

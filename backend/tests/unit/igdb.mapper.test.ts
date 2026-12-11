@@ -192,6 +192,21 @@ describe("toExternalGame", () => {
     ).toBeNull();
   });
 
+  it("keeps PEGI's age as a number, from words or digits", () => {
+    const pegi = (rating: string) =>
+      toExternalGame({
+        ...witcher,
+        age_ratings: [{ organization: 2, rating_category: { rating } }],
+      }).pegiRating;
+    expect(pegi("Eighteen")).toBe("18");
+    expect(pegi("12")).toBe("12");
+    expect(pegi("PEGI 16")).toBe("16");
+    expect(pegi("Fifteen")).toBeNull();
+    expect(
+      toExternalGame({ ...witcher, age_ratings: [] }).pegiRating,
+    ).toBeNull();
+  });
+
   it("flags a game with IGDB's Erotic theme", () => {
     expect(toExternalGame({ ...witcher, themes: [42] }).hasSexualContent).toBe(
       true,

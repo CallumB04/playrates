@@ -42,13 +42,25 @@ const siteName = (url: string): string => {
     }
 };
 
+/** Each board's rating, named, where it's known: a parent reads PEGI in
+ *  the UK and ESRB in America. */
+export const ageRating = (
+    game: Pick<Game, "esrbRating" | "pegiRating">
+): string | null =>
+    [
+        game.esrbRating && `ESRB ${game.esrbRating}`,
+        game.pegiRating && `PEGI ${game.pegiRating}`,
+    ]
+        .filter(Boolean)
+        .join(" · ") || null;
+
 export const buildGameFacts = (
     game: Game,
     platforms: Platform[],
     genres: Genre[]
 ): GameFacts => ({
     released: game.releaseDate ? formatDate(game.releaseDate) : null,
-    rated: game.esrbRating,
+    rated: ageRating(game),
     platforms: named(game.platforms, platforms, (p) => p.displayName),
     genres: named(game.genres, genres, (g) => g.name),
     developers: game.developers,

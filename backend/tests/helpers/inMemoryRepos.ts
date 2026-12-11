@@ -838,6 +838,15 @@ export const createInMemoryRepos = (
           rows = rows.filter((g) => !logged.has(g.id));
         }
 
+        if (query.forTeens) {
+          rows = rows.filter(
+            (g) =>
+              g.esrb_rating !== "Mature" &&
+              g.esrb_rating !== "Adults Only" &&
+              g.pegi_rating !== "18",
+          );
+        }
+
         if (query.releasedAfter) {
           rows = rows.filter(
             (g) =>

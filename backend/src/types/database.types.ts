@@ -113,6 +113,8 @@ export interface GameRow {
   publishers: string[];
   website: string | null;
   esrb_rating: string | null;
+  /** PEGI's age, "3" to "18". Optional for rows read before it was added. */
+  pegi_rating?: string | null;
   is_trending: boolean;
   /** Where IGDB put it among what is trending; null when it isn't. */
   trending_rank: number | null;

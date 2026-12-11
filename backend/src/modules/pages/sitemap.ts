@@ -11,6 +11,7 @@ export const STATIC_PATHS = [
   "/community",
   "/people",
   "/contact",
+  "/parents",
   "/privacy",
   "/terms",
 ];

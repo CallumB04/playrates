@@ -27,6 +27,8 @@ export interface Game {
   website: string | null;
   /** Display-ready: "Mature", "Everyone 10+". */
   esrbRating: string | null;
+  /** PEGI's age, "3" to "18". Absent from an API older than it. */
+  pegiRating?: string | null;
   /** Professional reviews, averaged, 0-100. */
   criticScore: number | null;
   /** Other covers to page through after the main one: special editions,
@@ -139,6 +141,9 @@ export const GameQuerySchema = PaginationSchema.extend({
   /** Release-date window, so "new releases" can exclude unreleased titles. */
   releasedAfter: IsoDateSchema.optional(),
   releasedBefore: IsoDateSchema.optional(),
+  /** Leaves out games rated for adults (ESRB Mature or Adults Only, PEGI
+   *  18), for what a newcomer is shown before they've searched. */
+  forTeens: BooleanQuerySchema.optional(),
   /** Whether the reply needs the total. A rail shows no page count, and
    *  counting is most of what a listing costs. */
   count: BooleanQuerySchema.default(true),

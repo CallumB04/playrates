@@ -33,6 +33,7 @@ const COLUMNS: { heading: string; links: FooterLink[] }[] = [
         heading: "Info",
         links: [
             { to: "/contact", label: "Contact" },
+            { to: "/parents", label: "For parents" },
             { to: "/privacy", label: "Privacy" },
             { to: "/terms", label: "Terms" },
         ],

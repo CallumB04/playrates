@@ -30,6 +30,7 @@ export const toGame = (row: GameRowWithRelations): Game => ({
   publishers: row.publishers ?? [],
   website: row.website,
   esrbRating: row.esrb_rating,
+  pegiRating: row.pegi_rating ?? null,
   hasSexualContent: row.has_sexual_content,
   isTrending: row.is_trending,
   criticScore: row.critic_score,

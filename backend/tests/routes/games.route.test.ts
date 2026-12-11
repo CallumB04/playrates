@@ -121,6 +121,40 @@ describe("games", () => {
     expect(response.body.data).toHaveLength(1);
   });
 
+  it("leaves out games rated for adults when asked, keeping those not rated", async () => {
+    const { app } = buildTestApp({
+      seed: {
+        ...baseSeed(),
+        games: [
+          buildGame({ id: 1, esrb_rating: "Mature" }),
+          buildGame({
+            id: 2,
+            igdb_id: 2,
+            esrb_rating: "Teen",
+            pegi_rating: "18",
+          }),
+          buildGame({ id: 3, igdb_id: 3, esrb_rating: "Adults Only" }),
+          buildGame({
+            id: 4,
+            igdb_id: 4,
+            esrb_rating: "Teen",
+            pegi_rating: "12",
+          }),
+          buildGame({ id: 5, igdb_id: 5, esrb_rating: null }),
+        ],
+      },
+    });
+
+    const response = await request(app).get("/api/v1/games?forTeens=true");
+
+    expect(response.body.data.map((g: { id: number }) => g.id).sort()).toEqual([
+      4, 5,
+    ]);
+    expect(
+      response.body.data.find((g: { id: number }) => g.id === 4).pegiRating,
+    ).toBe("12");
+  });
+
   /** Filtering happens in SQL, so the client never holds the full catalogue. */
   it("can exclude games the caller has already logged", async () => {
     const { app } = buildTestApp({

@@ -166,6 +166,8 @@ const toRow = (g: ExternalGame, now: string) => ({
   publishers: g.publishers,
   website: g.website,
   esrb_rating: g.esrbRating,
+  // Left alone where the source didn't say, as the description is.
+  ...(g.pegiRating !== undefined ? { pegi_rating: g.pegiRating } : {}),
   critic_score: g.criticScore,
   igdb_rating_count: g.igdbRatingCount,
   similar_igdb_ids: g.similarIds,
@@ -339,7 +341,8 @@ export const createGamesRepository = (db: Db): GamesRepository => {
           query.trending === undefined &&
           !excludeLoggedForUser &&
           !query.releasedAfter &&
-          !query.releasedBefore;
+          !query.releasedBefore &&
+          !query.forTeens;
         const linked = !!query.genre || !!query.platform;
         /* Only the few thousand games with a time to beat, so none of the
            catalogue's kept totals fit: counted outright, over their index. */
@@ -382,6 +385,15 @@ export const createGamesRepository = (db: Db): GamesRepository => {
           builder = builder
             .eq("own_logs.user_id", excludeLoggedForUser)
             .is("own_logs", null);
+        }
+
+        // A rating not known isn't one for adults.
+        if (query.forTeens) {
+          builder = builder
+            .or(
+              'esrb_rating.is.null,esrb_rating.not.in.("Mature","Adults Only")',
+            )
+            .or("pegi_rating.is.null,pegi_rating.neq.18");
         }
 
         if (query.releasedAfter) {

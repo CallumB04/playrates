@@ -17,6 +17,7 @@ export interface GameListFilters {
     genre?: string;
     trending?: boolean;
     excludeLogged?: boolean;
+    forTeens?: boolean;
     sort?: GameSort;
     releasedAfter?: string;
     releasedBefore?: string;
