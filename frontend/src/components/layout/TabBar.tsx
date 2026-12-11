@@ -28,7 +28,8 @@ const TAB =
 
 /* The word under each icon: an icon alone meant nothing to the older and
    the lapsed testers. */
-const WORD = "max-w-full truncate px-0.5 text-[11px] leading-tight font-medium";
+const WORD =
+    "max-w-full truncate text-[10.5px] leading-tight font-medium tracking-tight";
 
 /** The tile behind the icon that marks where you are. */
 const Mark = ({
