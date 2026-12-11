@@ -209,4 +209,65 @@ describe("times to beat from IGDB", () => {
     expect(await titles("shortest")).toEqual(["Short", "Long"]);
     expect(await titles("longest")).toEqual(["Long", "Short"]);
   });
+
+  describe("when a game is first opened", () => {
+    const opening = (
+      timesToBeatOf: GamesProvider["timesToBeatOf"],
+    ): GamesProvider => ({
+      ...provider([]),
+      timesToBeatOf: vi.fn(timesToBeatOf),
+    });
+
+    it("fills in the times the daily job hasn't reached yet", async () => {
+      const igdb = opening(async () => [
+        {
+          externalId: 20,
+          hastily: 3_600,
+          normally: 7_200,
+          completely: null,
+          count: 5,
+        },
+      ]);
+      const { app } = buildTestApp({ seed: timesSeed(), provider: igdb });
+
+      const game = await request(app).get("/api/v1/games/2");
+
+      expect(game.body.timeToBeat).toMatchObject({ hastily: 1, normally: 2 });
+      expect(igdb.timesToBeatOf).toHaveBeenCalledWith([20]);
+    });
+
+    it("asks once about a game IGDB has nothing for, not on every visit", async () => {
+      const igdb = opening(async () => []);
+      const { app } = buildTestApp({ seed: timesSeed(), provider: igdb });
+
+      await request(app).get("/api/v1/games/4");
+      const again = await request(app).get("/api/v1/games/4");
+
+      expect(again.body.timeToBeat).toBeNull();
+      expect(igdb.timesToBeatOf).toHaveBeenCalledOnce();
+    });
+
+    it("doesn't ask about a game that isn't out yet", async () => {
+      const igdb = opening(async () => []);
+      const { app } = buildTestApp({ seed: timesSeed(), provider: igdb });
+
+      await request(app).get("/api/v1/games/6");
+
+      expect(igdb.timesToBeatOf).not.toHaveBeenCalled();
+    });
+
+    it("serves the page as it is when IGDB is down, and asks again next time", async () => {
+      const igdb = opening(async () => {
+        throw new Error("IGDB is down");
+      });
+      const { app } = buildTestApp({ seed: timesSeed(), provider: igdb });
+
+      const game = await request(app).get("/api/v1/games/2");
+      await request(app).get("/api/v1/games/2");
+
+      expect(game.status).toBe(200);
+      expect(game.body.timeToBeat).toBeNull();
+      expect(igdb.timesToBeatOf).toHaveBeenCalledTimes(2);
+    });
+  });
 });

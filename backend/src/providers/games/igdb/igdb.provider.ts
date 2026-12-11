@@ -33,6 +33,19 @@ interface IgdbTimeToBeat {
    loop, not a limit anyone reaches. */
 const TIME_TO_BEAT_PAGES = 60;
 
+const TIME_TO_BEAT_FIELDS = "game_id,hastily,normally,completely,count";
+
+/* IGDB's game types for a remaster, an expanded game and a port. */
+const PLAYS_AS_PARENT = new Set([9, 10, 11]);
+
+const toTimeToBeat = (row: IgdbTimeToBeat): ExternalTimeToBeat => ({
+  externalId: row.game_id,
+  hastily: row.hastily ?? null,
+  normally: row.normally ?? null,
+  completely: row.completely ?? null,
+  count: row.count ?? 0,
+});
+
 interface Patience {
   timeoutMs: number;
   attempts: number;
@@ -461,20 +474,73 @@ export const createIgdbProvider = (
       for (let page = 0; page < TIME_TO_BEAT_PAGES; page++) {
         const rows = await query<IgdbTimeToBeat[]>(
           "game_time_to_beats",
-          `fields game_id,hastily,normally,completely,count; sort id asc; limit ${MAX_LIMIT}; offset ${page * MAX_LIMIT};`,
+          `fields ${TIME_TO_BEAT_FIELDS}; sort id asc; limit ${MAX_LIMIT}; offset ${page * MAX_LIMIT};`,
         );
-        for (const row of rows) {
-          all.push({
-            externalId: row.game_id,
-            hastily: row.hastily ?? null,
-            normally: row.normally ?? null,
-            completely: row.completely ?? null,
-            count: row.count ?? 0,
-          });
-        }
+        all.push(...rows.map(toTimeToBeat));
         if (rows.length < MAX_LIMIT) break;
       }
       return all;
+    },
+
+    async timesToBeatOf(externalIds) {
+      const timesOf = async (wanted: number[]) => {
+        const found: ExternalTimeToBeat[] = [];
+        for (let i = 0; i < wanted.length; i += MAX_LIMIT) {
+          const ids = wanted.slice(i, i + MAX_LIMIT).join(",");
+          const rows = await query<IgdbTimeToBeat[]>(
+            "game_time_to_beats",
+            `fields ${TIME_TO_BEAT_FIELDS}; where game_id = (${ids}); limit ${MAX_LIMIT};`,
+            QUICK,
+          );
+          found.push(...rows.map(toTimeToBeat));
+        }
+        return found;
+      };
+
+      const wanted = externalIds.map((id) => Math.trunc(id));
+      const own = await timesOf(wanted);
+      const timed = new Set(own.map((t) => t.externalId));
+      const rest = wanted.filter((id) => !timed.has(id));
+      if (rest.length === 0) return own;
+
+      /* An edition, a remaster, a port or an expanded release plays as the
+         game it came from, where players' times are usually sent. A remake
+         or an add-on doesn't, so keeps none. */
+      const base = new Map<number, number>();
+      for (let i = 0; i < rest.length; i += MAX_LIMIT) {
+        const games = await query<
+          {
+            id: number;
+            version_parent?: number;
+            parent_game?: number;
+            game_type?: number;
+          }[]
+        >(
+          "games",
+          `fields version_parent,parent_game,game_type; where id = (${rest.slice(i, i + MAX_LIMIT).join(",")}); limit ${MAX_LIMIT};`,
+          QUICK,
+        );
+        for (const g of games) {
+          const from =
+            g.version_parent ??
+            (g.game_type !== undefined && PLAYS_AS_PARENT.has(g.game_type)
+              ? g.parent_game
+              : undefined);
+          if (from) base.set(g.id, from);
+        }
+      }
+      if (base.size === 0) return own;
+      const parents = new Map(
+        (await timesOf([...new Set(base.values())])).map((t) => [
+          t.externalId,
+          t,
+        ]),
+      );
+      const borrowed = [...base].flatMap(([id, from]) => {
+        const times = parents.get(from);
+        return times ? [{ ...times, externalId: id }] : [];
+      });
+      return [...own, ...borrowed];
     },
 
     async seriesOf(igdbIds) {

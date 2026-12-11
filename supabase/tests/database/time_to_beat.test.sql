@@ -3,7 +3,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 set search_path = public, extensions;
-select plan(11);
+select plan(14);
 
 insert into public.games (slug, title, igdb_id, release_date, updated_at)
 values ('ttb-short', 'TTB Short', 990001, '2015-01-01', '2020-01-01'),
@@ -79,6 +79,25 @@ select ok(
     not has_function_privilege('anon',
         'public.set_games_time_to_beat(jsonb)', 'execute'),
     'a visitor cannot write times');
+
+select public.mark_games_time_to_beat_checked(
+    array[(select id from public.games where slug = 'ttb-none')]);
+
+select ok(
+    (select time_to_beat_checked_at is not null
+       and updated_at = '2020-01-01'::timestamptz
+     from public.games where slug = 'ttb-none'),
+    'marks a game as asked about, without marking its page as changed');
+
+select is(
+    (select time_to_beat_checked_at from public.games where slug = 'ttb-lone'),
+    null,
+    'marks only the games it is given');
+
+select ok(
+    not has_function_privilege('authenticated',
+        'public.mark_games_time_to_beat_checked(bigint[])', 'execute'),
+    'a member cannot mark games as asked about');
 
 select * from finish();
 rollback;

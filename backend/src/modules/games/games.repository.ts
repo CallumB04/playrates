@@ -100,6 +100,8 @@ export interface GamesRepository {
   /** Writes upstream times to beat onto the games with those upstream ids,
    *  returning how many changed. */
   setTimesToBeat(rows: ExternalTimeToBeat[]): Promise<number>;
+  /** Notes that IGDB was just asked for these games' times. */
+  markTimesToBeatChecked(ids: number[]): Promise<void>;
 }
 
 /**
@@ -764,6 +766,14 @@ export const createGamesRepository = (db: Db): GamesRepository => {
         changed += data ?? 0;
       }
       return changed;
+    },
+
+    async markTimesToBeatChecked(ids) {
+      if (ids.length === 0) return;
+      const { error } = await db.rpc("mark_games_time_to_beat_checked", {
+        p_ids: ids,
+      });
+      if (error) throw error;
     },
 
     async setTrending(id, isTrending) {

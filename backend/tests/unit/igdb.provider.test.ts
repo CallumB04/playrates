@@ -380,4 +380,57 @@ describe("IGDB times to beat", () => {
       expect.stringContaining("offset 500;"),
     ]);
   });
+
+  it("asks for named games' times by their ids", async () => {
+    const api = upstream([
+      () => Response.json([time(7)]),
+      () => Response.json([{ id: 8 }]),
+    ]);
+    const igdb = createIgdbProvider("id", "secret", api.fetchImpl);
+
+    const found = await igdb.timesToBeatOf([7, 8]);
+
+    expect(found).toEqual([
+      {
+        externalId: 7,
+        hastily: 3600,
+        normally: 7200,
+        completely: null,
+        count: 4,
+      },
+    ]);
+    expect(api.queries[0]!.body).toContain("where game_id = (7,8);");
+  });
+
+  it("gives an edition, remaster or port its base game's times, but not a remake", async () => {
+    const api = upstream([
+      () => Response.json([]),
+      () =>
+        Response.json([
+          { id: 2, version_parent: 1 },
+          { id: 3, parent_game: 1, game_type: 9 },
+          { id: 4, parent_game: 1, game_type: 8 },
+          { id: 5 },
+        ]),
+      () => Response.json([time(1)]),
+    ]);
+    const igdb = createIgdbProvider("id", "secret", api.fetchImpl);
+
+    const found = await igdb.timesToBeatOf([2, 3, 4, 5]);
+
+    expect(found.map((t) => t.externalId)).toEqual([2, 3]);
+    expect(found[0]).toMatchObject({ hastily: 3600, normally: 7200 });
+    expect(api.queries[2]!.body).toContain("where game_id = (1);");
+  });
+
+  it("asks no more when nothing it was given has a base game", async () => {
+    const api = upstream([
+      () => Response.json([]),
+      () => Response.json([{ id: 5 }]),
+    ]);
+    const igdb = createIgdbProvider("id", "secret", api.fetchImpl);
+
+    expect(await igdb.timesToBeatOf([5])).toEqual([]);
+    expect(api.queries).toHaveLength(2);
+  });
 });

@@ -1056,6 +1056,11 @@ export const createInMemoryRepos = (
         }
         return changed;
       },
+      async markTimesToBeatChecked(ids) {
+        const now = new Date().toISOString();
+        for (const g of state.games)
+          if (ids.includes(g.id)) g.time_to_beat_checked_at = now;
+      },
       async replaceTrending(ids) {
         for (const g of state.games) {
           const rank = ids.indexOf(g.id);

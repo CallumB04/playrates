@@ -127,6 +127,8 @@ export interface GameRow {
   time_to_beat_count?: number | null;
   /** The "with extras" time once three agree: what the library sorts by. */
   time_to_beat_sort?: number | null;
+  /** When IGDB was last asked for this game's times on their own. */
+  time_to_beat_checked_at?: string | null;
   /** IGDB ids of games like it; resolved against the catalogue on read. */
   similar_igdb_ids: number[];
   /** IGDB's series (a franchise, stored negative, where there is none). */

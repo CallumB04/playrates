@@ -20,6 +20,7 @@ import type {
   GameEventsRepository,
 } from "./gameEvents.repository.js";
 import { toGame, type GameRowWithRelations } from "./games.mapper.js";
+import { fillTimesToBeat, needsTimeToBeat } from "./timeToBeat.js";
 
 /** Enough to fill a row on a wide screen without it scrolling forever. */
 const RELATED_PER_ROW = 8;
@@ -94,6 +95,18 @@ export const createGamesService = (
        withheld. */
       if (row.has_sexual_content && !(await canSeeExplicit(callerId))) {
         throw AppError.notFound("Game");
+      }
+
+      // A game the daily job hasn't given times gets them the first time
+      // it's opened, as its pictures do. Without IGDB, or with it down,
+      // the page goes out as it is.
+      if (provider.isConfigured && needsTimeToBeat(row)) {
+        try {
+          const { filled } = await fillTimesToBeat(provider, repo, [row]);
+          if (filled > 0) return toGame((await repo.findById(id)) ?? row);
+        } catch {
+          // Not marked as asked, so the next visit tries again.
+        }
       }
 
       return toGame(row);

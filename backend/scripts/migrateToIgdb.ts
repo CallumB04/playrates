@@ -40,6 +40,10 @@
  *     Writes IGDB's times to beat now, as the daily job does, without the
  *     rest of that job (its emails among it).
  *
+ *   npm run migrate:igdb -w backend -- --times-to-beat-logged
+ *     Asks IGDB about every logged game that still has no time to beat,
+ *     one by one, as opening its page would.
+ *
  *   npm run migrate:igdb -w backend -- --cleanup
  *     Deletes game events about games that no longer exist.
  */
@@ -53,7 +57,10 @@ import { igdbProviderFromEnv } from "../src/config/igdb.js";
 import { createGamesRepository } from "../src/modules/games/games.repository.js";
 import type { ExternalGame } from "../src/providers/games/GamesProvider.js";
 import { refreshTrending } from "../src/modules/games/trending.js";
-import { refreshTimesToBeat } from "../src/modules/games/timeToBeat.js";
+import {
+  fillTimesToBeat,
+  refreshTimesToBeat,
+} from "../src/modules/games/timeToBeat.js";
 
 const MATCHES_FILE = path.join(process.cwd(), ".cache/igdb-matches.json");
 const PAGE_SIZE = 500;
@@ -417,6 +424,35 @@ const cleanup = async () => {
   console.log(`removed ${total} events about games that are gone`);
 };
 
+/** Every logged game without a time to beat, asked about by its IGDB id. */
+async function timesToBeatLogged() {
+  const provider = requireProvider();
+  const logged = new Set<number>();
+  for (let from = 0; ; from += 1000) {
+    const { data, error } = await db
+      .from("game_logs")
+      .select("game_id")
+      .order("id")
+      .range(from, from + 999);
+    if (error) throw error;
+    for (const row of data) logged.add(row.game_id);
+    if (data.length < 1000) break;
+  }
+  const ids = [...logged];
+  const missing: { id: number; igdb_id: number | null }[] = [];
+  for (let i = 0; i < ids.length; i += 300) {
+    const { data, error } = await db
+      .from("games")
+      .select("id, igdb_id")
+      .in("id", ids.slice(i, i + 300))
+      .is("time_to_beat_count", null);
+    if (error) throw error;
+    missing.push(...data);
+  }
+  console.log(`${ids.length} logged games, ${missing.length} without times`);
+  console.log(await fillTimesToBeat(provider, repo, missing));
+}
+
 const steps: [string, () => Promise<void>][] = [
   ["--match", match],
   ["--apply-matches", applyMatches],
@@ -433,6 +469,7 @@ const steps: [string, () => Promise<void>][] = [
     "--times-to-beat",
     async () => console.log(await refreshTimesToBeat(requireProvider(), repo)),
   ],
+  ["--times-to-beat-logged", timesToBeatLogged],
   ["--cleanup", cleanup],
 ];
 

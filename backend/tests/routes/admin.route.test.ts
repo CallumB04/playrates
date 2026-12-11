@@ -94,6 +94,7 @@ const stubProvider = (overrides: Partial<GamesProvider> = {}): GamesProvider => 
   fromSteam: vi.fn(async () => new Map()),
   getByIds: vi.fn(async () => []),
   allTimesToBeat: vi.fn(async () => []),
+  timesToBeatOf: vi.fn(async () => []),
   ...overrides,
 });
 

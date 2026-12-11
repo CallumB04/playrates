@@ -98,6 +98,8 @@ export interface GamesProvider {
   getByIds(externalIds: number[]): Promise<ExternalGame[]>;
   /** Every game's time to beat the provider has. */
   allTimesToBeat(): Promise<ExternalTimeToBeat[]>;
+  /** The times it has for these games; one without any is left out. */
+  timesToBeatOf(externalIds: number[]): Promise<ExternalTimeToBeat[]>;
 }
 
 /** Used when no credentials are set. Returns empty results rather than throwing,
@@ -130,6 +132,9 @@ export const nullGamesProvider: GamesProvider = {
     return [];
   },
   async allTimesToBeat() {
+    return [];
+  },
+  async timesToBeatOf() {
     return [];
   },
 };
