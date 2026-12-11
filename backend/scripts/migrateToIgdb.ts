@@ -36,6 +36,10 @@
  *   npm run migrate:igdb -w backend -- --trending
  *     Sets the trending games from IGDB now, as the daily job does.
  *
+ *   npm run migrate:igdb -w backend -- --times-to-beat
+ *     Writes IGDB's times to beat now, as the daily job does, without the
+ *     rest of that job (its emails among it).
+ *
  *   npm run migrate:igdb -w backend -- --cleanup
  *     Deletes game events about games that no longer exist.
  */
@@ -49,6 +53,7 @@ import { igdbProviderFromEnv } from "../src/config/igdb.js";
 import { createGamesRepository } from "../src/modules/games/games.repository.js";
 import type { ExternalGame } from "../src/providers/games/GamesProvider.js";
 import { refreshTrending } from "../src/modules/games/trending.js";
+import { refreshTimesToBeat } from "../src/modules/games/timeToBeat.js";
 
 const MATCHES_FILE = path.join(process.cwd(), ".cache/igdb-matches.json");
 const PAGE_SIZE = 500;
@@ -423,6 +428,10 @@ const steps: [string, () => Promise<void>][] = [
   [
     "--trending",
     async () => console.log(await refreshTrending(requireProvider(), repo)),
+  ],
+  [
+    "--times-to-beat",
+    async () => console.log(await refreshTimesToBeat(requireProvider(), repo)),
   ],
   ["--cleanup", cleanup],
 ];
