@@ -34,6 +34,9 @@ mobile behaviour alongside the desktop one, in the same change.
 - Check 375px before calling it done. Watch for horizontal overflow: `html`
   sets `overflow-x: hidden`, which hides overflow rather than preventing it, so
   it will not show up in a screenshot: compare `scrollWidth` to `clientWidth`.
+- Check popups and sheets at 200% zoom too (about 320 by 256 CSS px). A
+  pinned header and footer give way at short heights; otherwise the content
+  between them shrinks to a strip.
 
 ## Styling
 
@@ -42,7 +45,13 @@ Tailwind v4, configured entirely in `src/styles/theme.css`; there is no
 `bg-surface-raised`, `border-subtle`, `shadow-plate`), never raw palette
 values or stock Tailwind colours. Brand-coloured text is `text-brand-text`,
 never `text-brand`, which fails contrast. Dark is the default and both themes
-must work; `/admin/design` renders the component library.
+must work; `/admin/design` renders the component library. Dark stays the
+default even when the system asks for light: it's what the site is built
+for (decided in December 2026; don't propose following the system).
+
+Layers stack page, then popover, then overlay, then toast. A toast sits
+above every overlay, so an error raised inside a popup can be read rather
+than blurred behind its backdrop.
 
 A file that exports a component exports only components, or editing it
 reloads the whole page instead of hot-swapping it (lint warns). Helpers,
@@ -77,6 +86,10 @@ variant or tone instead of overriding it at the call site.
   can't be undone. `ui/Modal` sits underneath, used directly only by the
   four with designs of their own: logging in, the welcome, a level up and
   the bell's phone sheet.
+- A popup holding unsaved input asks before it closes, by Cancel, the close
+  button, Escape or a swipe: `ConfirmPopup` with "Keep editing" first. An
+  Escape that a control inside it handled (a dropdown closing) never also
+  closes the popup. Testers lost whole reviews to a stray Escape.
 - `ui/ConfirmPopup` for every "are you sure", `ui/Dropdown` for every
   select, `ui/SegmentedChoice` for a short fixed set of options,
   `ui/Toggle` for on and off.
@@ -88,7 +101,10 @@ variant or tone instead of overriding it at the call site.
   very long name ("Hack and slash/Beat 'em up") can be cut short, as the
   menu shows it whole.
 - `ui/EmptyPlate` and `EmptyNote` for empty states, `ui/Skeleton` while
-  loading, `components/SignUpPlate` where a page needs an account.
+  loading, `components/SignUpPlate` where a page needs an account. A section
+  that fills from activity (matches, suggestions, a feed) has something
+  useful on a newcomer's first day, not only an empty note: on Find people
+  that is new members and people who logged the same games.
 - A game's art behind a card goes through `game/ArtBackdrop`, on a card
   that is `relative isolate overflow-hidden`. It fades the art itself; a
   fading layer laid over the art lets a light rim of it show round the
@@ -101,10 +117,29 @@ variant or tone instead of overriding it at the call site.
   without replacing it.
 - Icon-only controls have an `aria-label`; decorative icons are
   `aria-hidden`. Where colour carries meaning, words or `sr-only` text carry
-  it too.
+  it too. Navigation icons (the tab bar) show their word as well: an icon
+  alone meant nothing to the older and the lapsed testers.
+- A control repeated per item names its item: "Reply to apexsam26",
+  "Accept kaiclutch’s request", "Add Hades II to your wishlist". A list of
+  twenty "Reply" buttons is useless by ear.
+- Never a button inside a link. A card's cover and title are one link; its
+  actions sit beside it, reachable without hover. After an action taken from
+  a list, the list holds its order (update the item in place) until the next
+  filter change or visit, so nothing moves under the pointer.
 - Current place in a nav is `aria-current`. Dialogs come from `Popup` (on
   `Modal`), which labels itself, traps Tab, closes on Escape and hands focus
-  back.
+  back. While one is open the app behind it is `inert`, so focus that falls
+  to the body can't wander out, and a dialog with steps moves focus to each
+  new step's heading.
+- A popover that's portalled (the reaction picker, menus) moves focus into
+  itself when it opens and back to its trigger when it closes; arrows move
+  between its options. Portalling must never take it out of the keyboard's
+  reach.
+- Every search-and-pick list follows the APG combobox pattern: the active
+  option resets when the results change and is always highlighted, hover
+  moves it only when the pointer really moves, an exact title match ranks
+  first, and each game shows its year. Enter must add what was typed, not
+  the game under a resting cursor.
 - Pictures members upload get a description (the editor asks for one);
   covers use the game's title.
 - New animations are `--animate-*` tokens added to the reduced-motion list in
@@ -134,6 +169,44 @@ variant or tone instead of overriding it at the call site.
 - Query keys live in `api/queryKeys.ts`, nested so a prefix invalidates the
   family. Hooks live in `hooks/queries/use<Domain>.ts`; mutations invalidate
   by prefix, and optimistic updates roll back from `onMutate`'s snapshot.
+
+## Saving
+
+The persona test of December 2026 lost more trust here than anywhere:
+ratings, games and friend requests vanished without a word.
+
+- Every failed save tells the person, through the default error toast or
+  the caller's own message. Never `void` a `mutateAsync` or swallow a
+  `catch`. The words come from one place, which turns a 429 or being offline
+  into plain English, never "Request failed with status code 429".
+- A control that changes continuously (a rating meter, a stepper, arrow
+  keys on a slider) saves once, when it's committed or after a pause, and
+  sends only the last value. One request per step trips the write limit and
+  can land out of order, saving an in-between score.
+- A step in a flow that saves doesn't move on past a failed save. It keeps
+  what was entered and offers Try again in place. A secondary action that
+  would drop what was entered ("Skip") says so or asks first.
+- A one-time flag that gates a whole-screen moment (onboarded, a level-up
+  seen) is retried until it saves and remembered locally meanwhile, so one
+  failed request never replays the welcome or the popup.
+- An effect never fires a mutation whose own result can fire it again;
+  fire it on an event, or once per opening.
+
+## Celebrations
+
+One action raises one toast at most (XP, a task and a badge from the same
+save are one toast), and no more than two show at once. A level-up shows
+once, for every level gained together ("Level 3 to 5"), at a pause: never
+on a fresh page load, within a beat of a click, or over another popup.
+Members can turn celebrations down. The everyday reactions (Upvote, Love,
+LOL, GG, Fire) are never locked; levels and the shop unlock the novelty
+ones.
+
+## Numbers
+
+Counts go through one plural helper, never a hard-coded "s". Ratings go
+through `formatRating`, never `toFixed(2)` ("10.00/10"). A missing figure
+is the en dash, never 0: an average of no ratings is "–", not "0.0".
 
 ## Pages and links
 

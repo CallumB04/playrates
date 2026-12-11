@@ -41,6 +41,12 @@ the browser gets nothing but sign-in.
   cascade doesn't delete is cleared in `erase_account_traces`. Both are
   redefined whole with `create or replace` and revoked again.
 
+## Counting
+
+A figure for a period ("Your 2026") counts what happened in it: a log by
+when it was finished, else started, else created. Never by `updated_at`,
+which moves on every edit and pulled 2019's hours into 2026.
+
 ## Tests
 
 pgTAP in `tests/database/*.test.sql`, run by `supabase test db` in CI. A new

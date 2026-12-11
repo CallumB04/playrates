@@ -57,6 +57,11 @@ message, and is written to `server_errors`.
   `modules/profiles/accountExport.repository.ts`. Rows that aren't removed by the cascade when the auth user is
   deleted (ids kept for counting, logs) are cleared or anonymised in the
   `erase_account_traces` function.
+- Anything one member can send another (a friend request, a reply, a
+  reaction, a mention) respects a block both ways and the recipient's
+  setting for who may contact them, checked in the service, not the client.
+  A declined request is kept as declined, not deleted, so it can't simply be
+  sent again. Members start at 13; a stranger must not be able to pester one.
 - Logged paths drop the query string, and tokens in paths are masked.
 
 ## Abuse and load
@@ -66,6 +71,12 @@ message, and is written to `server_errors`.
   minute; add a tighter limit to anything expensive, public or that sends
   something (search, uploads, posting, reports, image drawing, imports,
   exports). It counts in Upstash when configured, in memory otherwise.
+- A signed-in request counts against its account, a signed-out one against
+  its IP: a school, an office or a phone network puts many people behind one
+  address. Bookkeeping the client sends by itself (progress, seen,
+  heartbeat) has a looser bucket of its own, so it never spends the writes a
+  person makes. A limited request answers with the usual error envelope,
+  code `rate_limited`, and `Retry-After`, never the library's plain text.
 - `lib/publicCache.ts` lets the CDN answer anonymous GETs for games, stats,
   reviews, lists and community. Add a path only if its answer is the same for
   every signed-out visitor; never anything about profiles or users, so a
