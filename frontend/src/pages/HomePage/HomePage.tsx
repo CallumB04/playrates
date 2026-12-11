@@ -175,7 +175,6 @@ const HomePage = () => {
 
             <Rail
                 title="Trending"
-                note="what people are playing most right now"
                 games={trending?.data ?? []}
                 platforms={platforms ?? []}
                 isLoading={trendingLoading}
@@ -216,6 +215,7 @@ const HomePage = () => {
                 actionsFor={actionsFor}
                 statusFor={statusFor}
                 ratingFor={(game) => game.avgRating ?? undefined}
+                ratingsAreAverages
             />
 
             <ReviewFeed

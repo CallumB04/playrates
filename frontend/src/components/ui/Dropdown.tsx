@@ -55,6 +55,9 @@ interface DropdownProps {
     disabled?: boolean;
     /** Called as the menu opens, before anything is chosen in it. */
     onOpen?: () => void;
+    /** Opens as it appears, for a press elsewhere that asked for this
+     *  choice, with focus on it so the keyboard can make it. */
+    openOnMount?: boolean;
     id?: string;
     "aria-label"?: string;
     "aria-labelledby"?: string;
@@ -79,10 +82,26 @@ const Dropdown = ({
     renderTrigger,
     disabled = false,
     onOpen,
+    openOnMount = false,
     id,
     ...aria
 }: DropdownProps) => {
     const [open, setOpen] = useState(false);
+    const triggerRef = useRef<HTMLButtonElement>(null);
+
+    /* After the popup it sits in has risen: measured mid-rise, the menu
+       would hang where the trigger was on the way up. */
+    useEffect(() => {
+        if (!openOnMount) return;
+        const timer = window.setTimeout(() => {
+            triggerRef.current?.focus();
+            onOpen?.();
+            setOpen(true);
+        }, 300);
+        return () => window.clearTimeout(timer);
+        // Once, as it mounts.
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, []);
 
     const openMenu = () => {
         onOpen?.();
@@ -226,6 +245,7 @@ const Dropdown = ({
     return (
         <div ref={wrapRef} className={cn("relative", className)}>
             <button
+                ref={triggerRef}
                 type="button"
                 id={id}
                 disabled={disabled}

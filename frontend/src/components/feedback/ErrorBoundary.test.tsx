@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { render, screen, waitFor } from "@testing-library/react";
 import ErrorBoundary from "./ErrorBoundary";
 import { siteHasNewerBuild } from "../../lib/buildVersion";
+import { goOffline } from "../../test/offline";
 
 vi.mock("../../lib/buildVersion", () => ({
     siteHasNewerBuild: vi.fn(),
@@ -71,5 +72,22 @@ describe("ErrorBoundary", () => {
         ).toBeInTheDocument();
         await waitFor(() => expect(siteHasNewerBuild).toHaveBeenCalled());
         expect(reload).not.toHaveBeenCalled();
+    });
+
+    /* Offline, a page fails for want of what isn't saved; reloading won't
+       help until the connection is back, and it says so. */
+    it("says a page isn't saved when it fails offline", async () => {
+        vi.mocked(siteHasNewerBuild).mockResolvedValue(false);
+        goOffline();
+        render(
+            <ErrorBoundary>
+                <Crash />
+            </ErrorBoundary>
+        );
+
+        expect(screen.getByText("You’re offline")).toBeInTheDocument();
+        expect(
+            screen.getByText(/This page isn’t saved on this device/)
+        ).toBeInTheDocument();
     });
 });

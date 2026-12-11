@@ -70,6 +70,8 @@ interface GameTileProps {
     /** A rating for the line under the cover — the viewer's own, or the
      *  community average where that is what the shelf is ordered by. */
     rating?: number | null;
+    /** The rating is the community average, shown to two decimals. */
+    ratingIsAverage?: boolean;
     /** A muted figure for the right of the line when there is no rating to
      *  show, a release year for instance. */
     footValue?: ReactNode;
@@ -108,6 +110,7 @@ const GameTile = ({
     platformSlugs,
     platforms,
     rating,
+    ratingIsAverage = false,
     footValue,
     status,
     meta,
@@ -468,6 +471,7 @@ const GameTile = ({
                     ) : (
                         <RatingBadge
                             value={rating}
+                            average={ratingIsAverage}
                             className="shrink-0 whitespace-nowrap"
                         />
                     )}

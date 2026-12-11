@@ -32,10 +32,7 @@ const EventsPage = () => {
 
     return (
         <section className="flex flex-col gap-10">
-            <PageHeader
-                title={EVENTS_WORDS.title}
-                note={EVENTS_WORDS.description}
-            />
+            <PageHeader title={EVENTS_WORDS.title} />
             {isLoading ? (
                 <TextSkeleton lines={4} />
             ) : (events ?? []).length === 0 ? (

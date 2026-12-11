@@ -1,6 +1,30 @@
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen } from "@testing-library/react";
 import Modal from "./Modal";
+
+/* Desktop unless a test says otherwise: a centred dialog with its X. */
+const asWide = (wide: boolean) =>
+    vi.spyOn(window, "matchMedia").mockImplementation(
+        (query: string) =>
+            ({
+                matches: wide && query.includes("40rem"),
+                media: query,
+                onchange: null,
+                addEventListener: vi.fn(),
+                removeEventListener: vi.fn(),
+                addListener: vi.fn(),
+                removeListener: vi.fn(),
+                dispatchEvent: vi.fn(),
+            }) as MediaQueryList
+    );
+
+beforeEach(() => {
+    asWide(true);
+});
+
+afterEach(() => {
+    vi.restoreAllMocks();
+});
 
 describe("Modal", () => {
     it("renders into a portal on document.body", () => {
@@ -203,5 +227,98 @@ describe("Modal", () => {
 
         fireEvent.keyDown(dialog, { key: "Tab", shiftKey: true });
         expect(last).toHaveFocus();
+    });
+
+    describe("as a sheet on a phone", () => {
+        beforeEach(() => {
+            asWide(false);
+        });
+
+        const sheet = (onClose = vi.fn(), props = {}) => {
+            render(
+                <Modal onClose={onClose} {...props}>
+                    <p>content</p>
+                </Modal>
+            );
+            const dialog = screen.getByRole("dialog");
+            Object.defineProperty(dialog, "offsetHeight", { value: 800 });
+            return { onClose, dialog };
+        };
+        const drag = (el: Element, from: number, to: number) => {
+            fireEvent.touchStart(el, {
+                touches: [{ clientX: 100, clientY: from }],
+            });
+            fireEvent.touchMove(el, {
+                touches: [{ clientX: 100, clientY: (from + to) / 2 }],
+            });
+            fireEvent.touchMove(el, {
+                touches: [{ clientX: 100, clientY: to }],
+            });
+            fireEvent.touchEnd(el, { touches: [] });
+        };
+
+        it("has a grab bar in place of the X, which closes it when tapped", () => {
+            const { onClose } = sheet();
+            const bar = screen.getByRole("button", { name: "Close" });
+            expect(bar).toHaveAttribute("data-sheet-handle");
+
+            fireEvent.click(bar);
+            expect(onClose).toHaveBeenCalledOnce();
+        });
+
+        it("goes when pulled down past a quarter of itself", () => {
+            const { onClose, dialog } = sheet();
+            drag(screen.getByRole("button", { name: "Close" }), 10, 400);
+            expect(onClose).toHaveBeenCalledOnce();
+            expect(dialog).toBeInTheDocument();
+        });
+
+        it("springs back from a short, slow pull", () => {
+            const { onClose, dialog } = sheet();
+            const now = vi.spyOn(Date, "now");
+            now.mockReturnValue(1000);
+            fireEvent.touchStart(dialog, {
+                touches: [{ clientX: 100, clientY: 100 }],
+            });
+            fireEvent.touchMove(dialog, {
+                touches: [{ clientX: 100, clientY: 160 }],
+            });
+            expect(dialog.style.transform).toBe("translateY(60px)");
+            now.mockReturnValue(3000);
+            fireEvent.touchEnd(dialog, { touches: [] });
+
+            expect(onClose).not.toHaveBeenCalled();
+            expect(dialog.style.transform).toBe("translateY(0px)");
+            now.mockRestore();
+        });
+
+        it("scrolls its content rather than moving, when scrolled down", () => {
+            const { onClose, dialog } = sheet();
+            dialog.scrollTop = 200;
+            drag(dialog, 10, 600);
+            expect(onClose).not.toHaveBeenCalled();
+            expect(dialog.style.transform).toBe("");
+        });
+
+        it("leaves a swipe across alone", () => {
+            const { onClose, dialog } = sheet();
+            fireEvent.touchStart(dialog, {
+                touches: [{ clientX: 10, clientY: 10 }],
+            });
+            fireEvent.touchMove(dialog, {
+                touches: [{ clientX: 200, clientY: 40 }],
+            });
+            fireEvent.touchEnd(dialog, { touches: [] });
+            expect(onClose).not.toHaveBeenCalled();
+        });
+
+        it("has no bar, and can't be pulled away, where it must be answered", () => {
+            const { onClose, dialog } = sheet(vi.fn(), { grabbable: false });
+            expect(
+                dialog.querySelector("[data-sheet-handle]")
+            ).not.toBeInTheDocument();
+            drag(dialog, 10, 600);
+            expect(onClose).not.toHaveBeenCalled();
+        });
     });
 });

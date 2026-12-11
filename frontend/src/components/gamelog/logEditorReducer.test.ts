@@ -349,3 +349,67 @@ describe("filledDetails", () => {
         ).toBe(3);
     });
 });
+
+describe("an advanced rating", () => {
+    const all = { gameplay: 9, story: 8, art: 7, soundtrack: 6, characters: 8 };
+
+    it("sets the rating it was saved with, its average say", () => {
+        const state = logReducer(draft({ rating: 4 }), {
+            type: "breakdown",
+            value: all,
+            rating: 7.5,
+        });
+        expect(state).toMatchObject({ rating: 7.5, breakdown: all });
+    });
+
+    it("leaves the rating there already when told to keep it", () => {
+        const state = logReducer(draft({ rating: 9 }), {
+            type: "breakdown",
+            value: all,
+        });
+        expect(state).toMatchObject({ rating: 9, breakdown: all });
+    });
+
+    it("stays when the rating is changed on its own", () => {
+        const state = logReducer(draft({ rating: 8, breakdown: all }), {
+            type: "rating",
+            value: 6,
+        });
+        expect(state).toMatchObject({ rating: 6, breakdown: all });
+    });
+
+    it("goes when removed, leaving the rating", () => {
+        const state = logReducer(draft({ rating: 7.5, breakdown: all }), {
+            type: "breakdown",
+            value: null,
+        });
+        expect(state).toMatchObject({ rating: 7.5, breakdown: null });
+    });
+
+    it("comes back with a log rated that way, and goes to the API", () => {
+        const state = logReducer(draft(), {
+            type: "hydrate",
+            log: {
+                id: 1,
+                gameId: 1,
+                status: "played",
+                playedStatus: null,
+                rating: 8.5,
+                ratingBreakdown: all,
+                hoursPlayed: null,
+                hoursToBeat: null,
+                startDate: null,
+                finishDate: null,
+                platform: null,
+                system: null,
+                achievementsTotal: null,
+                achievementsCompleted: null,
+                createdAt: "",
+                updatedAt: "",
+            },
+        });
+        expect(state.breakdown).toEqual(all);
+        expect(toGameLogInput(state).ratingBreakdown).toEqual(all);
+        expect(toGameLogInput(draft()).ratingBreakdown).toBeNull();
+    });
+});

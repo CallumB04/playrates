@@ -14,6 +14,7 @@ import "@fontsource/permanent-marker/latin-400.css";
 import "./styles/theme.css";
 import App from "./App.tsx";
 import { AppProviders } from "./app/AppProviders.tsx";
+import { queryClient } from "./app/queryClient.ts";
 import { installErrorReporting } from "./lib/errorReporting.ts";
 import { watchInstallOffer } from "./lib/installPrompt.ts";
 
@@ -27,6 +28,14 @@ if ("serviceWorker" in navigator) {
         });
     });
 }
+
+/* What the member has seen, kept on the device so the app has something
+   to show offline. Not part of the first load: nothing reads it sooner. */
+void import("./app/startOfflineCache")
+    .then(({ startOfflineCache }) => startOfflineCache(queryClient))
+    .catch(() => {
+        // Online only, as it always was.
+    });
 
 createRoot(document.getElementById("root")!).render(
     <StrictMode>

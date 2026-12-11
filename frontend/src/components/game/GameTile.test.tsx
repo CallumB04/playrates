@@ -256,3 +256,29 @@ describe("GameTile text", () => {
         ).toHaveClass("line-clamp-1");
     });
 });
+
+describe("GameTile rating", () => {
+    it("shows someone's rating short and the community average to two decimals", () => {
+        const { unmount } = renderWithProviders(
+            <GameTile
+                gameId={1}
+                title="Lanternfall"
+                coverUrl={null}
+                rating={9}
+            />
+        );
+        expect(screen.getByText("9")).toBeInTheDocument();
+        unmount();
+
+        renderWithProviders(
+            <GameTile
+                gameId={1}
+                title="Lanternfall"
+                coverUrl={null}
+                rating={9}
+                ratingIsAverage
+            />
+        );
+        expect(screen.getByText("9.00")).toBeInTheDocument();
+    });
+});

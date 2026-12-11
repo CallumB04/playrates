@@ -1,17 +1,64 @@
 /*
- * PlayRates' service worker. Three jobs, and no caching of the app itself:
- * pages and code always come from the network, so a deploy is never held
- * back by a stale copy here.
+ * PlayRates' service worker. Four jobs:
  *
- * - A page that can't load offline gets the offline page instead of the
- *   browser's error.
+ * - The app opens offline. It keeps every file the build lists in
+ *   /asset-manifest.json (their names change with their contents, so a kept
+ *   file is never a stale one) and a copy of the last page it loaded, which
+ *   every page shares. Pages still come from the network first, so a deploy
+ *   lands at once; the copy is only for when there is no network.
+ * - A page that can't load offline, before anything is kept, gets the
+ *   offline page instead of the browser's error.
  * - A push shows as a notification.
  * - Tapping one opens the page it's about, in a tab already open if there
  *   is one.
+ *
+ * The app's data is not kept here: the app saves its own, on the device,
+ * for whoever is signed in. API requests pass straight through.
  */
 
 const OFFLINE_CACHE = "playrates-offline-v1";
 const OFFLINE_URL = "/offline.html";
+const ASSET_CACHE = "playrates-assets-v1";
+const SHELL_CACHE = "playrates-shell-v1";
+const SHELL_KEY = "/__shell";
+const KEPT = [OFFLINE_CACHE, ASSET_CACHE, SHELL_CACHE];
+
+/* Brings the kept files into line with the build's list: what's new is
+   fetched, what's gone is dropped. Checked on a page load at most every
+   ten minutes, so browsing doesn't ask again on every click. */
+let lastSync = 0;
+const syncAssets = async () => {
+    if (Date.now() - lastSync < 10 * 60_000) return;
+    lastSync = Date.now();
+    try {
+        const response = await fetch("/asset-manifest.json", {
+            cache: "no-store",
+        });
+        if (!response.ok) return;
+        const { files } = await response.json();
+        if (!Array.isArray(files)) return;
+        const cache = await caches.open(ASSET_CACHE);
+        const listed = new Set(files);
+        for (const request of await cache.keys()) {
+            const path = new URL(request.url).pathname;
+            if (!listed.has(path)) await cache.delete(request);
+        }
+        const kept = new Set(
+            (await cache.keys()).map((r) => new URL(r.url).pathname)
+        );
+        // One at a time: a phone on a weak signal shouldn't open dozens.
+        for (const file of files) {
+            if (kept.has(file)) continue;
+            try {
+                await cache.add(new Request(file, { cache: "reload" }));
+            } catch {
+                // Missed this time; the next sync tries again.
+            }
+        }
+    } catch {
+        lastSync = 0;
+    }
+};
 
 self.addEventListener("install", (event) => {
     event.waitUntil(
@@ -31,7 +78,7 @@ self.addEventListener("activate", (event) => {
             .then((keys) =>
                 Promise.all(
                     keys
-                        .filter((key) => key !== OFFLINE_CACHE)
+                        .filter((key) => !KEPT.includes(key))
                         .map((key) => caches.delete(key))
                 )
             )
@@ -39,11 +86,61 @@ self.addEventListener("activate", (event) => {
     );
 });
 
+const isHtml = (response) =>
+    (response.headers.get("content-type") || "").includes("text/html");
+
 self.addEventListener("fetch", (event) => {
-    if (event.request.mode !== "navigate") return;
-    event.respondWith(
-        fetch(event.request).catch(() => caches.match(OFFLINE_URL))
-    );
+    const { request } = event;
+    if (request.method !== "GET") return;
+    const url = new URL(request.url);
+
+    if (request.mode === "navigate") {
+        event.respondWith(
+            fetch(request)
+                .then((response) => {
+                    if (response.ok && isHtml(response)) {
+                        const copy = response.clone();
+                        event.waitUntil(
+                            caches
+                                .open(SHELL_CACHE)
+                                .then((cache) => cache.put(SHELL_KEY, copy))
+                                .then(syncAssets)
+                        );
+                    }
+                    return response;
+                })
+                .catch(async () => {
+                    // Any page will do: the app routes once it's running.
+                    const shell = await caches.match(SHELL_KEY);
+                    return shell || caches.match(OFFLINE_URL);
+                })
+        );
+        return;
+    }
+
+    // The build's files: never changed once made, so the kept copy wins.
+    if (
+        url.origin === self.location.origin &&
+        url.pathname.startsWith("/assets/")
+    ) {
+        event.respondWith(
+            caches.match(request).then(
+                (kept) =>
+                    kept ||
+                    fetch(request).then((response) => {
+                        if (response.ok) {
+                            const copy = response.clone();
+                            event.waitUntil(
+                                caches
+                                    .open(ASSET_CACHE)
+                                    .then((cache) => cache.put(request, copy))
+                            );
+                        }
+                        return response;
+                    })
+            )
+        );
+    }
 });
 
 self.addEventListener("push", (event) => {

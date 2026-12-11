@@ -1,16 +1,11 @@
 import {
     Disc3,
-    Gamepad,
     Gamepad2,
     Globe,
     Joystick,
-    Layers,
     Monitor,
     MonitorPlay,
-    RectangleVertical,
-    Rows2,
     Smartphone,
-    Tv,
     type LucideIcon,
 } from "lucide-react";
 import {
@@ -32,7 +27,16 @@ import {
     SiSteam,
 } from "@icons-pack/react-simple-icons";
 import type { ComponentType, SVGProps } from "react";
-import { SwitchMark, XboxMark } from "./platformMarks";
+import {
+    DualScreenMark,
+    GameBoyAdvanceMark,
+    GameBoyMark,
+    GameCubeMark,
+    NesPadMark,
+    SwitchMark,
+    WiiMark,
+    XboxMark,
+} from "./platformMarks";
 
 export type IconProps = SVGProps<SVGSVGElement> & { size?: number | string };
 export type PlatformIcon = ComponentType<IconProps> | LucideIcon;
@@ -40,8 +44,8 @@ export type PlatformIcon = ComponentType<IconProps> | LucideIcon;
 /**
  * One mark per platform family, keyed by the slugs the API returns. The makers
  * with no brand mark to license take a glyph that says what kind of machine it
- * was: a d-pad for the older Nintendo consoles, an arcade stick for Neo Geo, a
- * disc for the 3DO.
+ * was: the NES pad for the older Nintendo consoles, an arcade stick for Neo
+ * Geo, a disc for the 3DO.
  */
 const PLATFORM_ICONS: Record<string, PlatformIcon> = {
     steam: SiSteam,
@@ -51,11 +55,11 @@ const PLATFORM_ICONS: Record<string, PlatformIcon> = {
     xbox: XboxMark,
     "nintendo-switch": SwitchMark,
     "meta-quest": SiMeta,
-    nintendo: Gamepad,
-    wii: Tv,
-    "nintendo-3ds": Layers,
-    "nintendo-ds": Rows2,
-    "game-boy": RectangleVertical,
+    nintendo: NesPadMark,
+    wii: WiiMark,
+    "nintendo-3ds": DualScreenMark,
+    "nintendo-ds": DualScreenMark,
+    "game-boy": GameBoyMark,
     mobile: Smartphone,
     mac: SiApple,
     linux: SiLinux,
@@ -85,6 +89,8 @@ const SYSTEM_ICONS: Record<string, PlatformIcon> = {
     ios: SiIos,
     android: SiAndroid,
     macos: SiApple,
+    gamecube: GameCubeMark,
+    "game-boy-advance": GameBoyAdvanceMark,
 };
 
 export const systemIcon = (slug: string, platformSlug: string): PlatformIcon =>

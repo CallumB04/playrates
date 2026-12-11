@@ -80,6 +80,39 @@ describe("EmailsPage", () => {
         ).toBeInTheDocument();
     });
 
+    /* The case that brought it up: 8 of PlayRates' own, an announcement
+       to 20 news subscribers, and 3 account emails. */
+    it("leaves a broadcast's emails out of the day's allowance, and says so", async () => {
+        open(
+            stats({
+                last24h: { sent: 8, capped: 0, failed: 0 },
+                resend: { sent: 31, more: false, bounced: 0, complained: 0 },
+                broadcastsLast24h: 20,
+            })
+        );
+
+        expect(
+            await screen.findByText("8 from PlayRates, 3 account emails")
+        ).toBeInTheDocument();
+        expect(
+            screen.getByText("Not counting 20 broadcast emails")
+        ).toBeInTheDocument();
+        expect(
+            within(
+                screen.getByRole("region", { name: "Resend, last 24 hours" })
+            ).getByText("11")
+        ).toBeInTheDocument();
+    });
+
+    it("says nothing of broadcasts when Resend couldn't be asked, having nothing to take them from", async () => {
+        open(stats({ resend: null, broadcastsLast24h: 20 }));
+
+        expect(
+            await screen.findByText(/Resend couldn’t be asked/)
+        ).toBeInTheDocument();
+        expect(screen.queryByText(/broadcast emails/)).not.toBeInTheDocument();
+    });
+
     it("keeps the month's sends and kinds behind a toggle", async () => {
         open(stats());
 

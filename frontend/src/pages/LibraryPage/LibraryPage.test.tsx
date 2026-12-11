@@ -1,5 +1,10 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { screen } from "@testing-library/react";
+import { act, screen } from "@testing-library/react";
+import {
+    useLocation,
+    useNavigate,
+    type NavigateFunction,
+} from "react-router-dom";
 import { http, HttpResponse } from "msw";
 import type { MyProfile } from "@playrates/shared";
 import { server } from "../../test/msw/server";
@@ -115,6 +120,53 @@ describe("LibraryPage search past the catalogue", () => {
             await screen.findByText("No titles match those filters")
         ).toBeInTheDocument();
         expect(searched).not.toHaveBeenCalled();
+    });
+});
+
+/* The masthead's search navigates to /library?q= while the library is
+   already open, so the page stays mounted and only the URL changes. */
+describe("LibraryPage search from the masthead", () => {
+    let navigate: NavigateFunction;
+    let search = "";
+    const Masthead = () => {
+        navigate = useNavigate();
+        search = useLocation().search;
+        return null;
+    };
+
+    beforeEach(() => {
+        user = null;
+        server.use(
+            http.get(`${API}/genres`, () => HttpResponse.json({ data: [] }))
+        );
+    });
+
+    it("takes a new term from the URL rather than writing the old one back", async () => {
+        const searched = vi.fn();
+        server.use(
+            http.get(`${API}/games`, ({ request }) => {
+                searched(new URL(request.url).searchParams.get("search"));
+                return HttpResponse.json(page([]));
+            })
+        );
+        renderWithProviders(
+            <>
+                <Masthead />
+                <LibraryPage />
+            </>,
+            { route: "/library?q=zelda" }
+        );
+        const box = await screen.findByPlaceholderText("Search titles");
+        expect(box).toHaveValue("zelda");
+
+        act(() => navigate("/library?q=mario"));
+
+        await vi.waitFor(() => expect(box).toHaveValue("mario"));
+        // Past the debounce: the old term must not come back.
+        await new Promise((resolve) => setTimeout(resolve, 400));
+        expect(search).toBe("?q=mario");
+        expect(box).toHaveValue("mario");
+        expect(searched).toHaveBeenLastCalledWith("mario");
     });
 });
 

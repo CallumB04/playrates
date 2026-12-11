@@ -116,6 +116,13 @@ export const useLogMutations = () => {
         queryClient.invalidateQueries({ queryKey: queryKeys.stats });
         // a review card shows its log's rating and hours
         queryClient.invalidateQueries({ queryKey: ["reviews"] });
+        /* A log can earn XP, move a task or a streak, tick off a setup step
+           or level you up, and your level rides on your profile. */
+        queryClient.invalidateQueries({ queryKey: queryKeys.progress.all });
+        queryClient.invalidateQueries({ queryKey: ["profiles"] });
+        // the games you share with people, and whose ratings match yours
+        queryClient.invalidateQueries({ queryKey: queryKeys.friends.shared });
+        queryClient.invalidateQueries({ queryKey: queryKeys.friends.matches });
     };
 
     const create = useMutation({

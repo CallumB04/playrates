@@ -41,6 +41,7 @@ import PageBackdrop, {
 import StickyLogBar from "./components/StickyLogBar";
 import { cn } from "../../lib/cn";
 import ScoreCards from "./components/ScoreCards";
+import TimeToBeatPlate from "./components/TimeToBeatPlate";
 import EventSpotlight from "./components/EventSpotlight";
 import PastEvents from "./components/PastEvents";
 import { artForEntries, splitEntries } from "./lib/gameEvents";
@@ -259,6 +260,10 @@ const GamePage = () => {
                             byPlayedStatus={stats.byPlayedStatus}
                             logCount={stats.logCount}
                         />
+                    )}
+
+                    {game.timeToBeat && (
+                        <TimeToBeatPlate times={game.timeToBeat} />
                     )}
 
                     {past.length > 0 && (

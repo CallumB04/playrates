@@ -26,6 +26,8 @@ const SORT_OPTIONS = [
     { value: "logged", label: "Most logged" },
     { value: "rating", label: "Highest rated" },
     { value: "critic", label: "Critic score" },
+    { value: "shortest", label: "Shortest to beat" },
+    { value: "longest", label: "Longest to beat" },
     { value: "released", label: "Newest" },
     { value: "title", label: "A to Z" },
 ];

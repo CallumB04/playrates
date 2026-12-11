@@ -24,11 +24,11 @@ import HypeMeter from "./gamelog/HypeMeter";
 import Dropdown from "./ui/Dropdown";
 import { systemOptions } from "../lib/platformIcons";
 import { familyOf, systemsForGame } from "../lib/gameSystems";
-import SystemPicker from "./gamelog/SystemPicker";
 import { usePlayedOn } from "./gamelog/usePlayedOn";
 import { StatusPlates } from "./gamelog/StatusPlates";
 import Progress from "./ui/Progress";
 import DeleteGameLogPopup from "./gamelog/DeleteGameLogPopup";
+import CategoryRatingPopup from "./gamelog/CategoryRatingPopup";
 import TodayButton from "./gamelog/TodayButton";
 import ExpandedReview from "./gamelog/ExpandedReview";
 import {
@@ -53,7 +53,7 @@ import {
     takenBy,
     type LogTab,
 } from "./gamelog/logTabs";
-import { ChevronDown, Maximize2, Plus, X } from "lucide-react";
+import { ChevronDown, ChevronRight, Maximize2, Plus, X } from "lucide-react";
 import { cn } from "../lib/cn";
 import { formatPercent, formatRating, releaseYear } from "../lib/format";
 import { completionTone } from "../lib/completionTone";
@@ -106,13 +106,22 @@ const CreateOrEditGameLogPopup = ({
     const [confirmingDelete, setConfirmingDelete] = useState(false);
     const [detailsOpen, setDetailsOpen] = useState(false);
     const [reviewExpanded, setReviewExpanded] = useState(false);
+    const [categoriesOpen, setCategoriesOpen] = useState(false);
 
     useEffect(() => {
         if (hydrated || !bundle) return;
         const initial = bundle.logs.map(tabForLog);
-        if (logId === null || initial.length === 0) initial.push(newTab());
+        /* Another platform for a game already logged starts at "+", which
+           asks which one; the first log starts on a blank one. */
+        if (initial.length === 0) initial.push(newTab());
         setTabs(initial);
-        setActive(startingTab(initial, logId, headlineOf(bundle.logs)?.id));
+        setActive(
+            startingTab(
+                initial,
+                initial.length > 0 && logId === null ? undefined : logId,
+                headlineOf(bundle.logs)?.id
+            )
+        );
         setHydrated(true);
     }, [hydrated, bundle, logId]);
 
@@ -195,10 +204,23 @@ const CreateOrEditGameLogPopup = ({
         }).name;
     const consoleName = tab ? nameOf(tab) : null;
 
-    /** "+" adds a tab for another console, one at a time. */
-    const addTab = () => {
-        if (tabs.some((t) => t.key === NEW_TAB)) return setActive(NEW_TAB);
-        setTabs((all) => [...all, newTab()]);
+    /* "+" asks which console, then opens a log on it. One new log at a
+       time: choosing again while it's open moves that one instead. */
+    const addOn = (slug: string) => {
+        setConsoleError(null);
+        const on = {
+            system: slug,
+            platform: familyOf(systems ?? [], slug) ?? "",
+        };
+        setTabs((all) =>
+            all.some((t) => t.key === NEW_TAB)
+                ? all.map((t) =>
+                      t.key === NEW_TAB
+                          ? { ...t, draft: { ...t.draft, ...on } }
+                          : t
+                  )
+                : [...all, newTab(on)]
+        );
         setActive(NEW_TAB);
     };
     const discardNewTab = () => {
@@ -484,23 +506,32 @@ const CreateOrEditGameLogPopup = ({
                         </div>
                         {/* Greyed out, not hidden, once every console is
                                 logged: it says why there is nothing to add. */}
-                        <button
-                            type="button"
-                            onClick={addTab}
-                            disabled={
-                                free.length === 0 ||
-                                tabs.some((t) => t.key === NEW_TAB)
-                            }
+                        <Dropdown
+                            options={systemOptions(free)}
+                            value=""
+                            onChange={addOn}
+                            disabled={free.length === 0}
+                            openOnMount={logId === null && free.length > 0}
                             aria-label="Add a platform"
-                            title={
-                                free.length === 0
-                                    ? "Logged on every platform it’s on"
-                                    : "Add a platform"
-                            }
-                            className="mb-1 ml-1 flex size-11 shrink-0 cursor-pointer items-center justify-center rounded-sm border border-dashed border-strong text-content-secondary lift hover:border-brand hover:text-content disabled:cursor-not-allowed disabled:border-subtle disabled:text-content-muted disabled:opacity-50 disabled:hover:border-subtle sm:size-9"
-                        >
-                            <Plus size={16} aria-hidden />
-                        </button>
+                            menuClassName="w-60"
+                            className="mb-1 ml-1 shrink-0"
+                            triggerClassName={cn(
+                                "flex size-11 items-center justify-center rounded-sm border border-dashed border-strong text-content-secondary lift hover:border-brand hover:text-content sm:size-9",
+                                free.length === 0 &&
+                                    "border-subtle text-content-muted opacity-50 hover:border-subtle"
+                            )}
+                            renderTrigger={() => (
+                                <span
+                                    title={
+                                        free.length === 0
+                                            ? "Logged on every platform it’s on"
+                                            : "Add a platform"
+                                    }
+                                >
+                                    <Plus size={16} aria-hidden />
+                                </span>
+                            )}
+                        />
                     </div>
                 )
             }
@@ -543,34 +574,10 @@ const CreateOrEditGameLogPopup = ({
             }
         >
             <div className="flex flex-col gap-5">
-                {tab?.logId === null && savedCount > 0 && (
-                    <div>
-                        <span
-                            id="log-console-label"
-                            className="mb-2 block text-label text-content-muted"
-                        >
-                            Platform
-                        </span>
-                        <SystemPicker
-                            systems={available}
-                            value={draft.system}
-                            onChange={chooseSystem}
-                            logged={taken}
-                            labelledBy="log-console-label"
-                            describedBy={
-                                consoleError ? "log-console-error" : undefined
-                            }
-                        />
-                        {consoleError && (
-                            <p
-                                id="log-console-error"
-                                role="alert"
-                                className="mt-2 text-body-sm text-danger"
-                            >
-                                {consoleError}
-                            </p>
-                        )}
-                    </div>
+                {tab?.logId === null && savedCount > 0 && consoleError && (
+                    <p role="alert" className="text-body-sm text-danger">
+                        {consoleError}
+                    </p>
                 )}
 
                 <StatusPlates
@@ -590,6 +597,27 @@ const CreateOrEditGameLogPopup = ({
                                 dispatch({ type: "rating", value })
                             }
                             label="Your rating"
+                            aside={
+                                <button
+                                    type="button"
+                                    onClick={() => setCategoriesOpen(true)}
+                                    className={cn(
+                                        "group/advanced relative inline-flex cursor-pointer items-center gap-0.5 text-label-sm before:absolute before:-inset-x-2 before:-inset-y-3 before:content-[''] hover:text-brand-text",
+                                        draft.breakdown
+                                            ? "text-brand-text"
+                                            : "text-content-muted"
+                                    )}
+                                >
+                                    {draft.breakdown
+                                        ? "Edit advanced ratings"
+                                        : "Add advanced ratings"}
+                                    <ChevronRight
+                                        size={13}
+                                        aria-hidden
+                                        className="transition-transform group-hover/advanced:translate-x-0.5"
+                                    />
+                                </button>
+                            }
                         />
                         {otherRatings.length > 0 && (
                             <p className="mt-2 text-label-sm text-content-muted">
@@ -932,6 +960,20 @@ const CreateOrEditGameLogPopup = ({
 
             {/* Deleting takes the rating, the hours and the review with it, so
                 it asks first — the same dialog the profile uses. */}
+            {categoriesOpen && (
+                <CategoryRatingPopup
+                    gameTitle={game?.title}
+                    art={game?.artworkUrl}
+                    cover={game?.coverUrl}
+                    initial={draft.breakdown}
+                    current={draft.rating}
+                    onSave={(value, rating) => {
+                        dispatch({ type: "breakdown", value, rating });
+                        setCategoriesOpen(false);
+                    }}
+                    onClose={() => setCategoriesOpen(false)}
+                />
+            )}
             {confirmingDelete && deletable && (
                 <DeleteGameLogPopup
                     log={deletable}

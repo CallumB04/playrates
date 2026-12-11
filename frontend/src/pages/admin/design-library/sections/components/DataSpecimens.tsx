@@ -131,11 +131,7 @@ const DataSpecimens = () => {
                         value="48h"
                         label="Average to beat"
                     />
-                    <Stat
-                        icon={Trophy}
-                        value="62%"
-                        label="Average completion"
-                    />
+                    <Stat icon={Trophy} value="62%" label="Avg. achievements" />
                 </div>
                 <div className="grid w-full max-w-md grid-cols-3 gap-4">
                     <Stat
@@ -262,7 +258,7 @@ const DataSpecimens = () => {
 
             <Specimen
                 title="Achievement ring"
-                notes="Coloured as every completion figure is: red under a quarter, orange to three quarters, green past that, and gold once every achievement is in. Bare, it sits beside a figure that already says it, as the game page’s average completion does. It sits beside the log’s facts, not in them."
+                notes="Coloured as every completion figure is: red under a quarter, orange to three quarters, green past that, and gold once every achievement is in. Bare, it sits beside a figure that already says it, as the game page’s Avg. achievements does. It sits beside the log’s facts, not in them."
                 meta="done · total · size · bare"
             >
                 <AchievementRing done={6} total={52} size={48} />

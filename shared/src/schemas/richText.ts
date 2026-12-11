@@ -182,6 +182,21 @@ export const toPlainText = (
     .filter((line) => line.trim().length > 0)
     .join("\n");
 
+/** A message quoted where it won't fit, in an email or a notification: cut
+ *  at a word where one is near, with an ellipsis so it reads as cut. */
+export const toExcerpt = (
+  doc: RichTextDoc,
+  max = 140,
+  options: { hideSpoilers?: boolean } = {},
+): string => {
+  const text = toPlainText(doc, options);
+  if (text.length <= max) return text;
+  const cut = text.slice(0, max - 1);
+  // Already between words, or a word's tail to drop back over.
+  const space = /\s/.test(text[max - 1] ?? "") ? -1 : cut.search(/\s\S*$/);
+  return `${(space > max * 0.6 ? cut.slice(0, space) : cut).trimEnd()}…`;
+};
+
 export const countImages = (doc: RichTextDoc): number => {
   let count = 0;
   for (const { block } of eachBlock(doc.content)) {

@@ -1,4 +1,4 @@
-import { formatRating } from "../../lib/format";
+import { formatAverageRating, formatRating } from "../../lib/format";
 import { cn } from "../../lib/cn";
 
 type BadgeSize = "sm" | "row" | "md" | "lg";
@@ -13,6 +13,8 @@ const SIZE: Record<BadgeSize, string> = {
 interface RatingBadgeProps {
     value: number | null;
     size?: BadgeSize;
+    /** An average across people, shown to two decimals. */
+    average?: boolean;
     className?: string;
 }
 
@@ -21,7 +23,12 @@ interface RatingBadgeProps {
  * needs no meter beside it to be read. An unrated thing keeps the shape and
  * drops the colour, so a column of them still lines up.
  */
-const RatingBadge = ({ value, size = "sm", className }: RatingBadgeProps) => (
+const RatingBadge = ({
+    value,
+    size = "sm",
+    average = false,
+    className,
+}: RatingBadgeProps) => (
     <span
         className={cn(
             "font-mono leading-none tabular-nums",
@@ -30,7 +37,7 @@ const RatingBadge = ({ value, size = "sm", className }: RatingBadgeProps) => (
             className
         )}
     >
-        {formatRating(value)}
+        {average ? formatAverageRating(value) : formatRating(value)}
         <span className="text-[0.72em] text-content-muted">/10</span>
     </span>
 );

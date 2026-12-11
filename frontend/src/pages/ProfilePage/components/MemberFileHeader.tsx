@@ -102,6 +102,7 @@ const MemberFileHeader = ({
                                 <RatingBadge
                                     value={stats.averageRating}
                                     size="row"
+                                    average
                                 />
                                 average rating
                             </span>

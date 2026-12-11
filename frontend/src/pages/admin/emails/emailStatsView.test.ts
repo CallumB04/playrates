@@ -41,6 +41,17 @@ describe("email stats, for the admin", () => {
         expect(accountEmails(stats({ resend: null }))).toBeNull();
     });
 
+    /* A broadcast to 20 news subscribers is in Resend's 34, but not in
+       what its daily allowance counts. */
+    it("leaves broadcast emails out of the day and the account emails", () => {
+        const broadcast = stats({
+            resend: { sent: 34, more: false, bounced: 0, complained: 0 },
+            broadcastsLast24h: 20,
+        });
+        expect(dailyUsed(broadcast)).toBe(14);
+        expect(accountEmails(broadcast)).toBe(4);
+    });
+
     it("measures the day by Resend, or by the log without it", () => {
         expect(dailyUsed(stats())).toBe(14);
         expect(dailyUsed(stats({ resend: null }))).toBe(10);

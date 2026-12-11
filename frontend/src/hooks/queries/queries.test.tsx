@@ -58,6 +58,45 @@ describe("log mutations", () => {
             client.getQueryState(["userStats", "devuser", "all"])?.isInvalidated
         ).toBe(true);
     });
+
+    /* Logging from home left the tasks, XP and setup steps, and who you
+       share games with, as they were until their own refetch. */
+    it("refreshes progress, profiles and the people you share games with", async () => {
+        const client = createTestQueryClient();
+        const Wrapper = ({ children }: { children: ReactNode }) => (
+            <QueryClientProvider client={client}>
+                {children}
+            </QueryClientProvider>
+        );
+        server.use(
+            http.patch(`${API}/me/logs/7`, () =>
+                HttpResponse.json(buildGameLog({ id: 7 }))
+            )
+        );
+        const keys = [
+            queryKeys.progress.me,
+            queryKeys.progress.badges("devuser"),
+            queryKeys.profiles.me,
+            queryKeys.profiles.byUsername("devuser"),
+            queryKeys.friends.shared,
+            queryKeys.friends.matches,
+        ];
+        for (const key of keys) client.setQueryData(key, {});
+
+        const { result } = renderHook(() => useLogMutations(), {
+            wrapper: Wrapper,
+        });
+        await result.current.patch.mutateAsync({
+            logId: 7,
+            input: { status: "played" },
+        });
+
+        for (const key of keys) {
+            expect(client.getQueryState(key)?.isInvalidated, String(key)).toBe(
+                true
+            );
+        }
+    });
 });
 
 describe("community mutations", () => {

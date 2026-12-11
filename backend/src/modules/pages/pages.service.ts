@@ -122,7 +122,7 @@ const reviewItem = (row: ReviewRowJoined, withGame: boolean) => ({
       ? row.author_username
       : "A private account",
   meta: [
-    row.rating !== null ? `${Number(row.rating).toFixed(1)}/10` : null,
+    row.rating !== null ? `${Number(Number(row.rating).toFixed(2))}/10` : null,
     formatDay(row.created_at),
   ]
     .filter(Boolean)

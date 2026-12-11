@@ -9,17 +9,27 @@ import {
 export const limitTone = (used: number, total: number) =>
     used >= total * 0.95 ? "danger" : used >= total * 0.8 ? "warning" : "ok";
 
-/**
- * Supabase's account emails, as what Resend sent less what PlayRates logged.
- * The two clocks differ by seconds, so it never goes below none.
- */
-export const accountEmails = (stats: EmailStats) =>
-    stats.resend ? Math.max(0, stats.resend.sent - stats.last24h.sent) : null;
+/* Resend's list has broadcast emails in it too, which its daily allowance
+   doesn't count: without taking them out, a broadcast to a hundred news
+   subscribers read as the day's allowance gone. */
+const resendCounted = (stats: EmailStats) =>
+    stats.resend
+        ? Math.max(0, stats.resend.sent - (stats.broadcastsLast24h ?? 0))
+        : null;
 
-/** Everything sent against the daily allowance: Resend's count where there
- *  is one, PlayRates' own otherwise. */
+/**
+ * Supabase's account emails, as what Resend sent less PlayRates' own and its
+ * broadcasts. The clocks differ by seconds, so it never goes below none.
+ */
+export const accountEmails = (stats: EmailStats) => {
+    const counted = resendCounted(stats);
+    return counted === null ? null : Math.max(0, counted - stats.last24h.sent);
+};
+
+/** Everything sent against the daily allowance: Resend's count, broadcasts
+ *  aside, where there is one, PlayRates' own otherwise. */
 export const dailyUsed = (stats: EmailStats) =>
-    stats.resend?.sent ?? stats.last24h.sent;
+    resendCounted(stats) ?? stats.last24h.sent;
 
 export const monthSent = (stats: EmailStats) =>
     stats.days.reduce((sum, d) => sum + d.sent, 0);

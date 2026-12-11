@@ -63,9 +63,23 @@ export const shelfSortOptions = (
         ascending: "Least first",
         descending: "Most first",
     },
+    // Their own time, then IGDB's players': named apart, as they're often
+    // far apart. Nothing on a backlog or wishlist has been beaten yet.
+    ...(shelf === "backlog" || shelf === "wishlist"
+        ? []
+        : [
+              {
+                  value: "hoursToBeat" as const,
+                  label: isMyAccount
+                      ? "Your time to beat"
+                      : "User time to beat",
+                  ascending: "Shortest first",
+                  descending: "Longest first",
+              },
+          ]),
     {
-        value: "hoursToBeat",
-        label: "Time to beat",
+        value: "gameTimeToBeat",
+        label: "Avg. time to beat",
         ascending: "Shortest first",
         descending: "Longest first",
     },
@@ -78,7 +92,7 @@ export const shelfSortOptions = (
     { value: "released", label: "Release date", ...OLD_NEW },
     {
         value: "completion",
-        label: "Completion",
+        label: "Achievements",
         ascending: "Least first",
         descending: "Most first",
     },
@@ -105,7 +119,8 @@ export const sortForShelf = (
     shelf: GameStatus
 ): GameLogSort =>
     (sort === "ending" && shelf !== "played") ||
-    (sort === "hype" && shelf !== "backlog")
+    (sort === "hype" && shelf !== "backlog") ||
+    (sort === "hoursToBeat" && (shelf === "backlog" || shelf === "wishlist"))
         ? defaultShelfSort(shelf)
         : sort;
 
@@ -131,6 +146,8 @@ export const directionLabel = (
  */
 export interface ShelfFoot {
     rating?: number | null;
+    /** The rating is the community average. */
+    average?: boolean;
     value?: ReactNode;
 }
 
@@ -148,7 +165,7 @@ export const shelfFoot = (
         return shelfFoot(entry, "hype");
     switch (sort) {
         case "gameRating":
-            return { rating: game?.avgRating ?? null };
+            return { rating: game?.avgRating ?? null, average: true };
         case "critic":
             // The same coloured box as on the game page.
             return {
@@ -162,6 +179,8 @@ export const shelfFoot = (
             return { value: formatHours(rollup.hoursPlayed) };
         case "hoursToBeat":
             return { value: formatHours(rollup.quickestBeat?.hours) };
+        case "gameTimeToBeat":
+            return { value: formatHours(game?.timeToBeat?.normally) };
         case "released":
             return { value: releaseYear(game?.releaseDate) };
         case "completion":

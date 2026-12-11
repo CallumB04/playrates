@@ -15,7 +15,7 @@ describe("logMeta", () => {
             "9.25/10 · Your logs · 3 platforms"
         );
         expect(logMeta({ logs: logs(1), rating: 8.5 })).toBe(
-            "8.50/10 · Your log"
+            "8.5/10 · Your log"
         );
     });
 

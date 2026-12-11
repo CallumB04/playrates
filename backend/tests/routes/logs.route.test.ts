@@ -72,6 +72,79 @@ describe("hype on a backlog log", () => {
     }
   });
 });
+describe("an advanced rating", () => {
+  const all = { gameplay: 9, story: 8, art: 7, soundtrack: 6, characters: 8 };
+
+  it("keeps all five scores, and the rating as sent beside them", async () => {
+    const { app, state } = buildTestApp({ seed: seed() });
+
+    const created = await post(app, {
+      gameId: 1,
+      status: "played",
+      rating: 9,
+      ratingBreakdown: all,
+    });
+
+    expect(created.status).toBe(201);
+    expect(created.body.rating).toBe(9);
+    expect(created.body.ratingBreakdown).toEqual(all);
+    expect(state.gameLogs[0]!.rating_breakdown).toEqual(all);
+  });
+
+  it("makes their average the rating when no rating is sent", async () => {
+    const { app } = buildTestApp({ seed: seed() });
+    // (9 + 8 + 7 + 6 + 8) / 5 = 7.6, so 7.5.
+    const created = await post(app, {
+      gameId: 1,
+      status: "played",
+      ratingBreakdown: all,
+    });
+    expect(created.body.rating).toBe(7.5);
+  });
+
+  it("stays through other edits and a new rating, and goes when cleared", async () => {
+    const { app } = buildTestApp({ seed: seed() });
+    const created = await post(app, {
+      gameId: 1,
+      status: "played",
+      ratingBreakdown: all,
+    });
+    const patch = (body: object) =>
+      request(app)
+        .patch(`/api/v1/me/logs/${created.body.id}`)
+        .set(as(USER_A))
+        .send(body);
+
+    expect((await patch({ hoursPlayed: 12 })).body.ratingBreakdown).toEqual(
+      all,
+    );
+    const rated = await patch({ rating: 6 });
+    expect(rated.body.rating).toBe(6);
+    expect(rated.body.ratingBreakdown).toEqual(all);
+    const cleared = await patch({ ratingBreakdown: null });
+    expect(cleared.body.ratingBreakdown).toBeNull();
+    expect(cleared.body.rating).toBe(6);
+  });
+
+  it("refuses some categories left out, one it doesn't know, or a score off the scale", async () => {
+    const { app } = buildTestApp({ seed: seed() });
+    for (const ratingBreakdown of [
+      {},
+      { gameplay: 9, story: 8 },
+      { ...all, graphics: 8 },
+      { ...all, gameplay: 11 },
+      { ...all, gameplay: 0 },
+      { ...all, story: 7.5 },
+    ]) {
+      const response = await post(app, {
+        gameId: 1,
+        status: "played",
+        ratingBreakdown,
+      });
+      expect(response.status, JSON.stringify(ratingBreakdown)).toBe(422);
+    }
+  });
+});
 
 describe("a log per platform", () => {
   it("logs a game a second time on another console", async () => {
@@ -474,6 +547,48 @@ describe("shelves of games", () => {
 
   it("sorts by the quickest time to beat", async () => {
     expect(await shelfOrder("sort=hoursToBeat&direction=asc")).toEqual([2, 1]);
+  });
+
+  /* IGDB's players' time, not the member's own: a backlog has nothing
+     beaten, and this is where "what's short" is asked. */
+  it("sorts a backlog by the average time to beat, a game without one last", async () => {
+    const { app } = buildTestApp({
+      seed: {
+        ...seed(),
+        games: [
+          buildGame({ id: 1, time_to_beat_normally: 36_000 }),
+          buildGame({ id: 2, slug: "second", time_to_beat_normally: 7_200 }),
+          buildGame({ id: 3, slug: "third" }),
+        ],
+        gameLogs: [1, 2, 3].map((id) =>
+          buildGameLog({
+            id,
+            game_id: id,
+            status: "backlog",
+            played_status: null,
+            hours_to_beat: null,
+          }),
+        ),
+      },
+    });
+    const order = async (direction: string) => {
+      const response = await request(app)
+        .get(
+          `/api/v1/me/shelf?status=backlog&sort=gameTimeToBeat&direction=${direction}`,
+        )
+        .set(as(USER_A));
+      expect(response.status).toBe(200);
+      return response.body.data;
+    };
+
+    const shortest = await order("asc");
+    expect(shortest.map((e: { gameId: number }) => e.gameId)).toEqual([
+      2, 1, 3,
+    ]);
+    expect(shortest[0].game.timeToBeat).toMatchObject({ normally: 2 });
+    expect(
+      (await order("desc")).map((e: { gameId: number }) => e.gameId),
+    ).toEqual([1, 2, 3]);
   });
 
   it("sorts the played shelf by how each game ended, best first", async () => {

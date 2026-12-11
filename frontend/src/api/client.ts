@@ -1,6 +1,7 @@
 import type { ApiErrorBody } from "@playrates/shared";
 import { env } from "../lib/env";
 import { supabase } from "../lib/supabase";
+import { isOffline, OFFLINE_CHANGE_MESSAGE } from "../lib/offline";
 
 /** Carries the API's status and code, so callers can tell 404 from 500. */
 export class ApiError extends Error {
@@ -124,6 +125,12 @@ const request = async <T>(
     body: unknown,
     options: RequestOptions = {}
 ): Promise<ApiResponse<T>> => {
+    /* Offline, the app shows what's saved on the device and changes are
+       off: refused here, the one place every one of them passes, rather
+       than queued to land later behind the member's back. */
+    if (method !== "GET" && isOffline()) {
+        throw new ApiError(OFFLINE_CHANGE_MESSAGE, undefined, "offline");
+    }
     const headers = new Headers(options.headers);
     if (!options.anonymous) {
         // getSession() refreshes the token first when it needs to.

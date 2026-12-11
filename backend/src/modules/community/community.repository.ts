@@ -82,6 +82,13 @@ export interface CommunityRepository {
     limit: number,
     showSexualContent: boolean,
   ): Promise<ThreadCardRow[]>;
+  /** Most messages ever first, leaving out the threads already chosen: what
+   *  trending falls back on when the window is quiet. */
+  listBusiest(
+    limit: number,
+    showSexualContent: boolean,
+    excludeIds: number[],
+  ): Promise<ThreadCardRow[]>;
   /** Games by messages in their threads over the trending window. */
   listTalkedAboutGames(
     limit: number,
@@ -210,6 +217,24 @@ export const createCommunityRepository = (db: Db): CommunityRepository => ({
 
     const { data, error } = await builder
       .order("recent_message_count", { ascending: false })
+      .order("last_activity_at", { ascending: false })
+      .limit(limit);
+    if (error) throw error;
+    return (data ?? []) as ThreadCardRow[];
+  },
+
+  async listBusiest(limit, showSexualContent, excludeIds) {
+    let builder = db.from(THREADS).select("*").eq("subject_kind", "game");
+
+    if (!showSexualContent) {
+      builder = builder.eq("game_has_sexual_content", false);
+    }
+    if (excludeIds.length > 0) {
+      builder = builder.not("id", "in", `(${excludeIds.join(",")})`);
+    }
+
+    const { data, error } = await builder
+      .order("message_count", { ascending: false })
       .order("last_activity_at", { ascending: false })
       .limit(limit);
     if (error) throw error;

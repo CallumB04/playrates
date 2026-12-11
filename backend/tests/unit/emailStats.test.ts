@@ -62,4 +62,19 @@ describe("toEmailStats", () => {
     expect(result.broadcasts).toEqual({ count: 2, recipients: 300 });
     expect(result.days.at(-1)!.sent).toBe(7);
   });
+
+  /* Resend lists them with everything else, but its daily allowance
+     doesn't count them, so the admin page takes them back out. */
+  it("counts the last 24 hours' broadcast emails apart from PlayRates' own", () => {
+    const result = stats(
+      [],
+      [
+        row({ recipients: 8 }),
+        row({ kind: "announcement", transactional: false, recipients: 20 }),
+        row({ kind: "announcement", transactional: false, status: "failed", recipients: 3 }),
+      ],
+    );
+    expect(result.broadcastsLast24h).toBe(20);
+    expect(result.last24h.sent).toBe(8);
+  });
 });

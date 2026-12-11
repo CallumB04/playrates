@@ -170,6 +170,18 @@ export const createInMemoryCommunity = (
         .slice(0, limit);
     },
 
+    async listBusiest(limit, showSexualContent, excludeIds) {
+      return cards()
+        .filter((c) => c.subject_kind === "game" && !excludeIds.includes(c.id))
+        .filter((c) => showSexualContent || !c.game_has_sexual_content)
+        .sort(
+          (a, b) =>
+            b.message_count - a.message_count ||
+            b.last_activity_at.localeCompare(a.last_activity_at),
+        )
+        .slice(0, limit);
+    },
+
     async listTalkedAboutGames(limit, showSexualContent) {
       const windowStart = Date.now() - TRENDING_WINDOW_DAYS * DAY_MS;
       const byGame = new Map<number, { count: number; latest: string }>();

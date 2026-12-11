@@ -13,7 +13,12 @@ import {
   UsernameSchema,
 } from "@playrates/shared";
 import { toRange } from "../../src/lib/pagination.js";
-import { canSeeProfile } from "@playrates/shared";
+import {
+  canSeeProfile,
+  cleanBreakdown,
+  RatingBreakdownSchema,
+  overallRating,
+} from "@playrates/shared";
 
 describe("boolean query parameters", () => {
   /**
@@ -217,5 +222,46 @@ describe("the retired weekly digest", () => {
     expect(EmailPrefsPatchSchema.safeParse({ digest: false }).success).toBe(
       true,
     );
+  });
+});
+
+describe("an advanced rating", () => {
+  const all = { gameplay: 9, story: 8, art: 7, soundtrack: 6, characters: 8 };
+
+  it("makes the five scores' mean, to the nearest half point", () => {
+    expect(overallRating(all)).toBe(7.5);
+    expect(overallRating({ ...all, gameplay: 10, story: 10 })).toBe(8);
+    expect(
+      overallRating({
+        gameplay: 1,
+        story: 1,
+        art: 1,
+        soundtrack: 1,
+        characters: 1,
+      }),
+    ).toBe(1);
+  });
+
+  it("is none until all five are scored", () => {
+    expect(overallRating({ gameplay: 9, story: 8 })).toBeNull();
+    expect(cleanBreakdown({ ...all, story: undefined })).toBeNull();
+    expect(cleanBreakdown({})).toBeNull();
+    expect(cleanBreakdown(null)).toBeNull();
+    expect(cleanBreakdown(all)).toEqual(all);
+  });
+
+  it("is none with a score off the scale or not whole", () => {
+    expect(cleanBreakdown({ ...all, art: 11 })).toBeNull();
+    expect(cleanBreakdown({ ...all, art: 7.5 })).toBeNull();
+  });
+
+  it("is refused by the API part-filled, or with a category it doesn't know", () => {
+    expect(RatingBreakdownSchema.safeParse(all).success).toBe(true);
+    expect(
+      RatingBreakdownSchema.safeParse({ gameplay: 9, story: 8 }).success,
+    ).toBe(false);
+    expect(
+      RatingBreakdownSchema.safeParse({ ...all, graphics: 8 }).success,
+    ).toBe(false);
   });
 });

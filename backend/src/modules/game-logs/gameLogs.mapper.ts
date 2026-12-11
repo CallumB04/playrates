@@ -1,8 +1,11 @@
-import type {
-  GameLog,
-  GameLogInput,
-  GameStatus,
-  PlayedStatus,
+import {
+  cleanBreakdown,
+  overallRating,
+  type GameLog,
+  type GameLogInput,
+  type GameStatus,
+  type PlayedStatus,
+  type RatingBreakdown,
 } from "@playrates/shared";
 import type { GameLogRow } from "../../types/database.types.js";
 import type { GameRowWithPlatforms } from "../games/games.mapper.js";
@@ -26,6 +29,7 @@ export interface GameLogWithGame extends GameLog {
     /** So a shelf ordered by one of these can print what it ordered on. */
     | "avgRating"
     | "criticScore"
+    | "timeToBeat"
   > | null;
 }
 
@@ -45,6 +49,7 @@ export const toGameLog = (row: GameLogRow): GameLog => ({
   achievementsTotal: row.achievements_total,
   achievementsCompleted: row.achievements_completed,
   hype: row.hype ?? null,
+  ratingBreakdown: cleanBreakdown(row.rating_breakdown as RatingBreakdown),
   createdAt: row.created_at,
   updatedAt: row.updated_at,
 });
@@ -67,6 +72,7 @@ export const toGameLogWithGame = (row: GameLogRowWithGame): GameLogWithGame => {
       platforms: game.platforms,
       avgRating: game.avgRating,
       criticScore: game.criticScore,
+      timeToBeat: game.timeToBeat,
     },
   };
 };
@@ -80,6 +86,16 @@ export const toGameLogRow = (
 
   if (input.status !== undefined) row.status = input.status;
   if (input.rating !== undefined) row.rating = input.rating ?? null;
+  /* Scores by category stand beside the rating rather than replace it:
+     someone can keep the rating they had. Sent without one, the rating is
+     their average. */
+  if (input.ratingBreakdown !== undefined) {
+    const breakdown = cleanBreakdown(input.ratingBreakdown);
+    row.rating_breakdown = breakdown;
+    if (breakdown && input.rating === undefined) {
+      row.rating = overallRating(breakdown);
+    }
+  }
   if (input.hoursPlayed !== undefined) {
     row.hours_played = input.hoursPlayed ?? null;
   }

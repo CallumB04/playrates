@@ -144,10 +144,7 @@ const Header = ({ data }: { data: Progress }) => {
                         />
                     </AvatarFrame>
                     <div className="min-w-0 flex-1">
-                        <p className="font-mono text-label-sm tracking-[0.2em] text-content-muted uppercase">
-                            Your progress
-                        </p>
-                        <h1 className="mt-2 flex items-baseline gap-2 font-display leading-none font-bold text-content sm:mt-3">
+                        <h1 className="flex items-baseline gap-2 font-display leading-none font-bold text-content">
                             <span className="text-[22px] text-content-secondary sm:text-[28px]">
                                 Level
                             </span>
@@ -908,11 +905,7 @@ const Look = ({ data }: { data: Progress }) => {
                 </ul>
             </LookSection>
 
-            <LookSection
-                id="name"
-                title="Username"
-                note="How your username shows on your profile and the friends leaderboard."
-            >
+            <LookSection id="name" title="Username">
                 <p className="mb-3 truncate rounded-md bg-surface-sunken/60 px-3 py-3 text-center font-display text-title font-semibold text-content">
                     <NameText font={look.nameFont} colour={look.nameColour}>
                         {user.username}

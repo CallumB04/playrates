@@ -665,14 +665,14 @@ isOneToOne: false
                   ]
                 },"game_logs": {
                   Row: {
-                    "achievements_completed": number | null,"achievements_total": number | null,"completion": number | null,"created_at": string,"finish_date": string | null,"game_id": number,"hours_played": number | null,"hours_to_beat": number | null,"hype": number | null,"id": number,"last_played": string | null,"platform_slug": string | null,"played_status": string | null,"rating": number | null,"start_date": string | null,"status": string,"system_slug": string | null,"updated_at": string,"user_id": string
+                    "achievements_completed": number | null,"achievements_total": number | null,"completion": number | null,"created_at": string,"finish_date": string | null,"game_id": number,"hours_played": number | null,"hours_to_beat": number | null,"hype": number | null,"id": number,"last_played": string | null,"platform_slug": string | null,"played_status": string | null,"rating": number | null,"rating_breakdown": Json | null,"start_date": string | null,"status": string,"system_slug": string | null,"updated_at": string,"user_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "achievements_completed"?: number | null,"achievements_total"?: number | null,"completion"?: never,"created_at"?: string,"finish_date"?: string | null,"game_id": number,"hours_played"?: number | null,"hours_to_beat"?: number | null,"hype"?: number | null,"id"?: never,"last_played"?: never,"platform_slug"?: string | null,"played_status"?: string | null,"rating"?: number | null,"start_date"?: string | null,"status": string,"system_slug"?: string | null,"updated_at"?: string,"user_id": string
+                    "achievements_completed"?: number | null,"achievements_total"?: number | null,"completion"?: never,"created_at"?: string,"finish_date"?: string | null,"game_id": number,"hours_played"?: number | null,"hours_to_beat"?: number | null,"hype"?: number | null,"id"?: never,"last_played"?: never,"platform_slug"?: string | null,"played_status"?: string | null,"rating"?: number | null,"rating_breakdown"?: Json | null,"start_date"?: string | null,"status": string,"system_slug"?: string | null,"updated_at"?: string,"user_id": string
                   }
                   Update: {
-                    "achievements_completed"?: number | null,"achievements_total"?: number | null,"completion"?: never,"created_at"?: string,"finish_date"?: string | null,"game_id"?: number,"hours_played"?: number | null,"hours_to_beat"?: number | null,"hype"?: number | null,"id"?: never,"last_played"?: never,"platform_slug"?: string | null,"played_status"?: string | null,"rating"?: number | null,"start_date"?: string | null,"status"?: string,"system_slug"?: string | null,"updated_at"?: string,"user_id"?: string
+                    "achievements_completed"?: number | null,"achievements_total"?: number | null,"completion"?: never,"created_at"?: string,"finish_date"?: string | null,"game_id"?: number,"hours_played"?: number | null,"hours_to_beat"?: number | null,"hype"?: number | null,"id"?: never,"last_played"?: never,"platform_slug"?: string | null,"played_status"?: string | null,"rating"?: number | null,"rating_breakdown"?: Json | null,"start_date"?: string | null,"status"?: string,"system_slug"?: string | null,"updated_at"?: string,"user_id"?: string
                   }
                   Relationships: [
                     {
@@ -761,14 +761,14 @@ isOneToOne: false
                   ]
                 },"games": {
                   Row: {
-                    "acclaim": number | null,"alt_covers": NonNullable<Json>,"alt_names": (string)[],"avg_rating": number | null,"backdrops": Json | null,"banner_url": string | null,"box_art_url": string | null,"cover_url": string | null,"created_at": string,"critic_score": number | null,"description": string,"developers": (string)[],"esrb_rating": string | null,"genre_slugs": (string)[],"has_sexual_content": boolean,"id": number,"igdb_id": number | null,"igdb_rating_count": number | null,"is_trending": boolean,"log_count": number,"platform_slugs": (string)[],"publishers": (string)[],"rating_count": number,"release_date": string | null,"search_alt": string,"search_text": string | null,"search_title": string | null,"series_id": number | null,"series_name": string | null,"similar_igdb_ids": (number)[],"slug": string,"synced_at": string | null,"title": string,"trending_rank": number | null,"updated_at": string,"website": string | null
+                    "acclaim": number | null,"alt_covers": NonNullable<Json>,"alt_names": (string)[],"avg_rating": number | null,"backdrops": Json | null,"banner_url": string | null,"box_art_url": string | null,"cover_url": string | null,"created_at": string,"critic_score": number | null,"description": string,"developers": (string)[],"esrb_rating": string | null,"genre_slugs": (string)[],"has_sexual_content": boolean,"id": number,"igdb_id": number | null,"igdb_rating_count": number | null,"is_trending": boolean,"log_count": number,"platform_slugs": (string)[],"publishers": (string)[],"rating_count": number,"release_date": string | null,"search_alt": string,"search_text": string | null,"search_title": string | null,"series_id": number | null,"series_name": string | null,"similar_igdb_ids": (number)[],"slug": string,"synced_at": string | null,"time_to_beat_completely": number | null,"time_to_beat_count": number | null,"time_to_beat_hastily": number | null,"time_to_beat_normally": number | null,"time_to_beat_sort": number | null,"title": string,"trending_rank": number | null,"updated_at": string,"website": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "acclaim"?: number | null,"alt_covers"?: NonNullable<Json>,"alt_names"?: (string)[],"avg_rating"?: number | null,"backdrops"?: Json | null,"banner_url"?: string | null,"box_art_url"?: string | null,"cover_url"?: string | null,"created_at"?: string,"critic_score"?: number | null,"description"?: string,"developers"?: (string)[],"esrb_rating"?: string | null,"genre_slugs"?: (string)[],"has_sexual_content"?: boolean,"id"?: never,"igdb_id"?: number | null,"igdb_rating_count"?: number | null,"is_trending"?: boolean,"log_count"?: number,"platform_slugs"?: (string)[],"publishers"?: (string)[],"rating_count"?: number,"release_date"?: string | null,"search_alt"?: string,"search_text"?: string | null,"search_title"?: string | null,"series_id"?: number | null,"series_name"?: string | null,"similar_igdb_ids"?: (number)[],"slug": string,"synced_at"?: string | null,"title": string,"trending_rank"?: number | null,"updated_at"?: string,"website"?: string | null
+                    "acclaim"?: number | null,"alt_covers"?: NonNullable<Json>,"alt_names"?: (string)[],"avg_rating"?: number | null,"backdrops"?: Json | null,"banner_url"?: string | null,"box_art_url"?: string | null,"cover_url"?: string | null,"created_at"?: string,"critic_score"?: number | null,"description"?: string,"developers"?: (string)[],"esrb_rating"?: string | null,"genre_slugs"?: (string)[],"has_sexual_content"?: boolean,"id"?: never,"igdb_id"?: number | null,"igdb_rating_count"?: number | null,"is_trending"?: boolean,"log_count"?: number,"platform_slugs"?: (string)[],"publishers"?: (string)[],"rating_count"?: number,"release_date"?: string | null,"search_alt"?: string,"search_text"?: string | null,"search_title"?: string | null,"series_id"?: number | null,"series_name"?: string | null,"similar_igdb_ids"?: (number)[],"slug": string,"synced_at"?: string | null,"time_to_beat_completely"?: number | null,"time_to_beat_count"?: number | null,"time_to_beat_hastily"?: number | null,"time_to_beat_normally"?: number | null,"time_to_beat_sort"?: number | null,"title": string,"trending_rank"?: number | null,"updated_at"?: string,"website"?: string | null
                   }
                   Update: {
-                    "acclaim"?: number | null,"alt_covers"?: NonNullable<Json>,"alt_names"?: (string)[],"avg_rating"?: number | null,"backdrops"?: Json | null,"banner_url"?: string | null,"box_art_url"?: string | null,"cover_url"?: string | null,"created_at"?: string,"critic_score"?: number | null,"description"?: string,"developers"?: (string)[],"esrb_rating"?: string | null,"genre_slugs"?: (string)[],"has_sexual_content"?: boolean,"id"?: never,"igdb_id"?: number | null,"igdb_rating_count"?: number | null,"is_trending"?: boolean,"log_count"?: number,"platform_slugs"?: (string)[],"publishers"?: (string)[],"rating_count"?: number,"release_date"?: string | null,"search_alt"?: string,"search_text"?: string | null,"search_title"?: string | null,"series_id"?: number | null,"series_name"?: string | null,"similar_igdb_ids"?: (number)[],"slug"?: string,"synced_at"?: string | null,"title"?: string,"trending_rank"?: number | null,"updated_at"?: string,"website"?: string | null
+                    "acclaim"?: number | null,"alt_covers"?: NonNullable<Json>,"alt_names"?: (string)[],"avg_rating"?: number | null,"backdrops"?: Json | null,"banner_url"?: string | null,"box_art_url"?: string | null,"cover_url"?: string | null,"created_at"?: string,"critic_score"?: number | null,"description"?: string,"developers"?: (string)[],"esrb_rating"?: string | null,"genre_slugs"?: (string)[],"has_sexual_content"?: boolean,"id"?: never,"igdb_id"?: number | null,"igdb_rating_count"?: number | null,"is_trending"?: boolean,"log_count"?: number,"platform_slugs"?: (string)[],"publishers"?: (string)[],"rating_count"?: number,"release_date"?: string | null,"search_alt"?: string,"search_text"?: string | null,"search_title"?: string | null,"series_id"?: number | null,"series_name"?: string | null,"similar_igdb_ids"?: (number)[],"slug"?: string,"synced_at"?: string | null,"time_to_beat_completely"?: number | null,"time_to_beat_count"?: number | null,"time_to_beat_hastily"?: number | null,"time_to_beat_normally"?: number | null,"time_to_beat_sort"?: number | null,"title"?: string,"trending_rank"?: number | null,"updated_at"?: string,"website"?: string | null
                   }
                   Relationships: [
                     
@@ -1684,7 +1684,7 @@ isOneToOne: false
                   ]
                 },"game_log_rollups": {
                   Row: {
-                    "completion": number | null,"ending_rank": number | null,"first_added_at": string | null,"game_avg_rating": number | null,"game_critic_score": number | null,"game_id": number,"game_release_date": string | null,"game_title": string,"hours_played": number | null,"hours_to_beat": number | null,"hype": number | null,"last_played": string | null,"latest_log_id": number | null,"log_count": number | null,"played_endings": (string)[] | null,"rating": number | null,"statuses": (string)[] | null,"updated_at": string | null,"user_id": string
+                    "completion": number | null,"ending_rank": number | null,"first_added_at": string | null,"game_avg_rating": number | null,"game_critic_score": number | null,"game_id": number,"game_release_date": string | null,"game_time_to_beat": number | null,"game_title": string,"hours_played": number | null,"hours_to_beat": number | null,"hype": number | null,"last_played": string | null,"latest_log_id": number | null,"log_count": number | null,"played_endings": (string)[] | null,"rating": number | null,"statuses": (string)[] | null,"updated_at": string | null,"user_id": string
                   }
                   ComputedFields: never
                   Relationships: [
@@ -2039,6 +2039,9 @@ isOneToOne: false
 "set_game_series":
 { Args: { "p_rows": Json }; Returns: number
                            },
+"set_games_time_to_beat":
+{ Args: { "p_rows": Json }; Returns: number
+                           },
 "set_gaming_25_pick":
 { Args: { "p_category": string,"p_game_id": number,"p_user_id": string }; Returns: undefined
                            },
@@ -2086,6 +2089,9 @@ isOneToOne: false
 { Args: { "p_user_id": string,"p_year"?: number }; Returns: {
               "average_rating": number,"backlog": number,"game_count": number,"hours_played": number,"log_count": number,"played": number,"playing": number,"rated_games": number,"wishlist": number
             }[]
+                           },
+"valid_rating_breakdown":
+{ Args: { "p": Json }; Returns: boolean
                            },
 "weekly_digest":
 { Args: { "p_from": string,"p_since": string,"p_to": string }; Returns: {

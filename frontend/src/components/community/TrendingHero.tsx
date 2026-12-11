@@ -72,10 +72,10 @@ const TrendingHero = ({ thread }: { thread: TrendingThread }) => {
                 <span className="flex shrink-0 flex-col gap-2 rounded-md border border-subtle bg-surface-raised/80 p-3 backdrop-blur-sm sm:w-56">
                     <span className="flex items-baseline gap-1.5">
                         <span className="font-display text-figure-lg text-content">
-                            {formatMessageCount(thread.recentMessageCount)}
+                            {formatMessageCount(thread.messageCount)}
                         </span>
                         <span className="text-label-sm text-content-muted">
-                            messages in {TRENDING_WINDOW_DAYS} days
+                            {thread.messageCount === 1 ? "message" : "messages"}
                         </span>
                     </span>
                     <ActivitySparkline

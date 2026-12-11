@@ -52,6 +52,7 @@ const AccountFormModal = () => {
             onClose={close}
             labelledBy="account-form-title"
             closeOverArt
+            grabOverArt
             className="w-full max-w-[880px] p-0! sm:p-0!"
         >
             <div className="grid md:min-h-[560px] md:grid-cols-[minmax(0,0.85fr)_minmax(0,1fr)]">

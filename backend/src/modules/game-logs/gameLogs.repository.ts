@@ -51,6 +51,7 @@ const SORT_COLUMNS: Record<GameLogSort, string> = {
   // which predates the sort and no client asks it of, keeps to the rating.
   ending: "rating",
   hype: "hype",
+  gameTimeToBeat: "game(time_to_beat_normally)",
 };
 
 /** The same orderings over game_log_rollups, a row per game: the mean
@@ -69,6 +70,7 @@ const ROLLUP_SORT_COLUMNS: Record<GameLogSort, string> = {
   added: "first_added_at",
   ending: "ending_rank",
   hype: "hype",
+  gameTimeToBeat: "game_time_to_beat",
 };
 
 /** What a shelf is filtered and ordered by. Bundled rather than threaded

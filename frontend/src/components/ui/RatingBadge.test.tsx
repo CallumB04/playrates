@@ -3,8 +3,13 @@ import { describe, expect, it } from "vitest";
 import RatingBadge from "./RatingBadge";
 
 describe("RatingBadge", () => {
-    it("always shows two decimals, so a column of them lines up", () => {
-        const { container } = render(<RatingBadge value={9} />);
+    it("shows someone's rating with only the decimals it needs", () => {
+        const { container } = render(<RatingBadge value={9.5} />);
+        expect(container.firstChild).toHaveTextContent("9.5/10");
+    });
+
+    it("shows an average to two decimals, as an average can land anywhere", () => {
+        const { container } = render(<RatingBadge value={9} average />);
         expect(container.firstChild).toHaveTextContent("9.00/10");
     });
 

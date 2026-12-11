@@ -1,8 +1,10 @@
-import type {
-    GameLog,
-    GameLogInput,
-    GameStatus,
-    PlayedStatus,
+import {
+    cleanBreakdown,
+    type GameLog,
+    type GameLogInput,
+    type GameStatus,
+    type PlayedStatus,
+    type RatingBreakdown,
 } from "@playrates/shared";
 import { parseHours } from "../../lib/parseHours";
 
@@ -24,6 +26,8 @@ export interface LogDraft {
     reviewSpoilers: boolean;
     /** 1 to 5 flames, for a backlog log. */
     hype: number | null;
+    /** The advanced rating's five scores; null without one. */
+    breakdown: RatingBreakdown | null;
 }
 
 export const emptyDraft: LogDraft = {
@@ -42,6 +46,7 @@ export const emptyDraft: LogDraft = {
     reviewIsPublic: true,
     reviewSpoilers: false,
     hype: null,
+    breakdown: null,
 };
 
 export type LogAction =
@@ -50,6 +55,14 @@ export type LogAction =
     | { type: "system"; value: string; platform: string }
     | { type: "playedStatus"; value: PlayedStatus | null }
     | { type: "rating"; value: number | null }
+    /** Rating by category, on ({}) or off (null). */
+    /** Scores by category, saved from their own popup, with the rating
+     *  to go beside them: their average, or the one there already. */
+    | {
+          type: "breakdown";
+          value: RatingBreakdown | null;
+          rating?: number | null;
+      }
     | { type: "hype"; value: number | null }
     | {
           type: "hydrate";
@@ -90,6 +103,14 @@ export const logReducer = (state: LogDraft, action: LogAction): LogDraft => {
         case "rating":
             return { ...state, rating: action.value };
 
+        case "breakdown":
+            return {
+                ...state,
+                breakdown: action.value,
+                rating:
+                    action.rating === undefined ? state.rating : action.rating,
+            };
+
         case "hype":
             return { ...state, hype: action.value };
 
@@ -122,6 +143,7 @@ export const logReducer = (state: LogDraft, action: LogAction): LogDraft => {
                 reviewIsPublic: review?.isPublic ?? true,
                 reviewSpoilers: review?.containsSpoilers ?? false,
                 hype: log.hype ?? null,
+                breakdown: log.ratingBreakdown ?? null,
             };
         }
     }
@@ -162,6 +184,7 @@ export const toGameLogInput = (draft: LogDraft): GameLogInput => ({
     achievementsCompleted: toNumber(draft.achievementsCompleted),
     achievementsTotal: toNumber(draft.achievementsTotal),
     hype: draft.status === "backlog" ? draft.hype : null,
+    ratingBreakdown: cleanBreakdown(draft.breakdown),
 });
 
 /** Mirrors the database CHECKs, so the form can point at the bad field

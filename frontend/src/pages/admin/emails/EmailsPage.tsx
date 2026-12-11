@@ -85,6 +85,16 @@ const Today = ({ stats }: { stats: EmailStats }) => {
                         {plural(account, "account email", "account emails")}
                     </p>
                 )}
+                {account !== null && (stats.broadcastsLast24h ?? 0) > 0 && (
+                    <p>
+                        Not counting{" "}
+                        {plural(
+                            stats.broadcastsLast24h ?? 0,
+                            "broadcast email",
+                            "broadcast emails"
+                        )}
+                    </p>
+                )}
                 {(bounced > 0 || complained > 0) && (
                     <p className="text-warning">
                         {formatCount(bounced)} bounced ·{" "}

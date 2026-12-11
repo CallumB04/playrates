@@ -84,6 +84,7 @@ const WishlistList = ({
                     : (entry.game?.title ?? "Unknown game")
             }
             coverOf={(entry) => entry.game?.coverUrl ?? null}
+            artOf={(entry) => entry.game?.artworkUrl ?? null}
             total={wishlist.length}
             canReorder={canReorder}
             hint={hint}

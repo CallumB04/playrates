@@ -3,7 +3,10 @@ import type { Db } from "../../config/supabase.js";
 import { memoFor } from "../../lib/memo.js";
 import { matchesFromStart, searchWords } from "../../lib/searchKey.js";
 import { likePrefix, likeTerm } from "../../lib/likeTerm.js";
-import type { ExternalGame } from "../../providers/games/GamesProvider.js";
+import type {
+  ExternalGame,
+  ExternalTimeToBeat,
+} from "../../providers/games/GamesProvider.js";
 import type { GameRowWithPlatforms } from "./games.mapper.js";
 
 export const RATING_BUCKETS = 20;
@@ -94,6 +97,9 @@ export interface GamesRepository {
   setTrending(id: number, isTrending: boolean): Promise<void>;
   /** Makes exactly these games trending, ranked in the order given. */
   replaceTrending(ids: number[]): Promise<void>;
+  /** Writes upstream times to beat onto the games with those upstream ids,
+   *  returning how many changed. */
+  setTimesToBeat(rows: ExternalTimeToBeat[]): Promise<number>;
 }
 
 /**
@@ -330,11 +336,14 @@ export const createGamesRepository = (db: Db): GamesRepository => {
           !query.releasedAfter &&
           !query.releasedBefore;
         const linked = !!query.genre || !!query.platform;
-        const plain = nothingElse && !linked;
+        /* Only the few thousand games with a time to beat, so none of the
+           catalogue's kept totals fit: counted outright, over their index. */
+        const timed = query.sort === "shortest" || query.sort === "longest";
+        const plain = nothingElse && !linked && !timed;
         const unfiltered =
           plain && query.sort !== "released" && query.sort !== "upcoming";
         const justReleased = plain && query.sort === "released";
-        const justLinked = nothingElse && linked;
+        const justLinked = nothingElse && linked && !timed;
         const counted =
           query.count !== false && !unfiltered && !justReleased && !justLinked;
 
@@ -384,6 +393,9 @@ export const createGamesRepository = (db: Db): GamesRepository => {
         if (query.sort === "released") {
           builder = builder.lte("release_date", today());
         }
+        if (timed) {
+          builder = builder.not("time_to_beat_sort", "is", null);
+        }
 
         /* Log count is the default: this site's own figures should order it.
          IGDB's rating count sits underneath as a hidden second key, because
@@ -412,6 +424,12 @@ export const createGamesRepository = (db: Db): GamesRepository => {
             break;
           case "critic":
             builder = builder.order("critic_score", desc);
+            break;
+          case "shortest":
+            builder = builder.order("time_to_beat_sort", { ascending: true });
+            break;
+          case "longest":
+            builder = builder.order("time_to_beat_sort", { ascending: false });
             break;
           case "acclaimed":
             builder = builder
@@ -727,6 +745,25 @@ export const createGamesRepository = (db: Db): GamesRepository => {
     async replaceTrending(ids) {
       const { error } = await db.rpc("set_trending", { p_ids: ids });
       if (error) throw error;
+    },
+
+    async setTimesToBeat(rows) {
+      let changed = 0;
+      // A thousand at a time keeps each call well inside the statement timeout.
+      for (let i = 0; i < rows.length; i += 1000) {
+        const { data, error } = await db.rpc("set_games_time_to_beat", {
+          p_rows: rows.slice(i, i + 1000).map((row) => ({
+            igdb_id: row.externalId,
+            hastily: row.hastily,
+            normally: row.normally,
+            completely: row.completely,
+            count: row.count,
+          })),
+        });
+        if (error) throw error;
+        changed += data ?? 0;
+      }
+      return changed;
     },
 
     async setTrending(id, isTrending) {

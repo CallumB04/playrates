@@ -596,6 +596,10 @@ export interface EmailStats {
   /** Each kind sent in the last 30 days, most first. */
   kinds: { kind: string; sent: number }[];
   broadcasts: { count: number; recipients: number };
+  /** Broadcast emails sent in the last 24 hours. Resend lists them with
+   *  everything else, but they don't count against its daily allowance.
+   *  Absent from an older API. */
+  broadcastsLast24h?: number;
   newsSubscribers: number;
 }
 

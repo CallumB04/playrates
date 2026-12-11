@@ -15,6 +15,8 @@ const SIZES = {
     lg: "min-h-12 px-6 text-[14.5px]",
     /** The mobile sheet's 48px floor. */
     touch: "min-h-12 px-5 text-sm",
+    /** A square for an icon alone, 48px on a phone and 44 with a pointer. */
+    icon: "size-12 shrink-0 p-0 sm:size-11",
 } as const;
 
 /*

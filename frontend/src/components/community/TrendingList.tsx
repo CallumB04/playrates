@@ -5,9 +5,9 @@ import TrendingCard from "./TrendingCard";
 /** Each place's colour, as the community page gives them. */
 const TONE_FOR = ["brand", "info", "success"] as const;
 
-/** The top few threads by messages this fortnight, ranked, each on its
- *  game's art. Three across only from desktop: on a tablet a third of the
- *  row was too narrow for a card. */
+/** The top few threads by messages this fortnight (the busiest ever when
+ *  it's quiet), ranked, each on its game's art. Three across only from
+ *  desktop: on a tablet a third of the row was too narrow for a card. */
 const TrendingList = ({
     threads,
     className,
