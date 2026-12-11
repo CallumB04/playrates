@@ -178,11 +178,34 @@ Pokémon, Skyrim, Stardew) as well as lists that start arguments in the
 comments. Before settling on one, sketch each slide's picture and its joke;
 if three slides have neither, pick another topic.
 
-What has worked, by Studio's numbers (re-check them each run): "N tips for
-beginners in [big RPG or Souls game]" and "N mistakes everyone makes in
-[game]" break out (Elden Ring 31K, Witcher 3 mistakes 27K, Skyrim part 2
-19K); part 2s of a hit can beat part 1. Boss guides, hidden-things lists and
-cosy games stall around 1K. Callum leans souls, fantasy and medieval.
+What has worked, by Studio's numbers (re-check them each run, and keep the
+`tiktok-what-performs` memory up to date): "N mistakes everyone makes in
+[game]" is the strongest format (Skyrim mistakes 46K, Skyrim more mistakes
+31K in 3 days, Witcher 3 mistakes 30K), then "N tips for beginners in" (Elden
+Ring 52K) and "N things [game] never tells you" (Elden Ring 14K, and the best
+follower gain of its week). Part 2s and 3s of a hit keep working, most of all
+for Skyrim. Breakouts sit at 35% or more watched in full, but the game's
+audience matters as much: GTA 6 mistakes held 34% and still drew 1K, because
+this account's viewers are fantasy, Souls and medieval fans. Dependable games:
+Skyrim, Elden Ring, The Witcher 3, Bloodborne, Dark Souls, then KCD2 and Clair
+Obscur. Stalls (under about 1K): GTA after its launch week, Persona, Hollow
+Knight and Silksong, Stardew, Minecraft, RDR2, boss guides, hidden-things
+lists and the site promo. Callum leans souls, fantasy and medieval.
+
+### Tips that aren't about one game
+
+Followers are the weak spot (0 to 15 per post even at 30K views), so since
+2026-12-11 about one post in four is a general gaming tip that helps
+whatever someone plays: settings to change in every game, what to know
+before the Steam Winter Sale, finishing a backlog, setting up a new console
+at Christmas. They lean on the calendar (sales, holidays) and must still be
+checked against official pages. They take no game logo: the cover band holds
+the hook in `.big` type (`bd(..., big=True)` in `posts/_build/build5.py`), the
+outro reads "Now go play." with no logo, and each slide's picture comes from
+a big game this audience loves (Skyrim, Elden Ring, Witcher 3, Souls), ideally
+showing the thing itself (a real settings menu on game art). A backlog or
+tracking topic never turns into a slide about the site: the outro already
+pushes it.
 
 A big release changes the plan on the day. Launch logistics (storage,
 pre-load, bonuses) stop mattering once it's out: on 2026-11-19 Callum had
@@ -217,6 +240,34 @@ checked against two sources and against what's already been posted, then
 pick the best and bring him finished drafts. Check against the game's
 current version: The Witcher 3's Remastered update (2026-09-29) rebuilt the
 skill tree, and a KCD2 patch changed stolen items.
+
+**Big batches (a week or more) run as drafts.** Write the shared rules once
+in `posts/_build/BRIEF.md` (copy, research, picture and output rules; reuse
+and update it rather than repeating them in every prompt), then send one
+agent per two posts to research the tips AND gather the pictures. Each agent
+writes `posts/_build/drafts/<name>.json` (hook, title, description, pinned
+comment, sound, and per item the title, line, aside, caption, sources and a
+note on where the subject sits in its picture) and fills `posts/<name>/img/`.
+Then lay each post out with `bd(name, hook_bg, [(bg, extra, band), ...],
+outro_bg, ...)` from `posts/_build/build5.py`, which reads the copy from the
+draft, in a small `posts/_build/<name>.py`. Agents can be lost if Claude Code
+exits: check which drafts and img folders exist, then resume each agent with
+SendMessage rather than starting it again.
+
+Before calling a batch built, run `posts/_build/dups.sh <post-name> ...`
+(separate arguments, not one quoted string): it hashes every picture in
+every post (cached in `posts/_build/.hashes`) and prints any that repeat.
+On 2026-12-11 agents working in parallel picked the same Steam screenshots
+for different posts, and three "new" Skyrim shots had already been used.
+Big-type covers (`.big`, 92px) run under TikTok's rail past about 18
+characters a line: break the hook with `<br>` and set
+`.band .big { font-size: 68px to 76px }` through `bd(..., css=...)`. Write a
+review file of every post's copy from the drafts (`out/REVIEW-<date>.md`) and
+send it with the contact sheets.
+
+Callum may say "build them out and then I will decide" (2026-12-11): then
+build every post from the drafts and send him the copy and the contact sheets
+together; nothing goes to TikTok until he's approved both.
 
 Then send Callum the hook, the six tips and the jokes, and build nothing
 until he says go. Once he has, fact-check every tip against sources (a
