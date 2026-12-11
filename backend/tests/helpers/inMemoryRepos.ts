@@ -1567,7 +1567,9 @@ export const createInMemoryRepos = (
           (l) =>
             l.user_id === userId &&
             (year === undefined ||
-              new Date(l.updated_at).getUTCFullYear() === year),
+              Number(
+                (l.finish_date ?? l.start_date ?? l.created_at).slice(0, 4),
+              ) === year),
         );
         const games = byGame(rows);
 

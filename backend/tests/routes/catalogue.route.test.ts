@@ -275,6 +275,33 @@ describe("user stats", () => {
     expect((await request(app).get("/api/v1/users/nobody/stats")).status).toBe(404);
   });
 
+  it("counts a year by when a game was finished, else started, else logged, never by its last edit", async () => {
+    const edited = "2026-06-01T00:00:00.000Z";
+    const { app } = buildTestApp({
+      seed: {
+        ...baseSeed(),
+        games: [
+          buildGame(),
+          buildGame({ id: 2, igdb_id: 2 }),
+          buildGame({ id: 3, igdb_id: 3 }),
+        ],
+        gameLogs: [
+          // Finished in 2019, edited this year.
+          buildGameLog({ id: 1, game_id: 1, finish_date: "2019-03-01", start_date: "2018-12-01", hours_played: 229.5, created_at: "2025-01-01T00:00:00.000Z", updated_at: edited }),
+          // Started this year, not finished.
+          buildGameLog({ id: 2, game_id: 2, start_date: "2026-02-01", finish_date: null, hours_played: 10, created_at: "2025-12-30T00:00:00.000Z", updated_at: edited }),
+          // No dates: logged this year.
+          buildGameLog({ id: 3, game_id: 3, start_date: null, finish_date: null, hours_played: 5, created_at: "2026-01-05T00:00:00.000Z", updated_at: edited }),
+        ],
+      },
+    });
+
+    const year = await request(app).get("/api/v1/users/devuser/stats?year=2026");
+    expect(year.body).toMatchObject({ logCount: 2, hoursPlayed: 15 });
+    const then = await request(app).get("/api/v1/users/devuser/stats?year=2019");
+    expect(then.body).toMatchObject({ logCount: 1, hoursPlayed: 229.5 });
+  });
+
   it("rejects a nonsense year", async () => {
     const { app } = buildTestApp({ seed: seedWithLogs() });
     const response = await request(app).get("/api/v1/users/devuser/stats?year=abc");
