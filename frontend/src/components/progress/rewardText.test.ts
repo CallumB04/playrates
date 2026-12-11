@@ -47,12 +47,12 @@ describe("unlocksBetween", () => {
 
     it("names what a level opens, and nothing for one that opens nothing", () => {
         expect(labels(20)).toEqual(["Gold frame", "Gold card theme"]);
-        expect(labels(15)).toEqual(["Orbitron name font", "GG reaction"]);
+        expect(labels(15)).toEqual(["Orbitron name font"]);
         expect(labels(2)).toEqual([]);
     });
 
-    it("counts reactions and backgrounds as unlocks too", () => {
-        expect(labels(3)).toEqual(["Fire reaction", "Profile backgrounds"]);
+    it("counts backgrounds as unlocks too, but not the everyday reactions, open from the start", () => {
+        expect(labels(3)).toEqual(["Profile backgrounds"]);
     });
 
     // A badge can lift you several levels at once; each one's unlocks count.
@@ -60,7 +60,6 @@ describe("unlocksBetween", () => {
         expect(labels(8, 4)).toEqual([
             "Bronze frame",
             "Sky name colour",
-            "Love reaction",
             "Arcade name font",
         ]);
     });
@@ -75,7 +74,7 @@ describe("tokensBetween", () => {
 
 describe("nextReward", () => {
     it("finds the next level that opens something", () => {
-        expect(nextReward(1)).toMatchObject({ level: 3, kind: "reaction" });
+        expect(nextReward(1)).toMatchObject({ level: 3, kind: "background" });
         expect(nextReward(15)).toMatchObject({ level: 20 });
         expect(nextReward(100)).toBeUndefined();
     });

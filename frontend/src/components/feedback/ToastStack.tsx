@@ -1,3 +1,4 @@
+import { createPortal } from "react-dom";
 import { useNotificationState } from "../../contexts/NotificationContext";
 import Toast from "./Toast";
 import { useDialogOpen } from "../../hooks/useDialogOpen";
@@ -9,6 +10,8 @@ import { useDialogOpen } from "../../hooks/useDialogOpen";
  * the toast.
  *
  * Full width along the bottom of a phone, a column in the corner from `sm`.
+ * Beside the app rather than in it, so a toast's buttons still answer while
+ * a popup has made the app behind it inert.
  */
 const ToastStack = () => {
     const { toasts, dismiss, remove } = useNotificationState();
@@ -16,7 +19,7 @@ const ToastStack = () => {
        toasts sit, so while one is open they go to the top instead. */
     const overSheet = useDialogOpen();
 
-    return (
+    return createPortal(
         <ol
             aria-label="Notifications"
             data-toast-stack
@@ -43,7 +46,8 @@ const ToastStack = () => {
                     onRemove={remove}
                 />
             ))}
-        </ol>
+        </ol>,
+        document.body
     );
 };
 

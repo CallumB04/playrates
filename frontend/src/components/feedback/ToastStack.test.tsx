@@ -184,14 +184,17 @@ describe("ToastStack", () => {
     });
 
     it("drains the line on a toast with a clock, and holds it on one without", async () => {
-        const { container } = renderStack(
+        renderStack(
             <>
                 <Raise text="Saved" />
                 <Raise text="Note lost" type="error" severity="critical" />
             </>
         );
+        // Portalled beside the app, so read from the stack itself.
         const lines = () => [
-            ...container.querySelectorAll("span[aria-hidden]"),
+            ...screen
+                .getByRole("list", { name: "Notifications" })
+                .querySelectorAll("span[aria-hidden]"),
         ];
 
         await raise("Saved");

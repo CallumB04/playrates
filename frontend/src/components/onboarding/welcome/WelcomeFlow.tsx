@@ -84,6 +84,12 @@ const WelcomeFlow = ({
         onClose();
     }, [preview, markOnboarded, onClose]);
 
+    // Each step's heading takes focus, or a screen reader stays on the
+    // button that has just gone and hears nothing of the new step.
+    useEffect(() => {
+        document.getElementById(titleId)?.focus({ preventScroll: true });
+    }, [step, titleId]);
+
     const onNext = useCallback(() => setStep(nextStep(step)), [step]);
     const props: StepProps = {
         titleId,

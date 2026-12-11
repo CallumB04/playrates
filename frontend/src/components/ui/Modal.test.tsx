@@ -29,7 +29,7 @@ afterEach(() => {
 describe("Modal", () => {
     it("renders into a portal on document.body", () => {
         render(
-            <Modal onClose={vi.fn()}>
+            <Modal labelledBy="t" onClose={vi.fn()}>
                 <p>content</p>
             </Modal>
         );
@@ -55,7 +55,7 @@ describe("Modal", () => {
     it("closes on Escape", () => {
         const onClose = vi.fn();
         render(
-            <Modal onClose={onClose}>
+            <Modal labelledBy="t" onClose={onClose}>
                 <p>content</p>
             </Modal>
         );
@@ -69,10 +69,10 @@ describe("Modal", () => {
         const below = vi.fn();
         const above = vi.fn();
         const stack = (buying: boolean) => (
-            <Modal onClose={() => below()}>
+            <Modal labelledBy="t" onClose={() => below()}>
                 <p>picker</p>
                 {buying && (
-                    <Modal onClose={above}>
+                    <Modal labelledBy="t" onClose={above}>
                         <p>purchase</p>
                     </Modal>
                 )}
@@ -91,7 +91,7 @@ describe("Modal", () => {
     it("closes when the backdrop is pressed", () => {
         const onClose = vi.fn();
         render(
-            <Modal onClose={onClose}>
+            <Modal labelledBy="t" onClose={onClose}>
                 <p>content</p>
             </Modal>
         );
@@ -103,7 +103,7 @@ describe("Modal", () => {
     it("stays open to Escape and the backdrop when it isn't dismissable", () => {
         const onClose = vi.fn();
         render(
-            <Modal onClose={onClose} dismissable={false}>
+            <Modal labelledBy="t" onClose={onClose} dismissable={false}>
                 <p>content</p>
             </Modal>
         );
@@ -118,7 +118,7 @@ describe("Modal", () => {
     it("does not close when the panel itself is pressed", () => {
         const onClose = vi.fn();
         render(
-            <Modal onClose={onClose}>
+            <Modal labelledBy="t" onClose={onClose}>
                 <p>content</p>
             </Modal>
         );
@@ -129,7 +129,7 @@ describe("Modal", () => {
 
     it("locks and restores body scrolling", () => {
         const { unmount } = render(
-            <Modal onClose={vi.fn()}>
+            <Modal labelledBy="t" onClose={vi.fn()}>
                 <p>content</p>
             </Modal>
         );
@@ -142,8 +142,12 @@ describe("Modal", () => {
     it("lets the page scroll again only when the last one closes", () => {
         document.body.style.overflow = "auto";
         const stack = (buying: boolean) => (
-            <Modal onClose={() => {}}>
-                {buying && <Modal onClose={() => {}}>purchase</Modal>}
+            <Modal labelledBy="t" onClose={() => {}}>
+                {buying && (
+                    <Modal labelledBy="t" onClose={() => {}}>
+                        purchase
+                    </Modal>
+                )}
             </Modal>
         );
         const { rerender, unmount } = render(stack(true));
@@ -158,7 +162,7 @@ describe("Modal", () => {
 
     it("renders a labelled close button by default", () => {
         render(
-            <Modal onClose={vi.fn()}>
+            <Modal labelledBy="t" onClose={vi.fn()}>
                 <p>content</p>
             </Modal>
         );
@@ -168,7 +172,7 @@ describe("Modal", () => {
 
     it("can omit the close button", () => {
         render(
-            <Modal onClose={vi.fn()} showCloseButton={false}>
+            <Modal labelledBy="t" onClose={vi.fn()} showCloseButton={false}>
                 <p>content</p>
             </Modal>
         );
@@ -178,7 +182,7 @@ describe("Modal", () => {
 
     it("merges the caller's classes onto the panel", () => {
         render(
-            <Modal onClose={vi.fn()} className="w-[600px]">
+            <Modal labelledBy="t" onClose={vi.fn()} className="w-[600px]">
                 <p>content</p>
             </Modal>
         );
@@ -196,7 +200,7 @@ describe("Modal", () => {
        of the screen's edges. */
     it("spans the screen as a sheet whatever width the dialog asks for", () => {
         render(
-            <Modal onClose={vi.fn()} className="w-full max-w-sm">
+            <Modal labelledBy="t" onClose={vi.fn()} className="w-full max-w-sm">
                 <p>content</p>
             </Modal>
         );
@@ -211,22 +215,113 @@ describe("Modal", () => {
         render(
             <>
                 <button>Behind</button>
-                <Modal onClose={vi.fn()} showCloseButton={false}>
+                <Modal labelledBy="t" onClose={vi.fn()} showCloseButton={false}>
                     <button>First</button>
                     <button>Last</button>
                 </Modal>
             </>
         );
-        const dialog = screen.getByRole("dialog");
         const first = screen.getByRole("button", { name: "First" });
         const last = screen.getByRole("button", { name: "Last" });
 
         last.focus();
-        fireEvent.keyDown(dialog, { key: "Tab" });
+        fireEvent.keyDown(last, { key: "Tab" });
         expect(first).toHaveFocus();
 
-        fireEvent.keyDown(dialog, { key: "Tab", shiftKey: true });
+        fireEvent.keyDown(first, { key: "Tab", shiftKey: true });
         expect(last).toHaveFocus();
+    });
+
+    describe("with the app behind it", () => {
+        let root: HTMLDivElement;
+        beforeEach(() => {
+            root = document.createElement("div");
+            root.id = "root";
+            document.body.appendChild(root);
+        });
+        afterEach(() => root.remove());
+
+        const inApp = (ui: React.ReactNode) => render(ui, { container: root });
+
+        it("makes the app inert while open, and live again once the last one closes", () => {
+            const { rerender } = inApp(
+                <>
+                    <Modal labelledBy="t" onClose={vi.fn()}>
+                        <p>one</p>
+                    </Modal>
+                    <Modal labelledBy="t" onClose={vi.fn()}>
+                        <p>two</p>
+                    </Modal>
+                </>
+            );
+            expect(root.inert).toBe(true);
+            rerender(
+                <Modal labelledBy="t" onClose={vi.fn()}>
+                    <p>one</p>
+                </Modal>
+            );
+            expect(root.inert).toBe(true);
+            rerender(<p>none</p>);
+            expect(root.inert).toBe(false);
+        });
+
+        it("brings Tab back in when focus has fallen to the page", () => {
+            inApp(
+                <Modal labelledBy="t" onClose={vi.fn()} showCloseButton={false}>
+                    <button>First</button>
+                    <button>Last</button>
+                </Modal>
+            );
+            (document.activeElement as HTMLElement | null)?.blur();
+            expect(document.body).toHaveFocus();
+
+            fireEvent.keyDown(document.body, { key: "Tab" });
+            expect(screen.getByRole("button", { name: "First" })).toHaveFocus();
+
+            (document.activeElement as HTMLElement).blur();
+            fireEvent.keyDown(document.body, { key: "Tab", shiftKey: true });
+            expect(screen.getByRole("button", { name: "Last" })).toHaveFocus();
+        });
+
+        it("leaves Tab to the one on top", () => {
+            inApp(
+                <>
+                    <Modal
+                        labelledBy="t"
+                        onClose={vi.fn()}
+                        showCloseButton={false}
+                    >
+                        <button>Below</button>
+                    </Modal>
+                    <Modal
+                        labelledBy="t"
+                        onClose={vi.fn()}
+                        showCloseButton={false}
+                    >
+                        <button>Above</button>
+                    </Modal>
+                </>
+            );
+            (document.activeElement as HTMLElement | null)?.blur();
+            fireEvent.keyDown(document.body, { key: "Tab" });
+            expect(screen.getByRole("button", { name: "Above" })).toHaveFocus();
+        });
+    });
+
+    it("stays open to an Escape a control inside it has handled", () => {
+        const onClose = vi.fn();
+        render(
+            <Modal labelledBy="t" onClose={onClose}>
+                <input
+                    aria-label="Menu"
+                    onKeyDown={(event) => event.preventDefault()}
+                />
+            </Modal>
+        );
+        fireEvent.keyDown(screen.getByRole("textbox", { name: "Menu" }), {
+            key: "Escape",
+        });
+        expect(onClose).not.toHaveBeenCalled();
     });
 
     describe("as a sheet on a phone", () => {
@@ -236,7 +331,7 @@ describe("Modal", () => {
 
         const sheet = (onClose = vi.fn(), props = {}) => {
             render(
-                <Modal onClose={onClose} {...props}>
+                <Modal labelledBy="t" onClose={onClose} {...props}>
                     <p>content</p>
                 </Modal>
             );

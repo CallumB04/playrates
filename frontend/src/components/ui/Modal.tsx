@@ -1,8 +1,9 @@
-import { useEffect, useRef, type KeyboardEvent, type ReactNode } from "react";
+import { useEffect, useRef, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import ClosePopupIcon from "../ClosePopupIcon";
 import { useExit } from "../../hooks/useExit";
 import { useOverlay } from "../../hooks/useOverlay";
+import { useInertApp } from "../../hooks/useInertApp";
 import { BREAKPOINT, useMediaQuery } from "../../hooks/useMediaQuery";
 import { SHEET_HANDLE, useSheetDrag } from "../../hooks/useSheetDrag";
 import { cn } from "../../lib/cn";
@@ -14,7 +15,9 @@ interface ModalProps {
     className?: string;
     /** Set false for the few popups that render their own close control. */
     showCloseButton?: boolean;
-    labelledBy?: string;
+    /** The id of its heading: a dialog without a name is announced as
+     *  nothing at all. */
+    labelledBy: string;
     /** The close button sits over art below md, as the log-in's does. */
     closeOverArt?: boolean;
     /** False for a popup left only by its own buttons, as the welcome is:
@@ -60,6 +63,13 @@ const PANEL =
 const FOCUSABLE =
     'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"]), [contenteditable="true"]';
 
+/* Outside the app root and outside this panel: a menu portalled from inside
+   it, or the toasts. */
+const isPortalled = (el: Element | null) =>
+    !!el &&
+    el !== document.body &&
+    !document.getElementById("root")?.contains(el);
+
 const Modal = ({
     onClose,
     children,
@@ -87,33 +97,44 @@ const Modal = ({
     const grab = dismissable && grabbable && !wide;
     useSheetDrag(panelRef, veilRef, { enabled: grab, onDismiss: close });
 
-    useOverlay(dismiss);
+    const onTop = useOverlay(dismiss);
+    useInertApp();
 
     /* Tab and Shift+Tab go round the popup rather than out of it into the
-       page behind, which a keyboard user can't see and shouldn't reach. */
-    const trapTab = (event: KeyboardEvent<HTMLDivElement>) => {
-        if (event.key !== "Tab" || !panelRef.current) return;
-        const focusable = [
-            ...panelRef.current.querySelectorAll<HTMLElement>(FOCUSABLE),
-        ].filter((el) => !el.closest("[hidden], [inert]"));
-        if (focusable.length === 0) {
-            event.preventDefault();
-            return;
-        }
-        const first = focusable[0]!;
-        const last = focusable[focusable.length - 1]!;
-        const active = document.activeElement;
-        if (
-            event.shiftKey &&
-            (active === first || active === panelRef.current)
-        ) {
-            event.preventDefault();
-            last.focus();
-        } else if (!event.shiftKey && active === last) {
-            event.preventDefault();
-            first.focus();
-        }
-    };
+       page behind, which a keyboard user can't see and shouldn't reach.
+       Heard on the document, not the panel: focus that fell to the body,
+       when the control holding it went, came back in from there. */
+    useEffect(() => {
+        const onKeyDown = (event: globalThis.KeyboardEvent) => {
+            const panel = panelRef.current;
+            if (event.key !== "Tab" || !panel || !onTop()) return;
+            const focusable = [
+                ...panel.querySelectorAll<HTMLElement>(FOCUSABLE),
+            ].filter((el) => !el.closest("[hidden], [inert]"));
+            const active = document.activeElement;
+            if (focusable.length === 0) {
+                event.preventDefault();
+                panel.focus();
+                return;
+            }
+            const first = focusable[0]!;
+            const last = focusable[focusable.length - 1]!;
+            // A portalled menu of its own (a dropdown) is its business.
+            const outside = !panel.contains(active) && !isPortalled(active);
+            if (
+                event.shiftKey &&
+                (outside || active === first || active === panel)
+            ) {
+                event.preventDefault();
+                last.focus();
+            } else if (!event.shiftKey && (outside || active === last)) {
+                event.preventDefault();
+                first.focus();
+            }
+        };
+        document.addEventListener("keydown", onKeyDown);
+        return () => document.removeEventListener("keydown", onKeyDown);
+    }, [onTop]);
 
     // move focus into the popup, and back out when it closes
     useEffect(() => {
@@ -143,7 +164,6 @@ const Modal = ({
                 tabIndex={-1}
                 className={cn(PANEL, className)}
                 onMouseDown={(event) => event.stopPropagation()}
-                onKeyDown={trapTab}
             >
                 {grab && (
                     // A button too: a tap closes it, and it's the way out a

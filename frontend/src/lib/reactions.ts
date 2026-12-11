@@ -69,3 +69,30 @@ export const shownReactions = (
     if (mine && order.includes(mine)) shown.add(mine);
     return order.length - shown.size > 1 ? shown : new Set(order);
 };
+
+/** Where an arrow key moves within a grid of `count` options, `columns`
+ *  across, or null for a key that isn't one of the grid's. Left and right
+ *  run on through the rows; up and down stop at the edges. */
+export const gridStep = (
+    index: number,
+    key: string,
+    count: number,
+    columns: number
+): number | null => {
+    switch (key) {
+        case "ArrowRight":
+            return (index + 1) % count;
+        case "ArrowLeft":
+            return (index - 1 + count) % count;
+        case "ArrowDown":
+            return index + columns < count ? index + columns : index;
+        case "ArrowUp":
+            return index - columns >= 0 ? index - columns : index;
+        case "Home":
+            return 0;
+        case "End":
+            return count - 1;
+        default:
+            return null;
+    }
+};

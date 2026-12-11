@@ -107,6 +107,20 @@ describe("WelcomeFlow", () => {
         });
     });
 
+    it("moves focus to each new step's heading, so it's heard", async () => {
+        land();
+        await waitFor(() =>
+            expect(
+                screen.getByRole("heading", {
+                    name: "What should we call you?",
+                })
+            ).toHaveFocus()
+        );
+        await userEvent.click(screen.getByRole("button", { name: "Continue" }));
+        const next = await heading("Games you’ve played");
+        await waitFor(() => expect(next).toHaveFocus());
+    });
+
     it("keeps the name hidden when asked to as it's given", async () => {
         land();
         await userEvent.type(

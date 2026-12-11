@@ -230,7 +230,7 @@ export const buildProgress = (overrides: Partial<Progress> = {}): Progress => ({
         themes: ["default"],
         fonts: ["default"],
         colours: ["default"],
-        reactions: ["upvote"],
+        reactions: ["upvote", "fire", "love", "lol", "gg"],
         showcaseSlots: 4,
         pinnedListSlots: 1,
         pinnedReviewSlots: 0,

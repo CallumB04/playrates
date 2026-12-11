@@ -41,7 +41,9 @@ const StepFrame = ({
         <div className="shrink-0">
             <h2
                 id={titleId}
-                className="font-display text-[22px] leading-tight text-content sm:text-[26px]"
+                // Focused on each new step, so a screen reader hears it.
+                tabIndex={-1}
+                className="font-display text-[22px] leading-tight text-content outline-none sm:text-[26px]"
             >
                 {title}
             </h2>

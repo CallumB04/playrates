@@ -82,7 +82,7 @@ describe("ReactionBar", () => {
         ).toBeInTheDocument();
     });
 
-    it("offers only the reactions the viewer has unlocked", async () => {
+    it("opens the everyday reactions to everyone, and names each one", async () => {
         const { user } = bar();
         await user.click(
             screen.getByRole("button", { name: "Add a reaction" })
@@ -90,8 +90,71 @@ describe("ReactionBar", () => {
         const picker = within(
             screen.getByRole("dialog", { name: "Reactions" })
         );
-        expect(picker.getByRole("button", { name: /^Upvote/ })).toBeEnabled();
-        expect(picker.getByRole("button", { name: /^Fire/ })).toBeDisabled();
+        for (const name of ["Upvote", "Fire", "Love", "LOL", "GG"]) {
+            const option = picker.getByRole("button", { name });
+            expect(option).not.toHaveAttribute("aria-disabled");
+            expect(option).toHaveTextContent(name);
+        }
+        expect(
+            picker.getByRole("button", { name: "Get GOAT" })
+        ).toHaveTextContent("GOAT");
+    });
+
+    it("moves focus into the picker, along it by arrows, and back on Escape", async () => {
+        const { onReact, user } = bar();
+        const plus = screen.getByRole("button", { name: "Add a reaction" });
+        await user.click(plus);
+        const picker = within(
+            screen.getByRole("dialog", { name: "Reactions" })
+        );
+        await waitFor(() =>
+            expect(picker.getByRole("button", { name: "Upvote" })).toHaveFocus()
+        );
+        expect(picker.getByRole("button", { name: "Fire" })).toHaveAttribute(
+            "tabindex",
+            "-1"
+        );
+
+        await user.keyboard("{ArrowRight}");
+        expect(picker.getByRole("button", { name: "Fire" })).toHaveFocus();
+        await user.keyboard("{ArrowDown}");
+        expect(picker.getByRole("button", { name: "Get GOAT" })).toHaveFocus();
+        await user.keyboard("{ArrowUp}{ArrowLeft}{ArrowLeft}");
+        expect(picker.getByRole("button", { name: "Get Sad" })).toHaveFocus();
+
+        await user.keyboard("{Escape}");
+        expect(screen.queryByRole("dialog", { name: "Reactions" })).toBeNull();
+        expect(plus).toHaveFocus();
+        expect(onReact).not.toHaveBeenCalled();
+    });
+
+    it("starts on your reaction, and hands focus back once one is picked", async () => {
+        const { onReact, user } = bar({ myReaction: "upvote" });
+        const plus = screen.getByRole("button", { name: "Add a reaction" });
+        await user.click(plus);
+        await user.keyboard("{End}");
+        await user.keyboard("{Home}{ArrowRight}");
+        const fire = screen.getByRole("button", { name: "Fire" });
+        expect(fire).toHaveFocus();
+        await user.keyboard("{Enter}");
+        expect(onReact).toHaveBeenCalledWith("fire");
+        expect(plus).toHaveFocus();
+    });
+
+    it("closes and returns to the plus when Tab leaves the picker", async () => {
+        const { user } = bar();
+        const plus = screen.getByRole("button", { name: "Add a reaction" });
+        await user.click(plus);
+        await waitFor(() =>
+            expect(screen.getByRole("button", { name: "Upvote" })).toHaveFocus()
+        );
+        await user.tab();
+        expect(
+            screen.getByRole("link", { name: "More reactions in the shop" })
+        ).toHaveFocus();
+        await user.tab();
+        expect(screen.queryByRole("dialog", { name: "Reactions" })).toBeNull();
+        expect(plus).toHaveFocus();
     });
 
     // Hung inside the bar, a list's card with overflow hidden cut it off.

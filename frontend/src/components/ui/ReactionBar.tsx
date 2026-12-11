@@ -1,4 +1,10 @@
-import { useEffect, useRef, useState } from "react";
+import {
+    useEffect,
+    useLayoutEffect,
+    useRef,
+    useState,
+    type KeyboardEvent,
+} from "react";
 import { createPortal } from "react-dom";
 import { Link } from "react-router-dom";
 import { Lock, SmilePlus } from "lucide-react";
@@ -15,6 +21,7 @@ import { useDismiss } from "../../hooks/useDismiss";
 import {
     applyReaction,
     countOf,
+    gridStep,
     reactionOrder,
     shownReactions,
     type ReactionView,
@@ -66,11 +73,17 @@ const tint = (key: string) => {
     };
 };
 
-/** The picker's size, for placing it before it has drawn: five across,
- *  each row about 46px, and the shop link under them. */
+/* Everyone's from the start, so they show before progress has loaded. */
+const EVERYDAY: string[] = REACTIONS.filter((r) => !("item" in r)).map(
+    (r) => r.key
+);
+
+const COLUMNS = 4;
+/** The picker's size, for placing it before it has drawn: four across,
+ *  each named, about 62px a row, and the shop link under them. */
 const PICKER = {
-    width: 240,
-    height: Math.ceil(REACTIONS.length / 5) * 46 + 50,
+    width: 280,
+    height: Math.ceil(REACTIONS.length / COLUMNS) * 62 + 50,
 };
 
 /* How many kinds show before the rest fold away: one row of 44px chips on a
@@ -104,9 +117,7 @@ const ReactionBar = ({
 }: ReactionBarProps) => {
     const disabled = !!disabledReason;
     const { data: progress } = useProgressQuery(!disabled);
-    const unlocked = new Set<string>(
-        progress?.look.reactions ?? [DEFAULT_REACTION]
-    );
+    const unlocked = new Set<string>(progress?.look.reactions ?? EVERYDAY);
 
     // What the press said, until the server's answer arrives as new props.
     const [pending, setPending] = useState<ReactionView | null>(null);
@@ -118,11 +129,13 @@ const ReactionBar = ({
     const [buying, setBuying] = useState<ReactionKey | null>(null);
     const wrap = useRef<HTMLDivElement>(null);
     const picker = useRef<HTMLDivElement>(null);
-    // The picker is portalled, so it counts as inside too.
-    useDismiss([wrap, picker], () => setPicking(false), {
-        enabled: picking,
-        escape: true,
-    });
+    const trigger = useRef<HTMLButtonElement>(null);
+    const options = useRef<(HTMLButtonElement | null)[]>([]);
+    // The option that takes Tab: yours, or the first.
+    const [active, setActive] = useState(0);
+    // The picker is portalled, so it counts as inside too. Escape is its
+    // own, so it can hand focus back.
+    useDismiss([wrap, picker], () => setPicking(false), { enabled: picking });
 
     /* Fixed and portalled to the body: hung inside the bar, any card with
        overflow hidden around it cut it off. Portalled, it doesn't move with
@@ -144,12 +157,58 @@ const ReactionBar = ({
     }, [picking]);
 
     const shown = pending ?? { voteCount, myReaction, reactions };
-    const want = (reaction: ReactionKey) => {
+
+    // Portalled to the end of the body, it would be out of the keyboard's
+    // reach unless focus is carried in, and back out to the plus.
+    useLayoutEffect(() => {
+        if (picking && anchor) options.current[active]?.focus();
+        // Only as it opens: arrows move focus themselves after that.
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [picking, !!anchor]);
+    const open = () => {
+        const mine = REACTIONS.findIndex((r) => r.key === shown.myReaction);
+        setActive(Math.max(0, mine));
+        setPicking(true);
+    };
+    const close = () => {
         setPicking(false);
+        trigger.current?.focus();
+    };
+    const onPickerKey = (event: KeyboardEvent<HTMLDivElement>) => {
+        if (event.key === "Escape") {
+            event.preventDefault();
+            event.stopPropagation();
+            return close();
+        }
+        // Tab past either end leaves for the plus, not the end of the page.
+        if (event.key === "Tab") {
+            const first = event.target === options.current[active];
+            const last = !options.current.includes(
+                event.target as HTMLButtonElement
+            );
+            if ((first && event.shiftKey) || (last && !event.shiftKey)) {
+                event.preventDefault();
+                close();
+            }
+            return;
+        }
+        const index = options.current.indexOf(
+            event.target as HTMLButtonElement
+        );
+        if (index < 0) return;
+        const next = gridStep(index, event.key, REACTIONS.length, COLUMNS);
+        if (next === null) return;
+        event.preventDefault();
+        setActive(next);
+        options.current[next]?.focus();
+    };
+
+    const want = (reaction: ReactionKey) => {
+        close();
         setBuying(reaction);
     };
     const press = (reaction: ReactionKey) => {
-        setPicking(false);
+        if (picking) close();
         setPending(applyReaction(shown, reaction));
         Promise.resolve(onReact(reaction)).catch((error: unknown) => {
             setPending(null);
@@ -255,8 +314,9 @@ const ReactionBar = ({
 
             {!disabled && (
                 <button
+                    ref={trigger}
                     type="button"
-                    onClick={() => setPicking((p) => !p)}
+                    onClick={() => (picking ? setPicking(false) : open())}
                     aria-expanded={picking}
                     aria-label="Add a reaction"
                     className={cn(
@@ -275,6 +335,7 @@ const ReactionBar = ({
                         ref={picker}
                         role="dialog"
                         aria-label="Reactions"
+                        onKeyDown={onPickerKey}
                         style={{
                             position: "fixed",
                             width: PICKER.width,
@@ -290,40 +351,49 @@ const ReactionBar = ({
                         }}
                         className={popoverClass("z-[60] p-2")}
                     >
-                        <ul className="grid grid-cols-5 gap-1">
-                            {REACTIONS.map((def) => {
-                                const open = unlocked.has(def.key);
+                        <ul className="grid grid-cols-4 gap-1">
+                            {REACTIONS.map((def, i) => {
+                                const isOpen = unlocked.has(def.key);
                                 const mine = shown.myReaction === def.key;
                                 const buyable =
-                                    !open && itemOf(def.key) !== null;
+                                    !isOpen && itemOf(def.key) !== null;
+                                const usable = isOpen || buyable;
                                 return (
                                     <li key={def.key}>
                                         <button
+                                            ref={(el) => {
+                                                options.current[i] = el;
+                                            }}
                                             type="button"
-                                            disabled={!open && !buyable}
+                                            tabIndex={i === active ? 0 : -1}
+                                            // Not disabled: a locked one
+                                            // stays in the arrows' path, so
+                                            // it can say how it unlocks.
+                                            aria-disabled={!usable || undefined}
                                             aria-pressed={mine}
                                             aria-label={
-                                                open
+                                                isOpen
                                                     ? def.label
                                                     : buyable
                                                       ? `Get ${def.label}`
                                                       : `${def.label}, ${lockText(def.key)}`
                                             }
                                             title={
-                                                open
-                                                    ? def.label
+                                                isOpen
+                                                    ? undefined
                                                     : `${def.label}: ${lockText(def.key)}`
                                             }
+                                            onFocus={() => setActive(i)}
                                             onClick={() =>
-                                                open
+                                                isOpen
                                                     ? press(def.key)
-                                                    : want(def.key)
+                                                    : buyable && want(def.key)
                                             }
                                             className={cn(
-                                                "relative grid aspect-square w-full cursor-pointer place-items-center rounded-sm disabled:cursor-not-allowed",
+                                                "relative flex min-h-14 w-full cursor-pointer flex-col items-center justify-center gap-0.5 rounded-sm px-0.5 py-1 aria-disabled:cursor-not-allowed",
                                                 "focus-visible:outline-2 focus-visible:outline-brand",
                                                 !mine &&
-                                                    (open || buyable) &&
+                                                    usable &&
                                                     "hover:bg-surface-hover"
                                             )}
                                             style={
@@ -332,17 +402,28 @@ const ReactionBar = ({
                                         >
                                             <ReactionIcon
                                                 reaction={def.key}
-                                                size={24}
-                                                muted={!open}
+                                                size={22}
+                                                muted={!isOpen}
                                                 className={cn(
-                                                    !open && "opacity-50"
+                                                    !isOpen && "opacity-50"
                                                 )}
                                             />
-                                            {!open && (
+                                            <span
+                                                aria-hidden
+                                                className={cn(
+                                                    "w-full truncate text-center text-[11px] leading-tight",
+                                                    mine
+                                                        ? "font-semibold text-content"
+                                                        : "text-content-muted"
+                                                )}
+                                            >
+                                                {def.label}
+                                            </span>
+                                            {!isOpen && (
                                                 <Lock
                                                     size={10}
                                                     aria-hidden
-                                                    className="absolute right-1 bottom-1 text-content-muted"
+                                                    className="absolute top-1 right-1 text-content-muted"
                                                 />
                                             )}
                                         </button>

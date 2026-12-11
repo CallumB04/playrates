@@ -1,18 +1,19 @@
 import { z } from "zod";
 
 /**
- * What people can leave on a review, a list or a community post. Everyone
- * has the upvote; the rest come by level, or one at a time from the shop.
+ * What people can leave on a review, a list or a community post. The
+ * everyday ones are everyone's from level 1; the novelty ones come one at a
+ * time from the shop.
  * Each says something a review, a list or a post can earn: praise, a laugh,
  * hype, sympathy. One reaction per person per thing: picking another swaps
  * it.
  */
 export const REACTIONS = [
   { key: "upvote", label: "Upvote", icon: "ArrowBigUp" },
-  { key: "fire", label: "Fire", icon: "Flame", level: 3 },
-  { key: "love", label: "Love", icon: "Heart", level: 6 },
-  { key: "lol", label: "LOL", icon: "Laugh", level: 10 },
-  { key: "gg", label: "GG", icon: "Handshake", level: 15 },
+  { key: "fire", label: "Fire", icon: "Flame", level: 1 },
+  { key: "love", label: "Love", icon: "Heart", level: 1 },
+  { key: "lol", label: "LOL", icon: "Laugh", level: 1 },
+  { key: "gg", label: "GG", icon: "Handshake", level: 1 },
   { key: "goat", label: "GOAT", icon: "Trophy", item: "react_goat" },
   { key: "dead", label: "Dead", icon: "Skull", item: "react_dead" },
   { key: "hype", label: "Hype", icon: "Rocket", item: "react_hype" },
