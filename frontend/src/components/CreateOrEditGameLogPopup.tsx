@@ -53,7 +53,7 @@ import {
     takenBy,
     type LogTab,
 } from "./gamelog/logTabs";
-import { ChevronDown, Maximize2, Plus, X } from "lucide-react";
+import { ChevronDown, ChevronRight, Maximize2, Plus, X } from "lucide-react";
 import { cn } from "../lib/cn";
 import { formatPercent, formatRating, releaseYear } from "../lib/format";
 import { completionTone } from "../lib/completionTone";
@@ -602,7 +602,7 @@ const CreateOrEditGameLogPopup = ({
                                     type="button"
                                     onClick={() => setCategoriesOpen(true)}
                                     className={cn(
-                                        "relative cursor-pointer text-label-sm before:absolute before:-inset-x-2 before:-inset-y-3 before:content-[''] hover:text-brand-text",
+                                        "group/advanced relative inline-flex cursor-pointer items-center gap-0.5 text-label-sm before:absolute before:-inset-x-2 before:-inset-y-3 before:content-[''] hover:text-brand-text",
                                         draft.breakdown
                                             ? "text-brand-text"
                                             : "text-content-muted"
@@ -611,6 +611,11 @@ const CreateOrEditGameLogPopup = ({
                                     {draft.breakdown
                                         ? "Edit advanced ratings"
                                         : "Add advanced ratings"}
+                                    <ChevronRight
+                                        size={13}
+                                        aria-hidden
+                                        className="transition-transform group-hover/advanced:translate-x-0.5"
+                                    />
                                 </button>
                             }
                         />
