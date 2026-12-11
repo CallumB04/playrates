@@ -6,6 +6,7 @@ import ContributorStack from "./ContributorStack";
 import {
     formatCount,
     formatMessageCount,
+    plural,
     relativeTime,
 } from "../../lib/format";
 import { cn } from "../../lib/cn";
@@ -60,14 +61,14 @@ const ThreadCard = ({
                         <span className="font-mono tabular-nums">
                             {formatMessageCount(thread.messageCount)}
                         </span>
-                        {thread.messageCount === 1 ? "message" : "messages"}
+                        {plural(thread.messageCount, "message")}
                     </span>
                     <span className="inline-flex items-center gap-1">
                         <Users size={13} aria-hidden />
                         <span className="font-mono tabular-nums">
                             {formatCount(thread.contributorCount)}
                         </span>
-                        {thread.contributorCount === 1 ? "person" : "people"}
+                        {plural(thread.contributorCount, "person", "people")}
                     </span>
                     <span>active {relativeTime(thread.lastActivityAt)}</span>
                     <ContributorStack

@@ -31,7 +31,15 @@ const currentOffset = (panel: HTMLElement): number => {
 export const useSheetDrag = (
     panelRef: RefObject<HTMLElement | null>,
     veilRef: RefObject<HTMLElement | null>,
-    { enabled, onDismiss }: { enabled: boolean; onDismiss: () => void }
+    {
+        enabled,
+        onDismiss,
+    }: {
+        enabled: boolean;
+        /** False when it won't go yet (it's asking first): the sheet springs
+         *  back rather than leaving. */
+        onDismiss: () => boolean | void;
+    }
 ) => {
     const dismiss = useRef(onDismiss);
     useEffect(() => {
@@ -111,8 +119,7 @@ export const useSheetDrag = (
                 // starts from the transform left on it.
                 panel.style.transition = "none";
                 if (veilRef.current) veilRef.current.style.transition = "none";
-                dismiss.current();
-                return;
+                if (dismiss.current() !== false) return;
             }
             place(0, true);
         };

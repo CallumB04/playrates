@@ -5,7 +5,7 @@ import { useFigureRoll } from "../ui/useFigureRoll";
 import { useAuth } from "../../contexts/AuthContext";
 import { usePlayerBadges } from "../../hooks/queries/useProgress";
 import { usePrefersReducedMotion } from "../../hooks/usePrefersReducedMotion";
-import { formatCount } from "../../lib/format";
+import { formatCount, plural } from "../../lib/format";
 import BadgeMedal from "./BadgeMedal";
 import MomentStage from "./MomentStage";
 import { TokenCoin } from "./TokenAmount";
@@ -155,7 +155,7 @@ const LaunchReveal = ({ progress, onShowcase, onDone }: LaunchRevealProps) => {
                     <p className="mt-4 inline-flex items-center gap-2 rounded-full bg-content-on-media/10 px-3 py-1.5 font-mono text-label font-semibold">
                         {/* Every metal counts, as on the badges tab: the
                             medals above are only each badge's best. */}
-                        {formatCount(tiers)} {tiers === 1 ? "badge" : "badges"}
+                        {formatCount(tiers)} {plural(tiers, "badge")}
                         <span aria-hidden>·</span>
                         <TokenCoin />
                         {formatCount(progress.tokens)} tokens to spend

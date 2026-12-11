@@ -28,6 +28,9 @@ interface ModalProps {
     grabbable?: boolean;
     /** The grab bar sits over art, where it has to be light to be seen. */
     grabOverArt?: boolean;
+    /** Asked before any way out but the caller's own: false keeps it open,
+     *  for a popup that asks first whether to lose what's in it. */
+    canClose?: () => boolean;
 }
 
 /**
@@ -80,13 +83,17 @@ const Modal = ({
     dismissable = true,
     grabbable = true,
     grabOverArt = false,
+    canClose,
 }: ModalProps) => {
     const panelRef = useRef<HTMLDivElement>(null);
     const veilRef = useRef<HTMLDivElement>(null);
     const { leaving, leave } = useExit(panelRef);
     // Its own ways out play the exit; a caller closing it (after a save)
     // takes it away at once, as it always did.
-    const close = () => leave(onClose);
+    const close = () => {
+        if (canClose && !canClose()) return false;
+        leave(onClose);
+    };
     const dismiss = dismissable ? close : () => {};
 
     /* On a phone it's a sheet: a grab bar at its top instead of the X, and

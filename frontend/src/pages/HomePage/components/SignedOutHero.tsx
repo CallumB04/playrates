@@ -4,7 +4,7 @@ import Button from "../../../components/ui/Button";
 import { buttonClass } from "../../../components/ui/buttonClass";
 import GameCover from "../../../components/game/GameCover";
 import type { SiteStats } from "../../../api";
-import { formatCount } from "../../../lib/format";
+import { formatCount, plural } from "../../../lib/format";
 import Skeleton from "../../../components/ui/Skeleton";
 import {
     BRAND_MOTTO,
@@ -79,7 +79,7 @@ const SignedOutHero = ({ siteStats, covers, onStart }: SignedOutHeroProps) => (
                     <span className="font-mono text-content">
                         {formatCount(siteStats.logCount)}
                     </span>{" "}
-                    {siteStats.logCount === 1 ? "log" : "logs"} so far.
+                    {plural(siteStats.logCount, "log")} so far.
                 </p>
             ) : (
                 // The sentence's height, so the centred column doesn't shift.

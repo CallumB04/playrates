@@ -65,6 +65,15 @@ const EMPTY_COPY: Record<
     },
 };
 
+/* What each shelf means, under its tab: the lapsed and non-native testers
+   stalled on "backlog" and wondered where a finished game went. */
+const SHELF_MEANING: Record<GameStatus, string> = {
+    played: "Games played before, finished or not.",
+    playing: "Games being played right now.",
+    backlog: "Games waiting to be started.",
+    wishlist: "Games wanted, to buy or play one day.",
+};
+
 /** Tabs, grid and pagination — the drawer and its contents. */
 const ShelfPanel = ({
     active,
@@ -93,6 +102,9 @@ const ShelfPanel = ({
                 onSelect={onSelect}
                 trailing={trailing}
             />
+            <p className="mt-2 px-1 text-label-sm text-content-muted">
+                {SHELF_MEANING[active]}
+            </p>
 
             <div
                 className={cardClass(list ? "mt-3 p-1.5 sm:p-2" : "mt-3 p-5", {

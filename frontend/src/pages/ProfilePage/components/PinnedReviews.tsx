@@ -11,6 +11,7 @@ import { useEditParam } from "../lib/useEditParam";
 import { usePinReviews } from "../lib/usePinReviews";
 import ChoosePins from "./ChoosePins";
 import ReviewRow from "./ReviewRow";
+import { plural } from "../../../lib/format";
 
 interface PinnedReviewsProps {
     username: string;
@@ -46,7 +47,7 @@ const PinnedReviews = ({ username, ids, isOwner }: PinnedReviewsProps) => {
 const Title = ({ count }: { count: number }) => (
     <span className="inline-flex items-center gap-2">
         <Pin size={15} aria-hidden className="text-brand-text" />
-        Pinned {count === 1 ? "review" : "reviews"}
+        Pinned {plural(count, "review")}
     </span>
 );
 

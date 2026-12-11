@@ -54,6 +54,24 @@ describe("MessageItem", () => {
         expect(screen.queryByRole("dialog")).toBeNull();
     });
 
+    it("names who a Reply answers", () => {
+        renderWithProviders(
+            <MessageItem
+                message={message}
+                viewerId="b"
+                actions={{
+                    onVote: vi.fn(),
+                    onSaveEdit: vi.fn(),
+                    onDelete: vi.fn(),
+                    onReply: vi.fn(),
+                }}
+            />
+        );
+        expect(
+            screen.getByRole("button", { name: "Reply to marlowe" })
+        ).toHaveTextContent("Reply");
+    });
+
     it("has no sheet when there's nothing to put in it", () => {
         renderWithProviders(
             <MessageItem

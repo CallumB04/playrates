@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { GAME_PAGE_MAX, FIXED_PAGES } from "@playrates/shared";
 import { useAuth } from "../../contexts/AuthContext";
 import {
@@ -12,6 +12,7 @@ import { useDebouncedValue } from "../../hooks/useDebouncedValue";
 import { usePagination } from "../../hooks/usePagination";
 import { usePageMeta } from "../../hooks/usePageMeta";
 import GameTile from "../../components/game/GameTile";
+import { useHeldOrder } from "../../hooks/useHeldOrder";
 import { useTileActions } from "../../components/game/useTileActions";
 import Pagination, { PaginationSummary } from "../../components/ui/Pagination";
 import { Skeleton, TileSkeleton } from "../../components/ui/Skeleton";
@@ -23,7 +24,7 @@ import { getLibraryGamesPerPage } from "./lib/gamesPerPage";
 import { useLibraryQuery } from "./lib/useLibraryQuery";
 import { logMeta } from "./lib/logMeta";
 import { libraryFoot } from "./lib/libraryFoot";
-import { formatCount } from "../../lib/format";
+import { formatCount, plural } from "../../lib/format";
 
 const LibraryPage = () => {
     usePageMeta({
@@ -77,7 +78,16 @@ const LibraryPage = () => {
         excludeLogged: user ? query.excludeLogged : false,
     });
 
-    const games = page?.data ?? [];
+    // A quick add from the grid refetches it; under "Hide logged" or a sort
+    // by popularity the game would jump or vanish from under the pointer.
+    const fetched = useMemo(() => page?.data ?? [], [page]);
+    const games = useHeldOrder(
+        fetched,
+        (game) => game.id,
+        // The last filter's page, shown while the next loads, is no order
+        // to hold.
+        JSON.stringify([query, perPage, !!user, isPlaceholderData])
+    );
 
     /* Nothing here for the search: look past the catalogue, as the
        masthead's search does, and bring back what turns up. */
@@ -130,7 +140,7 @@ const LibraryPage = () => {
                 // empty, which it isn't.
                 note={
                     page ? (
-                        `${formatCount(total)} ${total === 1 ? "title" : "titles"}`
+                        `${formatCount(total)} ${plural(total, "title")}`
                     ) : (
                         <Skeleton className="mt-0.5 h-3.5 w-24" />
                     )

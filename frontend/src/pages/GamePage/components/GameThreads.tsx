@@ -6,7 +6,7 @@ import { buttonClass } from "../../../components/ui/buttonClass";
 import { EmptyNote } from "../../../components/ui/EmptyPlate";
 import Skeleton, { TextSkeleton } from "../../../components/ui/Skeleton";
 import ThreadCard from "../../../components/community/ThreadCard";
-import { formatCount } from "../../../lib/format";
+import { formatCount, plural } from "../../../lib/format";
 
 interface GameThreadsProps {
     gameId: number;
@@ -35,8 +35,7 @@ const GameThreads = ({
                     <Skeleton className="inline-block h-3 w-16" />
                 ) : (
                     <span className="text-label text-content-muted">
-                        {formatCount(total)}{" "}
-                        {total === 1 ? "thread" : "threads"}
+                        {formatCount(total)} {plural(total, "thread")}
                     </span>
                 )}
                 <Button

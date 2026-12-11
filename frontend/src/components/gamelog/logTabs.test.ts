@@ -2,6 +2,8 @@ import { describe, expect, it } from "vitest";
 import type { LogWithReview } from "@playrates/shared";
 import { buildGameLog } from "../../test/msw/handlers";
 import {
+    addPlatform,
+    hasChanges,
     isDirty,
     justFinished,
     NEW_TAB,
@@ -19,6 +21,30 @@ const log = (overrides: Partial<LogWithReview> = {}): LogWithReview => {
     void _game;
     return { ...plain, review: null, ...overrides };
 };
+
+describe("hasChanges", () => {
+    it("has nothing to lose on a new log nobody has touched", () => {
+        expect(hasChanges(newTab())).toBe(false);
+        expect(
+            hasChanges(newTab({ system: "ps5", platform: "playstation" }))
+        ).toBe(false);
+    });
+
+    it("has something to lose once anything is put in, new or saved", () => {
+        const fresh = newTab();
+        expect(
+            hasChanges({ ...fresh, draft: { ...fresh.draft, rating: 8 } })
+        ).toBe(true);
+        const saved = tabForLog(log({ id: 4 }));
+        expect(hasChanges(saved)).toBe(false);
+        expect(
+            hasChanges({
+                ...saved,
+                draft: { ...saved.draft, reviewBody: "Loved it" },
+            })
+        ).toBe(true);
+    });
+});
 
 describe("log tabs", () => {
     it("opens a saved log with nothing to save", () => {
@@ -127,5 +153,37 @@ describe("justFinished", () => {
                 justFinished([tab({ playedStatus }, { status: "playing" })])
             ).toBeUndefined();
         }
+    });
+});
+
+describe("addPlatform", () => {
+    const ps5 = { system: "ps5", platform: "playstation" };
+
+    it("names the console on a log that has none, rather than adding one", () => {
+        const bare = tabForLog(log({ id: 4, system: null, platform: null }));
+        const { tabs, active } = addPlatform([bare], ps5);
+        expect(tabs).toHaveLength(1);
+        expect(active).toBe("log-4");
+        expect(tabs[0]!.draft).toMatchObject(ps5);
+        expect(isDirty(tabs[0]!)).toBe(true);
+    });
+
+    it("opens a new log beside one that has its console", () => {
+        const named = tabForLog(log({ id: 4, system: "switch" }));
+        const { tabs, active } = addPlatform([named], ps5);
+        expect(tabs.map((t) => t.key)).toEqual(["log-4", NEW_TAB]);
+        expect(active).toBe(NEW_TAB);
+        expect(tabs[1]!.draft).toMatchObject(ps5);
+    });
+
+    it("moves the new log that's already open instead of adding another", () => {
+        const named = tabForLog(log({ id: 4, system: "switch" }));
+        const first = addPlatform([named], ps5).tabs;
+        const { tabs } = addPlatform(first, {
+            system: "xsx",
+            platform: "xbox",
+        });
+        expect(tabs).toHaveLength(2);
+        expect(tabs[1]!.draft.system).toBe("xsx");
     });
 });

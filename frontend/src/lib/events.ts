@@ -6,7 +6,7 @@ import type {
     AwardsPhase,
     EventDetail,
 } from "@playrates/shared";
-import { formatDayTime } from "./format";
+import { formatDayTime, plural } from "./format";
 
 /** An awards night that's out before its nominees: its categories are
  *  set, with nobody in them to pick yet. */
@@ -285,5 +285,5 @@ export const tierNames = (tier: AwardBoardTier, yours: boolean): string => {
     }
     const shown = listed.slice(0, 2);
     const more = tier.players - shown.length;
-    return `${shown.join(", ")} and ${more} ${more === 1 ? "other" : "others"}`;
+    return `${shown.join(", ")} and ${more} ${plural(more, "other")}`;
 };

@@ -56,7 +56,7 @@ import {
 } from "../../hooks/queries/useProgress";
 import { usePageMeta } from "../../hooks/usePageMeta";
 import { useScrollToHash } from "../../hooks/useScrollToHash";
-import { formatCount } from "../../lib/format";
+import { formatCount, plural } from "../../lib/format";
 import { profilePath } from "../../lib/profilePaths";
 import { cn } from "../../lib/cn";
 
@@ -324,7 +324,7 @@ const TaskGroup = ({
         <h3 className="flex items-baseline justify-between gap-3 text-label">
             <span className="font-semibold text-content">{title}</span>
             <span className="font-mono text-label-sm text-content-muted">
-                {days} {days === 1 ? "day" : "days"} left
+                {days} {plural(days, "day")} left
             </span>
         </h3>
         <ul className="mt-1 divide-y divide-subtle">
@@ -478,10 +478,10 @@ const Streak = ({ data }: { data: Progress }) => {
                     {streak.weeks}
                 </span>
                 <span className="text-body-sm text-content-secondary">
-                    {streak.weeks === 1 ? "week" : "weeks"}
+                    {plural(streak.weeks, "week")}
                 </span>
                 <span className="ml-auto font-mono text-label-sm text-content-muted">
-                    Best {streak.best} {streak.best === 1 ? "week" : "weeks"}
+                    Best {streak.best} {plural(streak.best, "week")}
                 </span>
             </div>
 

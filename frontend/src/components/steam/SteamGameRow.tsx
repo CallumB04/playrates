@@ -3,7 +3,7 @@ import type { PlayedStatus, SteamLibraryItem } from "@playrates/shared";
 import { STATUS_PRESENTATION } from "../../constants/gameStatus";
 import { cn } from "../../lib/cn";
 import { completionTone } from "../../lib/completionTone";
-import { formatCount, formatPercent } from "../../lib/format";
+import { formatCount, formatPercent, plural } from "../../lib/format";
 import GameCover from "../game/GameCover";
 import { PLAYED_OPTIONS } from "../gamelog/playedOptions";
 import Dropdown from "../ui/Dropdown";
@@ -20,7 +20,7 @@ const CHOICES: { value: SteamChoice; label: string }[] = [
 ];
 
 const hoursText = (hours: number) =>
-    hours === 0 ? "Not played" : `${hours} ${hours === 1 ? "hour" : "hours"}`;
+    hours === 0 ? "Not played" : `${hours} ${plural(hours, "hour")}`;
 
 const ofTotal = ({ unlocked, total }: { unlocked: number; total: number }) =>
     `${formatCount(unlocked)} of ${formatCount(total)}`;

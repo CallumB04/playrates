@@ -15,6 +15,7 @@ import { readLastSystem, writeLastSystem } from "../lib/drafts";
 import { useNotify } from "../contexts/NotificationContext";
 import { OFFER_DWELL_MS } from "../contexts/notificationQueue";
 import Popup from "./ui/Popup";
+import ConfirmPopup from "./ui/ConfirmPopup";
 import Button from "./ui/Button";
 import Toggle from "./ui/Toggle";
 import Field from "./ui/Field";
@@ -43,6 +44,8 @@ import {
     type LogAction,
 } from "./gamelog/logEditorReducer";
 import {
+    addPlatform,
+    hasChanges,
     isDirty,
     NEW_TAB,
     justFinished,
@@ -104,6 +107,7 @@ const CreateOrEditGameLogPopup = ({
     const [error, setError] = useState<string | null>(null);
     const [consoleError, setConsoleError] = useState<string | null>(null);
     const [confirmingDelete, setConfirmingDelete] = useState(false);
+    const [confirmingDiscard, setConfirmingDiscard] = useState(false);
     const [detailsOpen, setDetailsOpen] = useState(false);
     const [reviewExpanded, setReviewExpanded] = useState(false);
     const [categoriesOpen, setCategoriesOpen] = useState(false);
@@ -204,24 +208,27 @@ const CreateOrEditGameLogPopup = ({
         }).name;
     const consoleName = tab ? nameOf(tab) : null;
 
-    /* "+" asks which console, then opens a log on it. One new log at a
-       time: choosing again while it's open moves that one instead. */
+    /* "+" asks which console, then opens a log on it, or names the log
+       that has none. One new log at a time: choosing again while it's open
+       moves that one instead. */
     const addOn = (slug: string) => {
         setConsoleError(null);
-        const on = {
+        const next = addPlatform(tabs, {
             system: slug,
             platform: familyOf(systems ?? [], slug) ?? "",
-        };
-        setTabs((all) =>
-            all.some((t) => t.key === NEW_TAB)
-                ? all.map((t) =>
-                      t.key === NEW_TAB
-                          ? { ...t, draft: { ...t.draft, ...on } }
-                          : t
-                  )
-                : [...all, newTab(on)]
-        );
-        setActive(NEW_TAB);
+        });
+        setTabs(next.tabs);
+        setActive(next.active);
+    };
+    // Every way out but Save asks first: a stray Escape or swipe lost
+    // whole reviews.
+    const canClose = () => {
+        if (!tabs.some(hasChanges)) return true;
+        setConfirmingDiscard(true);
+        return false;
+    };
+    const leave = () => {
+        if (canClose()) onClose();
     };
     const discardNewTab = () => {
         const rest = tabs.filter((t) => t.key !== NEW_TAB);
@@ -422,7 +429,8 @@ const CreateOrEditGameLogPopup = ({
 
     return (
         <Popup
-            onClose={onClose}
+            onClose={leave}
+            canClose={canClose}
             titleId="log-editor-title"
             width="w-full sm:max-w-[880px]"
             long
@@ -552,7 +560,7 @@ const CreateOrEditGameLogPopup = ({
                     <div className="flex w-full gap-2.5 sm:ml-auto sm:w-auto">
                         <Button
                             variant="secondary"
-                            onClick={onClose}
+                            onClick={leave}
                             disabled={busy}
                             className="flex-1 sm:flex-none"
                         >
@@ -972,6 +980,16 @@ const CreateOrEditGameLogPopup = ({
                         setCategoriesOpen(false);
                     }}
                     onClose={() => setCategoriesOpen(false)}
+                />
+            )}
+            {confirmingDiscard && (
+                <ConfirmPopup
+                    title="Discard your changes?"
+                    body={`What you’ve changed in your log of ${game?.title ?? "this game"} won’t be saved.`}
+                    confirmLabel="Discard"
+                    cancelLabel="Keep editing"
+                    onConfirm={onClose}
+                    onClose={() => setConfirmingDiscard(false)}
                 />
             )}
             {confirmingDelete && deletable && (

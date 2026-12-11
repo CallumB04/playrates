@@ -31,6 +31,9 @@ export interface PopupProps {
     /** False for the one popup that has to be answered, choosing a
      *  username: no close button. */
     closable?: boolean;
+    /** Asked before Escape, the backdrop or a swipe closes it: false keeps
+     *  it open, for one that asks first whether to lose what's in it. */
+    canClose?: () => boolean;
     children?: ReactNode;
 }
 
@@ -65,6 +68,7 @@ const Popup = (props: PopupProps) => (
         labelledBy={props.titleId}
         showCloseButton={false}
         grabbable={props.closable !== false}
+        canClose={props.canClose}
         grabOverArt={!!props.art}
         className={cn(
             props.width ?? "w-full sm:max-w-lg",
@@ -203,9 +207,10 @@ const Frame = ({
                 <footer
                     className={cn(
                         "px-5 pt-3 pb-[calc(--spacing(5)+env(safe-area-inset-bottom))] sm:px-7 sm:pb-6",
-                        // Pinned only where there's a form to scroll past it.
+                        // Pinned only where there's a form to scroll past it,
+                        // and the height to spare.
                         long &&
-                            "sticky bottom-0 z-10 border-t border-subtle bg-surface-raised/90 backdrop-blur-md sm:py-4"
+                            "border-t border-subtle sm:py-4 tall:sticky tall:bottom-0 tall:z-10 tall:bg-surface-raised/90 tall:backdrop-blur-md"
                     )}
                 >
                     {footer}

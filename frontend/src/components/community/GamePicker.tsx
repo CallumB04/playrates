@@ -10,6 +10,8 @@ import { Search, X } from "lucide-react";
 import { queryKeys, searchGames } from "../../api";
 import { useDebouncedValue } from "../../hooks/useDebouncedValue";
 import { useDismiss } from "../../hooks/useDismiss";
+import { useActiveOption } from "../../hooks/useActiveOption";
+import { exactFirst } from "../../lib/exactFirst";
 import { releaseYear } from "../../lib/format";
 import { cn } from "../../lib/cn";
 import GameCover from "../game/GameCover";
@@ -69,7 +71,6 @@ const GamePicker = ({
     const listId = useId();
     const [term, setTerm] = useState("");
     const [open, setOpen] = useState(false);
-    const [active, setActive] = useState(0);
     const wrapRef = useRef<HTMLDivElement>(null);
     const inputRef = useRef<HTMLInputElement>(null);
 
@@ -86,12 +87,21 @@ const GamePicker = ({
     const found = (hasTerm ? (data?.data ?? []) : []).filter(
         (game) => !exclude?.includes(game.id)
     );
-    const results = markFor
-        ? [
-              ...found.filter((game) => markFor(game.id)),
-              ...found.filter((game) => !markFor(game.id)),
-          ].slice(0, MARKED_RESULTS)
-        : found.slice(0, RESULTS);
+    const results = exactFirst(
+        markFor
+            ? [
+                  ...found.filter((game) => markFor(game.id)),
+                  ...found.filter((game) => !markFor(game.id)),
+              ]
+            : found,
+        debounced
+    ).slice(0, markFor ? MARKED_RESULTS : RESULTS);
+    const [active, setActive] = useActiveOption(
+        results.map((game) => game.id).join(),
+        results.length
+    );
+    // The list on screen is for an older term until the search catches up.
+    const settled = debounced === term.trim() && !isFetching;
 
     useDismiss([wrapRef], () => setOpen(false), { enabled: open });
 
@@ -131,7 +141,7 @@ const GamePicker = ({
                     }}
                 >
                     <X size={14} aria-hidden />
-                    Change
+                    Change game
                 </Button>
             </div>
         );
@@ -149,7 +159,8 @@ const GamePicker = ({
             setActive((i) => Math.max(0, i - 1));
         } else if (event.key === "Enter" && open) {
             event.preventDefault();
-            const game = results[active];
+            // Not a game from the last search for what's been typed since.
+            const game = settled ? results[active] : undefined;
             if (game) choose(game);
         }
     };
@@ -185,7 +196,6 @@ const GamePicker = ({
                     value={term}
                     onChange={(event) => {
                         setTerm(event.target.value);
-                        setActive(0);
                         setOpen(true);
                     }}
                     onFocus={() => setOpen(true)}
@@ -225,7 +235,12 @@ const GamePicker = ({
                                 aria-selected={i === active}
                                 onMouseDown={(event) => event.preventDefault()}
                                 onClick={() => choose(game)}
-                                onMouseEnter={() => setActive(i)}
+                                // Moving, not entering: a list that redraws
+                                // under a resting pointer mustn't move the
+                                // highlight to whatever lands beneath it.
+                                onPointerMove={() =>
+                                    i !== active && setActive(i)
+                                }
                                 className={cn(
                                     "flex min-h-11 cursor-pointer items-center gap-3 rounded-sm px-2 py-1.5 text-body-sm text-content",
                                     i === active && "bg-surface-hover"

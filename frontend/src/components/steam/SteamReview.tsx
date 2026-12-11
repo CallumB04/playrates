@@ -4,7 +4,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import type { SteamPreview } from "@playrates/shared";
 import { importSteamLibrary } from "../../api";
 import { useNotify } from "../../contexts/NotificationContext";
-import { formatCount } from "../../lib/format";
+import { formatCount, plural } from "../../lib/format";
 import Button from "../ui/Button";
 import Progress from "../ui/Progress";
 import Toggle from "../ui/Toggle";
@@ -27,7 +27,7 @@ import { useSteamAchievements } from "./useSteamAchievements";
 
 const SHOWN_AT_ONCE = 100;
 
-const games = (n: number) => `${formatCount(n)} ${n === 1 ? "game" : "games"}`;
+const games = (n: number) => `${formatCount(n)} ${plural(n, "game")}`;
 
 /**
  * The library, looked over before anything is added: each game's status,

@@ -37,7 +37,7 @@ import GameCover from "../game/GameCover";
 import { HiddenCover } from "../game/HiddenGame";
 import { threadPath } from "../community/paths";
 import { gaming25Path } from "../../lib/profilePaths";
-import { formatCount, formatMessageCount } from "../../lib/format";
+import { formatCount, formatMessageCount, plural } from "../../lib/format";
 import { friendRequestState } from "./friendRequestState";
 import IconMark from "./IconMark";
 import AnnouncementBody from "./AnnouncementBody";
@@ -138,6 +138,7 @@ export const FriendRequestContent = ({
                     <Button
                         onClick={() => accept.mutate()}
                         disabled={isPending}
+                        aria-label={`Accept ${actor.username}’s request`}
                     >
                         Accept
                     </Button>
@@ -145,6 +146,7 @@ export const FriendRequestContent = ({
                         variant="ghost"
                         onClick={() => remove.mutate()}
                         disabled={isPending}
+                        aria-label={`Decline ${actor.username}’s request`}
                     >
                         Decline
                     </Button>
@@ -265,8 +267,7 @@ export const CommunityActivityContent = ({
         >
             <p className={TITLE}>
                 <span className="group-hover:underline">
-                    {formatMessageCount(count)} new{" "}
-                    {count === 1 ? "message" : "messages"}
+                    {formatMessageCount(count)} new {plural(count, "message")}
                 </span>{" "}
                 <span className="font-normal text-content-secondary">
                     in your thread

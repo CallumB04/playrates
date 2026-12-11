@@ -2,6 +2,10 @@
 @import "./motion.css";
 
 @custom-variant dark (&:where(.dark, .dark *));
+/* Room for a pinned header or footer. Below it (200% zoom on a laptop, a
+   phone on its side) they scroll away, or the content between them
+   shrinks to a strip. */
+@custom-variant tall (@media (min-height: 32rem));
 
 /* ===========================================================================
    Vellum.

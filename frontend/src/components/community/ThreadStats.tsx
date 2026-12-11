@@ -1,6 +1,6 @@
 import type { LucideIcon } from "lucide-react";
 import { MessageSquare, Users } from "lucide-react";
-import { formatCount, formatMessageCount } from "../../lib/format";
+import { formatCount, formatMessageCount, plural } from "../../lib/format";
 import { cn } from "../../lib/cn";
 
 /* An icon for each, so the figures read as a pair when they stack. */
@@ -33,7 +33,7 @@ export const MessageCount = ({
     <Stat
         icon={MessageSquare}
         figure={formatMessageCount(count)}
-        label={count === 1 ? "message" : "messages"}
+        label={plural(count, "message")}
         className={className}
     />
 );
@@ -49,7 +49,7 @@ export const PeopleCount = ({
     <Stat
         icon={Users}
         figure={formatCount(count)}
-        label={count === 1 ? "person" : "people"}
+        label={plural(count, "person", "people")}
         className={className}
     />
 );

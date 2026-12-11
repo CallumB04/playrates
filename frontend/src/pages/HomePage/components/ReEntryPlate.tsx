@@ -33,6 +33,7 @@ import {
     formatCount,
     formatHours,
     formatPercent,
+    plural,
     relativeTime,
     todayIsoDate,
 } from "../../../lib/format";
@@ -79,7 +80,7 @@ const completionOf = (log: GameLogWithGame): number | null =>
         : null;
 
 const waiting = (backlog: number) =>
-    `${formatCount(backlog)} ${backlog === 1 ? "game" : "games"}`;
+    `${formatCount(backlog)} ${plural(backlog, "game")}`;
 
 /** A run's figures on one line, each in the page's own colour with a word
  *  saying what it is. Only those it has: a dash would be noise here. */

@@ -127,9 +127,22 @@ const SUFFIX: Record<string, string> = { one: "st", two: "nd", few: "rd" };
 export const formatOrdinal = (value: number): string =>
     `${formatCount(value)}${SUFFIX[ORDINAL.select(value)] ?? "th"}`;
 
+/** The word for a count: "game" for one, "games" for any other, or the
+ *  plural given where it isn't an "s" ("person", "people"). Every count's
+ *  word comes from here, so none is ever "1 games". */
+export const plural = (count: number, one: string, many = `${one}s`): string =>
+    count === 1 ? one : many;
+
+/** A count and its word: "1 game", "1,284 games". */
+export const formatCountOf = (
+    count: number,
+    one: string,
+    many?: string
+): string => `${formatCount(count)} ${plural(count, one, many)}`;
+
 /** "1 log", "1,284 logs": a bare figure reads as a rating or a year. */
 export const formatLogCount = (value: number): string =>
-    `${formatCount(value)} ${value === 1 ? "log" : "logs"}`;
+    formatCountOf(value, "log");
 
 /** Messages and replies stop at 99: past that the exact figure tells a
  *  reader nothing "busy" does not, and it keeps every count one width. */

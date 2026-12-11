@@ -3,6 +3,7 @@ import {
     notificationGroupKey,
     type AppNotification,
 } from "@playrates/shared";
+import { plural } from "../../lib/format";
 
 /** One row in the bell: a notification, or several of a kind on one day. */
 export interface FeedEntry {
@@ -92,5 +93,5 @@ export const namesOf = (usernames: string[]): string => {
     if (usernames.length <= 1) return first ?? "";
     if (usernames.length === 2) return `${first} and ${second}`;
     const others = usernames.length - 2;
-    return `${first}, ${second} and ${others} ${others === 1 ? "other" : "others"}`;
+    return `${first}, ${second} and ${others} ${plural(others, "other")}`;
 };

@@ -36,6 +36,7 @@ import { replyParentId } from "../../components/community/replyTarget";
 import {
     formatCount,
     formatMessageCount,
+    plural,
     relativeTime,
 } from "../../lib/format";
 
@@ -260,7 +261,7 @@ const ThreadPage = () => {
                         <h2 className="font-display text-section text-content">
                             {replyCount(data) === 0
                                 ? "Replies"
-                                : `${formatMessageCount(replyCount(data))} ${replyCount(data) === 1 ? "reply" : "replies"}`}
+                                : `${formatMessageCount(replyCount(data))} ${plural(replyCount(data), "reply", "replies")}`}
                         </h2>
 
                         {data.messages.length <= 1 ? (
@@ -452,7 +453,7 @@ const ThreadHeader = ({ detail }: { detail: ThreadDetail }) => {
                     "a deleted account"
                 )}{" "}
                 · {formatCount(thread.contributorCount)}{" "}
-                {thread.contributorCount === 1 ? "person" : "people"}
+                {plural(thread.contributorCount, "person", "people")}
             </p>
         </header>
     );

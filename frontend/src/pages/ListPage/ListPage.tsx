@@ -55,7 +55,7 @@ import { ItemSheetFor } from "../../components/shop/ItemSheet";
 import ShareList from "../../components/lists/ShareList";
 import { usePins } from "../ProfilePage/lib/usePinReviews";
 import { accentHue, avatarGradient } from "../../lib/profileAccent";
-import { formatCount, formatDate, releaseYear } from "../../lib/format";
+import { formatCount, formatDate, plural, releaseYear } from "../../lib/format";
 import { listPath, profilePath } from "../../lib/profilePaths";
 import { cn } from "../../lib/cn";
 import { whyCannotLove } from "../../lib/voting";
@@ -230,7 +230,7 @@ const LoadedList = ({ list }: { list: GameListDetail }) => {
                                 {list.owner.username}
                             </Link>{" "}
                             · {formatCount(list.gameCount)}{" "}
-                            {list.gameCount === 1 ? "game" : "games"} · updated{" "}
+                            {plural(list.gameCount, "game")} · updated{" "}
                             {formatDate(list.updatedAt)}
                         </p>
                         {list.description && (

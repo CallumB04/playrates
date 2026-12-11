@@ -22,7 +22,7 @@ import { useNotify } from "../../../contexts/NotificationContext";
 import { useXpRules } from "../../../hooks/queries/useProgress";
 import StepFrame from "./StepFrame";
 import { xpFor, type StepProps } from "./stepProps";
-import { formatCount } from "../../../lib/format";
+import { formatCount, plural } from "../../../lib/format";
 import { saveErrorMessage } from "../../../lib/saveErrors";
 import { cn } from "../../../lib/cn";
 
@@ -137,6 +137,7 @@ const CoverPick = ({
                     <button
                         type="button"
                         onClick={() => onChoose(null)}
+                        aria-label={`Remove ${game.title}`}
                         className={cn(
                             OPTION,
                             "border-transparent bg-transparent text-content-on-media/75"
@@ -355,7 +356,7 @@ const GamesStep = ({ titleId, preview, onNext, onLeave }: StepProps) => {
         onNext();
     };
 
-    const games = `${formatCount(picked.length)} ${picked.length === 1 ? "game" : "games"}`;
+    const games = `${formatCount(picked.length)} ${plural(picked.length, "game")}`;
 
     return (
         <StepFrame

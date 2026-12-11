@@ -24,6 +24,9 @@ import Button from "../ui/Button";
 export interface TileAction {
     key: string;
     label: string;
+    /** What it's called aloud, naming the game: a grid of "Add to wishlist"
+     *  buttons says nothing by ear. The label and the title without it. */
+    name?: string;
     /** An icon action may return its request. The tile holds every other
      *  action still until it settles — a second quick-add sent while the
      *  first was out used to race it — and a rejection hands them back. */
@@ -164,77 +167,88 @@ const GameTile = ({
     const sheetTitleId = useId();
     const several = actions.length > 1;
     const primary = rows[0] ?? icons[0];
+    const nameOf = (action: TileAction) =>
+        action.name ?? `${action.label}: ${title}`;
     const PrimaryIcon = several
         ? EllipsisVertical
         : (primary?.standing ?? primary?.icon ?? Plus);
 
     return (
         <div className="group/tile">
-            <Link
-                to={`/game/${gameId}`}
-                onMouseEnter={prefetchSoon}
-                onMouseLeave={cancelPrefetch}
-                onFocus={prefetchSoon}
-                onTouchStart={() => void prefetchGame(gameId)}
+            {/* The cover is the link, and the buttons sit over it beside
+                the link rather than in it: a button inside a link is
+                announced as both, and pressing it was half a navigation. */}
+            <div
                 className={cn(
-                    "relative block aspect-3/4 overflow-hidden rounded-md bg-surface-media shadow-cover transition-shadow duration-500 ease-[var(--ease-glide)] group-hover/tile:shadow-cover-hover",
+                    "relative aspect-3/4 overflow-hidden rounded-md bg-surface-media shadow-cover transition-shadow duration-500 ease-[var(--ease-glide)] group-hover/tile:shadow-cover-hover",
+                    // Drawn on the frame: the link's own ring would be cut
+                    // off by the frame's rounded clip.
+                    "has-[>a:focus-visible]:outline-2 has-[>a:focus-visible]:outline-offset-2 has-[>a:focus-visible]:outline-brand",
                     ring && TILE_RING[ring]
                 )}
             >
-                <GameCover
-                    coverUrl={coverUrl}
-                    title={title}
-                    className="size-full"
-                />
-                {/* Stood aside while the tile's own buttons are up. */}
-                {emblem && (
-                    <span
-                        aria-hidden
-                        className="pointer-events-none absolute inset-x-0 top-1/2 grid -translate-y-1/2 place-items-center transition-opacity duration-300 group-focus-within/tile:opacity-0 group-hover/tile:opacity-0"
-                    >
-                        {emblem}
-                    </span>
-                )}
-
-                {/* A wash on hover, so buttons read against pale box art. */}
-                {actions.length > 0 && (
-                    <span
-                        aria-hidden
-                        className={cn(
-                            "absolute inset-0 bg-overlay-tile transition-opacity duration-500 ease-[var(--ease-glide)] group-focus-within/tile:opacity-100 group-hover/tile:opacity-100",
-                            busy ? "opacity-100" : "opacity-0"
-                        )}
+                <Link
+                    to={`/game/${gameId}`}
+                    aria-label={meta ? `${title}, ${meta}` : title}
+                    onMouseEnter={prefetchSoon}
+                    onMouseLeave={cancelPrefetch}
+                    onFocus={prefetchSoon}
+                    onTouchStart={() => void prefetchGame(gameId)}
+                    className="absolute inset-0 block focus-visible:outline-none"
+                >
+                    <GameCover
+                        coverUrl={coverUrl}
+                        title={title}
+                        className="size-full"
                     />
-                )}
+                    {/* Stood aside while the tile's own buttons are up. */}
+                    {emblem && (
+                        <span
+                            aria-hidden
+                            className="pointer-events-none absolute inset-x-0 top-1/2 grid -translate-y-1/2 place-items-center transition-opacity duration-300 group-focus-within/tile:opacity-0 group-hover/tile:opacity-0"
+                        >
+                            {emblem}
+                        </span>
+                    )}
 
-                {status && (
-                    <StatusBadge
-                        status={status}
-                        size="stamp"
-                        onMedia
-                        // Not on a phone, where it ran into the standing button,
-                        // nor under the hover buttons, which rise to meet it.
-                        className={cn(
-                            "absolute top-1.5 right-1.5 transition-opacity duration-300 max-sm:hidden",
-                            actions.length > 0 &&
-                                "group-focus-within/tile:opacity-0 group-hover/tile:opacity-0",
-                            busy && "opacity-0"
-                        )}
-                    />
-                )}
+                    {/* A wash on hover, so buttons read against pale box art. */}
+                    {actions.length > 0 && (
+                        <span
+                            aria-hidden
+                            className={cn(
+                                "absolute inset-0 bg-overlay-tile transition-opacity duration-500 ease-[var(--ease-glide)] group-focus-within/tile:opacity-100 group-hover/tile:opacity-100",
+                                busy ? "opacity-100" : "opacity-0"
+                            )}
+                        />
+                    )}
 
+                    {status && (
+                        <StatusBadge
+                            status={status}
+                            size="stamp"
+                            onMedia
+                            // Not on a phone, where it ran into the standing button,
+                            // nor under the hover buttons, which rise to meet it.
+                            className={cn(
+                                "absolute top-1.5 right-1.5 transition-opacity duration-300 max-sm:hidden",
+                                actions.length > 0 &&
+                                    "group-focus-within/tile:opacity-0 group-hover/tile:opacity-0",
+                                busy && "opacity-0"
+                            )}
+                        />
+                    )}
+                </Link>
                 {/* The rows below open on hover, which a touch screen can't
                     ask for, so the loud action gets a standing button. */}
                 {primary && (
                     <button
                         type="button"
                         aria-label={
-                            several ? `Actions for ${title}` : primary.label
+                            several ? `Actions for ${title}` : nameOf(primary)
                         }
                         aria-haspopup={several ? "dialog" : undefined}
                         disabled={!!busy}
-                        onClick={(event) => {
-                            event.preventDefault();
+                        onClick={() => {
                             if (several) setSheetOpen(true);
                             else void primary.onSelect();
                         }}
@@ -251,7 +265,9 @@ const GameTile = ({
                     </button>
                 )}
 
-                <span className="absolute inset-x-0 bottom-0 bg-linear-to-t from-overlay-tile via-overlay-tile/80 to-transparent p-2.5 pt-12">
+                {/* Clicks pass through to the link beneath, but for the
+                    buttons'. */}
+                <span className="pointer-events-none absolute inset-x-0 bottom-0 bg-linear-to-t from-overlay-tile via-overlay-tile/80 to-transparent p-2.5 pt-12 [&_button]:pointer-events-auto">
                     {actions.length > 0 && (
                         /* 0fr to 1fr animates an auto height, so the actions
                            make room rather than popping in. */
@@ -298,11 +314,10 @@ const GameTile = ({
                                                     tabIndex={
                                                         busy ? -1 : undefined
                                                     }
-                                                    onClick={(event) => {
-                                                        // The tile is a link; this is not navigation.
-                                                        event.preventDefault();
-                                                        void action.onSelect();
-                                                    }}
+                                                    aria-label={nameOf(action)}
+                                                    onClick={() =>
+                                                        void action.onSelect()
+                                                    }
                                                     className={cn(
                                                         "w-full cursor-pointer rounded-sm border px-2 py-1.5 text-[11px] font-medium lift",
                                                         "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-content-on-media",
@@ -342,7 +357,7 @@ const GameTile = ({
                                                         done
                                                             ? (action.doneLabel ??
                                                               action.label)
-                                                            : action.label
+                                                            : nameOf(action)
                                                     }
                                                     aria-busy={
                                                         active && !done
@@ -358,10 +373,9 @@ const GameTile = ({
                                                         folded ? -1 : undefined
                                                     }
                                                     disabled={!!busy}
-                                                    onClick={(event) => {
-                                                        event.preventDefault();
-                                                        void quickAdd(action);
-                                                    }}
+                                                    onClick={() =>
+                                                        void quickAdd(action)
+                                                    }
                                                     className={cn(
                                                         "flex min-w-0 items-center justify-center gap-1.5 overflow-hidden rounded-sm border py-1.5 text-[11px] font-medium whitespace-nowrap",
                                                         "transition-[flex-grow,opacity,background-color,border-color,color,padding] duration-300 ease-[var(--ease-glide)]",
@@ -425,20 +439,25 @@ const GameTile = ({
                     {/* Capped, so a long title never climbs into the
                         standing button at the top of a phone's cover. */}
                     <span
+                        // The link says it, with the meta.
+                        aria-hidden
                         className={cn(
-                            "line-clamp-2 text-[13px] leading-tight font-medium text-content-on-media",
+                            "line-clamp-2 block text-[13px] leading-tight font-medium text-content-on-media",
                             !shortTitle && "sm:line-clamp-3"
                         )}
                     >
                         {title}
                     </span>
                     {meta && (
-                        <span className="mt-1 line-clamp-1 text-[10px] text-content-on-media/70">
+                        <span
+                            aria-hidden
+                            className="mt-1 line-clamp-1 text-[10px] text-content-on-media/70"
+                        >
                             {meta}
                         </span>
                     )}
                 </span>
-            </Link>
+            </div>
 
             {(platformSlugs || rating !== undefined || footValue) && (
                 // Held at the marks' height without any, so a game with no
@@ -478,8 +497,6 @@ const GameTile = ({
                 </div>
             )}
 
-            {/* Outside the link: a click in a portal still bubbles through
-                its React parents, and inside it would open the game. */}
             {sheetOpen && (
                 <Popup
                     onClose={() => setSheetOpen(false)}

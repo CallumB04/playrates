@@ -7,7 +7,9 @@ import {
     formatDate,
     formatFraction,
     formatHours,
+    formatCountOf,
     formatLogCount,
+    plural,
     formatMonthYear,
     formatMonthYearShort,
     formatPercent,
@@ -192,6 +194,19 @@ describe("todayIsoDate", () => {
         expect(todayIsoDate(new Date("2026-03-04T12:00:00Z"))).toBe(
             "2026-03-04"
         );
+    });
+});
+
+describe("plural", () => {
+    it("says one for one and the plural for any other count, nought included", () => {
+        expect(plural(1, "game")).toBe("game");
+        expect(plural(0, "game")).toBe("games");
+        expect(plural(2, "person", "people")).toBe("people");
+    });
+
+    it("puts the count before its word", () => {
+        expect(formatCountOf(1, "reply", "replies")).toBe("1 reply");
+        expect(formatCountOf(2400, "review")).toBe("2,400 reviews");
     });
 });
 

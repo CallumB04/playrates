@@ -18,7 +18,7 @@ import {
 } from "../../../components/ui/SectionSwitcher";
 import { switcherTileClass } from "../../../components/ui/switcherTileClass";
 import { profilePath } from "../../../lib/profilePaths";
-import { formatCount } from "../../../lib/format";
+import { formatCount, plural } from "../../../lib/format";
 import type { IconComponent } from "../../../lib/icons";
 import { cn } from "../../../lib/cn";
 import type { ProfileTab } from "../lib/profileViews";
@@ -49,8 +49,7 @@ const RequestsDot = ({ count }: { count: number }) => (
     <>
         <span aria-hidden className="size-1.5 rounded-full bg-brand" />
         <span className="sr-only">
-            , {formatCount(count)} {count === 1 ? "request" : "requests"}{" "}
-            waiting
+            , {formatCount(count)} {plural(count, "request")} waiting
         </span>
     </>
 );

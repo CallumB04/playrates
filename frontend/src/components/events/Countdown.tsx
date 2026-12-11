@@ -1,7 +1,7 @@
 import { eventEnd, type EventTiming } from "@playrates/shared";
 import { cn } from "../../lib/cn";
 import { countdownParts } from "../../lib/events";
-import { formatWeekdayTime } from "../../lib/format";
+import { formatWeekdayTime, plural } from "../../lib/format";
 import { useNow } from "./useNow";
 
 const NUMBER = {
@@ -67,7 +67,7 @@ const Countdown = ({
     }
 
     const units = [
-        { value: left.days, label: left.days === 1 ? "day" : "days" },
+        { value: left.days, label: plural(left.days, "day") },
         { value: left.hours, label: "hrs" },
         { value: left.minutes, label: "min" },
         { value: left.seconds, label: "sec" },

@@ -7,7 +7,7 @@ import {
     STATUS_PRESENTATION,
     type DisplayStatus,
 } from "../../../constants/gameStatus";
-import { formatCount, formatPercent } from "../../../lib/format";
+import { formatCount, formatPercent, plural } from "../../../lib/format";
 import { cn } from "../../../lib/cn";
 
 interface CirculationPlateProps {
@@ -121,7 +121,7 @@ const CirculationPlate = ({
             <h2 className="mb-3 text-label text-content-muted">
                 {/* People, not logs: each counts once, by their furthest
                     log, so the shares sum to the whole. */}
-                {formatCount(logCount)} {logCount === 1 ? "player" : "players"}
+                {formatCount(logCount)} {plural(logCount, "player")}
             </h2>
             <ul className="space-y-1.5">
                 {GAME_STATUSES.map((status) => {

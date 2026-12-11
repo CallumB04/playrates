@@ -6,7 +6,7 @@ import GameCover from "../../../components/game/GameCover";
 import Skeleton from "../../../components/ui/Skeleton";
 import { BRAND_MOTTO, BRAND_PITCH_TEXT } from "../../../constants/brand";
 import { useGames, useSiteStats } from "../../../hooks/queries/useGames";
-import { formatCount } from "../../../lib/format";
+import { formatCount, plural } from "../../../lib/format";
 import { cn } from "../../../lib/cn";
 import { returnTo } from "../lib/returnTo";
 import ArtCycle from "../../../components/auth/ArtCycle";
@@ -150,7 +150,7 @@ const JoinShell = ({ children }: { children: ReactNode }) => {
                             <span className="font-mono text-content-on-media">
                                 {formatCount(stats.logCount)}
                             </span>{" "}
-                            {stats.logCount === 1 ? "log" : "logs"} so far.
+                            {plural(stats.logCount, "log")} so far.
                         </>
                     ) : (
                         <Skeleton className="h-3 w-64 max-w-full" />

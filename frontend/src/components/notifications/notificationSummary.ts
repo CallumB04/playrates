@@ -4,7 +4,7 @@ import type {
     ReplyReason,
 } from "@playrates/shared";
 import { BRAND_NAME } from "../../constants/brand";
-import { formatCount, formatMessageCount } from "../../lib/format";
+import { formatCount, formatMessageCount, plural } from "../../lib/format";
 import { itemName } from "../shop/shopItems";
 import { namesOf } from "./notificationSections";
 
@@ -35,7 +35,7 @@ const one = (n: AppNotification): string => {
         case "community_reply":
             return `${n.actor.username} ${replyPhrase(n.reason)}${replyTarget(n)}`;
         case "community_thread_activity":
-            return `${formatMessageCount(n.count)} new ${n.count === 1 ? "message" : "messages"} in your thread`;
+            return `${formatMessageCount(n.count)} new ${plural(n.count, "message")} in your thread`;
         case "community_upvote_milestone":
             return `${formatCount(n.milestone)} reactions on your message in ${n.threadTitle}`;
         case "review_upvote_milestone":

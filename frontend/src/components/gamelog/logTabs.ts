@@ -8,6 +8,8 @@ export interface LogTab {
     logId: number | null;
     /** As it was opened, to tell what has changed. Null on a new log. */
     original: LogDraft | null;
+    /** What a new log started from, to tell whether anything's been put in. */
+    start?: LogDraft;
     draft: LogDraft;
     hadReview: boolean;
 }
@@ -38,18 +40,28 @@ export const tabForLog = (log: LogWithReview): LogTab => {
 export const newTab = (system?: {
     system: string;
     platform: string;
-}): LogTab => ({
-    key: NEW_TAB,
-    logId: null,
-    original: null,
-    draft: system ? { ...emptyDraft, ...system } : emptyDraft,
-    hadReview: false,
-});
+}): LogTab => {
+    const draft = system ? { ...emptyDraft, ...system } : emptyDraft;
+    return {
+        key: NEW_TAB,
+        logId: null,
+        original: null,
+        start: draft,
+        draft,
+        hadReview: false,
+    };
+};
 
 /** Whether Save has anything to write for this tab. */
 export const isDirty = (tab: LogTab): boolean =>
     tab.original === null ||
     JSON.stringify(tab.draft) !== JSON.stringify(tab.original);
+
+/** Whether closing would lose something typed or picked: unlike `isDirty`,
+ *  a new log nobody has touched yet has nothing to lose. */
+export const hasChanges = (tab: LogTab): boolean =>
+    JSON.stringify(tab.draft) !==
+    JSON.stringify(tab.original ?? tab.start ?? emptyDraft);
 
 /** Consoles the other tabs hold, which this one can't take. */
 export const takenBy = (tabs: LogTab[], exceptKey: string): string[] =>
@@ -84,3 +96,28 @@ const isDone = (draft: LogDraft | null) =>
  *  offering to share. Shelving it, or saving one already finished, isn't. */
 export const justFinished = (tabs: LogTab[]): LogTab | undefined =>
     tabs.find((t) => isDone(t.draft) && !isDone(t.original));
+
+/**
+ * Choosing a console from "+": it names a saved log that has none, the one
+ * log a game may have without, rather than opening a second beside it.
+ * Otherwise it opens a new log on it, or moves the one already open.
+ */
+export const addPlatform = (
+    tabs: LogTab[],
+    on: { system: string; platform: string }
+): { tabs: LogTab[]; active: string } => {
+    const set = (t: LogTab) => ({ ...t, draft: { ...t.draft, ...on } });
+    const bare = tabs.find((t) => t.key !== NEW_TAB && !t.draft.system);
+    if (bare) {
+        return {
+            tabs: tabs.map((t) => (t === bare ? set(t) : t)),
+            active: bare.key,
+        };
+    }
+    return {
+        tabs: tabs.some((t) => t.key === NEW_TAB)
+            ? tabs.map((t) => (t.key === NEW_TAB ? set(t) : t))
+            : [...tabs, newTab(on)],
+        active: NEW_TAB,
+    };
+};

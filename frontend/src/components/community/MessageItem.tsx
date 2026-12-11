@@ -75,16 +75,20 @@ export const ActionButton = ({
     icon,
     children,
     tone = "default",
+    label,
 }: {
     onClick: () => void;
     icon: ReactNode;
     children: ReactNode;
     tone?: "default" | "danger";
+    /** Its name aloud, where the word alone repeats down the thread. */
+    label?: string;
 }) => (
     <Button
         type="button"
         variant="ghost"
         size="sm"
+        aria-label={label}
         onClick={onClick}
         className={cn(
             "min-h-11 px-2.5 sm:min-h-8",
@@ -282,6 +286,11 @@ const MessageItem = ({
                         {actions.onReply && (
                             <ActionButton
                                 onClick={() => actions.onReply?.(message)}
+                                label={
+                                    author
+                                        ? `Reply to ${author.username}`
+                                        : undefined
+                                }
                                 icon={
                                     <MessageSquareReply size={14} aria-hidden />
                                 }

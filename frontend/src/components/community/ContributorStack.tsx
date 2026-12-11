@@ -1,6 +1,7 @@
 import type { ThreadContributor } from "@playrates/shared";
 import ProfilePicture from "../ProfilePicture";
 import { cn } from "../../lib/cn";
+import { plural } from "../../lib/format";
 
 /** The last few people to post, overlapped, with the rest as a count. */
 const ContributorStack = ({
@@ -16,7 +17,7 @@ const ContributorStack = ({
     return (
         <span
             className={cn("flex items-center", className)}
-            aria-label={`${total} ${total === 1 ? "person" : "people"} in this thread`}
+            aria-label={`${total} ${plural(total, "person", "people")} in this thread`}
             role="img"
         >
             {contributors.map((c, i) => (

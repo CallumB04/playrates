@@ -120,7 +120,7 @@ const ScoreCards = ({
                 <div className="grid h-full min-h-20 grid-cols-[minmax(0,0.85fr)_minmax(0,1fr)_minmax(0,1.2fr)] gap-2 sm:grid-cols-3">
                     <Tile label="Logs">{formatCount(game.logCount)}</Tile>
                     <Tile label="Avg. hours" loading={!stats}>
-                        {formatHours(stats?.avgHoursPlayed ?? 0)}
+                        {formatHours(stats?.avgHoursPlayed)}
                     </Tile>
                     <Tile label="Avg. achievements" loading={!stats}>
                         <AverageCompletion

@@ -3,7 +3,7 @@ import { Flame } from "lucide-react";
 import { TRENDING_WINDOW_DAYS, type TrendingThread } from "@playrates/shared";
 import { cardClass } from "../ui/cardClass";
 import GameCover from "../game/GameCover";
-import { formatMessageCount } from "../../lib/format";
+import { formatMessageCount, plural } from "../../lib/format";
 import { cn } from "../../lib/cn";
 import ActivitySparkline from "./ActivitySparkline";
 import ArtBackdrop from "../game/ArtBackdrop";
@@ -75,7 +75,7 @@ const TrendingHero = ({ thread }: { thread: TrendingThread }) => {
                             {formatMessageCount(thread.messageCount)}
                         </span>
                         <span className="text-label-sm text-content-muted">
-                            {thread.messageCount === 1 ? "message" : "messages"}
+                            {plural(thread.messageCount, "message")}
                         </span>
                     </span>
                     <ActivitySparkline

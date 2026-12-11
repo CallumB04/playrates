@@ -10,7 +10,7 @@ import SegmentedChoice from "../../../components/ui/SegmentedChoice";
 import Toggle from "../../../components/ui/Toggle";
 import ConfirmPopup from "../../../components/ui/ConfirmPopup";
 import { useNotify } from "../../../contexts/NotificationContext";
-import { formatCount } from "../../../lib/format";
+import { formatCount, plural } from "../../../lib/format";
 import { usePullGames } from "../../../hooks/queries/useAdmin";
 
 type Window = "7" | "30" | "90";
@@ -59,7 +59,7 @@ const PullPanel = () => {
                     notify(
                         outcome.added === 0
                             ? "Nothing new: every game was already here"
-                            : `${formatCount(outcome.added)} new ${outcome.added === 1 ? "game" : "games"} in the catalogue`,
+                            : `${formatCount(outcome.added)} new ${plural(outcome.added, "game")} in the catalogue`,
                         "success"
                     );
                 },
@@ -112,7 +112,7 @@ const PullPanel = () => {
                 <p className="text-label text-content-muted">
                     Up to{" "}
                     <span className="font-mono text-content">{pages}</span>{" "}
-                    {pages === 1 ? "request" : "requests"} to IGDB
+                    {plural(pages, "request")} to IGDB
                 </p>
                 <Button
                     onClick={() => setConfirming(true)}
@@ -147,7 +147,7 @@ const PullPanel = () => {
             {confirming && (
                 <ConfirmPopup
                     title="Pull from IGDB?"
-                    body={`Up to ${pages} ${pages === 1 ? "request" : "requests"} for games released in the last ${windowDays} days${includeUpcoming ? ", and those still to come" : ""}.`}
+                    body={`Up to ${pages} ${plural(pages, "request")} for games released in the last ${windowDays} days${includeUpcoming ? ", and those still to come" : ""}.`}
                     confirmLabel="Pull"
                     tone="neutral"
                     isPending={pull.isPending}

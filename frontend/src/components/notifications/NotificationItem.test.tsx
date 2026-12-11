@@ -587,6 +587,20 @@ describe("NotificationItem", () => {
             expect(screen.getByText("Unread")).toBeInTheDocument();
         });
 
+        it("names whose request Accept and Decline answer", () => {
+            renderItem(request("request-received"));
+            expect(
+                screen.getByRole("button", {
+                    name: "Accept frostbyte’s request",
+                })
+            ).toBeInTheDocument();
+            expect(
+                screen.getByRole("button", {
+                    name: "Decline frostbyte’s request",
+                })
+            ).toBeInTheDocument();
+        });
+
         it("can be cleared once it has been answered", () => {
             renderItem(request("friend"));
             expect(

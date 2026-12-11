@@ -17,7 +17,7 @@ import ProfilePicture from "../ProfilePicture";
 import AvatarFrame from "../progress/AvatarFrame";
 import NameText from "../progress/NameText";
 import { useSiteLeaderboard } from "../../hooks/queries/useProgress";
-import { formatCount } from "../../lib/format";
+import { formatCount, plural } from "../../lib/format";
 import { profilePath } from "../../lib/profilePaths";
 import { cn } from "../../lib/cn";
 
@@ -123,8 +123,7 @@ const SiteLeaderboard = () => {
                 data &&
                 !empty && (
                     <span className="text-label-sm text-content-muted tabular-nums">
-                        {formatCount(data.total)}{" "}
-                        {data.total === 1 ? "player" : "players"}
+                        {formatCount(data.total)} {plural(data.total, "player")}
                     </span>
                 )
             }

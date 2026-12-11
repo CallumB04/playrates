@@ -19,6 +19,7 @@ const ReceivedRow = ({ edge }: { edge: FriendEdge }) => {
                         size="sm"
                         onClick={() => accept.mutate()}
                         disabled={isPending}
+                        aria-label={`Accept ${edge.user.username}’s request`}
                         className="max-sm:min-h-11"
                     >
                         Accept
@@ -28,6 +29,7 @@ const ReceivedRow = ({ edge }: { edge: FriendEdge }) => {
                         size="sm"
                         onClick={() => remove.mutate()}
                         disabled={isPending}
+                        aria-label={`Decline ${edge.user.username}’s request`}
                         className="max-sm:min-h-11"
                     >
                         Decline
@@ -52,6 +54,7 @@ const SentRow = ({ edge }: { edge: FriendEdge }) => {
                     size="sm"
                     onClick={() => remove.mutate()}
                     disabled={isPending}
+                    aria-label={`Cancel your request to ${edge.user.username}`}
                     className="max-sm:min-h-11"
                 >
                     Cancel

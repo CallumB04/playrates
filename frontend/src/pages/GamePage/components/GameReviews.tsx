@@ -22,7 +22,12 @@ import Button from "../../../components/ui/Button";
 import { Flag, PenLine } from "lucide-react";
 import ReportDialog from "../../../components/ReportDialog";
 import { reviewStatus } from "../../../lib/reviewStatus";
-import { formatCount, formatHours, relativeTime } from "../../../lib/format";
+import {
+    formatCount,
+    formatHours,
+    plural,
+    relativeTime,
+} from "../../../lib/format";
 import { usePlayedOn } from "../../../components/gamelog/usePlayedOn";
 import { groupByAuthor } from "../lib/groupReviews";
 
@@ -30,6 +35,8 @@ interface GameReviewsProps {
     reviews: ReviewWithAuthor[];
     /** How many logs the viewer has of this game, one per console. */
     logCount: number;
+    /** Whether one of the viewer's logs has a review to edit. */
+    hasReview?: boolean;
     /** Opens the log editor. Omitted when signed out. */
     onWriteReview?: () => void;
     /** Who is looking, so their own reviews refuse a vote. Unset when signed
@@ -45,6 +52,7 @@ interface GameReviewsProps {
 const GameReviews = ({
     reviews,
     logCount,
+    hasReview = false,
     onWriteReview,
     viewerId,
     onVote,
@@ -85,8 +93,7 @@ const GameReviews = ({
                         <Skeleton className="inline-block h-3 w-16" />
                     ) : (
                         <span className="text-label text-content-muted">
-                            {formatCount(total)}{" "}
-                            {total === 1 ? "review" : "reviews"}
+                            {formatCount(total)} {plural(total, "review")}
                         </span>
                     )}
                     {onWriteReview && (
@@ -100,7 +107,7 @@ const GameReviews = ({
                             <PenLine size={14} aria-hidden />
                             {logCount > 1
                                 ? "Review a platform"
-                                : hasLog
+                                : hasReview
                                   ? "Edit review"
                                   : "Write a review"}
                         </Button>
@@ -284,6 +291,11 @@ const GameReviews = ({
                                                             setReporting(
                                                                 review.id
                                                             )
+                                                        }
+                                                        aria-label={
+                                                            author
+                                                                ? `Report ${author.username}’s review`
+                                                                : "Report this review"
                                                         }
                                                         className="-mr-2.5 min-h-11 px-2.5 text-content-muted sm:min-h-8"
                                                     >

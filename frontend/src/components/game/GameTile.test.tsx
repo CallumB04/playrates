@@ -49,6 +49,43 @@ const setup = (backlog: () => Promise<unknown>) => {
     return { wishlist, create, button };
 };
 
+describe("GameTile", () => {
+    it("puts no button inside the link, and names the game in each", () => {
+        setup(() => Promise.resolve());
+        const link = screen.getByRole("link", { name: "Lanternfall" });
+        expect(within(link).queryAllByRole("button")).toEqual([]);
+        expect(
+            screen.getByRole("button", { name: "Add to wishlist: Lanternfall" })
+        ).toBeInTheDocument();
+        expect(
+            screen.getByRole("button", { name: "Actions for Lanternfall" })
+        ).toBeInTheDocument();
+    });
+
+    it("says an action's own name where it has one", () => {
+        renderWithProviders(
+            <GameTile
+                gameId={1}
+                title="Lanternfall"
+                coverUrl={null}
+                actions={[
+                    {
+                        key: "log",
+                        label: "Create log",
+                        name: "Create a log for Lanternfall",
+                        onSelect: vi.fn(),
+                    },
+                ]}
+            />
+        );
+        expect(
+            screen.getAllByRole("button", {
+                name: "Create a log for Lanternfall",
+            })
+        ).toHaveLength(2);
+    });
+});
+
 describe("GameTile quick-add", () => {
     /* Wishlist, then backlog before the first came back: two saves raced and
        the second failed. */
@@ -215,7 +252,7 @@ describe("GameTile standing button", () => {
             },
         ]);
 
-        expect(round()).toHaveAccessibleName("View log");
+        expect(round()).toHaveAccessibleName("View log: Lanternfall");
         expect(round().querySelector("svg")).toHaveClass("lucide-eye");
         await userEvent.click(round());
         expect(view).toHaveBeenCalled();

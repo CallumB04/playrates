@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { describe, expect, it, vi } from "vitest";
-import { screen, waitFor } from "@testing-library/react";
+import { fireEvent, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
 import { server } from "../../test/msw/server";
@@ -84,6 +84,91 @@ describe("GamePicker", () => {
         );
     });
 
+    it("puts an exact title first, so Enter takes what was typed", async () => {
+        server.use(
+            http.get(`${API}/games/search`, () =>
+                HttpResponse.json(
+                    paginated([
+                        buildGame({
+                            id: 2,
+                            title: "Hades II",
+                            releaseDate: "2025-09-25",
+                        }),
+                        buildGame({
+                            id: 1,
+                            title: "Hades",
+                            releaseDate: "2020-09-17",
+                        }),
+                    ])
+                )
+            )
+        );
+        const onChange = vi.fn();
+        renderWithProviders(<Harness onChange={onChange} />);
+
+        await userEvent.type(screen.getByRole("combobox"), "hades");
+        const options = await screen.findAllByRole("option");
+        expect(options[0]).toHaveTextContent("Hades2020");
+        expect(options[1]).toHaveTextContent("Hades II2025");
+        await userEvent.keyboard("{Enter}");
+
+        expect(onChange).toHaveBeenCalledWith(
+            expect.objectContaining({ id: 1 })
+        );
+    });
+
+    it("goes back to the first option when the results change, and ignores a resting pointer", async () => {
+        server.use(
+            http.get(`${API}/games/search`, ({ request }) => {
+                const q = new URL(request.url).searchParams.get("q");
+                return HttpResponse.json(
+                    paginated(
+                        q === "ha"
+                            ? [
+                                  buildGame({ id: 1, title: "Halo" }),
+                                  buildGame({ id: 2, title: "Hades" }),
+                              ]
+                            : [
+                                  buildGame({ id: 3, title: "Half-Life" }),
+                                  buildGame({ id: 4, title: "Half-Life 2" }),
+                              ]
+                    )
+                );
+            })
+        );
+        const onChange = vi.fn();
+        renderWithProviders(<Harness onChange={onChange} />);
+        const box = screen.getByRole("combobox");
+
+        await userEvent.type(box, "ha");
+        await screen.findByRole("option", { name: /Hades/ });
+        await userEvent.keyboard("{ArrowDown}");
+        expect(screen.getByRole("option", { name: /Hades/ })).toHaveAttribute(
+            "aria-selected",
+            "true"
+        );
+
+        await userEvent.type(box, "lf");
+        await screen.findByRole("option", { name: /Half-Life 2/ });
+        const fresh = screen
+            .getAllByRole("option")
+            .find((o) => !o.textContent!.includes("Half-Life 2"))!;
+        expect(fresh).toHaveTextContent("Half-Life");
+        expect(fresh).toHaveAttribute("aria-selected", "true");
+
+        // A list landing under the pointer is no reason to move.
+        fireEvent.mouseEnter(
+            screen.getByRole("option", { name: /Half-Life 2/ })
+        );
+        expect(fresh).toHaveAttribute("aria-selected", "true");
+        fireEvent.pointerMove(
+            screen.getByRole("option", { name: /Half-Life 2/ })
+        );
+        expect(
+            screen.getByRole("option", { name: /Half-Life 2/ })
+        ).toHaveAttribute("aria-selected", "true");
+    });
+
     it("goes back to searching when the choice is cleared", async () => {
         server.use(
             http.get(`${API}/games/search`, () =>
@@ -99,7 +184,9 @@ describe("GamePicker", () => {
         await userEvent.click(
             await screen.findByRole("option", { name: /Celeste/ })
         );
-        await userEvent.click(screen.getByRole("button", { name: /Change/ }));
+        await userEvent.click(
+            screen.getByRole("button", { name: "Change game" })
+        );
 
         expect(onChange).toHaveBeenLastCalledWith(null);
         await waitFor(() =>
@@ -133,9 +220,10 @@ describe("GamePicker", () => {
         await userEvent.type(screen.getByRole("combobox"), "portal");
 
         const options = await screen.findAllByRole("option");
+        // The exact title still leads; the marked ones come next.
         expect(options.map((o) => o.textContent)).toEqual([
+            expect.stringMatching(/^Portal\d/),
             expect.stringContaining("Portal KnightsPlayed"),
-            expect.stringContaining("Portal"),
             expect.stringContaining("Portal 2"),
         ]);
     });

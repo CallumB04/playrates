@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import type { AdminHealth } from "@playrates/shared";
 import { cn } from "../../../lib/cn";
-import { formatCount, relativeTime } from "../../../lib/format";
+import { formatCount, plural, relativeTime } from "../../../lib/format";
 import { STATE, systemStates, type SystemState } from "./healthState";
 
 /** How long, as a figure and its unit, so only the figure is set in mono. */
@@ -92,8 +92,7 @@ const HealthSystems = ({ health }: { health: AdminHealth }) => {
                         <span className="font-mono">
                             {formatCount(health.igdb.todayRequests)}
                         </span>{" "}
-                        {health.igdb.todayRequests === 1 ? "call" : "calls"}{" "}
-                        today
+                        {plural(health.igdb.todayRequests, "call")} today
                         {health.igdb.todayFailures > 0 && (
                             <>
                                 ,{" "}

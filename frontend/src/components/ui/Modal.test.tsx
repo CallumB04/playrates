@@ -308,6 +308,21 @@ describe("Modal", () => {
         });
     });
 
+    it("asks canClose before Escape or the backdrop take it away", () => {
+        const onClose = vi.fn();
+        let allowed = false;
+        render(
+            <Modal labelledBy="t" onClose={onClose} canClose={() => allowed}>
+                <p>content</p>
+            </Modal>
+        );
+        fireEvent.keyDown(document, { key: "Escape" });
+        expect(onClose).not.toHaveBeenCalled();
+        allowed = true;
+        fireEvent.keyDown(document, { key: "Escape" });
+        expect(onClose).toHaveBeenCalledOnce();
+    });
+
     it("stays open to an Escape a control inside it has handled", () => {
         const onClose = vi.fn();
         render(
@@ -366,6 +381,15 @@ describe("Modal", () => {
             drag(screen.getByRole("button", { name: "Close" }), 10, 400);
             expect(onClose).toHaveBeenCalledOnce();
             expect(dialog).toBeInTheDocument();
+        });
+
+        it("springs back from a full pull when it's asking first", () => {
+            const canClose = vi.fn(() => false);
+            const { onClose, dialog } = sheet(vi.fn(), { canClose });
+            drag(screen.getByRole("button", { name: "Close" }), 10, 400);
+            expect(canClose).toHaveBeenCalledOnce();
+            expect(onClose).not.toHaveBeenCalled();
+            expect(dialog.style.transform).toBe("translateY(0px)");
         });
 
         it("springs back from a short, slow pull", () => {

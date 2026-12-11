@@ -21,7 +21,7 @@ import {
     useBackgrounds,
     useBuyBackground,
 } from "../../../hooks/queries/useProgress";
-import { formatCount } from "../../../lib/format";
+import { formatCount, plural } from "../../../lib/format";
 import { useUserShelf } from "../../../hooks/queries/useGameLogs";
 import { useGameBackdrops } from "../../../hooks/queries/useGames";
 import {
@@ -430,7 +430,7 @@ const BackgroundPicker = ({ profile, onClose }: BackgroundPickerProps) => {
                                     key={g.gameId}
                                     title={g.title}
                                     coverUrl={g.coverUrl}
-                                    note={`${g.urls.length} ${g.urls.length === 1 ? "picture" : "pictures"}`}
+                                    note={`${g.urls.length} ${plural(g.urls.length, "picture")}`}
                                     onClick={() =>
                                         pickGame({
                                             id: g.gameId,

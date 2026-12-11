@@ -17,7 +17,12 @@ import {
     useSetTrending,
 } from "../../../hooks/queries/useAdmin";
 import { cn } from "../../../lib/cn";
-import { formatCount, releaseYear, relativeTime } from "../../../lib/format";
+import {
+    formatCount,
+    plural,
+    relativeTime,
+    releaseYear,
+} from "../../../lib/format";
 
 const GameRow = ({ game }: { game: AdminGameSummary }) => {
     const notify = useNotify();
@@ -47,7 +52,7 @@ const GameRow = ({ game }: { game: AdminGameSummary }) => {
                         <span className="font-mono">
                             {formatCount(game.logCount)}
                         </span>{" "}
-                        {game.logCount === 1 ? "log" : "logs"} ·{" "}
+                        {plural(game.logCount, "log")} ·{" "}
                         {game.igdbId === null
                             ? "not linked to IGDB yet"
                             : game.syncedAt

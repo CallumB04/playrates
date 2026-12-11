@@ -4,7 +4,12 @@ import Progress from "../../../../components/ui/Progress";
 import Stat from "../../../../components/ui/Stat";
 import { TextSkeleton } from "../../../../components/ui/Skeleton";
 import ProfilePicture from "../../../../components/ProfilePicture";
-import { formatCount, formatDate, relativeTime } from "../../../../lib/format";
+import {
+    formatCount,
+    formatDate,
+    plural,
+    relativeTime,
+} from "../../../../lib/format";
 import {
     useAdminMetric,
     useAdminOverview,
@@ -144,7 +149,7 @@ const DailyUse = () => {
             label="People who used PlayRates each day, last 12 weeks"
             tone="teal"
             describe={(d) =>
-                `${bucketLabel(d.day, "day")}: ${d.value} ${d.value === 1 ? "person" : "people"}`
+                `${bucketLabel(d.day, "day")}: ${d.value} ${plural(d.value, "person", "people")}`
             }
         />
     );
@@ -211,7 +216,7 @@ export const ActiveUsersPopup = ({ data, onClose }: PopupProps) => {
                                     <span className="font-mono text-content">
                                         {formatCount(n)}
                                     </span>{" "}
-                                    {n === 1 ? "person" : "people"}{" "}
+                                    {plural(n, "person", "people")}{" "}
                                     {weekly
                                         ? "the week of"
                                         : "in the 7 days to"}{" "}
@@ -296,14 +301,14 @@ export const SignupsPopup = ({ data, onClose }: PopupProps) => {
                 empty={`Nobody joined in the last ${range}`}
                 height={160}
                 describe={(i) =>
-                    `${bucketLabel(series[i]!.bucket, bucket)}: ${series[i]!.signups} new ${series[i]!.signups === 1 ? "account" : "accounts"}`
+                    `${bucketLabel(series[i]!.bucket, bucket)}: ${series[i]!.signups} new ${plural(series[i]!.signups, "account")}`
                 }
                 readout={(i) => (
                     <span>
                         <span className="font-mono text-content">
                             {formatCount(series[i]!.signups)}
                         </span>{" "}
-                        {series[i]!.signups === 1 ? "account" : "accounts"} made{" "}
+                        {plural(series[i]!.signups, "account")} made{" "}
                         {bucket === "week" ? "the week of" : "on"}{" "}
                         {bucketLabel(series[i]!.bucket, "day")}
                     </span>
