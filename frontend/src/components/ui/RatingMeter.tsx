@@ -1,4 +1,10 @@
-import { useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
+import {
+    useRef,
+    useState,
+    type KeyboardEvent,
+    type PointerEvent,
+    type ReactNode,
+} from "react";
 import RatingBadge from "./RatingBadge";
 import { formatRating } from "../../lib/format";
 import { cn } from "../../lib/cn";
@@ -21,6 +27,9 @@ interface RatingMeterProps {
     step?: 0.5 | 1;
     /** Shorter, for a stack of them. */
     compact?: boolean;
+    /** Something small beside the label, like a way to rate it another
+     *  way: there without a row of its own. */
+    aside?: ReactNode;
     className?: string;
 }
 
@@ -37,6 +46,7 @@ const RatingMeter = ({
     titled = false,
     step: STEP = 0.5,
     compact = false,
+    aside,
     className,
 }: RatingMeterProps) => {
     const MIN = STEP; // Zero is not the bottom of the scale, it is no rating.
@@ -122,14 +132,17 @@ const RatingMeter = ({
     return (
         <div className={cn("flex flex-col gap-2.5", className)}>
             <div className="flex items-baseline justify-between gap-4">
-                <span
-                    className={
-                        titled
-                            ? "min-w-0 truncate text-body-sm font-medium text-content"
-                            : "text-label text-content-muted"
-                    }
-                >
-                    {label}
+                <span className="flex min-w-0 items-baseline gap-3">
+                    <span
+                        className={
+                            titled
+                                ? "min-w-0 truncate text-body-sm font-medium text-content"
+                                : "text-label text-content-muted"
+                        }
+                    >
+                        {label}
+                    </span>
+                    {aside}
                 </span>
                 <RatingBadge
                     value={hover ?? value}

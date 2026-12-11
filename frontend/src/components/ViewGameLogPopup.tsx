@@ -143,7 +143,7 @@ const LogDetails = ({
                     {gamelog.status !== "backlog" &&
                         gamelog.ratingBreakdown && (
                             <dl
-                                aria-label="Rated by category"
+                                aria-label="Advanced rating"
                                 className="mt-4 grid grid-cols-2 gap-x-6 gap-y-2 border-t border-subtle pt-3.5 sm:grid-cols-5 sm:gap-x-4"
                             >
                                 {RATING_CATEGORIES.map((category) => (
@@ -160,6 +160,9 @@ const LogDetails = ({
                                                     category
                                                 ]
                                             }
+                                            <span className="font-normal text-content-muted">
+                                                /10
+                                            </span>
                                         </dd>
                                     </div>
                                 ))}

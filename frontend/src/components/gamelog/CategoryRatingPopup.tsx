@@ -7,15 +7,18 @@ import {
 } from "@playrates/shared";
 import { RATING_CATEGORY_LABEL } from "../../constants/ratingCategories";
 import { formatRating } from "../../lib/format";
-import { cn } from "../../lib/cn";
 import Button from "../ui/Button";
 import Popup from "../ui/Popup";
+import RatingBadge from "../ui/RatingBadge";
 import RatingMeter from "../ui/RatingMeter";
-import SegmentedChoice from "../ui/SegmentedChoice";
-import { ratingAfter, type RatingChoice } from "./categoryRating";
+import Toggle from "../ui/Toggle";
+import { ratingAfter, runningAverage } from "./categoryRating";
 
 interface CategoryRatingPopupProps {
     gameTitle?: string;
+    /** The game's wide art and its cover, as the log editor has them. */
+    art?: string | null;
+    cover?: string | null;
     /** The scores already saved on this log, to change. */
     initial: RatingBreakdown | null;
     /** The log's rating as it stands, to keep or replace. */
@@ -27,12 +30,15 @@ interface CategoryRatingPopupProps {
 }
 
 /**
- * Rating a game category by category, in a popup of its own so the log
- * editor keeps one rating bar. All five are scored before it saves; their
- * average becomes the rating, unless there's one already worth keeping.
+ * An advanced rating: the game scored on five things, in a popup of its
+ * own so the log editor keeps one rating bar. All five are scored before
+ * it saves; their average becomes the rating, unless its owner keeps the
+ * one there.
  */
 const CategoryRatingPopup = ({
     gameTitle,
+    art,
+    cover,
     initial,
     current,
     onSave,
@@ -42,18 +48,20 @@ const CategoryRatingPopup = ({
     const [scores, setScores] = useState<
         Partial<Record<RatingCategory, number>>
     >(initial ?? {});
-    const [choice, setChoice] = useState<RatingChoice>("average");
+    const [useAverage, setUseAverage] = useState(true);
 
     const scored = RATING_CATEGORIES.filter((c) => scores[c] !== undefined);
-    const average = overallRating(scores);
-    // Only a different rating is a choice to make.
-    const asks = average !== null && current !== null && current !== average;
+    // Only a whole set saves; the figure follows the scores as they come.
+    const complete = overallRating(scores);
+    const shown = runningAverage(scores);
+    // A rating there already, unless it's the same, is a choice to make.
+    const asks = current !== null && shown !== current;
 
     const save = () => {
-        if (average === null) return;
+        if (complete === null) return;
         onSave(
             scores as RatingBreakdown,
-            ratingAfter(average, current, choice)
+            ratingAfter(complete, current, useAverage)
         );
     };
 
@@ -61,9 +69,11 @@ const CategoryRatingPopup = ({
         <Popup
             onClose={onClose}
             titleId={titleId}
-            title="Rate by category"
+            title="Advanced rating"
             eyebrow={gameTitle}
-            blurb="Score all five out of 10. Their average can be your rating."
+            art={art}
+            cover={cover}
+            blurb="Score each out of 10. Their average can be your rating."
             width="w-full sm:max-w-lg"
             long
             footer={
@@ -74,7 +84,7 @@ const CategoryRatingPopup = ({
                             onClick={() => onSave(null)}
                             className="min-h-11 text-label text-danger lift hover:underline sm:min-h-0"
                         >
-                            Remove scores
+                            Remove
                         </button>
                     )}
                     <div className="flex w-full gap-2.5 sm:ml-auto sm:w-auto">
@@ -87,10 +97,10 @@ const CategoryRatingPopup = ({
                         </Button>
                         <Button
                             onClick={save}
-                            disabled={average === null}
+                            disabled={complete === null}
                             className="flex-1 sm:flex-none"
                         >
-                            Save scores
+                            Save
                         </Button>
                     </div>
                 </div>
@@ -119,53 +129,43 @@ const CategoryRatingPopup = ({
                     ))}
                 </div>
 
-                <div className="rounded-md border border-subtle bg-surface-sunken/50 px-4 py-3.5">
-                    <div className="flex items-baseline justify-between gap-3">
-                        <span className="text-label text-content-muted">
-                            Average
-                        </span>
-                        <span className="font-mono tabular-nums">
-                            <span
-                                className={cn(
-                                    "text-[22px]",
-                                    average === null
-                                        ? "text-content-muted"
-                                        : "text-brand-text"
-                                )}
+                {/* The sum of the rows above, in the same type as them, on
+                    the sunken plate the editor's figures sit on. */}
+                <div className="rounded-md bg-surface-sunken px-4 py-3.5">
+                    <div className="flex items-center justify-between gap-3">
+                        <div className="min-w-0">
+                            <p className="text-body-sm font-medium text-content">
+                                Average
+                            </p>
+                            <p
+                                aria-live="polite"
+                                className="text-label-sm text-content-muted"
                             >
-                                {average === null ? "–" : formatRating(average)}
-                            </span>
-                            <span className="text-content-muted">/10</span>
-                        </span>
-                    </div>
-                    <p
-                        aria-live="polite"
-                        className="mt-1 text-body-sm text-content-secondary"
-                    >
-                        {average === null
-                            ? `${scored.length} of 5 scored. Score all five to save.`
-                            : asks
-                              ? `You rated it ${formatRating(current)} before.`
-                              : `This will be your rating.`}
-                    </p>
-                    {asks && (
-                        <SegmentedChoice
-                            label="Your rating"
-                            fill
-                            className="mt-3"
-                            value={choice}
-                            onChange={setChoice}
-                            segments={[
-                                {
-                                    value: "average",
-                                    label: `Use ${formatRating(average)}`,
-                                },
-                                {
-                                    value: "keep",
-                                    label: `Keep ${formatRating(current)}`,
-                                },
-                            ]}
+                                {complete === null
+                                    ? `${scored.length} of 5 scored`
+                                    : asks
+                                      ? `Your current rating is ${formatRating(current)}`
+                                      : "This will be your rating"}
+                            </p>
+                        </div>
+                        <RatingBadge
+                            value={shown}
+                            size="md"
+                            className="shrink-0"
                         />
+                    </div>
+                    {asks && (
+                        <label className="mt-3.5 flex cursor-pointer items-center justify-between gap-4 border-t border-subtle pt-1 sm:pt-3.5">
+                            <span className="text-body-sm text-content-secondary">
+                                Use the average as your new rating
+                            </span>
+                            <Toggle
+                                checked={useAverage}
+                                onChange={setUseAverage}
+                                label="Use the average as your new rating"
+                                labelPosition="hidden"
+                            />
+                        </label>
                     )}
                 </div>
             </div>

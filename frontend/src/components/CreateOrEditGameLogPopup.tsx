@@ -53,13 +53,7 @@ import {
     takenBy,
     type LogTab,
 } from "./gamelog/logTabs";
-import {
-    ChevronDown,
-    Maximize2,
-    Plus,
-    SlidersHorizontal,
-    X,
-} from "lucide-react";
+import { ChevronDown, Maximize2, Plus, X } from "lucide-react";
 import { cn } from "../lib/cn";
 import { formatPercent, formatRating, releaseYear } from "../lib/format";
 import { completionTone } from "../lib/completionTone";
@@ -603,22 +597,28 @@ const CreateOrEditGameLogPopup = ({
                                 dispatch({ type: "rating", value })
                             }
                             label="Your rating"
+                            aside={
+                                <button
+                                    type="button"
+                                    onClick={() => setCategoriesOpen(true)}
+                                    className={cn(
+                                        "relative cursor-pointer text-label-sm before:absolute before:-inset-x-2 before:-inset-y-3 before:content-[''] hover:text-brand-text",
+                                        draft.breakdown
+                                            ? "text-brand-text"
+                                            : "text-content-muted"
+                                    )}
+                                >
+                                    {draft.breakdown
+                                        ? "Edit advanced ratings"
+                                        : "Add advanced ratings"}
+                                </button>
+                            }
                         />
                         {otherRatings.length > 0 && (
                             <p className="mt-2 text-label-sm text-content-muted">
                                 You gave it {otherRatings.join(", ")}
                             </p>
                         )}
-                        <button
-                            type="button"
-                            onClick={() => setCategoriesOpen(true)}
-                            className="relative mt-3 inline-flex cursor-pointer items-center gap-1.5 text-label font-medium text-brand-text before:absolute before:-inset-3 before:content-[''] hover:underline"
-                        >
-                            <SlidersHorizontal size={14} aria-hidden />
-                            {draft.breakdown
-                                ? "Edit category scores"
-                                : "Rate by category"}
-                        </button>
                     </div>
                 )}
 
@@ -958,6 +958,8 @@ const CreateOrEditGameLogPopup = ({
             {categoriesOpen && (
                 <CategoryRatingPopup
                     gameTitle={game?.title}
+                    art={game?.artworkUrl}
+                    cover={game?.coverUrl}
                     initial={draft.breakdown}
                     current={draft.rating}
                     onSave={(value, rating) => {

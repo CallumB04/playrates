@@ -26,8 +26,7 @@ export interface LogDraft {
     reviewSpoilers: boolean;
     /** 1 to 5 flames, for a backlog log. */
     hype: number | null;
-    /** Rated by category: the scores so far, {} before the first. Null
-     *  when rated as one score. */
+    /** The advanced rating's five scores; null without one. */
     breakdown: RatingBreakdown | null;
 }
 
