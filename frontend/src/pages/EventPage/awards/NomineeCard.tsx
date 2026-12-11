@@ -6,7 +6,6 @@ import {
     type Platform,
 } from "@playrates/shared";
 import GameTile, { type TileAction } from "../../../components/game/GameTile";
-import type { DisplayStatus } from "../../../constants/gameStatus";
 import ShareBar from "../../../components/events/ShareBar";
 import { buttonClass } from "../../../components/ui/buttonClass";
 import { cn } from "../../../lib/cn";
@@ -28,7 +27,6 @@ interface NomineeCardProps {
     categorySlug: string;
     onPick: () => void;
     actions: TileAction[];
-    status: DisplayStatus | null;
 }
 
 /** Says what kind of nominee this is: a person, a team, a mod. On a game's
@@ -132,7 +130,6 @@ const NomineeCard = ({
     categorySlug,
     onPick,
     actions,
-    status,
 }: NomineeCardProps) => {
     const name = nominee.label ?? nominee.game?.title ?? "";
     const ring = nominee.won ? "strong" : picked ? "soft" : undefined;
@@ -155,7 +152,6 @@ const NomineeCard = ({
                         coverUrl={nominee.game.coverUrl}
                         platformSlugs={nominee.game.platforms}
                         platforms={platforms}
-                        status={status}
                         actions={actions}
                         narrowFoot
                         shortTitle
