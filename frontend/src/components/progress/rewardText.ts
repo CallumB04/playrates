@@ -36,6 +36,18 @@ export const badgeToastText = (badge: BadgeDef, metal: Metal): string =>
         ? `New badge: ${badge.name}, ${METAL_NAMES[metal]}`
         : `New badge: ${badge.name}`;
 
+/** Several badges from one action, as one line. */
+export const badgesToastText = (badges: BadgeDef[]): string => {
+    const names = badges.map((b) => b.name);
+    return names.length > 2
+        ? `New badges: ${names.slice(0, 2).join(", ")} and ${names.length - 2} more`
+        : `New badges: ${names.join(" and ")}`;
+};
+
+/** A new level, or several gained together, as one line. */
+export const levelToastText = (from: number, to: number): string =>
+    to - from > 1 ? `Level ${from} to ${to}` : `Level ${to}`;
+
 export interface LevelReward {
     kind: "frame" | "theme" | "font" | "colour" | "reaction" | "background";
     key: string;

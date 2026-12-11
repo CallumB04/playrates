@@ -9,6 +9,7 @@ import {
 import { NotificationProvider } from "../../contexts/NotificationProvider";
 import { DWELL_MS, OFFER_DWELL_MS } from "../../contexts/notificationQueue";
 import ToastStack from "./ToastStack";
+import Modal from "../ui/Modal";
 import { EXIT_MS } from "./Toast";
 
 const Raise = ({
@@ -222,5 +223,28 @@ describe("ToastStack", () => {
         await advance(EXIT_MS);
 
         expect(visible()).toBe("TwoThreeFour");
+    });
+
+    it("sits over a popup's backdrop, so a failure inside one is seen", async () => {
+        const layer = (el: Element | null) =>
+            Number(/\bz-\[?(\d+)\]?/.exec(el?.className ?? "")?.[1]);
+        render(
+            <NotificationProvider>
+                <Modal onClose={() => {}} labelledBy="t">
+                    <h2 id="t">A popup</h2>
+                </Modal>
+                <ToastStack />
+            </NotificationProvider>
+        );
+        const backdrop = screen.getByRole("dialog").closest(".fixed");
+
+        expect(
+            layer(screen.getByRole("list", { name: "Notifications" }))
+        ).toBeGreaterThan(layer(backdrop));
+        // A phone's popup is a sheet with its buttons at the bottom.
+        await act(async () => {});
+        expect(
+            screen.getByRole("list", { name: "Notifications" })
+        ).toHaveAttribute("data-placement", "top");
     });
 });

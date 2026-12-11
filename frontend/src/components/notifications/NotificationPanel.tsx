@@ -62,8 +62,14 @@ const NotificationPanel = ({
 
     const unseen = data ? (data.unseen ?? data.unread) : 0;
     const { mutate: see } = markSeen;
+    /* Once per opening: a refused save brought the count back with the
+       refetch, which marked it seen again, and again. */
+    const saw = useRef(false);
     useEffect(() => {
-        if (unseen > 0) see();
+        if (unseen > 0 && !saw.current) {
+            saw.current = true;
+            see();
+        }
     }, [unseen, see]);
 
     const notifications = useMemo(() => data?.data ?? [], [data]);

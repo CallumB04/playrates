@@ -15,6 +15,8 @@ interface StepFrameProps {
     primary: ReactNode;
     /** "Skip for now": it waits on home, so it's never gone for good. */
     onSkip?: () => void;
+    /** What Skip says, when it says more than skipping. */
+    skipLabel?: string;
     busy?: boolean;
 }
 
@@ -32,6 +34,7 @@ const StepFrame = ({
     reward,
     primary,
     onSkip,
+    skipLabel = "Skip for now",
     busy = false,
 }: StepFrameProps) => (
     <div className="flex min-h-0 flex-1 flex-col">
@@ -64,7 +67,7 @@ const StepFrame = ({
                     // On one line: at 375px it broke in two beside the XP.
                     className="shrink-0 whitespace-nowrap max-sm:min-h-11 max-sm:px-3"
                 >
-                    Skip for now
+                    {skipLabel}
                 </Button>
             )}
             {primary}

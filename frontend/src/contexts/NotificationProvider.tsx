@@ -1,4 +1,10 @@
-import { useCallback, useMemo, useReducer, type ReactNode } from "react";
+import {
+    useCallback,
+    useEffect,
+    useMemo,
+    useReducer,
+    type ReactNode,
+} from "react";
 import {
     notificationQueue,
     type NotificationSeverity,
@@ -7,6 +13,11 @@ import {
 } from "./notificationQueue";
 import { NotificationContext } from "./NotificationContext";
 import { isOffline, OFFLINE_CHANGE_MESSAGE } from "../lib/offline";
+import {
+    errorToastText,
+    onUnhandledSaveError,
+    saveErrorMessage,
+} from "../lib/saveErrors";
 
 // A counter rather than Date.now(): two toasts raised in the same millisecond
 // would share a React key, and the second would inherit the first's timers.
@@ -26,10 +37,11 @@ export const NotificationProvider = ({ children }: { children: ReactNode }) => {
             /* Offline, whatever failed failed for that one reason, so it
                says so, rather than each screen's own "Couldn't save". */
             const offline = type === "error" && isOffline();
+            const said = type === "error" ? errorToastText(text) : text;
             dispatch({
                 kind: "push",
                 id: nextId++,
-                text: offline ? OFFLINE_CHANGE_MESSAGE : text,
+                text: offline ? OFFLINE_CHANGE_MESSAGE : said,
                 type,
                 severity,
                 action: offline ? undefined : action,
@@ -38,6 +50,14 @@ export const NotificationProvider = ({ children }: { children: ReactNode }) => {
             });
         },
         []
+    );
+
+    useEffect(
+        () =>
+            onUnhandledSaveError((error) =>
+                notify(saveErrorMessage(error), "error")
+            ),
+        [notify]
     );
 
     const dismiss = useCallback(

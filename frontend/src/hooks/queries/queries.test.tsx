@@ -59,9 +59,11 @@ describe("log mutations", () => {
         ).toBe(true);
     });
 
-    /* Logging from home left the tasks, XP and setup steps, and who you
-       share games with, as they were until their own refetch. */
-    it("refreshes progress, profiles and the people you share games with", async () => {
+    /* Logging from home left your level and who you share games with as
+       they were until their own refetch. Progress waits for the one
+       refresh after a run of saves (app/queryClient): one per save ate
+       the write limit the saves needed. */
+    it("refreshes profiles and the people you share games with, leaving progress for later", async () => {
         const client = createTestQueryClient();
         const Wrapper = ({ children }: { children: ReactNode }) => (
             <QueryClientProvider client={client}>
@@ -73,9 +75,8 @@ describe("log mutations", () => {
                 HttpResponse.json(buildGameLog({ id: 7 }))
             )
         );
+        client.setQueryData(queryKeys.progress.me, {});
         const keys = [
-            queryKeys.progress.me,
-            queryKeys.progress.badges("devuser"),
             queryKeys.profiles.me,
             queryKeys.profiles.byUsername("devuser"),
             queryKeys.friends.shared,
@@ -96,6 +97,9 @@ describe("log mutations", () => {
                 true
             );
         }
+        expect(client.getQueryState(queryKeys.progress.me)?.isInvalidated).toBe(
+            false
+        );
     });
 });
 

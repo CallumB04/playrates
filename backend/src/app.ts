@@ -10,7 +10,11 @@ import {
   notFoundHandler,
 } from "./middleware/errorHandler.js";
 import { noopErrorSink, type ErrorSink } from "./config/errorSink.js";
-import { makeRequireAuth, type Verifier } from "./middleware/requireAuth.js";
+import {
+  makeIdentifyCaller,
+  makeRequireAuth,
+  type Verifier,
+} from "./middleware/requireAuth.js";
 import { buildRoutes } from "./routes.js";
 import { publicCache } from "./lib/publicCache.js";
 import { createAlerts } from "./modules/admin/alerts.js";
@@ -55,6 +59,13 @@ export interface AppDeps {
 }
 
 /** Builds the app but does not listen, so supertest can drive it in-process. */
+const BOOKKEEPING = new Set([
+  "/me/progress",
+  "/me/progress/seen",
+  "/profiles/me/heartbeat",
+  "/me/notifications/seen",
+]);
+
 export const buildApp = ({
   repos,
   provider,
@@ -118,9 +129,13 @@ export const buildApp = ({
     res.json({ status: "ok" });
   });
 
+  app.use("/api/v1", makeIdentifyCaller(verify));
+
   // A ceiling on writes of any kind. The routes that cost more carry
-  // tighter ones of their own.
+  // tighter ones of their own. What the client sends by itself has its own
+  // bucket, so it never spends the writes a person makes.
   const writeLimiter = perMinute("writes", 60);
+  const bookkeepingLimiter = perMinute("bookkeeping", 120);
   app.use("/api/v1", (req, res, next) =>
     req.method === "GET" ||
     req.method === "HEAD" ||
@@ -128,7 +143,9 @@ export const buildApp = ({
     // touches a hundred contacts is a hundred deliveries in a minute.
     req.path.startsWith("/email/webhooks/")
       ? next()
-      : writeLimiter(req, res, next),
+      : BOOKKEEPING.has(req.path)
+        ? bookkeepingLimiter(req, res, next)
+        : writeLimiter(req, res, next),
   );
 
   app.use("/api/v1", publicCache);

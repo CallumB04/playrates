@@ -892,6 +892,14 @@ export const createInMemoryRepos = (
           },
           upcoming: (a: GameRow, b: GameRow) =>
             (a.release_date ?? "").localeCompare(b.release_date ?? ""),
+          // As search_games ranks: the closer match, then the more played.
+          relevance: (a: GameRow, b: GameRow) =>
+            query.search
+              ? Math.min(tierOf(a, query.search)!, 2) -
+                  Math.min(tierOf(b, query.search)!, 2) ||
+                (b.igdb_rating_count ?? -1) - (a.igdb_rating_count ?? -1)
+              : b.log_count - a.log_count ||
+                (b.igdb_rating_count ?? 0) - (a.igdb_rating_count ?? 0),
           // IGDB's rating count is the hidden second key, not a sort.
           // The trending set keeps IGDB's order, then the usual one.
           logged: (a: GameRow, b: GameRow) =>

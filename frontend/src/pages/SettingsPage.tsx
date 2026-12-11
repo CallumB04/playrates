@@ -55,6 +55,10 @@ import Button from "../components/ui/Button";
 import { buttonClass } from "../components/ui/buttonClass";
 import Card from "../components/ui/Card";
 import Toggle from "../components/ui/Toggle";
+import {
+    setQuietCelebrations,
+    useQuietCelebrations,
+} from "../lib/celebrations";
 import EmptyPlate from "../components/ui/EmptyPlate";
 import UsernameRow from "./settings/UsernameRow";
 import { useAppDevice, type PushState } from "./settings/useAppDevice";
@@ -184,6 +188,7 @@ const SettingsPage = () => {
     const { user, session, signOut } = useAuth();
     const { openLogin } = useAccountForm();
     const { preference, setPreference } = useTheme();
+    const quietCelebrations = useQuietCelebrations();
     const notify = useNotify();
     const device = useAppDevice();
     const update = useUpdateProfile();
@@ -631,6 +636,17 @@ const SettingsPage = () => {
                         ]}
                         value={preference}
                         onChange={setPreference}
+                    />
+                </Setting>
+                <Setting
+                    label="Quieter celebrations"
+                    help="A new level comes as a note in the corner, not a popup, and XP goes unsaid. On this device."
+                >
+                    <Toggle
+                        checked={quietCelebrations}
+                        onChange={setQuietCelebrations}
+                        label="Quieter celebrations"
+                        labelPosition="hidden"
                     />
                 </Setting>
             </Group>

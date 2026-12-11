@@ -471,4 +471,19 @@ describe("SettingsPage's explicit games", () => {
             })
         );
     });
+
+    it("turns celebrations down on this device, without asking the server", async () => {
+        localStorage.clear();
+        open("/settings?section=content");
+        const toggle = await screen.findByRole("switch", {
+            name: "Quieter celebrations",
+        });
+        expect(toggle).not.toBeChecked();
+
+        await userEvent.click(toggle);
+
+        expect(toggle).toBeChecked();
+        expect(localStorage.getItem("pr_quiet_celebrations")).toBe("1");
+        localStorage.clear();
+    });
 });

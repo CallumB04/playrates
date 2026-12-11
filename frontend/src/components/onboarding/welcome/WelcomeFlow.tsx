@@ -4,6 +4,8 @@ import { cn } from "../../../lib/cn";
 import StepBar from "../../journey/StepBar";
 import { ONBOARDING_POPUP } from "../../journey/popupWidth";
 import { useMarkOnboarded } from "../../../hooks/queries/useProfiles";
+import { useAuth } from "../../../contexts/AuthContext";
+import { keepOnboarded } from "../onboardedLocally";
 import { setWelcomeOpen } from "../../../lib/welcomeOpen";
 import { openSetupStep } from "../../../lib/setupSheet";
 import {
@@ -57,7 +59,11 @@ const WelcomeFlow = ({
     const [step, setStep] = useState<WelcomeStep>(() =>
         preview ? "you" : stepFrom(stored())
     );
-    const { mutate: markOnboarded } = useMarkOnboarded();
+    const { mutateAsync: sendOnboarded } = useMarkOnboarded();
+    const userId = useAuth().user?.id;
+    const markOnboarded = useCallback(() => {
+        if (userId) keepOnboarded(userId, () => sendOnboarded());
+    }, [userId, sendOnboarded]);
 
     useEffect(() => {
         setWelcomeOpen(true);

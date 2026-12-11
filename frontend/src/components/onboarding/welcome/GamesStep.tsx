@@ -23,6 +23,7 @@ import { useXpRules } from "../../../hooks/queries/useProgress";
 import StepFrame from "./StepFrame";
 import { xpFor, type StepProps } from "./stepProps";
 import { formatCount } from "../../../lib/format";
+import { saveErrorMessage } from "../../../lib/saveErrors";
 import { cn } from "../../../lib/cn";
 
 const SHOWN = 12;
@@ -232,7 +233,8 @@ const searchOf = (typed: string): string | undefined =>
     typed.length >= 2 ? typed : undefined;
 
 const filtersFor = (typed: string): GameListFilters => ({
-    sort: "logged",
+    // The game typed first, not the most logged game with those letters in.
+    sort: searchOf(typed) ? "relevance" : "logged",
     limit: SHOWN,
     count: false,
     search: searchOf(typed),
@@ -271,17 +273,23 @@ const GamesStep = ({ titleId, preview, onNext, onLeave }: StepProps) => {
     const { reaching, found } = useCatalogueReach(term, none || closest);
     // Until the list has been asked again for what was just added.
     const lookingFurther = reaching || (found > 0 && isFetching);
-    const { create } = useLogMutations();
+    const { create } = useLogMutations({ quiet: true });
     const steamAvailable = useSteamAvailable();
     const notify = useNotify();
     const touch = useMediaQuery(TOUCH);
     const [picked, setPicked] = useState<Game[]>([]);
     const [playing, setPlaying] = useState<number[]>([]);
     const [saving, setSaving] = useState(false);
+    // The picks left after a save that didn't all go in, to try again.
+    const [failed, setFailed] = useState(false);
+    // Skip was pressed with games picked: a second press drops them.
+    const [skipAsked, setSkipAsked] = useState(false);
     const has = (id: number) => picked.some((game) => game.id === id);
     const playXp = xpFor(useXpRules().data, "play");
 
     const tapPlayed = (game: Game) => {
+        setFailed(false);
+        setSkipAsked(false);
         if (has(game.id)) {
             setPicked((p) => p.filter((g) => g.id !== game.id));
             setPlaying((p) => p.filter((id) => id !== game.id));
@@ -315,12 +323,35 @@ const GamesStep = ({ titleId, preview, onNext, onLeave }: StepProps) => {
             )
         );
         setSaving(false);
-        const failed = results.filter((r) => r.status === "rejected").length;
-        if (failed > 0)
-            notify(
-                `${formatCount(failed)} of those didn’t save. Add them from their pages.`,
-                "error"
-            );
+        const refused = results.flatMap((r, i) =>
+            r.status === "rejected"
+                ? [{ game: picked[i], error: r.reason }]
+                : []
+        );
+        if (refused.length === 0) return onNext();
+
+        /* Stays here with only what didn't go in still picked, so Try again
+           sends just those, and nothing picked is lost on the way past. */
+        const left = new Set(refused.map(({ game }) => game.id));
+        setPicked(refused.map(({ game }) => game));
+        setPlaying((p) => p.filter((id) => left.has(id)));
+        setFailed(true);
+        notify(
+            saveErrorMessage(
+                refused[0].error,
+                refused.length === picked.length
+                    ? "Those didn’t save. Try again."
+                    : `${formatCount(refused.length)} of those didn’t save. Try again.`
+            ),
+            "error"
+        );
+    };
+
+    const skip = () => {
+        if (picked.length > 0 && !skipAsked && !preview) {
+            setSkipAsked(true);
+            return;
+        }
         onNext();
     };
 
@@ -340,6 +371,15 @@ const GamesStep = ({ titleId, preview, onNext, onLeave }: StepProps) => {
             }
             pinned={
                 <>
+                    {/* Up here, where it's seen: the foot of the grid is
+                        a scroll away on a phone. */}
+                    <div role="status" className="empty:hidden">
+                        {skipAsked && (
+                            <Note>
+                                Skipping won’t add the {games} you picked.
+                            </Note>
+                        )}
+                    </div>
                     {/* A second tap does what a first doesn't, so it's
                         said once, up front. */}
                     {touch && (
@@ -374,7 +414,8 @@ const GamesStep = ({ titleId, preview, onNext, onLeave }: StepProps) => {
                     )}
                 </>
             }
-            onSkip={onNext}
+            onSkip={skip}
+            skipLabel={skipAsked ? "Skip anyway" : undefined}
             busy={saving}
             primary={
                 <Button
@@ -383,9 +424,11 @@ const GamesStep = ({ titleId, preview, onNext, onLeave }: StepProps) => {
                 >
                     {saving
                         ? "Adding…"
-                        : picked.length === 0
-                          ? "Continue"
-                          : `Add ${games}`}
+                        : failed
+                          ? "Try again"
+                          : picked.length === 0
+                            ? "Continue"
+                            : `Add ${games}`}
                 </Button>
             }
         >

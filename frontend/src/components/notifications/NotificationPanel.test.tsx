@@ -168,6 +168,22 @@ describe("NotificationPanel", () => {
         await waitFor(() => expect(seen).toHaveBeenCalled());
     });
 
+    it("tells it once per opening, even when the server refused it", async () => {
+        inbox([welcome({ id: 71 })]);
+        const seen = vi.fn();
+        server.use(
+            http.post(`${API}/me/notifications/seen`, () => {
+                seen();
+                return new HttpResponse(null, { status: 429 });
+            })
+        );
+        panel();
+        await waitFor(() => expect(seen).toHaveBeenCalled());
+        await new Promise((resolve) => setTimeout(resolve, 200));
+
+        expect(seen).toHaveBeenCalledTimes(1);
+    });
+
     it("doesn't tell it again with nothing new", async () => {
         const seen = inbox(
             [welcome({ createdAt: "2026-01-01T00:00:00.000Z" })],

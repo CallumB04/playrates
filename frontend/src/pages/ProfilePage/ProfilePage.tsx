@@ -224,7 +224,7 @@ const ProfilePage = ({ username: targetUsername, tab }: ProfilePageProps) => {
                         <FriendRequestBand
                             profile={targetUser}
                             isPending={isPending}
-                            onAccept={guard(() => void accept.mutateAsync())}
+                            onAccept={guard(() => accept.mutate())}
                             onDecline={guard(() =>
                                 setModal({ kind: "removeFriend" })
                             )}
@@ -289,7 +289,7 @@ const ProfilePage = ({ username: targetUsername, tab }: ProfilePageProps) => {
                             <FriendAction
                                 relation={relation}
                                 isPending={isPending}
-                                onAdd={guard(() => void send.mutateAsync())}
+                                onAdd={guard(() => send.mutate())}
                                 onRemove={guard(() =>
                                     setModal({ kind: "removeFriend" })
                                 )}

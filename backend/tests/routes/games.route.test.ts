@@ -275,6 +275,30 @@ describe("games", () => {
     );
   });
 
+  it("puts the closest title first when sorted by relevance", async () => {
+    const { app } = buildTestApp({
+      seed: {
+        ...baseSeed(),
+        games: [
+          buildGame({ id: 1, title: "Portal Knights", log_count: 90 }),
+          buildGame({ id: 2, title: "Portal", log_count: 3 }),
+          buildGame({ id: 3, title: "Portal 2", log_count: 40 }),
+        ],
+      },
+    });
+    const titles = async (sort: string) =>
+      (
+        await request(app).get(`/api/v1/games?search=portal&sort=${sort}`)
+      ).body.data.map((g: { title: string }) => g.title);
+
+    expect(await titles("logged")).toEqual([
+      "Portal Knights",
+      "Portal 2",
+      "Portal",
+    ]);
+    expect((await titles("relevance"))[0]).toBe("Portal");
+  });
+
   it("finds the words of a title in any order", async () => {
     const { app } = buildTestApp({ seed: baseSeed() });
 

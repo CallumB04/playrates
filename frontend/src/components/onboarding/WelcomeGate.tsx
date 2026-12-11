@@ -1,10 +1,12 @@
-import { lazy, Suspense, useState } from "react";
+import { lazy, Suspense, useEffect, useState } from "react";
 import { useLocation } from "react-router-dom";
 import { readAuthLinkResult } from "../../lib/authLinks";
 import { useAuth } from "../../contexts/AuthContext";
 import { useAccountForm } from "../../contexts/AccountFormContext";
 import { owesWelcome } from "./owesWelcome";
 import { welcomeHoldsOff } from "./welcomeHoldsOff";
+import { isOnboardedLocally, keepOnboarded } from "./onboardedLocally";
+import { useMarkOnboarded } from "../../hooks/queries/useProfiles";
 
 // Seen once per account, so never part of the page anyone else loads.
 const WelcomeFlow = lazy(() => import("./welcome/WelcomeFlow"));
@@ -25,8 +27,17 @@ const WelcomeGate = () => {
     const [state, setState] = useState<"waiting" | "open" | "closed">(
         "waiting"
     );
+    const { mutateAsync: sendOnboarded } = useMarkOnboarded();
+    const finishedHere =
+        !!user && user.onboardedAt === null && isOnboardedLocally(user.id);
+    // Finished on this device, but the save never landed: it tries again.
+    useEffect(() => {
+        if (finishedHere) keepOnboarded(user.id, () => sendOnboarded());
+    }, [finishedHere, user?.id, sendOnboarded]);
+
     const owed =
         !!user &&
+        !finishedHere &&
         owesWelcome(user, mode !== null) &&
         !welcomeHoldsOff(pathname) &&
         // A link still on its way to the join pages is about to leave.

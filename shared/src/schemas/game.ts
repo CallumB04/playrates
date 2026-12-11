@@ -107,6 +107,9 @@ export const GAME_SORTS = [
   // IGDB players' time to beat; only games with one.
   "shortest",
   "longest",
+  // Best match to the search first, as search_games ranks it; without a
+  // search, the default. Not a library sort: a picker's.
+  "relevance",
 ] as const;
 export const GameSortSchema = z.enum(GAME_SORTS).default("logged");
 export type GameSort = z.infer<typeof GameSortSchema>;

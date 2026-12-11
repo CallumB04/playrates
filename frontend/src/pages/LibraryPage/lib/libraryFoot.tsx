@@ -47,6 +47,7 @@ export const libraryFoot = (
         case "upcoming":
             return { value: formatReleaseShort(game.releaseDate) };
         case "title":
+        case "relevance":
             return log
                 ? { rating: log.rating }
                 : { value: releaseYear(game.releaseDate) };

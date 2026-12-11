@@ -20,6 +20,8 @@ import {
     type ReactionView,
 } from "../../lib/reactions";
 import { cn } from "../../lib/cn";
+import { saveErrorMessage } from "../../lib/saveErrors";
+import { useNotify } from "../../contexts/NotificationContext";
 import { floatBeside, popoverClass } from "./popover";
 import { ItemSheetFor } from "../shop/ItemSheet";
 
@@ -108,6 +110,7 @@ const ReactionBar = ({
 
     // What the press said, until the server's answer arrives as new props.
     const [pending, setPending] = useState<ReactionView | null>(null);
+    const notify = useNotify();
     useEffect(() => setPending(null), [voteCount, myReaction, reactions]);
     const [picking, setPicking] = useState(false);
     const [unfolded, setUnfolded] = useState(false);
@@ -148,7 +151,16 @@ const ReactionBar = ({
     const press = (reaction: ReactionKey) => {
         setPicking(false);
         setPending(applyReaction(shown, reaction));
-        Promise.resolve(onReact(reaction)).catch(() => setPending(null));
+        Promise.resolve(onReact(reaction)).catch((error: unknown) => {
+            setPending(null);
+            notify(
+                saveErrorMessage(
+                    error,
+                    "That reaction didn’t go through. Try again."
+                ),
+                "error"
+            );
+        });
     };
 
     // Only what someone has left, the upvote first: nothing reads as a

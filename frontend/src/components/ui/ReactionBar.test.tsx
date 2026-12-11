@@ -4,6 +4,9 @@ import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
 import { server } from "../../test/msw/server";
 import { renderWithProviders } from "../../test/renderWithProviders";
+import ToastStack from "../feedback/ToastStack";
+import { ApiError } from "../../api/client";
+import { RATE_LIMITED_MESSAGE } from "../../lib/saveErrors";
 import { buildProfile } from "../../test/msw/handlers";
 import ReactionBar from "./ReactionBar";
 
@@ -41,16 +44,30 @@ describe("ReactionBar", () => {
         expect(onReact).toHaveBeenCalledWith("upvote");
     });
 
-    it("takes it back when the request fails", async () => {
-        const { user } = bar({
-            onReact: () => Promise.reject(new Error("no")),
-        });
+    it("takes it back when the request fails, and says so", async () => {
+        const user = userEvent.setup();
+        renderWithProviders(
+            <>
+                <ReactionBar
+                    voteCount={3}
+                    myReaction={null}
+                    reactions={[{ reaction: "upvote", count: 3 }]}
+                    onReact={() =>
+                        Promise.reject(new ApiError("Too many", 429))
+                    }
+                />
+                <ToastStack />
+            </>
+        );
         await user.click(
             screen.getByRole("button", { name: "Upvote this review" })
         );
         expect(
             await screen.findByRole("button", { name: "Upvote this review" })
         ).toHaveTextContent("3");
+        expect(
+            await screen.findByText(RATE_LIMITED_MESSAGE)
+        ).toBeInTheDocument();
     });
 
     it("shows other reactions people left beside the upvote", () => {

@@ -1,4 +1,5 @@
 import { lazy, Suspense, useEffect, useRef, useState } from "react";
+import type { BadgeUnlock } from "@playrates/shared";
 import { useLocation, useNavigate } from "react-router-dom";
 import { useQueryClient } from "@tanstack/react-query";
 import { badgeDef, levelFor } from "@playrates/shared";
@@ -21,8 +22,14 @@ import {
     useShareMoment,
 } from "../../lib/shareMoment";
 import { badgeMoment, levelMoment, shareUrl } from "../share/shareText";
-import { badgeToastText } from "./rewardText";
+import { badgeToastText, badgesToastText, levelToastText } from "./rewardText";
 import { xpJoin, xpToast } from "./XpToast";
+import { badgeKey, noteSeen, readSeen } from "./seenLocally";
+import { retryUntilSaved } from "../../lib/retryUntilSaved";
+import { useQuietCelebrations } from "../../lib/celebrations";
+import { useAtAPause } from "../../hooks/useAtAPause";
+import { owesWelcome } from "../onboarding/owesWelcome";
+import { isOnboardedLocally } from "../onboarding/onboardedLocally";
 
 // Each shows now and then, so none rides along with every page.
 const LaunchReveal = lazy(() => import("./LaunchReveal"));
@@ -31,9 +38,10 @@ const ShareSheet = lazy(() => import("../share/ShareSheet"));
 
 /**
  * Watches your progress for what's new and says so: XP and badges as
- * toasts in the corner, like anything else the site tells you, and a new
- * level in a small popup of its own, the one thing worth stopping for.
- * Each is marked seen as it's shown, so a refetch never shows it twice.
+ * one toast in the corner, like anything else the site tells you, and a new
+ * level in a small popup of its own, the one thing worth stopping for,
+ * once there's a pause. Each is marked seen as it's shown, here at once and
+ * on the server until it saves, so nothing is ever shown twice.
  */
 const ProgressMoments = () => {
     const { user } = useAuth();
@@ -43,22 +51,43 @@ const ProgressMoments = () => {
     const joining = pathname.startsWith("/join");
     /* Nothing over the welcome: on a phone the corner sits on its buttons.
        Its XP goes unsaid; a badge or a new level waits for it to close. */
-    const welcoming = useWelcomeOpen();
+    /* Owed counts too: progress can land a beat before the welcome has
+       loaded, and a badge said then sat over its first step. */
+    const welcoming =
+        useWelcomeOpen() ||
+        (!!user && owesWelcome(user, false) && !isOnboardedLocally(user.id));
     const notify = useNotify();
     const { data } = useProgress();
     const seen = useMarkSeen();
     const revealed = useMarkRevealed();
+    const quiet = useQuietCelebrations();
     const handled = useRef(new Set<string>());
-    // Toasts held while a level-up is on screen: under its scrim they'd
-    // run out unread.
-    const held = useRef<(() => void)[]>([]);
-    const queued = useRef(0);
-    const [levels, setLevels] = useState<{ from: number; to: number }[]>([]);
+    // Levels gained together, or while waiting, are one moment: "3 to 5".
+    const [level, setLevel] = useState<{ from: number; to: number } | null>(
+        null
+    );
     const [revealing, setRevealing] = useState(false);
     const sharing = useShareMoment();
-    // A level waits its turn behind any popup already open: the welcome, a
-    // finished Gaming 25's share, the sign-up form.
-    const turn = useNoDialogOpen(levels.length > 0 && !revealing);
+    // A level waits for a pause, then its turn behind any popup already
+    // open: the welcome, a finished Gaming 25's share, the sign-up form.
+    const paused = useAtAPause(level !== null && !revealing && !welcoming);
+    const turn = useNoDialogOpen(paused);
+
+    /* Kept here first, so a refused save can't replay the moment, then
+       sent until it lands. */
+    const markSeen = (input: {
+        xpEventId?: number;
+        badges: { badge: string; metal: number }[];
+    }) => {
+        if (!user) return;
+        noteSeen(user.id, {
+            xp: input.xpEventId,
+            badges: input.badges.map(badgeKey),
+        });
+        retryUntilSaved(`seen:${user.id}:${JSON.stringify(input)}`, () =>
+            seen.mutateAsync(input)
+        );
+    };
     const queryClient = useQueryClient();
 
     /* The avatar's level comes with the profile, fetched at sign-in, and a
@@ -89,7 +118,7 @@ const ProgressMoments = () => {
             founding.forEach((b) =>
                 handled.current.add(`badge:${b.badge}:${b.metal}`)
             );
-            seen.mutate({
+            markSeen({
                 badges: founding.map(({ badge, metal }) => ({ badge, metal })),
             });
             return;
@@ -102,11 +131,36 @@ const ProgressMoments = () => {
             return;
         }
 
+        const here = user ? readSeen(user.id) : readSeen("");
+        const saidHere = (b: BadgeUnlock) => here.badges.includes(badgeKey(b));
+
+        /* Said on this device, but the save didn't land: sent again, once
+           per visit, without a word. */
+        const stale = {
+            xp: data.unseen.xp.filter((g) => g.id <= here.xp),
+            badges: data.unseen.badges.filter(saidHere),
+        };
+        if (
+            (stale.xp.length > 0 || stale.badges.length > 0) &&
+            !handled.current.has("stale")
+        ) {
+            handled.current.add("stale");
+            markSeen({
+                xpEventId: stale.xp.at(-1)?.id,
+                badges: stale.badges.map(({ badge, metal }) => ({
+                    badge,
+                    metal,
+                })),
+            });
+        }
+
         const gains = data.unseen.xp.filter(
-            (g) => !handled.current.has(`xp:${g.id}`)
+            (g) => !handled.current.has(`xp:${g.id}`) && g.id > here.xp
         );
         const badges = (welcoming ? [] : data.unseen.badges).filter(
-            (b) => !handled.current.has(`badge:${b.badge}:${b.metal}`)
+            (b) =>
+                !handled.current.has(`badge:${b.badge}:${b.metal}`) &&
+                !saidHere(b)
         );
         if (gains.length === 0 && badges.length === 0) return;
         gains.forEach((g) => handled.current.add(`xp:${g.id}`));
@@ -114,51 +168,76 @@ const ProgressMoments = () => {
             handled.current.add(`badge:${b.badge}:${b.metal}`)
         );
 
-        const toasts: (() => void)[] = [];
+        /* One action, one toast: its XP, tokens and badges in one line,
+           and that line said after the save's own toast where it can be. */
         // A badge's own XP is said with the badge.
-        const plain = gains.filter((g) => g.source !== "badge");
-        if (plain.length > 0 && !welcoming) {
-            toasts.push(() =>
-                notify(
-                    xpToast(plain, data.unseen.tokens),
-                    "success",
-                    "low",
-                    undefined,
-                    // Straight after the save that earned it, one line,
-                    // not two toasts stacked over the page.
-                    { join: xpJoin(plain, data.unseen.tokens) }
-                )
+        const plain = welcoming
+            ? []
+            : gains.filter((g) => g.source !== "badge");
+        const tokens = data.unseen.tokens;
+        const earned = badges.flatMap((b) => {
+            const def = badgeDef(b.badge);
+            return def ? [{ def, metal: b.metal }] : [];
+        });
+        if (earned.length > 0 && user) {
+            const first = earned[0];
+            const line = (
+                <>
+                    {earned.length === 1
+                        ? badgeToastText(first.def, first.metal)
+                        : badgesToastText(earned.map((e) => e.def))}
+                    {plain.length > 0 && (
+                        <>
+                            <span aria-hidden> · </span>
+                            {xpJoin(plain, tokens)}
+                        </>
+                    )}
+                </>
+            );
+            notify(
+                line,
+                "success",
+                undefined,
+                {
+                    label: "Share",
+                    dwell: OFFER_DWELL_MS,
+                    onClick: () =>
+                        shareMoment(
+                            badgeMoment(user.username, first.def, first.metal)
+                        ),
+                },
+                { join: line }
+            );
+        } else if (plain.length > 0 && !quiet) {
+            notify(
+                xpToast(plain, tokens),
+                "success",
+                "low",
+                undefined,
+                // Straight after the save that earned it, one line, not two
+                // toasts stacked over the page.
+                { join: xpJoin(plain, tokens) }
             );
         }
-        for (const b of badges) {
-            const def = badgeDef(b.badge);
-            if (def && user)
-                toasts.push(() =>
-                    notify(badgeToastText(def, b.metal), "success", undefined, {
-                        label: "Share",
-                        dwell: OFFER_DWELL_MS,
-                        onClick: () =>
-                            shareMoment(
-                                badgeMoment(user.username, def, b.metal)
-                            ),
-                    })
-                );
-        }
-        const before = levelFor(
-            data.xp - gains.reduce((n, g) => n + g.xp, 0)
-        ).level;
-        if (before < data.level.level) {
-            queued.current += 1;
-            setLevels((l) => [...l, { from: before, to: data.level.level }]);
-        }
-        if (queued.current > 0) held.current.push(...toasts);
-        else toasts.forEach((show) => show());
 
-        seen.mutate({
+        const before = Math.max(
+            levelFor(data.xp - gains.reduce((n, g) => n + g.xp, 0)).level,
+            here.level
+        );
+        const to = data.level.level;
+        if (before < to) {
+            setLevel((l) =>
+                l
+                    ? { from: Math.min(l.from, before), to: Math.max(l.to, to) }
+                    : { from: before, to }
+            );
+        }
+
+        markSeen({
             xpEventId: gains.at(-1)?.id,
             badges: badges.map(({ badge, metal }) => ({ badge, metal })),
         });
-        // `seen` is a fresh object each render; only new data matters here.
+        // `markSeen` is a fresh function each render; only new data matters.
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [data, joining, welcoming]);
 
@@ -169,7 +248,7 @@ const ProgressMoments = () => {
         data.unseen.badges.forEach((b) =>
             handled.current.add(`badge:${b.badge}:${b.metal}`)
         );
-        seen.mutate({
+        markSeen({
             badges: data.unseen.badges.map(({ badge, metal }) => ({
                 badge,
                 metal,
@@ -178,14 +257,10 @@ const ProgressMoments = () => {
         revealed.mutate();
     };
 
-    const level = levels[0];
-    const next = () => {
-        queued.current -= 1;
-        if (queued.current === 0) {
-            held.current.forEach((show) => show());
-            held.current = [];
-        }
-        setLevels((l) => l.slice(1));
+    const showing = !revealing && level !== null && turn && !welcoming;
+    const done = () => {
+        if (level) noteSeen(user.id, { level: level.to });
+        setLevel(null);
     };
 
     return (
@@ -200,15 +275,25 @@ const ProgressMoments = () => {
                     }}
                 />
             )}
-            {!revealing && level !== undefined && turn && !welcoming && (
+            {showing && !quiet && (
                 <LevelUpMoment
                     level={level.to}
                     from={level.from}
-                    onClose={next}
+                    onClose={done}
                     onShare={() => {
-                        next();
+                        done();
                         shareMoment(levelMoment(user.username, level.to));
                     }}
+                />
+            )}
+            {showing && quiet && (
+                <QuietLevel
+                    from={level.from}
+                    to={level.to}
+                    onShown={done}
+                    onShare={() =>
+                        shareMoment(levelMoment(user.username, level.to))
+                    }
                 />
             )}
             {sharing && (
@@ -230,6 +315,33 @@ const ProgressMoments = () => {
             )}
         </Suspense>
     );
+};
+
+/** Quieter, a new level is a toast like any other news. */
+const QuietLevel = ({
+    from,
+    to,
+    onShown,
+    onShare,
+}: {
+    from: number;
+    to: number;
+    onShown: () => void;
+    onShare: () => void;
+}) => {
+    const notify = useNotify();
+    const said = useRef(false);
+    useEffect(() => {
+        if (said.current) return;
+        said.current = true;
+        notify(levelToastText(from, to), "success", undefined, {
+            label: "Share",
+            dwell: OFFER_DWELL_MS,
+            onClick: onShare,
+        });
+        onShown();
+    }, [from, to, notify, onShown, onShare]);
+    return null;
 };
 
 export default ProgressMoments;

@@ -4,13 +4,14 @@ import RatingMeter from "../ui/RatingMeter";
 import Skeleton from "../ui/Skeleton";
 import { logOnShelf, type GameLogWithGame } from "../../api";
 import { useLogMutations, useMyShelf } from "../../hooks/queries/useGameLogs";
+import { useSettledSave } from "../../hooks/useSettledSave";
 
 /** As many as fit a screen without it becoming homework. */
 const ASKED = 6;
 
 /**
- * Their played games without a rating, each with a meter that saves as
- * it's set. Read back from the shelf, so a reload loses nothing; held as
+ * Their played games without a rating, each with a meter that saves once
+ * it's settled. Read back from the shelf, so a reload loses nothing; held as
  * first read, so a game doesn't leave the list as it's rated.
  */
 const RateRows = ({
@@ -45,11 +46,15 @@ const RateRows = ({
         if (rows?.length === 0) onEmpty?.();
     }, [rows, onEmpty]);
 
+    const save = useSettledSave((logId: number, rating: number | null) => {
+        if (!preview) patch.mutate({ logId, input: { rating } });
+    });
+
     const rate = (log: GameLogWithGame, rating: number | null) => {
         const next = { ...ratings, [log.id]: rating };
         setRatings(next);
         onRated?.(Object.values(next).filter((r) => r !== null).length);
-        if (!preview) patch.mutate({ logId: log.id, input: { rating } });
+        save(log.id, rating);
     };
 
     if (rows?.length === 0) return null;

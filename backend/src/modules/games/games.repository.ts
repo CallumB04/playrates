@@ -143,6 +143,9 @@ const matchTitle = <
 /** What public.search_games returns as the tier of a typo match. */
 const CLOSE_TIER = 3;
 
+/** How far down search_games' ranking a relevance sort reads. */
+const RELEVANCE_DEPTH = 200;
+
 /** Fewer library matches than this, and typo matches join them. */
 const THIN_RESULTS = 8;
 
@@ -323,7 +326,7 @@ export const createGamesRepository = (db: Db): GamesRepository => {
     },
 
     async list(query, from, to, excludeLoggedForUser, showSexualContent) {
-      const run = async (closeIds?: number[]) => {
+      const run = async (closeIds?: number[], first = from, last = to) => {
         /* Paged on ids alone, then read in full: PostgREST builds the links of
          every row it skips past, so page 400 built nearly ten thousand to
          show twenty-four. */
@@ -456,7 +459,7 @@ export const createGamesRepository = (db: Db): GamesRepository => {
          show some rows twice and skip others. */
         const { data, error, count } = await builder
           .order("id")
-          .range(from, to);
+          .range(first, last);
         if (error) throw error;
         // the select string is built at runtime, so supabase-js cannot infer it
         const ids = ((data ?? []) as unknown as { id: number }[]).map(
@@ -470,12 +473,12 @@ export const createGamesRepository = (db: Db): GamesRepository => {
          has found the real end, so it says where that is, or the last page
          in the pagination is past it and shows nothing. */
         const kept = async (total: Promise<number>) => {
-          if (rows.length > 0 && rows.length < to - from + 1) {
-            return from + rows.length;
+          if (rows.length > 0 && rows.length < last - first + 1) {
+            return first + rows.length;
           }
           // Nothing at all: the end is somewhere before this page.
-          if (rows.length === 0) return Math.min(await total, from);
-          return Math.max(await total, from + rows.length);
+          if (rows.length === 0) return Math.min(await total, first);
+          return Math.max(await total, first + rows.length);
         };
         if (unfiltered && query.count !== false) {
           const total = await kept(
@@ -504,8 +507,39 @@ export const createGamesRepository = (db: Db): GamesRepository => {
           return { rows, total };
         }
         // Uncounted, the total is only what this page reached.
-        return { rows, total: count ?? from + rows.length };
+        return { rows, total: count ?? first + rows.length };
       };
+
+      if (query.sort === "relevance" && query.search) {
+        /* Ranked as search_games ranks: the closest titles first, the most
+         played among equals. Its typo matches join only when the outright
+         ones are thin, as below. The filters still apply, so the ranked
+         ids go through the list and come back in rank order. */
+        const { data: hits, error } = await db.rpc("search_games", {
+          p_query: query.search,
+          p_limit: RELEVANCE_DEPTH,
+          p_include_sexual: showSexualContent ?? false,
+        });
+        if (error) throw error;
+        const ranked = (hits ?? []) as { id: number; tier: number }[];
+        const exact = ranked.filter((h) => h.tier < CLOSE_TIER);
+        const kept = exact.length >= THIN_RESULTS ? exact : ranked;
+        if (kept.length === 0) return { rows: [], total: 0 };
+        const rank = new Map(kept.map((h, i) => [h.id, i]));
+        const { rows } = await run(
+          kept.map((h) => h.id),
+          0,
+          RELEVANCE_DEPTH - 1,
+        );
+        const sorted = [...rows].sort(
+          (a, b) => rank.get(a.id)! - rank.get(b.id)!,
+        );
+        return {
+          rows: sorted.slice(from, to + 1),
+          total: sorted.length,
+          ...(exact.length === 0 && { approximate: true }),
+        };
+      }
 
       const result = await run();
       if (!query.search || from > 0 || result.total >= THIN_RESULTS) {
