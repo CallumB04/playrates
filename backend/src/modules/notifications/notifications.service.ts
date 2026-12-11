@@ -120,11 +120,22 @@ export const createNotificationsService = (
     if (!needed) return () => null;
 
     const rows = await friends.listForUser(viewerId);
+    // A request they declined is answered, so it reads as nothing here.
     const byOther = new Map<string, FriendRelation>(
-      rows.map((row) => [
-        row.user_a_id === viewerId ? row.user_b_id : row.user_a_id,
-        relationFor(row.status, row.requested_by, viewerId),
-      ]),
+      rows.flatMap((row) =>
+        row.status === "declined" && row.requested_by !== viewerId
+          ? []
+          : [
+              [
+                row.user_a_id === viewerId ? row.user_b_id : row.user_a_id,
+                relationFor(
+                  row.status === "declined" ? "pending" : row.status,
+                  row.requested_by,
+                  viewerId,
+                ),
+              ] as const,
+            ],
+      ),
     );
     return (actorId) => byOther.get(actorId) ?? null;
   };

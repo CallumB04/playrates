@@ -36,6 +36,10 @@ import {
   type FriendsRepository,
 } from "./modules/friends/friends.repository.js";
 import {
+  createBlocksRepository,
+  type BlocksRepository,
+} from "./modules/friends/blocks.repository.js";
+import {
   createPlatformsRepository,
   type PlatformsRepository,
 } from "./modules/platforms/platforms.js";
@@ -100,6 +104,7 @@ export interface Repositories {
   gameLogs: GameLogsRepository;
   reviews: ReviewsRepository;
   friends: FriendsRepository;
+  blocks: BlocksRepository;
   notifications: NotificationsRepository;
   community: CommunityRepository;
   platforms: PlatformsRepository;
@@ -126,6 +131,7 @@ export const createRepositories = (db: Db): Repositories => ({
   gameLogs: createGameLogsRepository(db),
   reviews: createReviewsRepository(db),
   friends: createFriendsRepository(db),
+  blocks: createBlocksRepository(db),
   notifications: createNotificationsRepository(db),
   community: createCommunityRepository(db),
   platforms: createPlatformsRepository(db),

@@ -97,12 +97,13 @@ describe("WelcomeFlow", () => {
         );
         await userEvent.click(screen.getByRole("button", { name: "Continue" }));
 
-        expect(await heading("Games you’ve played")).toBeInTheDocument();
+        expect(await heading("Who can see your profile?")).toBeInTheDocument();
+        // Hidden unless they choose to show it.
         expect(writes[0]).toMatchObject({
             method: "PATCH",
             body: {
                 firstName: "Callum",
-                aboutVisibility: { firstName: "everyone" },
+                aboutVisibility: { firstName: "private" },
             },
         });
     });
@@ -117,11 +118,11 @@ describe("WelcomeFlow", () => {
             ).toHaveFocus()
         );
         await userEvent.click(screen.getByRole("button", { name: "Continue" }));
-        const next = await heading("Games you’ve played");
+        const next = await heading("Who can see your profile?");
         await waitFor(() => expect(next).toHaveFocus());
     });
 
-    it("keeps the name hidden when asked to as it's given", async () => {
+    it("shows the name when asked to as it's given", async () => {
         land();
         await userEvent.type(
             await screen.findByLabelText("First name"),
@@ -131,10 +132,50 @@ describe("WelcomeFlow", () => {
             screen.getByRole("switch", { name: "Show it on my profile" })
         );
         await userEvent.click(screen.getByRole("button", { name: "Continue" }));
+        await heading("Who can see your profile?");
+        expect(writes[0]).toMatchObject({
+            body: { aboutVisibility: { firstName: "everyone" } },
+        });
+    });
+
+    it("asks who can see the profile, friends to start with, then goes on to the games", async () => {
+        land("privacy");
+        await heading("Who can see your profile?");
+        expect(screen.getByRole("radio", { name: "Friends" })).toBeChecked();
+        expect(
+            screen.queryByRole("button", { name: "Skip for now" })
+        ).not.toBeInTheDocument();
+        await userEvent.click(screen.getByRole("radio", { name: "Only me" }));
+        await userEvent.click(
+            screen.getByRole("switch", { name: "Show when I’m online" })
+        );
+        await userEvent.click(screen.getByRole("button", { name: "Continue" }));
         await heading("Games you’ve played");
         expect(writes[0]).toMatchObject({
-            body: { aboutVisibility: { firstName: "private" } },
+            method: "PATCH",
+            body: { profileVisibility: "private", hideOnline: true },
         });
+    });
+
+    it("stays on the privacy step when saving it fails", async () => {
+        server.use(
+            http.patch(
+                `${API}/profiles/me`,
+                () => new HttpResponse(null, { status: 500 })
+            )
+        );
+        land("privacy");
+        await userEvent.click(
+            await screen.findByRole("button", { name: "Continue" })
+        );
+        await waitFor(() =>
+            expect(
+                screen.getByRole("button", { name: "Continue" })
+            ).toBeEnabled()
+        );
+        expect(
+            screen.getByRole("heading", { name: "Who can see your profile?" })
+        ).toBeInTheDocument();
     });
 
     it("writes nothing when going on with nothing filled in, or skipping", async () => {
@@ -142,6 +183,8 @@ describe("WelcomeFlow", () => {
         await userEvent.click(
             await screen.findByRole("button", { name: "Continue" })
         );
+        await heading("Who can see your profile?");
+        land("games");
         await heading("Games you’ve played");
         await userEvent.click(
             screen.getByRole("button", { name: "Skip for now" })
@@ -383,6 +426,8 @@ describe("WelcomeFlow", () => {
             await screen.findByLabelText("First name"),
             "Callum"
         );
+        await userEvent.click(screen.getByRole("button", { name: "Continue" }));
+        await heading("Who can see your profile?");
         await userEvent.click(screen.getByRole("button", { name: "Continue" }));
         await heading("Games you’ve played");
         expect(

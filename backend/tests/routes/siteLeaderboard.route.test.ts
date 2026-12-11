@@ -141,6 +141,25 @@ describe("the site leaderboard", () => {
     expect(ranks((await board(false)).body)[0]).toEqual(["(hidden)", 1]);
   });
 
+  it("never names someone who turned leaderboards off, even to a friend", async () => {
+    const { built, xp, board } = setup({}, [
+      buildFriendship({ user_b_id: players[0]!.id, status: "accepted" }),
+    ]);
+    built.state.profiles.find(
+      (p) => p.id === players[0]!.id,
+    )!.show_on_leaderboards = false;
+    await seedPlayers(xp);
+
+    expect(ranks((await board()).body)[0]).toEqual(["(hidden)", 1]);
+    expect(JSON.stringify((await board(false)).body)).not.toMatch(/"p01"/);
+  });
+
+  it("still names you to yourself with leaderboards off", async () => {
+    const { xp, board } = setup({ show_on_leaderboards: false });
+    await xp(USER_A, 500);
+    expect(ranks((await board()).body)[0]).toEqual(["devuser", 1]);
+  });
+
   it("names you to yourself, and to nobody else, when your profile is private", async () => {
     const { xp, board } = setup({ profile_visibility: "private" });
     await seedPlayers(xp);

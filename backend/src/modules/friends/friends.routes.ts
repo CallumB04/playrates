@@ -9,6 +9,7 @@ import {
 import { z } from "zod";
 import { validate } from "../../middleware/validate.js";
 import { AppError } from "../../lib/AppError.js";
+import { perMinute } from "../../lib/rateLimit.js";
 import type { FriendsService } from "./friends.service.js";
 
 interface Deps {
@@ -72,13 +73,51 @@ export const createMyFriendsRouter = ({
     },
   );
 
-  // decline, cancel and remove are the same operation
+  // Decline, cancel and remove: the service tells them apart.
   router.delete(
     "/:userId",
     validate({ params: UserIdSchema }),
     async (req, res) => {
       const { userId } = req.valid!.params as { userId: string };
       await service.removeRelationship(callerId(req), userId);
+      res.status(204).end();
+    },
+  );
+
+  return router;
+};
+
+/** Mounted at /me/blocks. */
+export const createMyBlocksRouter = ({
+  service,
+  requireAuth,
+}: Deps): Router => {
+  const router = Router();
+  router.use(requireAuth);
+  const blockLimiter = perMinute("block", 20);
+
+  router.get("/", async (req, res) => {
+    res.json({ data: await service.listBlocked(callerId(req)) });
+  });
+
+  router.post(
+    "/",
+    blockLimiter,
+    validate({ body: FriendRequestSchema }),
+    async (req, res) => {
+      const { userId } = req.valid!.body as z.infer<typeof FriendRequestSchema>;
+      await service.block(callerId(req), userId);
+      res.status(204).end();
+    },
+  );
+
+  router.delete(
+    "/:userId",
+    blockLimiter,
+    validate({ params: UserIdSchema }),
+    async (req, res) => {
+      const { userId } = req.valid!.params as { userId: string };
+      await service.unblock(callerId(req), userId);
       res.status(204).end();
     },
   );

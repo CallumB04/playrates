@@ -1,5 +1,6 @@
 import {
   relationFor,
+  type BlockedUser,
   type FriendActivity,
   type FriendEdge,
   type GameFan,
@@ -22,22 +23,31 @@ import { toFriendUser } from "./friends.mapper.js";
 import { createArtworkLookup } from "../games/artwork.js";
 import type { GamesRepository } from "../games/games.repository.js";
 import type { ProfileGate } from "../profiles/profileGate.js";
+import type { ProfileRow } from "../../types/database.types.js";
 import type {
   FriendshipWithUsers,
   FriendsRepository,
 } from "./friends.repository.js";
+import type { BlocksRepository } from "./blocks.repository.js";
 
 /** The edge as `viewerId` sees it — the embedded user is always the other
- *  party, and pending reads as sent or received depending on the side. */
+ *  party, and pending reads as sent or received depending on the side. A
+ *  declined request still reads as sent to whoever sent it, so a decline
+ *  is never announced, and as nothing to whoever declined it. */
 const toEdge = (
   row: FriendshipWithUsers,
   viewerId: string,
 ): FriendEdge | null => {
   const otherRow = row.user_a_id === viewerId ? row.user_b : row.user_a;
   if (!otherRow) return null;
+  if (row.status === "declined" && row.requested_by !== viewerId) return null;
 
   return {
-    status: relationFor(row.status, row.requested_by, viewerId),
+    status: relationFor(
+      row.status === "declined" ? "pending" : row.status,
+      row.requested_by,
+      viewerId,
+    ),
     user: toFriendUser(otherRow),
     createdAt: row.created_at,
   };
@@ -53,8 +63,28 @@ export const createFriendsService = (
   notifications: NotificationsRepository,
   gate: ProfileGate,
   games: Pick<GamesRepository, "findByIds">,
+  blocks: BlocksRepository,
 ) => {
   const artworkFor = createArtworkLookup(games);
+
+  /** The recipient's own say over who may send them a request. */
+  const assertTakesRequestsFrom = async (
+    target: ProfileRow,
+    callerId: string,
+  ): Promise<void> => {
+    const from = target.friend_requests_from ?? "everyone";
+    if (
+      from === "nobody" ||
+      (from === "friends_of_friends" &&
+        !(await repo.hasMutualFriend(callerId, target.id)))
+    ) {
+      throw new AppError(
+        403,
+        "requests_closed",
+        "They’re not taking friend requests from you",
+      );
+    }
+  };
   /** Opt-in, so signed out and unknown both mean no. */
   const canSeeExplicit = async (viewerId?: string): Promise<boolean> =>
     viewerId
@@ -129,16 +159,24 @@ export const createFriendsService = (
     },
 
     async tasteMatches(callerId: string): Promise<TasteMatch[]> {
-      const rows = await repo.tasteMatches(callerId, TASTE_MATCHES_SHOWN);
-      return rows.map((row) => ({
-        user: toFriendUser(row),
-        shared: row.shared,
-        agreement: row.agreement,
-      }));
+      const [rows, hidden] = await Promise.all([
+        repo.tasteMatches(callerId, TASTE_MATCHES_SHOWN),
+        blocks.hiddenFrom(callerId),
+      ]);
+      return rows
+        .filter((row) => !hidden.has(row.id))
+        .map((row) => ({
+          user: toFriendUser(row),
+          shared: row.shared,
+          agreement: row.agreement,
+        }));
     },
 
     async sharedPlayers(callerId: string): Promise<SharedPlayer[]> {
-      const rows = await repo.sharedPlayers(callerId, SHARED_PLAYERS_SHOWN);
+      const hidden = await blocks.hiddenFrom(callerId);
+      const rows = (
+        await repo.sharedPlayers(callerId, SHARED_PLAYERS_SHOWN)
+      ).filter((row) => !hidden.has(row.id));
       const byId = new Map(
         (
           await games.findByIds([...new Set(rows.flatMap((r) => r.game_ids))])
@@ -174,11 +212,17 @@ export const createFriendsService = (
       }
 
       const target = await profiles.findById(targetId);
-      if (!target) throw AppError.notFound("Profile");
+      // A block reads as no such person, either way round.
+      if (!target || (await blocks.between(callerId, targetId))) {
+        throw AppError.notFound("Profile");
+      }
 
       // guards against a double click creating a second pending relationship
       const existing = await repo.find(callerId, targetId);
-      if (existing) {
+      // Whoever declined a request may still send one of their own.
+      const answeringDecline =
+        existing?.status === "declined" && existing.requested_by === targetId;
+      if (existing && !answeringDecline) {
         throw AppError.conflict(
           "already_exists",
           existing.status === "accepted"
@@ -187,7 +231,11 @@ export const createFriendsService = (
         );
       }
 
-      const row = await repo.create(callerId, targetId);
+      if (!answeringDecline) await assertTakesRequestsFrom(target, callerId);
+
+      const row = answeringDecline
+        ? await repo.reopen(callerId, targetId)
+        : await repo.create(callerId, targetId);
       await notifications.raise({
         userId: targetId,
         kind: "friend_request",
@@ -229,20 +277,62 @@ export const createFriendsService = (
       return edge;
     },
 
-    // Decline, cancel and unfriend are the same operation.
+    /** Cancel, unfriend, or decline. A decline is kept, and the request
+     *  still reads as sent to its sender, so they can't simply send it
+     *  again; withdrawing a declined request changes nothing. */
     async removeRelationship(callerId: string, otherId: string): Promise<void> {
       const existing = await repo.find(callerId, otherId);
       if (!existing) throw AppError.notFound("Friendship");
-      await repo.remove(callerId, otherId);
+      const sentByCaller = existing.requested_by === callerId;
+
+      if (existing.status === "declined") {
+        if (!sentByCaller) throw AppError.notFound("Friendship");
+        return;
+      }
+      if (existing.status === "pending" && !sentByCaller) {
+        await repo.decline(callerId, otherId);
+      } else {
+        await repo.remove(callerId, otherId);
+      }
 
       /* Acting on a request reads its notification, wherever you acted from.
          Withdrawing one reads the other party's, which would otherwise wait
          unread for an answer there is no longer anything to give. Each is a
          no-op where there is no such notification. */
       await notifications.markReadByKey(callerId, friendRequestKey(otherId));
-      if (existing.status === "pending" && existing.requested_by === callerId) {
+      if (existing.status === "pending" && sentByCaller) {
         await notifications.markReadByKey(otherId, friendRequestKey(callerId));
       }
+    },
+
+    async listBlocked(callerId: string): Promise<BlockedUser[]> {
+      const rows = await blocks.listBy(callerId);
+      return rows.flatMap((row) =>
+        row.blocked
+          ? [{ user: toFriendUser(row.blocked), blockedAt: row.created_at }]
+          : [],
+      );
+    },
+
+    /** Ends any friendship or request between them, and from then on
+     *  neither can reach the other. */
+    async block(callerId: string, targetId: string): Promise<void> {
+      if (callerId === targetId) {
+        throw new AppError(422, "self_block", "You can’t block yourself");
+      }
+      if (!(await profiles.findById(targetId))) {
+        throw AppError.notFound("Profile");
+      }
+      await blocks.add(callerId, targetId);
+      if (await repo.find(callerId, targetId)) {
+        await repo.remove(callerId, targetId);
+      }
+      await notifications.markReadByKey(callerId, friendRequestKey(targetId));
+      await notifications.markReadByKey(targetId, friendRequestKey(callerId));
+    },
+
+    async unblock(callerId: string, targetId: string): Promise<void> {
+      await blocks.remove(callerId, targetId);
     },
   };
 };

@@ -20,9 +20,11 @@ export const createMemoryReactionRepo = <R extends VoteRow>(
           .map((r) => [idOf(r), reactionOf(r)]),
       );
     },
-    async all(ids) {
+    async all(ids, excluding) {
       const tallies = new Map<number, string[]>();
-      for (const r of rows().filter((r) => ids.includes(idOf(r)))) {
+      for (const r of rows().filter(
+        (r) => ids.includes(idOf(r)) && !excluding?.has(r.user_id),
+      )) {
         tallies.set(idOf(r), [...(tallies.get(idOf(r)) ?? []), reactionOf(r)]);
       }
       return tallies;

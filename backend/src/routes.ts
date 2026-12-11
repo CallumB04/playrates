@@ -26,6 +26,7 @@ import {
 import { createProfilesService } from "./modules/profiles/profiles.service.js";
 import { createProfilesRouter } from "./modules/profiles/profiles.routes.js";
 import { createProfileGate } from "./modules/profiles/profileGate.js";
+import { toProfileVisibility } from "./modules/profiles/profiles.mapper.js";
 import { createListsService } from "./modules/lists/lists.service.js";
 import {
   createGameListsRouter,
@@ -59,6 +60,7 @@ import {
 import { createFriendsService } from "./modules/friends/friends.service.js";
 import {
   createGameFansRouter,
+  createMyBlocksRouter,
   createMyFriendsRouter,
   createUserFriendsRouter,
 } from "./modules/friends/friends.routes.js";
@@ -94,6 +96,7 @@ import type { Alerts } from "./modules/admin/alerts.js";
 import { createEmailService } from "./modules/email/email.service.js";
 import { createEmailRouter } from "./modules/email/email.routes.js";
 import { withEmails } from "./modules/email/withEmails.js";
+import { withBlocks } from "./modules/friends/withBlocks.js";
 import { buildEvents } from "./modules/events/buildEvents.js";
 import {
   createAdminEventsRouter,
@@ -166,13 +169,16 @@ export const buildRoutes = ({
   });
   const repos = {
     ...baseRepos,
-    notifications: withPush(
-      withEmails(
-        baseRepos.notifications,
-        emails.afterRaise,
-        emails.afterRaiseOnce,
+    notifications: withBlocks(
+      withPush(
+        withEmails(
+          baseRepos.notifications,
+          emails.afterRaise,
+          emails.afterRaiseOnce,
+        ),
+        push.afterRaise,
       ),
-      push.afterRaise,
+      baseRepos.blocks,
     ),
   };
 
@@ -206,8 +212,13 @@ export const buildRoutes = ({
     async (a, b) => (await repos.friends.find(a, b))?.status === "accepted",
     emails,
     push,
+    repos.blocks,
   );
-  const profileGate = createProfileGate(repos.profiles, repos.friends);
+  const profileGate = createProfileGate(
+    repos.profiles,
+    repos.friends,
+    repos.blocks,
+  );
   const favourites = createFavouritesService(
     repos.favourites,
     repos.games,
@@ -224,6 +235,10 @@ export const buildRoutes = ({
     repos.notifications,
     profileGate,
     reactionsFor,
+    async (userId) =>
+      toProfileVisibility(
+        (await repos.profiles.findById(userId))?.profile_visibility,
+      ),
   );
   const gaming25 = createGaming25Service(
     repos.gaming25,
@@ -240,6 +255,7 @@ export const buildRoutes = ({
     repos.notifications,
     backdrops,
     async (id) => (await repos.reviews.findById(id))?.user_id ?? null,
+    repos.blocks,
   );
   const gameLogs = createGameLogsService(
     repos.gameLogs,
@@ -268,6 +284,7 @@ export const buildRoutes = ({
     repos.notifications,
     profileGate,
     repos.games,
+    repos.blocks,
   );
   const notifications = createNotificationsService(
     repos.notifications,
@@ -298,6 +315,7 @@ export const buildRoutes = ({
     repos.notifications,
     profileGate,
     reactionsFor,
+    repos.blocks,
   );
 
   const reports = createReportsService({
@@ -437,6 +455,10 @@ export const buildRoutes = ({
   router.use(
     "/me/friends",
     createMyFriendsRouter({ service: friends, requireAuth, optionalAuth }),
+  );
+  router.use(
+    "/me/blocks",
+    createMyBlocksRouter({ service: friends, requireAuth, optionalAuth }),
   );
   router.use(
     "/me/events",

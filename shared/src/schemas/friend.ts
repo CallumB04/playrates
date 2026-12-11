@@ -18,6 +18,21 @@ export const FriendRequestSchema = z
   })
   .strict();
 
+/** Who may send someone a friend request. */
+export const FRIEND_REQUESTS_FROM = [
+  "everyone",
+  "friends_of_friends",
+  "nobody",
+] as const;
+export const FriendRequestsFromSchema = z.enum(FRIEND_REQUESTS_FROM);
+export type FriendRequestsFrom = z.infer<typeof FriendRequestsFromSchema>;
+
+/** Someone the caller has blocked. */
+export interface BlockedUser {
+  user: FriendUser;
+  blockedAt: string;
+}
+
 export const FriendQuerySchema = z.object({
   status: FriendRelationSchema.optional(),
 });

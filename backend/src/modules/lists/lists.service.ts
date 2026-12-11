@@ -66,6 +66,9 @@ export const createListsService = (
   notifications: NotificationsRepository,
   gate: ProfileGate,
   reactionsFor: ReactionsFor,
+  /** Where a new list starts when its owner doesn't say: their profile's
+   *  own setting, never wider. */
+  ownerVisibility: (userId: string) => Promise<ProfileVisibility>,
 ) => {
   const isFriend = async (ownerId: string, viewerId?: string) =>
     !!viewerId &&
@@ -278,7 +281,7 @@ export const createListsService = (
       const id = await repo.create(userId, {
         name: input.name,
         description: input.description ?? "",
-        visibility: input.visibility ?? "everyone",
+        visibility: input.visibility ?? (await ownerVisibility(userId)),
         colour: input.colour ?? null,
         ranked: input.ranked ?? false,
         cover_game_ids: null,

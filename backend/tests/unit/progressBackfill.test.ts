@@ -32,6 +32,7 @@ const setup = () => {
     repos.notifications,
     { backdrops: async () => [], hasLogged: async () => false },
     async () => null,
+    repos.blocks,
   );
   const source = {
     ids: (after: string | null, limit: number) =>

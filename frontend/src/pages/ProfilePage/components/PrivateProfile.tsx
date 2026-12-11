@@ -64,3 +64,11 @@ export const OwnProfileVisibility = ({
         </p>
     );
 };
+
+/** Under the card of someone you've blocked. */
+export const BlockedProfile = ({ name }: { name: string }) => (
+    <EmptyPlate
+        title={`You’ve blocked ${name}`}
+        body="Neither of you sees the other’s threads, replies or reactions. Unblock them to see their profile again."
+    />
+);

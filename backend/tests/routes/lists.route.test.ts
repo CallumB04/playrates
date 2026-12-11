@@ -83,6 +83,13 @@ describe("making a list", () => {
     expect(list.games.map((e: { rank: number }) => e.rank)).toEqual([1, 2]);
   });
 
+  it("starts it at its owner's profile visibility, never wider", async () => {
+    const { create } = setup({
+      profiles: [buildProfile({ profile_visibility: "friends" })],
+    });
+    expect((await create({ name: "Mine" })).visibility).toBe("friends");
+  });
+
   it("refuses a game that isn't there, and an adult one", async () => {
     const { app } = setup();
     const post = (gameIds: number[]) =>

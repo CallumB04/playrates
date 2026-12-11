@@ -13,6 +13,7 @@ import {
   steamProfileUrl,
   sectionOrder,
 } from "@playrates/shared";
+import type { BlocksRepository } from "../friends/blocks.repository.js";
 import { AppError } from "../../lib/AppError.js";
 import { cleanUpload } from "../../lib/cleanUpload.js";
 import { paginate, toRange } from "../../lib/pagination.js";
@@ -61,6 +62,8 @@ export interface ProfileAdminHooks {
 
 const NO_ADMIN_HOOKS: ProfileAdminHooks = { afterJoined() {} };
 
+const NO_BLOCKS: Pick<BlocksRepository, "has"> = { has: async () => false };
+
 const NO_EMAIL_HOOKS: ProfileEmailHooks = {
   afterOnboarding() {},
   afterPrefsChange() {},
@@ -77,6 +80,7 @@ export const createProfilesService = (
   areFriends: (a: string, b: string) => Promise<boolean>,
   emails: ProfileEmailHooks = NO_EMAIL_HOOKS,
   admins: ProfileAdminHooks = NO_ADMIN_HOOKS,
+  blocks: Pick<BlocksRepository, "has"> = NO_BLOCKS,
 ) => ({
   /** The caller's own, so it carries their settings. */
   async getById(id: string): Promise<MyProfile> {
@@ -144,12 +148,19 @@ export const createProfilesService = (
     const row = await repo.findByUsername(username);
     if (!row) throw AppError.notFound("Profile");
     const isOwner = row.id === viewerId;
+    // Someone who blocked the viewer isn't there for them at all.
+    if (viewerId && !isOwner && (await blocks.has(row.id, viewerId))) {
+      throw AppError.notFound("Profile");
+    }
+    const youBlocked =
+      viewerId && !isOwner ? await blocks.has(viewerId, row.id) : false;
     // Only worth the lookup when a field kept to friends has something in it.
     const isFriend =
       !isOwner && viewerId !== undefined && aboutNeedsFriendship(row)
         ? await areFriends(row.id, viewerId)
         : false;
-    return toProfile(row, Date.now(), { isOwner, isFriend });
+    const profile = toProfile(row, Date.now(), { isOwner, isFriend });
+    return youBlocked ? { ...profile, blockedByYou: true } : profile;
   },
 
   async search(
@@ -223,6 +234,12 @@ export const createProfilesService = (
     if (input.birthDate !== undefined) patch.birth_date = input.birthDate;
     if (input.timezone !== undefined) patch.timezone = input.timezone;
     if (input.hideOnline !== undefined) patch.hide_online = input.hideOnline;
+    if (input.showOnLeaderboards !== undefined) {
+      patch.show_on_leaderboards = input.showOnLeaderboards;
+    }
+    if (input.friendRequestsFrom !== undefined) {
+      patch.friend_requests_from = input.friendRequestsFrom;
+    }
     if (input.hideFromSearch !== undefined) {
       patch.hide_from_search = input.hideFromSearch;
     }

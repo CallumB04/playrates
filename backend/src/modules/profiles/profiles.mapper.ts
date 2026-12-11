@@ -7,8 +7,10 @@ import type {
   MyProfile,
   Profile,
   ProfileAccent,
+  FriendRequestsFrom,
 } from "@playrates/shared";
 import {
+  FRIEND_REQUESTS_FROM,
   levelFor,
   wornFrame,
   ABOUT_FACTS,
@@ -48,6 +50,13 @@ export const toProfileVisibility = (
   (PROFILE_VISIBILITIES as readonly string[]).includes(value ?? "")
     ? (value as ProfileVisibility)
     : "private";
+
+export const toFriendRequestsFrom = (
+  value: string | undefined,
+): FriendRequestsFrom =>
+  (FRIEND_REQUESTS_FROM as readonly string[]).includes(value ?? "")
+    ? (value as FriendRequestsFrom)
+    : "everyone";
 
 /** Who is looking at a profile, as far as its About fields care. */
 export interface AboutViewer {
@@ -189,6 +198,8 @@ export const toMyProfile = (row: ProfileRow, now = Date.now()): MyProfile => ({
   adultConfirmedAt: row.adult_confirmed_at ?? null,
   timezone: row.timezone,
   hideOnline: row.hide_online,
+  friendRequestsFrom: toFriendRequestsFrom(row.friend_requests_from),
+  showOnLeaderboards: row.show_on_leaderboards !== false,
   onboardedAt: row.onboarded_at,
   usernameChosenAt: row.username_chosen_at,
   isAdmin: row.is_admin,

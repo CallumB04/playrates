@@ -4,11 +4,14 @@ import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
 import type { GameListDetail } from "@playrates/shared";
 import { server } from "../../test/msw/server";
-import { buildGame } from "../../test/msw/handlers";
+import { buildGame, buildProfile } from "../../test/msw/handlers";
 import { renderWithProviders } from "../../test/renderWithProviders";
 import ListEditor from "./ListEditor";
 
 const API = "http://localhost:3000/api/v1";
+
+const auth = vi.hoisted(() => ({ user: null as unknown }));
+vi.mock("../../contexts/AuthContext", () => ({ useAuth: () => auth }));
 
 const games = [1, 2, 3, 4, 5].map((id) =>
     buildGame({ id, title: `Game ${id}`, slug: `game-${id}` })
@@ -41,6 +44,7 @@ const list: GameListDetail = {
 let sent: Record<string, unknown> | null;
 
 beforeEach(() => {
+    auth.user = buildProfile({ profileVisibility: "everyone" });
     sent = null;
     server.use(
         http.patch(`${API}/me/lists/9`, async ({ request }) => {
@@ -131,6 +135,12 @@ describe("ListEditor", () => {
             ranked: false,
             gameIds: [3],
         });
+    });
+
+    it("starts a new list at the profile's own visibility, never wider", () => {
+        auth.user = buildProfile({ profileVisibility: "private" });
+        renderWithProviders(<ListEditor onClose={vi.fn()} />);
+        expect(screen.getByRole("radio", { name: /Only me/ })).toBeChecked();
     });
 
     it("opens straight on the covers when asked to", () => {

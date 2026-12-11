@@ -1,5 +1,6 @@
 import { EmailPrefsPatchSchema, type EmailPrefs } from "./emailPrefs.js";
 import { z } from "zod";
+import { FriendRequestsFromSchema, type FriendRequestsFrom } from "./friend.js";
 import { ProfileAccentSchema, type ProfileAccent } from "./profileAccent.js";
 import {
   AboutFieldsSchema,
@@ -137,6 +138,8 @@ export const UpdateProfileSchema = z
     /** Asks search engines to leave the profile page out. */
     hideFromSearch: z.boolean().optional(),
     profileVisibility: ProfileVisibilitySchema.optional(),
+    friendRequestsFrom: FriendRequestsFromSchema.optional(),
+    showOnLeaderboards: z.boolean().optional(),
     /** Who sees each About field; only the ones named change. */
     aboutVisibility: AboutVisibilitySchema.optional(),
     sectionOrder: z
@@ -197,6 +200,8 @@ export interface Profile {
   sectionOrder: ProfileSection[];
   /** Absent where they keep when they joined from this viewer. */
   createdAt?: string;
+  /** True when the viewer has blocked them; absent otherwise. */
+  blockedByYou?: boolean;
 }
 
 /**
@@ -219,6 +224,10 @@ export interface MyProfile extends Profile {
   /** IANA zone name. Timestamps render in this; dates you picked do not move. */
   timezone: string;
   hideOnline: boolean;
+  /** Who may send them a friend request. Absent from an API older than it. */
+  friendRequestsFrom?: FriendRequestsFrom;
+  /** Named on the public leaderboards. Absent from an API older than it. */
+  showOnLeaderboards?: boolean;
   /** When the first-login welcome was dismissed. Null until it has been. */
   onboardedAt: string | null;
   /** When the username was picked. Null on a Google or Discord signup until

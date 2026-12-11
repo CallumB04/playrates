@@ -282,10 +282,12 @@ export const createAwardsService = ({
         const p = byId.get(id);
         if (!p) return null;
         const isYou = p.id === viewerId;
-        const seen = canSeeProfile(toProfileVisibility(p.profile_visibility), {
-          isOwner: isYou,
-          isFriend: friendIds.has(p.id),
-        });
+        const seen =
+          (isYou || p.show_on_leaderboards !== false) &&
+          canSeeProfile(toProfileVisibility(p.profile_visibility), {
+            isOwner: isYou,
+            isFriend: friendIds.has(p.id),
+          });
         return seen
           ? {
               username: p.username,

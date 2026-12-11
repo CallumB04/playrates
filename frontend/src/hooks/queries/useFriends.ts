@@ -3,6 +3,9 @@ import { useMemo } from "react";
 import type { FriendRelation } from "@playrates/shared";
 import {
     acceptFriendRequest,
+    blockUser,
+    fetchBlocked,
+    unblockUser,
     fetchFriendActivity,
     fetchGameFans,
     fetchTasteMatches,
@@ -115,5 +118,37 @@ export const useFriendRelation = (targetUserId: string | undefined) => {
         send,
         accept,
         remove,
+    };
+};
+
+export const useBlocked = (enabled = true) => {
+    const { user } = useAuth();
+    return useQuery({
+        queryKey: queryKeys.friends.blocked,
+        queryFn: fetchBlocked,
+        enabled: enabled && !!user,
+    });
+};
+
+/** Blocking touches friends, profiles, threads and the bell, so each
+ *  change re-reads them all. */
+export const useBlockActions = () => {
+    const queryClient = useQueryClient();
+    const invalidate = () => {
+        for (const queryKey of [
+            ["friends"],
+            ["profiles"],
+            ["community"],
+            queryKeys.notifications.all,
+        ]) {
+            void queryClient.invalidateQueries({ queryKey });
+        }
+    };
+    return {
+        block: useMutation({ mutationFn: blockUser, onSuccess: invalidate }),
+        unblock: useMutation({
+            mutationFn: unblockUser,
+            onSuccess: invalidate,
+        }),
     };
 };

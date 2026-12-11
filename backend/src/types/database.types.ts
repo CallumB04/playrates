@@ -26,6 +26,10 @@ export interface ProfileRow {
   timezone: string;
   /** When true, this profile reads as offline to everyone. */
   hide_online: boolean;
+  /** Who may send a friend request: everyone, friends_of_friends or nobody. */
+  friend_requests_from?: string;
+  /** False keeps their name off the public leaderboards. */
+  show_on_leaderboards?: boolean;
   /** When true, the profile page asks search engines not to index it. */
   hide_from_search: boolean;
   /** everyone, friends or private: who sees past this person's profile card. */
@@ -264,17 +268,23 @@ export interface UserLogStatsRow {
 export interface FriendshipRow {
   user_a_id: string;
   user_b_id: string;
-  status: "pending" | "accepted";
+  status: "pending" | "accepted" | "declined";
   requested_by: string;
   created_at: string;
   updated_at: string;
+}
+
+export interface BlockRow {
+  blocker_id: string;
+  blocked_id: string;
+  created_at: string;
 }
 
 /** Row shape of the friend_edges view. */
 export interface FriendEdgeRow {
   user_id: string;
   friend_id: string;
-  status: "pending" | "accepted";
+  status: "pending" | "accepted" | "declined";
   requested_by: string;
   created_at: string;
   updated_at: string;

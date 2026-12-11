@@ -20,6 +20,7 @@ import GameCover from "../game/GameCover";
 import CoverGrid from "../game/CoverGrid";
 import { ApiError } from "../../api";
 import { useNotify } from "../../contexts/NotificationContext";
+import { useAuth } from "../../contexts/AuthContext";
 import { useCreateList, useUpdateList } from "../../hooks/queries/useLists";
 import { PRIVACY_OPTIONS } from "../../pages/ProfilePage/components/privacyOptions";
 import { cn } from "../../lib/cn";
@@ -51,6 +52,7 @@ const ListEditor = ({
     onClose,
     onSaved,
 }: ListEditorProps) => {
+    const { user } = useAuth();
     const notify = useNotify();
     const ids = useId();
     const titleId = `${ids}-title`;
@@ -62,8 +64,9 @@ const ListEditor = ({
     const [view, setView] = useState<View>(initialView);
     const [name, setName] = useState(list?.name ?? "");
     const [description, setDescription] = useState(list?.description ?? "");
+    // A new list starts where the profile is: never wider than its owner chose.
     const [visibility, setVisibility] = useState<ProfileVisibility>(
-        list?.visibility ?? "everyone"
+        list?.visibility ?? user?.profileVisibility ?? "everyone"
     );
     const [ranked, setRanked] = useState(list?.ranked ?? false);
     const [colour, setColour] = useState<ProfileAccent | null>(

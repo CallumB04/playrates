@@ -13,8 +13,8 @@ import { AppError } from "./AppError.js";
 export interface ReactionRepo {
   /** The viewer's reaction on each of these, where they left one. */
   mine(userId: string, ids: number[]): Promise<Map<number, string>>;
-  /** Every reaction on each of these. */
-  all(ids: number[]): Promise<Map<number, string[]>>;
+  /** Every reaction on each of these, but for any left by `excluding`. */
+  all(ids: number[], excluding?: Set<string>): Promise<Map<number, string[]>>;
   of(userId: string, id: number): Promise<string | null>;
   /** Leaves a reaction, or swaps the one there for it. */
   set(userId: string, id: number, reaction: string): Promise<void>;
@@ -30,13 +30,15 @@ export const reactionStates = async (
   repo: ReactionRepo,
   viewerId: string | undefined,
   ids: number[],
+  /** People the viewer has blocked or been blocked by: theirs don't show. */
+  excluding?: Set<string>,
 ) => {
   const [mine, all] = await Promise.all([
     viewerId ? repo.mine(viewerId, ids) : Promise.resolve(new Map()),
-    repo.all(ids),
+    repo.all(ids, excluding),
   ]);
   return (id: number, voteCount: number): ReactionState => ({
-    voteCount,
+    voteCount: excluding?.size ? (all.get(id)?.length ?? 0) : voteCount,
     votedByViewer: mine.has(id),
     myReaction: (mine.get(id) as ReactionKey | undefined) ?? null,
     reactions: tallyReactions(all.get(id) ?? []),

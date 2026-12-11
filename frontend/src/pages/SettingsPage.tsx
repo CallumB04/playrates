@@ -42,6 +42,7 @@ import {
     type AboutVisibility,
     type EmailPrefs,
     type EmailScope,
+    type FriendRequestsFrom,
     type ProfileVisibility,
     type UpdateProfileInput,
 } from "@playrates/shared";
@@ -51,6 +52,7 @@ import ConfirmItsYouModal, {
     type ConfirmPurpose,
 } from "./settings/ConfirmItsYouModal";
 import SettingsNav, { type SettingsSection } from "./settings/SettingsNav";
+import BlockedList from "./settings/BlockedList";
 import Button from "../components/ui/Button";
 import { buttonClass } from "../components/ui/buttonClass";
 import Card from "../components/ui/Card";
@@ -283,6 +285,12 @@ const SettingsPage = () => {
     );
     const [profileVisibility, setProfileVisibility] =
         useState<ProfileVisibility>(user?.profileVisibility ?? "everyone");
+    const [onBoards, setOnBoards] = useState(
+        user?.showOnLeaderboards ?? true
+    );
+    const [requestsFrom, setRequestsFrom] = useState<FriendRequestsFrom>(
+        user?.friendRequestsFrom ?? "everyone"
+    );
     const [aboutVisibility, setAboutVisibility] = useState<AboutVisibility>(
         user?.aboutVisibility ?? DEFAULT_ABOUT_VISIBILITY
     );
@@ -295,6 +303,8 @@ const SettingsPage = () => {
         setHideOnline(user?.hideOnline ?? false);
         setHideFromSearch(user?.hideFromSearch ?? false);
         setProfileVisibility(user?.profileVisibility ?? "everyone");
+        setRequestsFrom(user?.friendRequestsFrom ?? "everyone");
+        setOnBoards(user?.showOnLeaderboards ?? true);
         setAboutVisibility(user?.aboutVisibility ?? DEFAULT_ABOUT_VISIBILITY);
         setEmailPrefs(user?.emailPrefs ?? resolveEmailPrefs(null));
     }, [user]);
@@ -472,6 +482,25 @@ const SettingsPage = () => {
                         />
                     </Setting>
                     <Setting
+                        label="Show me on leaderboards"
+                        help="Off, you keep your place but your name is hidden."
+                    >
+                        <Toggle
+                            checked={onBoards}
+                            onChange={(next) =>
+                                saveToggle(
+                                    { showOnLeaderboards: next },
+                                    next,
+                                    setOnBoards,
+                                    onBoards
+                                )
+                            }
+                            label="Show me on leaderboards"
+                            labelPosition="hidden"
+                            disabled={update.isPending}
+                        />
+                    </Setting>
+                    <Setting
                         label="Hide from search engines"
                         help="You stay visible on PlayRates."
                     >
@@ -490,6 +519,35 @@ const SettingsPage = () => {
                             disabled={update.isPending}
                         />
                     </Setting>
+                </Group>
+                <Group title="Friends">
+                    <Setting wide label="Who can send you friend requests">
+                        <SegmentedChoice
+                            label="Who can send you friend requests"
+                            segments={[
+                                { value: "everyone", label: "Everyone" },
+                                {
+                                    value: "friends_of_friends",
+                                    label: "Friends of friends",
+                                },
+                                { value: "nobody", label: "Nobody" },
+                            ]}
+                            value={requestsFrom}
+                            onChange={(next) =>
+                                saveToggle(
+                                    { friendRequestsFrom: next },
+                                    next,
+                                    setRequestsFrom,
+                                    requestsFrom
+                                )
+                            }
+                        />
+                    </Setting>
+                </Group>
+                <Group title="Blocked">
+                    <div>
+                        <BlockedList />
+                    </div>
                 </Group>
                 <Group title="About details">
                     <div>

@@ -26,6 +26,7 @@ import type {
   CommunityMessageRow,
   CommunityThreadRow,
   FriendshipRow,
+  BlockRow,
   GameLogRow,
   GameRow,
   GenreRow,
@@ -122,6 +123,7 @@ export interface SeedData {
   gameLogs?: GameLogRow[];
   reviews?: ReviewRow[];
   friendships?: FriendshipRow[];
+  blocks?: BlockRow[];
   notifications?: NotificationRow[];
   platforms?: PlatformRow[];
   platformSystems?: PlatformSystemRow[];
@@ -163,6 +165,7 @@ export interface InMemoryState {
   reviews: ReviewRow[];
   reviewVotes: { review_id: number; user_id: string; reaction?: string }[];
   friendships: FriendshipRow[];
+  blocks: BlockRow[];
   notifications: NotificationRow[];
   /** When each member last opened the bell (profiles.notifications_seen_at). */
   notificationsSeenAt: Map<string, string>;
@@ -298,6 +301,7 @@ export const createInMemoryRepos = (
     reviews: [...(seed.reviews ?? [])],
     reviewVotes: [],
     friendships: [...(seed.friendships ?? [])],
+    blocks: [...(seed.blocks ?? [])],
     notifications: [...(seed.notifications ?? [])],
     platforms: [...(seed.platforms ?? [])],
     platformSystems: [...(seed.platformSystems ?? [])],
@@ -655,6 +659,7 @@ export const createInMemoryRepos = (
           friendships: state.friendships.filter(
             (f) => f.user_a_id === userId || f.user_b_id === userId,
           ),
+          blocks: state.blocks.filter((b) => b.blocker_id === userId),
           notifications: state.notifications.filter(
             (n) => n.user_id === userId,
           ),
@@ -1880,10 +1885,94 @@ export const createInMemoryRepos = (
         row.status = "accepted";
         return withUsers(row);
       },
+      async decline(x, y) {
+        const [a, b] = orderPair(x, y);
+        const row = state.friendships.find(
+          (f) => f.user_a_id === a && f.user_b_id === b,
+        );
+        if (row) row.status = "declined";
+      },
+      async reopen(requesterId, targetId) {
+        const [a, b] = orderPair(requesterId, targetId);
+        const row = state.friendships.find(
+          (f) => f.user_a_id === a && f.user_b_id === b,
+        );
+        if (!row) throw new Error("friendship not found");
+        row.status = "pending";
+        row.requested_by = requesterId;
+        return withUsers(row);
+      },
       async remove(x, y) {
         const [a, b] = orderPair(x, y);
         state.friendships = state.friendships.filter(
           (f) => !(f.user_a_id === a && f.user_b_id === b),
+        );
+      },
+      async hasMutualFriend(x, y) {
+        const friendsOf = (id: string) =>
+          new Set(
+            state.friendships
+              .filter(
+                (f) =>
+                  f.status === "accepted" &&
+                  (f.user_a_id === id || f.user_b_id === id),
+              )
+              .map((f) => (f.user_a_id === id ? f.user_b_id : f.user_a_id)),
+          );
+        const theirs = friendsOf(y);
+        return [...friendsOf(x)].some((id) => theirs.has(id));
+      },
+    },
+
+    blocks: {
+      async listBy(blockerId) {
+        return state.blocks
+          .filter((b) => b.blocker_id === blockerId)
+          .sort((a, b) => b.created_at.localeCompare(a.created_at))
+          .map((b) => ({
+            created_at: b.created_at,
+            blocked: state.profiles.find((p) => p.id === b.blocked_id) ?? null,
+          }));
+      },
+      async add(blockerId, blockedId) {
+        if (
+          !state.blocks.some(
+            (b) => b.blocker_id === blockerId && b.blocked_id === blockedId,
+          )
+        ) {
+          state.blocks.push({
+            blocker_id: blockerId,
+            blocked_id: blockedId,
+            created_at: now(),
+          });
+        }
+      },
+      async remove(blockerId, blockedId) {
+        state.blocks = state.blocks.filter(
+          (b) => !(b.blocker_id === blockerId && b.blocked_id === blockedId),
+        );
+      },
+      async has(blockerId, blockedId) {
+        return state.blocks.some(
+          (b) => b.blocker_id === blockerId && b.blocked_id === blockedId,
+        );
+      },
+      async between(x, y) {
+        return state.blocks.some(
+          (b) =>
+            (b.blocker_id === x && b.blocked_id === y) ||
+            (b.blocker_id === y && b.blocked_id === x),
+        );
+      },
+      async hiddenFrom(userId) {
+        return new Set(
+          state.blocks.flatMap((b) =>
+            b.blocker_id === userId
+              ? [b.blocked_id]
+              : b.blocked_id === userId
+                ? [b.blocker_id]
+                : [],
+          ),
         );
       },
     },

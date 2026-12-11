@@ -61,6 +61,7 @@ import { AppError } from "../../lib/AppError.js";
 import { BADGE_ICONS } from "./badgeIcons.js";
 import type { MomentSource } from "./moment.image.js";
 import type { ProfileRow } from "../../types/database.types.js";
+import type { BlocksRepository } from "../friends/blocks.repository.js";
 import type { FriendsRepository } from "../friends/friends.repository.js";
 import type { ListsRepository } from "../lists/lists.repository.js";
 import { friendRequestKey } from "../notifications/notifications.mapper.js";
@@ -156,8 +157,9 @@ export const createProgressService = (
   backdrops: BackdropSource,
   /** Who wrote a review, for pinning only your own. */
   reviewAuthor: (reviewId: number) => Promise<string | null>,
+  blocks: Pick<BlocksRepository, "between">,
 ) => {
-  const gate = createProfileGate(profiles, friends);
+  const gate = createProfileGate(profiles, friends, blocks);
 
   const mustProfile = async (userId: string) => {
     const row = await repo.profile(userId);
@@ -1224,13 +1226,12 @@ export const createProgressService = (
           const p = people.get(r.user_id);
           if (!p) return [];
           const isYou = p.id === viewer?.id;
-          const seen = canSeeProfile(
-            toProfileVisibility(p.profile_visibility),
-            {
+          const seen =
+            (isYou || p.show_on_leaderboards !== false) &&
+            canSeeProfile(toProfileVisibility(p.profile_visibility), {
               isOwner: isYou,
               isFriend: friendIds.has(p.id),
-            },
-          );
+            });
           return [
             seen
               ? boardRow(p, r.xp, r.rank, isYou)

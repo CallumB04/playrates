@@ -18,6 +18,7 @@ import {
 } from "./steps";
 import type { StepProps } from "./stepProps";
 import YouStep from "./YouStep";
+import PrivacyStep from "./PrivacyStep";
 import GamesStep from "./GamesStep";
 import RateStep from "./RateStep";
 import TourStep from "./TourStep";
@@ -125,6 +126,7 @@ const WelcomeFlow = ({
                     className="flex min-h-0 flex-1 animate-swap-in flex-col"
                 >
                     {step === "you" && <YouStep {...props} />}
+                    {step === "privacy" && <PrivacyStep {...props} />}
                     {step === "games" && <GamesStep {...props} />}
                     {step === "rate" && <RateStep {...props} />}
                     {step === "tour" && <TourStep {...props} />}

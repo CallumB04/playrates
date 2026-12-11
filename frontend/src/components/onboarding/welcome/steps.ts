@@ -1,6 +1,13 @@
 /** The welcome, in order. Signing up is the step before these, already
  *  done by the time anyone sees them. */
-export const WELCOME_STEPS = ["you", "games", "rate", "tour", "done"] as const;
+export const WELCOME_STEPS = [
+    "you",
+    "privacy",
+    "games",
+    "rate",
+    "tour",
+    "done",
+] as const;
 export type WelcomeStep = (typeof WELCOME_STEPS)[number];
 
 import {
@@ -8,6 +15,7 @@ import {
     Flag,
     Gamepad2,
     IdCard,
+    ShieldCheck,
     Star,
     UserRoundCheck,
 } from "lucide-react";
@@ -16,6 +24,7 @@ import {
 export const TRACK_LABELS = [
     "Account",
     "You",
+    "Privacy",
     "Games",
     "Rate",
     "Tour",
@@ -26,6 +35,7 @@ export const TRACK_LABELS = [
 export const TRACK_ICONS = [
     UserRoundCheck,
     IdCard,
+    ShieldCheck,
     Gamepad2,
     Star,
     Compass,

@@ -1,6 +1,13 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
-import { Flag, Image as ImageIcon, Lock, Pencil, Settings } from "lucide-react";
+import {
+    Ban,
+    Flag,
+    Image as ImageIcon,
+    Lock,
+    Pencil,
+    Settings,
+} from "lucide-react";
 import ReportDialog from "../../components/ReportDialog";
 import { useLogFlow } from "../../components/gamelog/useLogFlow";
 import { useAuth } from "../../contexts/AuthContext";
@@ -9,6 +16,7 @@ import { useNotify } from "../../contexts/NotificationContext";
 import { useProfile } from "../../hooks/queries/useProfiles";
 import { useUserStats } from "../../hooks/queries/useGameLogs";
 import {
+    useBlockActions,
     useFriendRelation,
     useMyFriends,
     useUserFriends,
@@ -30,6 +38,7 @@ import ShareCardButton from "./components/ShareCardButton";
 import FriendRequestBand from "./components/FriendRequestBand";
 import ProfileNav from "./components/ProfileNav";
 import {
+    BlockedProfile,
     OwnProfileVisibility,
     PrivateProfile,
 } from "./components/PrivateProfile";
@@ -101,13 +110,17 @@ const ProfilePage = ({ username: targetUsername, tab }: ProfilePageProps) => {
     const { relation, send, accept, remove, isPending } = useFriendRelation(
         targetUser?.id
     );
-    const access = targetUser
-        ? profileAccess(targetUser.profileVisibility, {
-              isOwner: isMyAccount,
-              signedIn: !!currentUser,
-              relation: currentUser && !myFriends ? undefined : relation,
-          })
-        : "unknown";
+    const { block, unblock } = useBlockActions();
+    const blockedByYou = !!targetUser?.blockedByYou;
+    const access = blockedByYou
+        ? "hidden"
+        : targetUser
+          ? profileAccess(targetUser.profileVisibility, {
+                isOwner: isMyAccount,
+                signedIn: !!currentUser,
+                relation: currentUser && !myFriends ? undefined : relation,
+            })
+          : "unknown";
     const canSee = access === "visible";
 
     const { data: stats } = useUserStats(targetUsername, undefined, canSee);
@@ -192,6 +205,16 @@ const ProfilePage = ({ username: targetUsername, tab }: ProfilePageProps) => {
         }
     };
 
+    const doUnblock = async () => {
+        if (!targetUser) return;
+        try {
+            await unblock.mutateAsync(targetUser.id);
+            notify(`Unblocked ${targetUser.username}`, "success");
+        } catch {
+            notify("That didn’t work. Try again.", "error");
+        }
+    };
+
     const pendingCount = isMyAccount
         ? (friends ?? []).filter((e) => e.status === "request-received").length
         : 0;
@@ -226,7 +249,7 @@ const ProfilePage = ({ username: targetUsername, tab }: ProfilePageProps) => {
                             isPending={isPending}
                             onAccept={guard(() => accept.mutate())}
                             onDecline={guard(() =>
-                                setModal({ kind: "removeFriend" })
+                                setModal({ kind: "declineRequest" })
                             )}
                         />
                     )
@@ -286,16 +309,28 @@ const ProfilePage = ({ username: targetUsername, tab }: ProfilePageProps) => {
                         </>
                     ) : (
                         <>
-                            <FriendAction
-                                relation={relation}
-                                isPending={isPending}
-                                onAdd={guard(() => send.mutate())}
-                                onRemove={guard(() =>
-                                    setModal({ kind: "removeFriend" })
-                                )}
-                                onCancel={guard(() => void cancelRequest())}
-                                className="max-sm:flex-1"
-                            />
+                            {blockedByYou ? (
+                                <Button
+                                    variant="secondary"
+                                    size="sm"
+                                    disabled={unblock.isPending}
+                                    onClick={() => void doUnblock()}
+                                    className="max-sm:min-h-11 max-sm:flex-1"
+                                >
+                                    Unblock
+                                </Button>
+                            ) : (
+                                <FriendAction
+                                    relation={relation}
+                                    isPending={isPending}
+                                    onAdd={guard(() => send.mutate())}
+                                    onRemove={guard(() =>
+                                        setModal({ kind: "removeFriend" })
+                                    )}
+                                    onCancel={guard(() => void cancelRequest())}
+                                    className="max-sm:flex-1"
+                                />
+                            )}
                             {currentUser && targetUser && (
                                 <Button
                                     variant="secondary"
@@ -308,6 +343,18 @@ const ProfilePage = ({ username: targetUsername, tab }: ProfilePageProps) => {
                                     <Flag size={15} aria-hidden />
                                 </Button>
                             )}
+                            {currentUser && targetUser && !blockedByYou && (
+                                <Button
+                                    variant="secondary"
+                                    size="sm"
+                                    aria-label={`Block ${targetUser.username}`}
+                                    title={`Block ${targetUser.username}`}
+                                    onClick={() => setModal({ kind: "block" })}
+                                    className="max-sm:size-11 max-sm:px-0"
+                                >
+                                    <Ban size={15} aria-hidden />
+                                </Button>
+                            )}
                         </>
                     )
                 }
@@ -315,8 +362,10 @@ const ProfilePage = ({ username: targetUsername, tab }: ProfilePageProps) => {
 
             {/* Past the card, nothing: not the games, the reviews, the
                 friends or the threads. */}
-            {access === "hidden" &&
-            targetUser.profileVisibility !== "everyone" ? (
+            {blockedByYou ? (
+                <BlockedProfile name={targetUser.username} />
+            ) : access === "hidden" &&
+              targetUser.profileVisibility !== "everyone" ? (
                 <div className="flex flex-col gap-4">
                     <ProfileAbout
                         profile={targetUser}
@@ -422,6 +471,24 @@ const ProfilePage = ({ username: targetUsername, tab }: ProfilePageProps) => {
                     } catch {
                         notify("That didn’t work. Try again.", "error");
                     }
+                }}
+                onDecline={() => {
+                    remove.mutate(undefined, {
+                        onSuccess: () => notify("Request declined", "success"),
+                        onError: () =>
+                            notify("That didn’t work. Try again.", "error"),
+                    });
+                }}
+                blockPending={block.isPending}
+                onBlock={() => {
+                    block.mutate(targetUser.id, {
+                        onSuccess: () => {
+                            setModal(null);
+                            notify(`Blocked ${targetUser.username}`, "success");
+                        },
+                        onError: () =>
+                            notify("That didn’t work. Try again.", "error"),
+                    });
                 }}
             />
 
