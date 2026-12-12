@@ -197,7 +197,7 @@ export const createCommunityService = (
 
   return {
     async listThreads(
-      { gameId, participant, q, sort, ...pagination }: ThreadListQuery,
+      { gameId, topic, participant, q, sort, ...pagination }: ThreadListQuery,
       viewerId?: string,
     ): Promise<Paginated<ThreadCard>> {
       const explicit = await canSeeExplicit(viewerId);
@@ -215,6 +215,7 @@ export const createCommunityService = (
       const { from, to } = toRange(pagination);
       const { rows, total } = await repo.listThreads({
         gameId,
+        topic,
         participantId: participantProfile?.id,
         search: q,
         sort,
@@ -342,18 +343,21 @@ export const createCommunityService = (
       userId: string,
       input: CreateThreadInput,
     ): Promise<ThreadDetail> {
-      const game = await games.findById(input.subject.gameId);
-      if (
-        !game ||
-        (game.has_sexual_content && !(await canSeeExplicit(userId)))
-      ) {
-        throw AppError.notFound("Game");
+      const { subject } = input;
+      if (subject.kind === "game") {
+        const game = await games.findById(subject.gameId);
+        if (
+          !game ||
+          (game.has_sexual_content && !(await canSeeExplicit(userId)))
+        ) {
+          throw AppError.notFound("Game");
+        }
       }
       assertOwnImages(input.body, [userId]);
 
       const threadId = await repo.createThread({
         authorId: userId,
-        gameId: game.id,
+        subject,
         title: input.title,
         body: input.body,
       });

@@ -20,6 +20,7 @@ import { Skeleton, TileSkeleton } from "../../components/ui/Skeleton";
 import PageHeader from "../../components/ui/PageHeader";
 import EmptyPlate from "../../components/ui/EmptyPlate";
 import LoadingSpinner from "../../components/LoadingSpinner";
+import AskForGame from "../../components/game/AskForGame";
 import LibraryFilters from "./components/LibraryFilters";
 import { getLibraryGamesPerPage } from "./lib/gamesPerPage";
 import { useLibraryQuery } from "./lib/useLibraryQuery";
@@ -162,14 +163,19 @@ const LibraryPage = () => {
             />
 
             {approximate && !showSkeletons && (
-                <p
-                    role="status"
-                    className="flex items-center gap-2 text-body-sm text-content-secondary"
-                >
-                    {reaching && <LoadingSpinner size="sm" label="Searching" />}
-                    Nothing is called “{searchTerm}”, so these are the closest
-                    titles.
-                </p>
+                <div className="flex flex-col gap-1">
+                    <p
+                        role="status"
+                        className="flex items-center gap-2 text-body-sm text-content-secondary"
+                    >
+                        {reaching && (
+                            <LoadingSpinner size="sm" label="Searching" />
+                        )}
+                        Nothing is called “{searchTerm}”, so these are the
+                        closest titles.
+                    </p>
+                    {!reaching && <AskForGame term={searchTerm} />}
+                </div>
             )}
 
             {showSkeletons ? (
@@ -188,6 +194,11 @@ const LibraryPage = () => {
                 <EmptyPlate
                     title="No titles match those filters"
                     body="Try a broader search, or clear the platform and genre filters."
+                    action={
+                        searchTerm ? (
+                            <AskForGame term={searchTerm} />
+                        ) : undefined
+                    }
                 />
             ) : (
                 <div

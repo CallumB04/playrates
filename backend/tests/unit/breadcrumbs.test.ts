@@ -4,6 +4,8 @@ import {
   listTrail,
   newThreadTrail,
   reviewTrail,
+  threadTrail,
+  topicTrail,
 } from "@playrates/shared";
 
 const names = (trail: { name: string }[]) => trail.map((c) => c.name);
@@ -46,6 +48,24 @@ describe("breadcrumb trails", () => {
     expect(newThreadTrail({ id: 3, title: "Hades" })[0]).toEqual({
       name: "Hades",
       path: "/game/3",
+    });
+  });
+
+  it("puts a topic under the community, and its threads and new ones under it", () => {
+    expect(topicTrail("retro")).toEqual([
+      { name: "Community", path: "/community" },
+      { name: "Retro and collecting", path: "/community/topic/retro" },
+    ]);
+    expect(
+      names(threadTrail({ id: 4, title: "Shelves", topic: "retro" })),
+    ).toEqual(["Community", "Retro and collecting", "Shelves"]);
+    expect(names(threadTrail({ id: 4, title: "Shelves" }))).toEqual([
+      "Community",
+      "Shelves",
+    ]);
+    expect(newThreadTrail("lfg")[0]).toEqual({
+      name: "Looking for group",
+      path: "/community/topic/lfg",
     });
   });
 });

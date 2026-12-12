@@ -538,6 +538,7 @@ describe("every other page", () => {
         .replace("/:view?", "/games")
         .replace(":gameID", "1")
         .replace(":threadId", "1")
+        .replace(":topic", "retro")
         .replace(":reviewId", "1")
         .replace(":year", "2024")
         .replace("/genre/:slug", "/genre/indie")

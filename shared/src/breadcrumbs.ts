@@ -4,6 +4,8 @@
  * the server sends, so the two say the same. The last step is the page.
  */
 import { hubPath, hubWords, type Hub } from "./hubs.js";
+import { TOPIC_WORDS, topicPath } from "./communityTopics.js";
+import type { ThreadTopic } from "./schemas/community.js";
 
 export interface Crumb {
   name: string;
@@ -38,17 +40,36 @@ export const gaming25Trail = (username: string): Crumb[] => [
   { name: "Gaming 25", path: `/user/${username}/gaming-25` },
 ];
 
-export const threadTrail = (thread: { id: number; title: string }): Crumb[] => [
+const topicCrumb = (topic: ThreadTopic): Crumb => ({
+  name: TOPIC_WORDS[topic].name,
+  path: topicPath(topic),
+});
+
+export const topicTrail = (topic: ThreadTopic): Crumb[] => [
   COMMUNITY,
+  topicCrumb(topic),
+];
+
+/** A thread about a topic sits under that topic's page. */
+export const threadTrail = (thread: {
+  id: number;
+  title: string;
+  topic?: ThreadTopic | null;
+}): Crumb[] => [
+  COMMUNITY,
+  ...(thread.topic ? [topicCrumb(thread.topic)] : []),
   { name: thread.title, path: `/community/thread/${thread.id}` },
 ];
 
-/** Started from a game's page, the way back is to that game. */
-export const newThreadTrail = (game?: {
-  id: number;
-  title: string;
-}): Crumb[] => [
-  game ? gameCrumb(game) : COMMUNITY,
+/** Started from a game's or a topic's page, the way back is to it. */
+export const newThreadTrail = (
+  from?: { id: number; title: string } | ThreadTopic,
+): Crumb[] => [
+  from === undefined
+    ? COMMUNITY
+    : typeof from === "string"
+      ? topicCrumb(from)
+      : gameCrumb(from),
   { name: "Start a thread", path: "/community/new" },
 ];
 

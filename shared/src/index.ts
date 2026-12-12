@@ -15,6 +15,8 @@ export * from "./schemas/notification.js";
 export * from "./schemas/emailPrefs.js";
 export * from "./schemas/richText.js";
 export * from "./schemas/community.js";
+export * from "./communityTopics.js";
+export * from "./schemas/gameRequest.js";
 export * from "./announcementBody.js";
 export * from "./schemas/admin.js";
 export * from "./schemas/clientError.js";

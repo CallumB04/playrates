@@ -8,6 +8,7 @@ const tierOf = (g: { title: string; alt_names: string[] }, term: string) =>
 import { AppError } from "../../src/lib/AppError.js";
 import { logRank, type GameStatus, type PlayedStatus } from "@playrates/shared";
 import type { Repositories } from "../../src/repositories.js";
+import { foldTitle } from "../../src/modules/gameRequests/gameRequests.repository.js";
 import type { AuthAdmin } from "../../src/config/authAdmin.js";
 import type { EventImageStore } from "../../src/config/eventImageStore.js";
 import type { AvatarStore } from "../../src/config/avatarStore.js";
@@ -23,6 +24,7 @@ import type {
   ServerErrorRow,
   ClientErrorRow,
   ContentReportRow,
+  GameRequestRow,
   CommunityMessageRow,
   CommunityThreadRow,
   FriendshipRow,
@@ -138,6 +140,7 @@ export interface SeedData {
   serverErrors?: ServerErrorRow[];
   clientErrors?: ClientErrorRow[];
   contentReports?: ContentReportRow[];
+  gameRequests?: GameRequestRow[];
   favouriteGames?: { user_id: string; game_id: number; position: number }[];
   wishlistRanks?: { user_id: string; game_id: number; position: number }[];
   gameLists?: ListRow[];
@@ -202,6 +205,7 @@ export interface InMemoryState {
   clientErrors: ClientErrorRow[];
   announcements: AnnouncementRow[];
   contentReports: ContentReportRow[];
+  gameRequests: GameRequestRow[];
   favouriteGames: { user_id: string; game_id: number; position: number }[];
   wishlistRanks: { user_id: string; game_id: number; position: number }[];
   gameLists: ListRow[];
@@ -323,6 +327,7 @@ export const createInMemoryRepos = (
     clientErrors: [...(seed.clientErrors ?? [])],
     announcements: [],
     contentReports: [...(seed.contentReports ?? [])],
+    gameRequests: [...(seed.gameRequests ?? [])],
     favouriteGames: [...(seed.favouriteGames ?? [])],
     wishlistRanks: [...(seed.wishlistRanks ?? [])],
     gameLists: (seed.gameLists ?? []).map((l) => ({ ...l })),
@@ -515,6 +520,7 @@ export const createInMemoryRepos = (
   };
 
   let nextReportId = 1;
+  let nextGameRequestId = 1;
   const repos: Repositories = {
     sitemap: {
       async countGames() {
@@ -651,6 +657,58 @@ export const createInMemoryRepos = (
           Object.assign(r, { status, resolved_by: by, resolved_at: now() });
       },
     },
+    gameRequests: {
+      async create({ userId, title, note }) {
+        const open = state.gameRequests.find(
+          (r) =>
+            r.user_id === userId &&
+            r.status === "open" &&
+            foldTitle(r.title) === foldTitle(title),
+        );
+        if (open) return open;
+        const row: GameRequestRow = {
+          id: nextGameRequestId++,
+          user_id: userId,
+          title,
+          note,
+          status: "open",
+          created_at: new Date().toISOString(),
+          resolved_at: null,
+        };
+        state.gameRequests.push(row);
+        return row;
+      },
+      async list(status, from, to) {
+        const matched = state.gameRequests
+          .filter((r) => r.status === status)
+          .sort(
+            (a, b) => b.created_at.localeCompare(a.created_at) || b.id - a.id,
+          )
+          .map((r) => ({
+            ...r,
+            requester:
+              state.profiles.find((p) => p.id === r.user_id)?.username ?? null,
+          }));
+        return { rows: matched.slice(from, to + 1), total: matched.length };
+      },
+      async openTitleCounts() {
+        const counts = new Map<string, number>();
+        for (const r of state.gameRequests) {
+          if (r.status !== "open") continue;
+          const key = foldTitle(r.title);
+          counts.set(key, (counts.get(key) ?? 0) + 1);
+        }
+        return counts;
+      },
+      async resolve(id, status) {
+        const r = state.gameRequests.find(
+          (x) => x.id === id && x.status === "open",
+        );
+        if (!r) return null;
+        Object.assign(r, { status, resolved_at: now() });
+        return r;
+      },
+    },
     accountExport: {
       async collect(userId) {
         return {
@@ -682,6 +740,7 @@ export const createInMemoryRepos = (
           reportsFiled: state.contentReports.filter(
             (r) => r.reporter_id === userId,
           ),
+          gameRequests: state.gameRequests.filter((r) => r.user_id === userId),
           favouriteGames: state.favouriteGames.filter(
             (f) => f.user_id === userId,
           ),
@@ -2363,6 +2422,9 @@ export const createInMemoryRepos = (
         (v) => v.user_id !== userId,
       );
       state.reviewVotes = state.reviewVotes.filter((v) => v.user_id !== userId);
+      state.gameRequests = state.gameRequests.filter(
+        (r) => r.user_id !== userId,
+      );
       state.favouriteGames = state.favouriteGames.filter(
         (f) => f.user_id !== userId,
       );

@@ -1,10 +1,21 @@
 import { useState } from "react";
-import { Link, useNavigate, useSearchParams } from "react-router-dom";
+import {
+    Link,
+    useNavigate,
+    useParams,
+    useSearchParams,
+} from "react-router-dom";
 import { PenLine, Plus, Search, Users } from "lucide-react";
 import { SiDiscord } from "@icons-pack/react-simple-icons";
 import { DISCORD_INVITE_URL } from "../../constants/brand";
 import { hasContent, readThreadDraft } from "../../lib/drafts";
-import { FIXED_PAGES, type ThreadSort } from "@playrates/shared";
+import {
+    FIXED_PAGES,
+    TOPIC_WORDS,
+    isThreadTopic,
+    topicTrail,
+    type ThreadSort,
+} from "@playrates/shared";
 import { useAuth } from "../../contexts/AuthContext";
 import { useAccountForm } from "../../contexts/AccountFormContext";
 import {
@@ -40,6 +51,8 @@ import GameCover from "../../components/game/GameCover";
 import ProfilePicture from "../../components/ProfilePicture";
 import { useProfile } from "../../hooks/queries/useProfiles";
 import { newThreadPath } from "../../components/community/paths";
+import TopicNav from "../../components/community/TopicNav";
+import NotFoundPage from "../NotFoundPage";
 
 const PER_PAGE = 20;
 
@@ -48,12 +61,24 @@ const SORTS: { value: ThreadSort; label: string }[] = [
     { value: "new", label: "New" },
 ];
 
+/** The community, or one topic's corner of it at /community/topic/:topic. */
 const CommunityPage = () => {
-    usePageMeta({
-        title: "Community",
-        // The server's words for the page, so the two agree.
-        description: FIXED_PAGES["/community"]?.description,
-    });
+    const { topic: topicParam } = useParams();
+    const topic = isThreadTopic(topicParam) ? topicParam : undefined;
+    const topicWords = topic && TOPIC_WORDS[topic];
+    const unknownTopic = !!topicParam && !topic;
+    // Its effect runs after the not-found page's, so it says the same.
+    usePageMeta(
+        unknownTopic
+            ? { title: "Page not found", noindex: true }
+            : {
+                  title: topicWords ? topicWords.name : "Community",
+                  // The server's words for the page, so the two agree.
+                  description: topicWords
+                      ? topicWords.description
+                      : FIXED_PAGES["/community"]?.description,
+              }
+    );
     const navigate = useNavigate();
     const { user } = useAuth();
     const { openSignup } = useAccountForm();
@@ -85,6 +110,7 @@ const CommunityPage = () => {
 
     const { data: threads, isLoading } = useThreads({
         gameId,
+        topic,
         participant,
         q,
         sort,
@@ -109,20 +135,24 @@ const CommunityPage = () => {
     });
 
     const startThread = () =>
-        user ? navigate(newThreadPath(gameId)) : openSignup();
+        user ? navigate(newThreadPath(gameId, topic)) : openSignup();
 
     const [kept] = useState(readThreadDraft);
     const draft = user && kept && hasContent(kept) ? kept : null;
 
     // Trending is site-wide, so it steps aside while the list is filtered.
-    const filtered = !!gameId || !!participant || !!q;
+    const filtered = !!gameId || !!topic || !!participant || !!q;
     const [top, ...runnersUp] = !filtered ? (trending ?? []) : [];
     const rows = threads?.data ?? [];
+
+    if (unknownTopic) return <NotFoundPage />;
 
     return (
         <div className="flex flex-col gap-6">
             <PageHeader
-                title="Community"
+                title={topicWords ? topicWords.name : "Community"}
+                trail={topic && topicTrail(topic)}
+                note={topicWords?.description}
                 actions={
                     <>
                         <div className="flex flex-col gap-2 sm:flex-row-reverse">
@@ -279,6 +309,8 @@ const CommunityPage = () => {
                             />
                         </div>
 
+                        <TopicNav current={topic} />
+
                         <div className="relative">
                             <Search
                                 size={15}
@@ -307,7 +339,9 @@ const CommunityPage = () => {
                                           ? "No threads from them yet."
                                           : gameId
                                             ? "No threads about this game yet."
-                                            : "No threads yet. Pick a game and start one."
+                                            : topic
+                                              ? "No threads here yet. Start the first one."
+                                              : "No threads yet. Pick a game and start one."
                                 }
                                 action={
                                     // The header's button is the primary one.
@@ -330,6 +364,7 @@ const CommunityPage = () => {
                                     <ThreadCard
                                         key={thread.id}
                                         thread={thread}
+                                        showSubject={!topic}
                                     />
                                 ))}
                             </div>

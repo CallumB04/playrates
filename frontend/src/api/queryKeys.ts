@@ -189,6 +189,8 @@ export const queryKeys = {
             ["admin", "games", "events", group] as const,
         gameSearch: (q: string) => ["admin", "games", "search", q] as const,
         igdbUsage: ["admin", "games", "igdb-usage"] as const,
+        gameRequests: (status: string, page: number) =>
+            ["admin", "games", "requests", status, page] as const,
         announcements: ["admin", "announcements"] as const,
         events: ["admin", "events"] as const,
         event: (id: number) => ["admin", "events", id] as const,

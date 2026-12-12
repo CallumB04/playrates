@@ -6,15 +6,21 @@ import { RichTextDocSchema, type RichTextDoc } from "./richText.js";
 import type { PatchNote } from "./patchNotes.js";
 
 /**
- * What a thread is about. Only games take new threads today; patch notes is
- * the one official thread and is never created through the API. A new kind
- * of subject is a new member here and a new column on the table.
+ * What a thread is about: a game, a topic, or the patch notes, which is the
+ * one official thread and is never created through the API. A new kind of
+ * subject is a new member here and a new column on the table.
  */
-export const THREAD_SUBJECT_KINDS = ["game", "patch_notes"] as const;
+export const THREAD_SUBJECT_KINDS = ["game", "patch_notes", "topic"] as const;
 export type ThreadSubjectKind = (typeof THREAD_SUBJECT_KINDS)[number];
+
+/** For threads that aren't about one game. A fixed list, each with a page of
+ *  its own; the words for them are in communityTopics.ts. */
+export const THREAD_TOPICS = ["general", "retro", "lfg", "parents"] as const;
+export type ThreadTopic = (typeof THREAD_TOPICS)[number];
 
 export const ThreadSubjectInputSchema = z.discriminatedUnion("kind", [
   z.object({ kind: z.literal("game"), gameId: z.number().int().positive() }),
+  z.object({ kind: z.literal("topic"), topic: z.enum(THREAD_TOPICS) }).strict(),
 ]);
 
 export const ThreadTitleSchema = z
@@ -52,6 +58,7 @@ export type ThreadSort = (typeof THREAD_SORTS)[number];
 
 export const ThreadListQuerySchema = PaginationSchema.extend({
   gameId: z.coerce.number().int().positive().optional(),
+  topic: z.enum(THREAD_TOPICS).optional(),
   /** A username: only threads they have started or replied to. */
   participant: z.string().trim().min(1).max(24).optional(),
   /** Matched against titles, the game, and every standing message. */
@@ -104,6 +111,7 @@ export type ThreadSubject =
         hasSexualContent: boolean;
       };
     }
+  | { kind: "topic"; topic: ThreadTopic }
   | { kind: "patch_notes" };
 
 export interface ThreadCard {

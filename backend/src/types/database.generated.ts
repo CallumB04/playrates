@@ -335,14 +335,14 @@ isOneToOne: false
                   ]
                 },"community_threads": {
                   Row: {
-                    "author_id": string | null,"created_at": string,"game_id": number | null,"id": number,"last_activity_at": string,"subject_kind": string,"title": string
+                    "author_id": string | null,"created_at": string,"game_id": number | null,"id": number,"last_activity_at": string,"subject_kind": string,"title": string,"topic": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "author_id"?: string | null,"created_at"?: string,"game_id"?: number | null,"id"?: never,"last_activity_at"?: string,"subject_kind": string,"title": string
+                    "author_id"?: string | null,"created_at"?: string,"game_id"?: number | null,"id"?: never,"last_activity_at"?: string,"subject_kind": string,"title": string,"topic"?: string | null
                   }
                   Update: {
-                    "author_id"?: string | null,"created_at"?: string,"game_id"?: number | null,"id"?: never,"last_activity_at"?: string,"subject_kind"?: string,"title"?: string
+                    "author_id"?: string | null,"created_at"?: string,"game_id"?: number | null,"id"?: never,"last_activity_at"?: string,"subject_kind"?: string,"title"?: string,"topic"?: string | null
                   }
                   Relationships: [
                     {
@@ -769,6 +769,32 @@ isOneToOne: false
 isOneToOne: false
       referencedRelation: "platforms"
       referencedColumns: ["slug"]
+    }
+                  ]
+                },"game_requests": {
+                  Row: {
+                    "created_at": string,"id": number,"note": string | null,"resolved_at": string | null,"status": string,"title": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"id"?: never,"note"?: string | null,"resolved_at"?: string | null,"status"?: string,"title": string,"user_id": string
+                  }
+                  Update: {
+                    "created_at"?: string,"id"?: never,"note"?: string | null,"resolved_at"?: string | null,"status"?: string,"title"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "game_requests_user_id_fkey"
+      columns: ["user_id"]
+isOneToOne: false
+      referencedRelation: "admin_user_directory"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "game_requests_user_id_fkey"
+      columns: ["user_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
     }
                   ]
                 },"game_systems": {
@@ -1674,7 +1700,7 @@ isOneToOne: false
                   ]
                 },"community_thread_cards": {
                   Row: {
-                    "author_accent": string | null,"author_avatar_url": string | null,"author_first_name": string | null,"author_id": string | null,"author_username": string | null,"contributor_count": number | null,"contributors": Json | null,"created_at": string,"game_banner_url": string | null,"game_cover_url": string | null,"game_has_sexual_content": boolean | null,"game_id": number | null,"game_slug": string | null,"game_title": string | null,"id": number,"last_activity_at": string,"message_count": number | null,"recent_message_count": number | null,"subject_kind": string,"title": string
+                    "author_accent": string | null,"author_avatar_url": string | null,"author_first_name": string | null,"author_id": string | null,"author_username": string | null,"contributor_count": number | null,"contributors": Json | null,"created_at": string,"game_banner_url": string | null,"game_cover_url": string | null,"game_has_sexual_content": boolean | null,"game_id": number | null,"game_slug": string | null,"game_title": string | null,"id": number,"last_activity_at": string,"message_count": number | null,"recent_message_count": number | null,"subject_kind": string,"title": string,"topic": string | null
                   }
                   ComputedFields: never
                   Relationships: [
@@ -1995,6 +2021,9 @@ isOneToOne: false
                            },
 "create_community_thread":
 { Args: { "p_author_id": string,"p_body": Json,"p_game_id": number,"p_subject_kind": string,"p_title": string }; Returns: number
+                           },
+"create_topic_thread":
+{ Args: { "p_author_id": string,"p_body": Json,"p_title": string,"p_topic": string }; Returns: number
                            },
 "email_send_totals":
 { Args: { "p_since": string }; Returns: {

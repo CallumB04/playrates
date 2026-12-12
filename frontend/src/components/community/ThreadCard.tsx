@@ -10,7 +10,8 @@ import {
     relativeTime,
 } from "../../lib/format";
 import { cn } from "../../lib/cn";
-import { threadPath } from "./paths";
+import { subjectLabel, threadPath } from "./paths";
+import { TopicTile } from "./ThreadStats";
 
 interface ThreadCardProps {
     thread: ThreadCardData;
@@ -26,6 +27,7 @@ const ThreadCard = ({
     className,
 }: ThreadCardProps) => {
     const game = thread.subject.kind === "game" ? thread.subject.game : null;
+    const topic = thread.subject.kind === "topic" ? thread.subject.topic : null;
 
     return (
         <Link
@@ -44,11 +46,17 @@ const ThreadCard = ({
                     className="aspect-3/4 w-11 shrink-0 self-start overflow-hidden rounded-xs shadow-cover sm:w-12"
                 />
             )}
+            {showSubject && topic && (
+                <TopicTile
+                    topic={topic}
+                    className="w-11 shrink-0 self-start sm:w-12"
+                />
+            )}
 
             <span className="flex min-w-0 flex-1 flex-col gap-1.5">
-                {showSubject && game && (
+                {showSubject && (game || topic) && (
                     <span className="truncate text-label-sm text-content-muted">
-                        {game.title}
+                        {subjectLabel(thread.subject)}
                     </span>
                 )}
                 <span className="line-clamp-2 font-display text-[15px] leading-snug font-semibold text-content group-hover:text-brand-text sm:text-[1.0625rem]">

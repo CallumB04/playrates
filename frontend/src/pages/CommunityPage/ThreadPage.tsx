@@ -240,7 +240,10 @@ const ThreadPage = () => {
             )}
         >
             <Breadcrumbs
-                trail={threadTrail(data.thread)}
+                trail={threadTrail({
+                    ...data.thread,
+                    topic: subject.kind === "topic" ? subject.topic : null,
+                })}
                 className="on-backdrop"
             />
 

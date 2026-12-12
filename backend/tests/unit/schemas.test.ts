@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import {
   BooleanQuerySchema,
+  CreateGameRequestSchema,
+  CreateThreadInputSchema,
   GameLogInputSchema,
   GAME_PAGE_MAX,
   EmailPrefsPatchSchema,
@@ -263,5 +265,53 @@ describe("an advanced rating", () => {
     expect(
       RatingBreakdownSchema.safeParse({ ...all, graphics: 8 }).success,
     ).toBe(false);
+  });
+});
+
+describe("a game request", () => {
+  it("trims the title and leaves the note optional", () => {
+    expect(CreateGameRequestSchema.parse({ title: "  Frostpunk 2 " })).toEqual({
+      title: "Frostpunk 2",
+    });
+  });
+
+  it("refuses a blank title, a long one and a long note", () => {
+    expect(CreateGameRequestSchema.safeParse({ title: "  " }).success).toBe(
+      false,
+    );
+    expect(
+      CreateGameRequestSchema.safeParse({ title: "x".repeat(121) }).success,
+    ).toBe(false);
+    expect(
+      CreateGameRequestSchema.safeParse({
+        title: "Wordle",
+        note: "x".repeat(501),
+      }).success,
+    ).toBe(false);
+  });
+});
+
+describe("a thread's subject", () => {
+  const thread = (subject: unknown) =>
+    CreateThreadInputSchema.safeParse({
+      subject,
+      title: "Hello there",
+      body: {
+        type: "doc",
+        content: [
+          { type: "paragraph", content: [{ type: "text", text: "Hi" }] },
+        ],
+      },
+    }).success;
+
+  it("is a game or one of the topics", () => {
+    expect(thread({ kind: "game", gameId: 1 })).toBe(true);
+    expect(thread({ kind: "topic", topic: "parents" })).toBe(true);
+  });
+
+  it("is never the patch notes, an unknown topic or both at once", () => {
+    expect(thread({ kind: "patch_notes" })).toBe(false);
+    expect(thread({ kind: "topic", topic: "politics" })).toBe(false);
+    expect(thread({ kind: "topic", topic: "general", gameId: 1 })).toBe(false);
   });
 });

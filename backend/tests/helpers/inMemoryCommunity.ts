@@ -135,6 +135,7 @@ export const createInMemoryCommunity = (
   return {
     async listThreads({
       gameId,
+      topic,
       participantId,
       search,
       sort,
@@ -149,8 +150,9 @@ export const createInMemoryCommunity = (
           .map((m) => m.thread_id),
       );
       const rows = cards()
-        .filter((c) => c.subject_kind === "game")
+        .filter((c) => c.subject_kind !== "patch_notes")
         .filter((c) => gameId === undefined || c.game_id === gameId)
+        .filter((c) => topic === undefined || c.topic === topic)
         .filter((c) => !participantId || joined.has(c.id))
         .filter((c) => !search || matches(c, search))
         .filter((c) => showSexualContent || !c.game_has_sexual_content)
@@ -160,7 +162,9 @@ export const createInMemoryCommunity = (
 
     async listTrending(limit, showSexualContent) {
       return cards()
-        .filter((c) => c.subject_kind === "game" && c.recent_message_count > 0)
+        .filter(
+          (c) => c.subject_kind !== "patch_notes" && c.recent_message_count > 0,
+        )
         .filter((c) => showSexualContent || !c.game_has_sexual_content)
         .sort(
           (a, b) =>
@@ -172,7 +176,9 @@ export const createInMemoryCommunity = (
 
     async listBusiest(limit, showSexualContent, excludeIds) {
       return cards()
-        .filter((c) => c.subject_kind === "game" && !excludeIds.includes(c.id))
+        .filter(
+          (c) => c.subject_kind !== "patch_notes" && !excludeIds.includes(c.id),
+        )
         .filter((c) => showSexualContent || !c.game_has_sexual_content)
         .sort(
           (a, b) =>
@@ -222,7 +228,7 @@ export const createInMemoryCommunity = (
           const thread = state.communityThreads.find(
             (t) => t.id === m.thread_id,
           );
-          if (!thread || thread.subject_kind !== "game") return [];
+          if (!thread || thread.subject_kind === "patch_notes") return [];
           const game = state.games.find((g) => g.id === thread.game_id);
           if (!showSexualContent && game?.has_sexual_content) return [];
           const author = profile(m.author_id);
@@ -282,13 +288,14 @@ export const createInMemoryCommunity = (
       return m ? messageCard(m) : null;
     },
 
-    async createThread({ authorId, gameId, title, body }) {
+    async createThread({ authorId, subject, title, body }) {
       const now = new Date().toISOString();
       const id = nextThreadId++;
       state.communityThreads.push({
         id,
-        subject_kind: "game",
-        game_id: gameId,
+        subject_kind: subject.kind,
+        game_id: subject.kind === "game" ? subject.gameId : null,
+        topic: subject.kind === "topic" ? subject.topic : null,
         title,
         author_id: authorId,
         created_at: now,

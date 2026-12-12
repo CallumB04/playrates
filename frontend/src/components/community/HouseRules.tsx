@@ -8,7 +8,7 @@ const RULES = [
         icon: EyeOff,
         after: " in the toolbar.",
     },
-    { text: "Keep messages relevant to the game." },
+    { text: "Keep messages relevant to the thread." },
 ];
 
 /** Where they matter: in the form, before anything is posted. */

@@ -29,7 +29,7 @@ import {
 import { useEvents } from "../../../hooks/queries/useEvents";
 import { useGames } from "../../../hooks/queries/useGames";
 import { popularOfYear } from "../../../lib/popularOfYear";
-import { threadPath, newThreadPath } from "../../community/paths";
+import { newThreadPath, subjectLabel, threadPath } from "../../community/paths";
 import EventDate from "../../events/EventDate";
 import EventLogo from "../../events/EventLogo";
 import Skeleton from "../../ui/Skeleton";
@@ -380,9 +380,7 @@ const CommunityPanel = ({ onNavigate }: PanelProps) => {
                                                 {thread.title}
                                             </span>
                                             <span className="truncate text-label-sm text-content-muted">
-                                                {thread.subject.kind === "game"
-                                                    ? thread.subject.game.title
-                                                    : "Patch notes"}
+                                                {subjectLabel(thread.subject)}
                                             </span>
                                         </span>
                                     </Link>

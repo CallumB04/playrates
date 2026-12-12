@@ -18,6 +18,7 @@ export interface AccountData {
   communityVotes: unknown[];
   activeDays: unknown[];
   reportsFiled: unknown[];
+  gameRequests: unknown[];
   favouriteGames: unknown[];
   wishlistOrder: unknown[];
   gameLists: unknown[];
@@ -96,6 +97,7 @@ export const createAccountExportRepository = (
         communityVotes,
         activeDays,
         reportsFiled,
+        gameRequests,
         favouriteGames,
         wishlistOrder,
         gameLists,
@@ -129,6 +131,7 @@ export const createAccountExportRepository = (
         everything("community_message_votes", "message_id", own("user_id")),
         everything("user_active_days", "day", own("user_id")),
         everything("content_reports", "id", own("reporter_id")),
+        everything("game_requests", "id", own("user_id")),
         everything("favourite_games", "position", own("user_id")),
         everything("wishlist_ranks", "position", own("user_id")),
         everything("game_lists", "id", own("user_id")),
@@ -179,6 +182,7 @@ export const createAccountExportRepository = (
         communityVotes,
         activeDays,
         reportsFiled,
+        gameRequests,
         favouriteGames,
         wishlistOrder,
         gameLists,

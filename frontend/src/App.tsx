@@ -213,6 +213,10 @@ function App() {
                                         element={<CommunityPage />}
                                     />
                                     <Route
+                                        path="/community/topic/:topic"
+                                        element={<CommunityPage />}
+                                    />
+                                    <Route
                                         path="/community/new"
                                         element={<NewThreadPage />}
                                     />

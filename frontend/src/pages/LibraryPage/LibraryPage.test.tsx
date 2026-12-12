@@ -14,6 +14,9 @@ import LibraryPage from "./LibraryPage";
 
 let user: MyProfile | null = null;
 vi.mock("../../contexts/AuthContext", () => ({ useAuth: () => ({ user }) }));
+vi.mock("../../contexts/AccountFormContext", () => ({
+    useAccountForm: () => ({ openSignup: vi.fn(), openLogin: vi.fn() }),
+}));
 // The tiles' actions are their own tests; here they need no log flow.
 vi.mock("../../components/game/useTileActions", () => ({
     useTileActions: () => ({
@@ -70,6 +73,10 @@ describe("LibraryPage search past the catalogue", () => {
 
         expect(
             await screen.findByText("No titles match those filters")
+        ).toBeInTheDocument();
+        // A dead end no longer: the game can be asked for.
+        expect(
+            screen.getByRole("button", { name: "Ask for it" })
         ).toBeInTheDocument();
     });
 

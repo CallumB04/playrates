@@ -1,10 +1,15 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import {
+    THREAD_TOPICS,
+    TOPIC_WORDS,
     ThreadTitleSchema,
     isEmptyDoc,
+    isThreadTopic,
     newThreadTrail,
+    topicPath,
     type RichTextDoc,
+    type ThreadTopic,
 } from "@playrates/shared";
 import { useAuth } from "../../contexts/AuthContext";
 import { useAccountForm } from "../../contexts/AccountFormContext";
@@ -33,6 +38,16 @@ import {
 import { threadPath } from "../../components/community/paths";
 import SubmitHint from "../../components/community/SubmitHint";
 import HouseRules from "../../components/community/HouseRules";
+import { TopicIcon } from "../../components/community/ThreadStats";
+import { cn } from "../../lib/cn";
+import SegmentedChoice from "../../components/ui/SegmentedChoice";
+
+type SubjectKind = "game" | "topic";
+
+const KINDS: { value: SubjectKind; label: string }[] = [
+    { value: "game", label: "A game" },
+    { value: "topic", label: "A topic" },
+];
 
 const TITLE_MAX = 120;
 
@@ -50,17 +65,35 @@ const NewThreadPage = () => {
 
     const [params] = useSearchParams();
     const presetId = Number(params.get("game")) || undefined;
+    const topicParam = params.get("topic");
+    const presetTopic =
+        !presetId && isThreadTopic(topicParam) ? topicParam : undefined;
     const { data: preset } = useGame(presetId);
 
     /* A thread left half-written is kept on this device and picked up here,
-       unless this visit came from a different game's page: that's a fresh
-       thread about that game. */
+       unless this visit came from a different game's or topic's page:
+       that's a fresh thread about that. */
     const [restored] = useState(() => {
         const draft = readThreadDraft();
         if (!draft || !hasContent(draft)) return null;
-        if (presetId && draft.game && draft.game.id !== presetId) return null;
+        if (
+            presetId &&
+            (draft.topic || (draft.game && draft.game.id !== presetId))
+        )
+            return null;
+        if (
+            presetTopic &&
+            (draft.game || (draft.topic && draft.topic !== presetTopic))
+        )
+            return null;
         return draft;
     });
+    const [kind, setKind] = useState<SubjectKind>(
+        restored?.topic || (!restored?.game && presetTopic) ? "topic" : "game"
+    );
+    const [topic, setTopic] = useState<ThreadTopic | null>(
+        restored?.topic ?? presetTopic ?? null
+    );
     const [game, setGame] = useState<PickedGame | null>(restored?.game ?? null);
     const [touchedGame, setTouchedGame] = useState(!!restored?.game);
     const [title, setTitle] = useState(restored?.title ?? "");
@@ -70,14 +103,20 @@ const NewThreadPage = () => {
     const [editorKey, setEditorKey] = useState(0);
 
     useEffect(() => {
-        const draft = { game, title, body };
+        const draft = {
+            game: kind === "game" ? game : null,
+            topic: kind === "topic" ? topic : null,
+            title,
+            body,
+        };
         if (hasContent(draft)) writeThreadDraft(draft);
         else clearThreadDraft();
-    }, [game, title, body]);
+    }, [kind, game, topic, title, body]);
 
     const startOver = () => {
         clearThreadDraft();
         setGame(null);
+        setTopic(null);
         setTouchedGame(true);
         setTitle("");
         setBody(null);
@@ -114,7 +153,14 @@ const NewThreadPage = () => {
 
     const titleCheck = ThreadTitleSchema.safeParse(title);
     const errors = {
-        game: game ? undefined : "Pick the game this thread is about",
+        game:
+            kind === "topic"
+                ? topic
+                    ? undefined
+                    : "Pick the topic this thread is about"
+                : game
+                  ? undefined
+                  : "Pick the game this thread is about",
         title: titleCheck.success
             ? undefined
             : titleCheck.error.issues[0]?.message,
@@ -128,11 +174,16 @@ const NewThreadPage = () => {
     const submit = async (event: FormEvent) => {
         event.preventDefault();
         setAttempted(true);
-        if (!valid || !game || !body || uploading) return;
+        if (!valid || !body || uploading) return;
+        const subject =
+            kind === "topic"
+                ? topic && { kind: "topic" as const, topic }
+                : game && { kind: "game" as const, gameId: game.id };
+        if (!subject) return;
 
         try {
             const created = await createThread.mutateAsync({
-                subject: { kind: "game", gameId: game.id },
+                subject,
                 title: title.trim(),
                 body,
             });
@@ -148,7 +199,11 @@ const NewThreadPage = () => {
         }
     };
 
-    const backTo = presetId ? `/game/${presetId}` : "/community";
+    const backTo = presetId
+        ? `/game/${presetId}`
+        : presetTopic
+          ? topicPath(presetTopic)
+          : "/community";
 
     return (
         <div className="mx-auto flex w-full max-w-3xl flex-col gap-5">
@@ -159,7 +214,7 @@ const NewThreadPage = () => {
                 trail={
                     presetId
                         ? preset && newThreadTrail(preset)
-                        : newThreadTrail()
+                        : newThreadTrail(presetTopic)
                 }
                 actions={
                     restored && (
@@ -185,18 +240,73 @@ const NewThreadPage = () => {
                 noValidate
                 className={cardClass("flex flex-col gap-5")}
             >
-                <Field label="Game" error={attempted ? errors.game : undefined}>
-                    {(a11y) => (
-                        <GamePicker
-                            {...a11y}
-                            value={game}
-                            onChange={(next) => {
-                                setTouchedGame(true);
-                                setGame(next);
-                            }}
-                        />
+                <div className="flex flex-col gap-3">
+                    <SegmentedChoice
+                        segments={KINDS}
+                        value={kind}
+                        onChange={setKind}
+                        label="What this thread is about"
+                    />
+                    {kind === "game" ? (
+                        <Field
+                            label="Game"
+                            error={attempted ? errors.game : undefined}
+                        >
+                            {(a11y) => (
+                                <GamePicker
+                                    {...a11y}
+                                    value={game}
+                                    onChange={(next) => {
+                                        setTouchedGame(true);
+                                        setGame(next);
+                                    }}
+                                />
+                            )}
+                        </Field>
+                    ) : (
+                        <fieldset>
+                            <legend className="mb-2 text-label-sm text-content-muted">
+                                Topic
+                            </legend>
+                            <div className="grid gap-2 sm:grid-cols-2">
+                                {THREAD_TOPICS.map((value) => (
+                                    <label
+                                        key={value}
+                                        className={cn(
+                                            "flex min-h-11 cursor-pointer items-center gap-3 rounded-sm border px-3 py-2 text-body-sm",
+                                            topic === value
+                                                ? "border-brand bg-surface-selected text-content"
+                                                : "border-subtle text-content-secondary hover:border-strong"
+                                        )}
+                                    >
+                                        <input
+                                            type="radio"
+                                            name="topic"
+                                            value={value}
+                                            checked={topic === value}
+                                            onChange={() => setTopic(value)}
+                                            className="accent-brand"
+                                        />
+                                        <TopicIcon
+                                            topic={value}
+                                            size={16}
+                                            className="shrink-0 text-brand-text"
+                                        />
+                                        {TOPIC_WORDS[value].name}
+                                    </label>
+                                ))}
+                            </div>
+                            {attempted && errors.game && (
+                                <p
+                                    role="alert"
+                                    className="mt-1.5 text-xs text-danger"
+                                >
+                                    {errors.game}
+                                </p>
+                            )}
+                        </fieldset>
                     )}
-                </Field>
+                </div>
 
                 <Field
                     label="Title"

@@ -8,13 +8,14 @@ import { cn } from "../../lib/cn";
 import ActivitySparkline from "./ActivitySparkline";
 import ArtBackdrop from "../game/ArtBackdrop";
 import ContributorStack from "./ContributorStack";
-import { PeopleCount } from "./ThreadStats";
-import { threadPath } from "./paths";
+import { PeopleCount, TopicTile } from "./ThreadStats";
+import { subjectLabel, threadPath } from "./paths";
 
 /** The busiest thread of the fortnight on its game's own art, with the
  *  fortnight drawn on a frosted panel the art shows through. */
 const TrendingHero = ({ thread }: { thread: TrendingThread }) => {
     const game = thread.subject.kind === "game" ? thread.subject.game : null;
+    const topic = thread.subject.kind === "topic" ? thread.subject.topic : null;
 
     return (
         <Link
@@ -39,6 +40,12 @@ const TrendingHero = ({ thread }: { thread: TrendingThread }) => {
                             className="aspect-3/4 w-16 shrink-0 overflow-hidden rounded-sm shadow-cover sm:w-22"
                         />
                     )}
+                    {topic && (
+                        <TopicTile
+                            topic={topic}
+                            className="w-16 shrink-0 sm:w-22"
+                        />
+                    )}
                     <span className="flex min-w-0 flex-col gap-1">
                         <span className="inline-flex items-center gap-1.5 text-label-sm text-content-muted">
                             <Flame
@@ -51,9 +58,9 @@ const TrendingHero = ({ thread }: { thread: TrendingThread }) => {
                             </span>
                             Trending
                         </span>
-                        {game && (
+                        {(game || topic) && (
                             <span className="truncate text-label-sm text-content-secondary">
-                                {game.title}
+                                {subjectLabel(thread.subject)}
                             </span>
                         )}
                         <span className="mt-0.5 line-clamp-3 font-display text-xl leading-tight text-content group-hover:text-brand-text sm:text-2xl">

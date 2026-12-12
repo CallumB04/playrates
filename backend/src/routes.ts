@@ -68,6 +68,11 @@ import { createNotificationsService } from "./modules/notifications/notification
 import { createMyNotificationsRouter } from "./modules/notifications/notifications.routes.js";
 import { createCommunityService } from "./modules/community/community.service.js";
 import { createCommunityRouter } from "./modules/community/community.routes.js";
+import { createGameRequestsService } from "./modules/gameRequests/gameRequests.service.js";
+import {
+  createAdminGameRequestsRouter,
+  createGameRequestsRouter,
+} from "./modules/gameRequests/gameRequests.routes.js";
 import { createPlatformsRouter } from "./modules/platforms/platforms.js";
 import { createGenresRouter } from "./modules/genres/genres.js";
 import { createStatsRouter } from "./modules/stats/stats.js";
@@ -340,6 +345,7 @@ export const buildRoutes = ({
   });
 
   const { events, awards, showcase } = buildEvents(repos, eventImages);
+  const gameRequests = createGameRequestsService(repos.gameRequests);
 
   // Under /api so the host's rewrites reach it; the root one does not.
   router.get("/health", (_req, res) => {
@@ -353,6 +359,10 @@ export const buildRoutes = ({
     requireAuth,
     requireAdmin(repos.profiles),
     Router().use("/reports", createAdminReportsRouter({ service: reports })),
+    Router().use(
+      "/game-requests",
+      createAdminGameRequestsRouter({ service: gameRequests }),
+    ),
     Router().use(
       "/events",
       createAdminEventsRouter({ service: events }),
@@ -392,6 +402,11 @@ export const buildRoutes = ({
   router.use(
     "/reports",
     createReportsRouter({ service: reports, requireAuth }),
+  );
+
+  router.use(
+    "/game-requests",
+    createGameRequestsRouter({ service: gameRequests, requireAuth }),
   );
 
   router.use("/platforms", createPlatformsRouter(repos.platforms));

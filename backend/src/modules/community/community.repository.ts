@@ -1,4 +1,4 @@
-import type { ThreadSort } from "@playrates/shared";
+import type { ThreadSort, ThreadTopic } from "@playrates/shared";
 import type { Db } from "../../config/supabase.js";
 import type {
   CommunityMessageRow,
@@ -61,6 +61,7 @@ export interface LatestReplyRow {
 
 export interface ListThreadsOptions {
   gameId?: number;
+  topic?: ThreadTopic;
   /** Only threads this user has a standing message in. */
   participantId?: string;
   /** Only threads whose title, game or a standing message contains this. */
@@ -72,7 +73,7 @@ export interface ListThreadsOptions {
 }
 
 export interface CommunityRepository {
-  /** Game threads only; the patch notes have a place of their own. */
+  /** Every thread but the patch notes, which have a place of their own. */
   listThreads(
     options: ListThreadsOptions,
   ): Promise<{ rows: ThreadCardRow[]; total: number }>;
@@ -108,7 +109,8 @@ export interface CommunityRepository {
   /** The thread and its opening message, together. Returns the thread id. */
   createThread(input: {
     authorId: string;
-    gameId: number;
+    subject:
+      { kind: "game"; gameId: number } | { kind: "topic"; topic: ThreadTopic };
     title: string;
     body: unknown;
   }): Promise<number>;
@@ -191,6 +193,7 @@ export const createCommunityRepository = (db: Db): CommunityRepository => ({
 
   async listThreads({
     gameId,
+    topic,
     participantId,
     search,
     sort,
@@ -236,9 +239,10 @@ export const createCommunityRepository = (db: Db): CommunityRepository => ({
     let builder = db
       .from(THREADS)
       .select("*", { count: "exact" })
-      .eq("subject_kind", "game");
+      .neq("subject_kind", "patch_notes");
 
     if (gameId !== undefined) builder = builder.eq("game_id", gameId);
+    if (topic !== undefined) builder = builder.eq("topic", topic);
     if (threadIds) builder = builder.in("id", threadIds);
     if (!showSexualContent) {
       builder = builder.eq("game_has_sexual_content", false);
@@ -259,7 +263,7 @@ export const createCommunityRepository = (db: Db): CommunityRepository => ({
     let builder = db
       .from(THREADS)
       .select("*")
-      .eq("subject_kind", "game")
+      .neq("subject_kind", "patch_notes")
       .gt("recent_message_count", 0);
 
     if (!showSexualContent) {
@@ -275,7 +279,10 @@ export const createCommunityRepository = (db: Db): CommunityRepository => ({
   },
 
   async listBusiest(limit, showSexualContent, excludeIds) {
-    let builder = db.from(THREADS).select("*").eq("subject_kind", "game");
+    let builder = db
+      .from(THREADS)
+      .select("*")
+      .neq("subject_kind", "patch_notes");
 
     if (!showSexualContent) {
       builder = builder.eq("game_has_sexual_content", false);
@@ -362,14 +369,22 @@ export const createCommunityRepository = (db: Db): CommunityRepository => ({
     return (data as MessageCardRow | null) ?? null;
   },
 
-  async createThread({ authorId, gameId, title, body }) {
-    const { data, error } = await db.rpc("create_community_thread", {
-      p_author_id: authorId,
-      p_subject_kind: "game",
-      p_game_id: gameId,
-      p_title: title,
-      p_body: body,
-    });
+  async createThread({ authorId, subject, title, body }) {
+    const { data, error } =
+      subject.kind === "topic"
+        ? await db.rpc("create_topic_thread", {
+            p_author_id: authorId,
+            p_topic: subject.topic,
+            p_title: title,
+            p_body: body,
+          })
+        : await db.rpc("create_community_thread", {
+            p_author_id: authorId,
+            p_subject_kind: "game",
+            p_game_id: subject.gameId,
+            p_title: title,
+            p_body: body,
+          });
     if (error) throw error;
     return Number(data);
   },

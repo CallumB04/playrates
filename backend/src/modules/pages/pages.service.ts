@@ -27,6 +27,11 @@ import {
   listTrail,
   reviewTrail,
   threadTrail,
+  topicTrail,
+  topicPath,
+  isThreadTopic,
+  THREAD_TOPICS,
+  TOPIC_WORDS,
   EVENTS_CRUMB,
   EVENTS_WORDS,
   eventPath,
@@ -329,7 +334,11 @@ export const createPagesService = (repos: Repos) => {
     return {
       heading: thread.title,
       lead: [
-        thread.game_title ? `A thread about ${thread.game_title}` : "A thread",
+        thread.game_title
+          ? `A thread about ${thread.game_title}`
+          : thread.topic
+            ? `A thread in ${TOPIC_WORDS[thread.topic].name}`
+            : "A thread",
         thread.author_username ? `started by ${thread.author_username}` : null,
         `on ${formatDay(thread.created_at)}.`,
       ]
@@ -346,9 +355,25 @@ export const createPagesService = (repos: Repos) => {
           })),
         },
       ],
-      links: [{ href: "/community", label: "More community threads" }],
+      links: [
+        ...(thread.topic
+          ? [
+              {
+                href: topicPath(thread.topic),
+                label: `More threads in ${TOPIC_WORDS[thread.topic].name}`,
+              },
+            ]
+          : []),
+        { href: "/community", label: "More community threads" },
+      ],
     };
   };
+
+  const topicLinks = () =>
+    THREAD_TOPICS.map((topic) => ({
+      href: topicPath(topic),
+      label: TOPIC_WORDS[topic].name,
+    }));
 
   return {
     async game(id: number): Promise<HeadMeta | null> {
@@ -698,6 +723,53 @@ export const createPagesService = (repos: Repos) => {
             : {}),
         },
         body: threadBody(thread, messages),
+      };
+    },
+
+    /** A topic's threads, the busiest first. Only the topics there are. */
+    async topic(slug: string): Promise<HeadMeta | null> {
+      if (!isThreadTopic(slug)) return null;
+      const words = TOPIC_WORDS[slug];
+      const path = topicPath(slug);
+      const { rows } = await repos.community.listThreads({
+        topic: slug,
+        sort: "active",
+        from: 0,
+        to: THREADS_IN_BODY - 1,
+        showSexualContent: false,
+      });
+      return {
+        title: pageTitle(words.name),
+        description: words.description,
+        path,
+        image: DEFAULT_IMAGE,
+        card: "summary",
+        type: "website",
+        breadcrumbs: topicTrail(slug),
+        jsonLd: {
+          "@context": "https://schema.org",
+          "@type": "CollectionPage",
+          name: words.name,
+          description: words.description,
+          url: `${SITE_ORIGIN}${path}`,
+        },
+        body: {
+          heading: words.name,
+          lead: words.description,
+          sections: [
+            {
+              heading: "Busy threads",
+              items: rows.map((t) => ({
+                title: t.title,
+                href: `/community/thread/${t.id}`,
+              })),
+            },
+          ],
+          links: [
+            ...topicLinks().filter((link) => link.href !== path),
+            { href: "/community", label: "Community threads" },
+          ],
+        },
       };
     },
 
@@ -1075,10 +1147,13 @@ export const createPagesService = (repos: Repos) => {
               items: rows.map((t) => ({
                 title: t.title,
                 href: `/community/thread/${t.id}`,
-                meta: t.game_title ?? undefined,
+                meta:
+                  t.game_title ??
+                  (t.topic ? TOPIC_WORDS[t.topic].name : undefined),
               })),
             },
           ],
+          links: topicLinks(),
         };
       }
       return undefined;

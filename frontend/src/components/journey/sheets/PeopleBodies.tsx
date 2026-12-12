@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Link } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { ArrowRight, Check, UserPlus } from "lucide-react";
-import { threadPath } from "../../community/paths";
+import { subjectLabel, threadPath } from "../../community/paths";
 import type {
     FriendUser,
     Profile,
@@ -328,7 +328,9 @@ const ThreadLink = ({
                     {thread.title}
                 </span>
                 <span className="mt-0.5 block truncate text-label-sm text-content-muted">
-                    {game ? `${game.title} · ` : ""}
+                    {thread.subject.kind === "patch_notes"
+                        ? ""
+                        : `${subjectLabel(thread.subject)} · `}
                     {formatCount(thread.messageCount)}{" "}
                     {plural(thread.messageCount, "message")}
                 </span>

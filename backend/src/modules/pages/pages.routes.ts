@@ -202,6 +202,11 @@ export const createPagesRouter = ({
   );
 
   router.get(
+    "/community/topic/:topic",
+    render((req) => service.topic(String(req.params.topic))),
+  );
+
+  router.get(
     "/community/thread/:id",
     render(async (req) => {
       const id = numericParam(req.params.id);

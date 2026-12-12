@@ -5,7 +5,12 @@
  * stack); CI fails when that file and the migrations disagree.
  */
 
-import type { EmailMessageStatus, GameBackdrop } from "@playrates/shared";
+import type {
+  EmailMessageStatus,
+  GameBackdrop,
+  GameRequestStatus,
+  ThreadTopic,
+} from "@playrates/shared";
 
 export interface ProfileRow {
   id: string;
@@ -319,13 +324,25 @@ export interface NotificationRow {
 
 export interface CommunityThreadRow {
   id: number;
-  subject_kind: "game" | "patch_notes";
+  subject_kind: "game" | "patch_notes" | "topic";
   /** Set exactly when subject_kind is 'game'. */
   game_id: number | null;
+  /** Set exactly when subject_kind is 'topic'. Absent before the column. */
+  topic?: ThreadTopic | null;
   title: string;
   author_id: string | null;
   created_at: string;
   last_activity_at: string;
+}
+
+export interface GameRequestRow {
+  id: number;
+  user_id: string;
+  title: string;
+  note: string | null;
+  status: GameRequestStatus;
+  created_at: string;
+  resolved_at: string | null;
 }
 
 export interface CommunityMessageRow {
