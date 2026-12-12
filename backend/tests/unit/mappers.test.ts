@@ -12,6 +12,7 @@ import {
   toGameLogWithGame,
 } from "../../src/modules/game-logs/gameLogs.mapper.js";
 import { toGame } from "../../src/modules/games/games.mapper.js";
+import { toReview } from "../../src/modules/reviews/reviews.mapper.js";
 import { orderPair } from "../../src/modules/friends/friends.repository.js";
 import { toNotification } from "../../src/modules/notifications/notifications.mapper.js";
 import { relationFor } from "@playrates/shared";
@@ -20,6 +21,7 @@ import {
   buildGameLog,
   buildNotification,
   buildProfile,
+  buildReview,
 } from "../helpers/fixtures.js";
 
 describe("profile mapper", () => {
@@ -260,6 +262,25 @@ describe("game mapper", () => {
 
     expect(game.isTrending).toBe(true);
     expect(game.hasSexualContent).toBe(true);
+  });
+});
+
+describe("review mapper", () => {
+  it("carries the formatted body beside the plain one", () => {
+    const doc = {
+      type: "doc",
+      content: [{ type: "paragraph", content: [{ type: "text", text: "Hi" }] }],
+    };
+    const review = toReview(buildReview({ body: "Hi", rich_body: doc }));
+    expect(review.body).toBe("Hi");
+    expect(review.richBody).toEqual(doc);
+  });
+
+  it("gives a review written as plain text no formatted body", () => {
+    expect(toReview(buildReview()).richBody).toBeNull();
+    // A row read before the column existed.
+    const { rich_body: _, ...old } = buildReview();
+    expect(toReview(old as ReturnType<typeof buildReview>).richBody).toBeNull();
   });
 });
 

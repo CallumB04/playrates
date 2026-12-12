@@ -347,6 +347,78 @@ describe("a review per platform", () => {
   });
 });
 
+describe("a formatted review", () => {
+  const doc = {
+    type: "doc",
+    content: [
+      {
+        type: "paragraph",
+        content: [
+          { type: "text", text: "Great ending. ", marks: [{ type: "bold" }] },
+          { type: "text", text: "Ellie lives", marks: [{ type: "spoiler" }] },
+        ],
+      },
+    ],
+  };
+  const app = () =>
+    buildTestApp({ seed: { ...seed(), gameLogs: [buildGameLog({ id: 1 })] } })
+      .app;
+
+  it("keeps the formatting and writes a plain body with the spoiler hidden", async () => {
+    const server = app();
+    const saved = await request(server)
+      .put("/api/v1/me/logs/1/review")
+      .set(as(USER_A))
+      // A body that disagrees with the document loses to it.
+      .send({ body: "Ellie lives", richBody: doc });
+
+    expect(saved.status).toBe(201);
+    expect(saved.body.body).toBe("Great ending. [spoiler]");
+    expect(saved.body.richBody).toEqual(doc);
+
+    const listed = await request(server).get("/api/v1/games/1/reviews");
+    expect(listed.body.data[0].body).toBe("Great ending. [spoiler]");
+    expect(listed.body.data[0].richBody).toEqual(doc);
+  });
+
+  it("drops the formatting when an older tab saves plain text over it", async () => {
+    const server = app();
+    await request(server)
+      .put("/api/v1/me/logs/1/review")
+      .set(as(USER_A))
+      .send({ body: "x", richBody: doc });
+    const plain = await request(server)
+      .put("/api/v1/me/logs/1/review")
+      .set(as(USER_A))
+      .send({ body: "Rewritten in an old tab." });
+
+    expect(plain.status).toBe(200);
+    expect(plain.body.body).toBe("Rewritten in an old tab.");
+    expect(plain.body.richBody).toBeNull();
+  });
+
+  it("refuses a picture in a review", async () => {
+    const response = await request(app())
+      .put("/api/v1/me/logs/1/review")
+      .set(as(USER_A))
+      .send({
+        body: "x",
+        richBody: {
+          type: "doc",
+          content: [
+            { type: "paragraph", content: [{ type: "text", text: "Look" }] },
+            {
+              type: "image",
+              attrs: { src: "https://cdn.example/a.webp", alt: "A shot" },
+            },
+          ],
+        },
+      });
+
+    expect(response.status).toBe(422);
+  });
+});
+
 describe("my logs of a game", () => {
   it("bundles every console's log with its review and the totals", async () => {
     const { app } = buildTestApp({

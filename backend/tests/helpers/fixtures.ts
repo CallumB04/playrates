@@ -143,6 +143,7 @@ export const buildReview = (overrides: Partial<ReviewRow> = {}): ReviewRow => ({
   body: "Still the benchmark for open world side quests.",
   is_public: true,
   contains_spoilers: false,
+  rich_body: null,
   created_at: LONG_AGO,
   updated_at: LONG_AGO,
   ...overrides,

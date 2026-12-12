@@ -9,6 +9,7 @@ import type { ReviewSort } from "@playrates/shared";
 import {
   canSeeProfile,
   isUpvoteMilestone,
+  reviewBodyOf,
   type ReactionState,
 } from "@playrates/shared";
 import {
@@ -328,7 +329,10 @@ export const createReviewsService = (
         log.game_id,
         log.id,
         {
-          body: input.body,
+          // A tab from before formatting sends plain text alone, and what it
+          // saves is the newest version, so the formatting goes.
+          body: input.richBody ? reviewBodyOf(input.richBody) : input.body,
+          rich_body: input.richBody ?? null,
           is_public: input.isPublic,
           contains_spoilers: input.containsSpoilers,
         },

@@ -241,6 +241,9 @@ export interface ReviewRow {
   is_public: boolean;
   /** Hides the body until a reader asks to see it. */
   contains_spoilers: boolean;
+  /** The review with its formatting; `body` is its plain text. Null for a
+   *  review written as plain text. */
+  rich_body: unknown;
   created_at: string;
   updated_at: string;
 }

@@ -1,5 +1,12 @@
 import {
     cleanBreakdown,
+    fromPlainText,
+    isEmptyDoc,
+    REVIEW_MAX_CHARS,
+    reviewBodyOf,
+    toPlainText,
+    type ReviewInput,
+    type RichTextDoc,
     type GameLog,
     type GameLogInput,
     type GameStatus,
@@ -21,7 +28,8 @@ export interface LogDraft {
     system: string;
     achievementsCompleted: string;
     achievementsTotal: string;
-    reviewBody: string;
+    /** Null with nothing written. */
+    reviewDoc: RichTextDoc | null;
     reviewIsPublic: boolean;
     reviewSpoilers: boolean;
     /** 1 to 5 flames, for a backlog log. */
@@ -42,7 +50,7 @@ export const emptyDraft: LogDraft = {
     system: "",
     achievementsCompleted: "",
     achievementsTotal: "",
-    reviewBody: "",
+    reviewDoc: null,
     reviewIsPublic: true,
     reviewSpoilers: false,
     hype: null,
@@ -50,7 +58,12 @@ export const emptyDraft: LogDraft = {
 };
 
 export type LogAction =
-    | { type: "set"; field: keyof LogDraft; value: string | boolean | null }
+    | {
+          type: "set";
+          field: Exclude<keyof LogDraft, "reviewDoc">;
+          value: string | boolean | null;
+      }
+    | { type: "review"; value: RichTextDoc }
     | { type: "status"; value: GameStatus }
     | { type: "system"; value: string; platform: string }
     | { type: "playedStatus"; value: PlayedStatus | null }
@@ -69,10 +82,34 @@ export type LogAction =
           log: GameLog | null;
           review?: {
               body: string;
+              richBody?: RichTextDoc | null;
               isPublic: boolean;
               containsSpoilers: boolean;
           } | null;
       };
+
+/** A review written before formatting opens as the plain text it was. */
+const reviewDocOf = (
+    review: { body: string; richBody?: RichTextDoc | null } | null | undefined
+): RichTextDoc | null =>
+    review ? (review.richBody ?? fromPlainText(review.body)) : null;
+
+/** How long the review reads, against its limit. */
+export const reviewLength = (draft: LogDraft): number =>
+    draft.reviewDoc ? toPlainText(draft.reviewDoc).length : 0;
+
+/** The review as the API wants it, or null for none. The plain body goes
+ *  too, for the formatting-blind; the server writes its own from the
+ *  document either way. */
+export const toReviewInput = (draft: LogDraft): ReviewInput | null =>
+    draft.reviewDoc
+        ? {
+              body: reviewBodyOf(draft.reviewDoc),
+              richBody: draft.reviewDoc,
+              isPublic: draft.reviewIsPublic,
+              containsSpoilers: draft.reviewSpoilers,
+          }
+        : null;
 
 const numberOrEmpty = (value: number | null): string =>
     value === null ? "" : String(value);
@@ -117,12 +154,20 @@ export const logReducer = (state: LogDraft, action: LogAction): LogDraft => {
         case "set":
             return { ...state, [action.field]: action.value } as LogDraft;
 
+        // An emptied editor is no review, as an untouched one is, so
+        // writing and then clearing it leaves nothing to discard.
+        case "review":
+            return {
+                ...state,
+                reviewDoc: isEmptyDoc(action.value) ? null : action.value,
+            };
+
         case "hydrate": {
             const { log, review } = action;
             if (!log) {
                 return {
                     ...emptyDraft,
-                    reviewBody: review?.body ?? "",
+                    reviewDoc: reviewDocOf(review),
                     reviewIsPublic: review?.isPublic ?? true,
                     reviewSpoilers: review?.containsSpoilers ?? false,
                 };
@@ -139,7 +184,7 @@ export const logReducer = (state: LogDraft, action: LogAction): LogDraft => {
                 system: log.system ?? "",
                 achievementsCompleted: numberOrEmpty(log.achievementsCompleted),
                 achievementsTotal: numberOrEmpty(log.achievementsTotal),
-                reviewBody: review?.body ?? "",
+                reviewDoc: reviewDocOf(review),
                 reviewIsPublic: review?.isPublic ?? true,
                 reviewSpoilers: review?.containsSpoilers ?? false,
                 hype: log.hype ?? null,
@@ -200,6 +245,10 @@ export const validateDraft = (draft: LogDraft): string | null => {
     const total = toNumber(draft.achievementsTotal);
     if (completed !== null && total !== null && completed > total) {
         return "Completed achievements can’t exceed the total.";
+    }
+
+    if (reviewLength(draft) > REVIEW_MAX_CHARS) {
+        return `A review can be ${REVIEW_MAX_CHARS.toLocaleString("en-GB")} characters at most.`;
     }
 
     const start = toDate(draft.startDate);

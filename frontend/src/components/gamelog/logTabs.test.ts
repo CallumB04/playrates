@@ -1,3 +1,4 @@
+import { fromPlainText } from "@playrates/shared";
 import { describe, expect, it } from "vitest";
 import type { LogWithReview } from "@playrates/shared";
 import { buildGameLog } from "../../test/msw/handlers";
@@ -40,7 +41,10 @@ describe("hasChanges", () => {
         expect(
             hasChanges({
                 ...saved,
-                draft: { ...saved.draft, reviewBody: "Loved it" },
+                draft: {
+                    ...saved.draft,
+                    reviewDoc: fromPlainText("Loved it"),
+                },
             })
         ).toBe(true);
     });
@@ -81,7 +85,7 @@ describe("log tabs", () => {
         );
         expect(tab.hadReview).toBe(true);
         expect(tab.draft).toMatchObject({
-            reviewBody: "Good.",
+            reviewDoc: fromPlainText("Good."),
             reviewIsPublic: false,
             reviewSpoilers: true,
         });

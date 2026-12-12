@@ -23,6 +23,7 @@ export const tabForLog = (log: LogWithReview): LogTab => {
         review: log.review
             ? {
                   body: log.review.body,
+                  richBody: log.review.richBody,
                   isPublic: log.review.isPublic,
                   containsSpoilers: log.review.containsSpoilers,
               }

@@ -1,13 +1,13 @@
-import { useEffect, useRef, type ReactNode } from "react";
+import type { ReactNode } from "react";
+import type { RichTextDoc } from "@playrates/shared";
 import Popup from "../ui/Popup";
 import Button from "../ui/Button";
-import { Textarea } from "../ui/Input";
+import ReviewEditor from "./ReviewEditor";
 
 interface ExpandedReviewProps {
     gameTitle?: string;
-    value: string;
-    onChange: (value: string) => void;
-    maxLength: number;
+    value: RichTextDoc | null;
+    onChange: (value: RichTextDoc) => void;
     placeholder: string;
     /** The spoiler and visibility switches and the count, as the log
      *  editor shows them. */
@@ -24,56 +24,40 @@ const ExpandedReview = ({
     gameTitle,
     value,
     onChange,
-    maxLength,
     placeholder,
     controls,
     onClose,
-}: ExpandedReviewProps) => {
-    const fieldRef = useRef<HTMLTextAreaElement>(null);
-
-    // Runs after Modal's own focus, so the caret lands where writing left off.
-    useEffect(() => {
-        const field = fieldRef.current;
-        if (!field) return;
-        field.focus();
-        field.setSelectionRange(field.value.length, field.value.length);
-    }, []);
-
-    return (
-        <Popup
-            onClose={onClose}
-            titleId="expanded-review-title"
-            width="w-full sm:max-w-[960px]"
-            title={gameTitle ?? "Your review"}
-            footer={
-                <div className="flex">
-                    <Button
-                        onClick={onClose}
-                        className="w-full sm:ml-auto sm:w-auto"
-                    >
-                        Done
-                    </Button>
-                </div>
-            }
-        >
-            <div className="flex flex-col gap-4">
-                <div className="flex flex-wrap items-center gap-3.5">
-                    {controls}
-                </div>
-                {/* Sized to the screen rather than stretched to fill the
-                    panel: the frame's body doesn't grow. */}
-                <Textarea
-                    ref={fieldRef}
-                    maxLength={maxLength}
-                    aria-label="Review"
-                    value={value}
-                    onChange={(e) => onChange(e.target.value)}
-                    placeholder={placeholder}
-                    className="h-[50dvh] leading-relaxed sm:h-[60dvh]"
-                />
+}: ExpandedReviewProps) => (
+    <Popup
+        onClose={onClose}
+        titleId="expanded-review-title"
+        width="w-full sm:max-w-[960px]"
+        title={gameTitle ?? "Your review"}
+        footer={
+            <div className="flex">
+                <Button
+                    onClick={onClose}
+                    className="w-full sm:ml-auto sm:w-auto"
+                >
+                    Done
+                </Button>
             </div>
-        </Popup>
-    );
-};
+        }
+    >
+        <div className="flex flex-col gap-4">
+            <div className="flex flex-wrap items-center gap-3.5">
+                {controls}
+            </div>
+            <ReviewEditor
+                label="Review"
+                initial={value}
+                onChange={onChange}
+                placeholder={placeholder}
+                tall
+                autoFocus
+            />
+        </div>
+    </Popup>
+);
 
 export default ExpandedReview;

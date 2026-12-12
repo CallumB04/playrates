@@ -282,3 +282,21 @@ export const RichTextDocSchema: z.ZodType<RichTextDoc, unknown> = z
       });
     }
   });
+
+/** Plain text as a document, a paragraph per line, so a review written
+ *  before formatting opens in the editor as it was written. Null for
+ *  nothing but whitespace. */
+export const fromPlainText = (text: string): RichTextDoc | null => {
+  const trimmed = text.trim();
+  if (!trimmed) return null;
+  return {
+    type: "doc",
+    content: trimmed
+      .split(/\r?\n/)
+      .map((line) =>
+        line.length > 0
+          ? { type: "paragraph", content: [{ type: "text", text: line }] }
+          : { type: "paragraph" },
+      ),
+  };
+};

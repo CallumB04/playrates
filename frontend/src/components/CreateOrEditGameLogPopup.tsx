@@ -1,5 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { headlineOf } from "@playrates/shared";
+import {
+    headlineOf,
+    REVIEW_MAX_CHARS,
+    type RichTextDoc,
+} from "@playrates/shared";
 import { ApiError } from "../api";
 import { useGame, usePlatformSystems } from "../hooks/queries/useGames";
 import {
@@ -19,7 +23,8 @@ import ConfirmPopup from "./ui/ConfirmPopup";
 import Button from "./ui/Button";
 import Toggle from "./ui/Toggle";
 import Field from "./ui/Field";
-import { Input, NumberInput, Textarea } from "./ui/Input";
+import { Input, NumberInput } from "./ui/Input";
+import ReviewEditor from "./gamelog/ReviewEditor";
 import RatingMeter from "./ui/RatingMeter";
 import HypeMeter from "./gamelog/HypeMeter";
 import Dropdown from "./ui/Dropdown";
@@ -38,7 +43,9 @@ import {
     filledDetails,
     HOURS_HINT,
     logReducer,
+    reviewLength,
     toGameLogInput,
+    toReviewInput,
     unreadableHours,
     validateDraft,
     type LogAction,
@@ -60,8 +67,6 @@ import { ChevronDown, ChevronRight, Maximize2, Plus, X } from "lucide-react";
 import { cn } from "../lib/cn";
 import { formatPercent, formatRating, releaseYear } from "../lib/format";
 import { completionTone } from "../lib/completionTone";
-
-const REVIEW_MAX = 5000;
 
 interface CreateOrEditGameLogPopupProps {
     gameId: number;
@@ -86,7 +91,7 @@ const CreateOrEditGameLogPopup = ({
     onClose,
 }: CreateOrEditGameLogPopupProps) => {
     const notify = useNotify();
-    const reviewRef = useRef<HTMLTextAreaElement>(null);
+    const reviewRef = useRef<HTMLDivElement>(null);
     const playedOn = usePlayedOn();
 
     const { data: game } = useGame(gameId);
@@ -110,6 +115,9 @@ const CreateOrEditGameLogPopup = ({
     const [confirmingDiscard, setConfirmingDiscard] = useState(false);
     const [detailsOpen, setDetailsOpen] = useState(false);
     const [reviewExpanded, setReviewExpanded] = useState(false);
+    /* The editor reads its starting text once, so it starts again from the
+       draft after the expanded one has written to it. */
+    const [reviewVersion, setReviewVersion] = useState(0);
     const [categoriesOpen, setCategoriesOpen] = useState(false);
 
     useEffect(() => {
@@ -156,7 +164,6 @@ const CreateOrEditGameLogPopup = ({
     useEffect(() => {
         if (!focusReview || !hydrated) return;
         reviewRef.current?.scrollIntoView({ block: "center" });
-        reviewRef.current?.focus({ preventScroll: true });
     }, [focusReview, hydrated]);
 
     // Only what this game is actually on: the full list runs to every machine
@@ -308,16 +315,12 @@ const CreateOrEditGameLogPopup = ({
             created ||= t.logId === null;
             if (t.draft.system) writeLastSystem(t.draft.system);
 
-            const body = t.draft.reviewBody.trim();
+            const review = toReviewInput(t.draft);
             try {
-                if (body) {
+                if (review) {
                     await mutations.saveReview.mutateAsync({
                         logId: saved.id,
-                        input: {
-                            body,
-                            isPublic: t.draft.reviewIsPublic,
-                            containsSpoilers: t.draft.reviewSpoilers,
-                        },
+                        input: review,
                     });
                 } else if (t.hadReview) {
                     await mutations.removeReview.mutateAsync(saved.id);
@@ -397,8 +400,9 @@ const CreateOrEditGameLogPopup = ({
         tab.logId !== null &&
         bundle?.logs.find((l) => l.id === tab.logId);
 
-    const setReviewBody = (value: string) =>
-        dispatch({ type: "set", field: "reviewBody", value });
+    const setReviewDoc = (value: RichTextDoc) =>
+        dispatch({ type: "review", value });
+    const length = reviewLength(draft);
     const reviewPlaceholder =
         several && consoleName
             ? `Your review of the ${consoleName} version`
@@ -419,8 +423,15 @@ const CreateOrEditGameLogPopup = ({
                 }
                 label={draft.reviewIsPublic ? "Public" : "Private"}
             />
-            <span className="text-label-sm text-content-muted">
-                {draft.reviewBody.length} / {REVIEW_MAX}
+            <span
+                className={cn(
+                    "text-label-sm tabular-nums",
+                    length > REVIEW_MAX_CHARS
+                        ? "text-danger"
+                        : "text-content-muted"
+                )}
+            >
+                {length} / {REVIEW_MAX_CHARS}
             </span>
         </>
     );
@@ -666,16 +677,16 @@ const CreateOrEditGameLogPopup = ({
                                 </button>
                             </div>
                         </div>
-                        <Textarea
-                            ref={reviewRef}
-                            rows={3}
-                            maxLength={REVIEW_MAX}
-                            aria-label="Review"
-                            value={draft.reviewBody}
-                            onChange={(e) => setReviewBody(e.target.value)}
-                            className="min-h-[74px] leading-relaxed"
-                            placeholder={reviewPlaceholder}
-                        />
+                        <div ref={reviewRef}>
+                            <ReviewEditor
+                                key={`${hydrated}:${active}:${reviewVersion}`}
+                                label="Review"
+                                initial={draft.reviewDoc}
+                                onChange={setReviewDoc}
+                                placeholder={reviewPlaceholder}
+                                autoFocus={focusReview && hydrated}
+                            />
+                        </div>
                     </div>
                 )}
 
@@ -957,12 +968,14 @@ const CreateOrEditGameLogPopup = ({
             {reviewExpanded && (
                 <ExpandedReview
                     gameTitle={game?.title}
-                    value={draft.reviewBody}
-                    onChange={setReviewBody}
-                    maxLength={REVIEW_MAX}
+                    value={draft.reviewDoc}
+                    onChange={setReviewDoc}
                     placeholder={reviewPlaceholder}
                     controls={reviewControls}
-                    onClose={() => setReviewExpanded(false)}
+                    onClose={() => {
+                        setReviewExpanded(false);
+                        setReviewVersion((v) => v + 1);
+                    }}
                 />
             )}
 

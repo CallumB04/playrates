@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { lazy, Suspense, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { Flag } from "lucide-react";
@@ -31,6 +31,13 @@ import AboutGame from "./components/AboutGame";
 import MoreFromAuthor from "./components/MoreFromAuthor";
 import MoreOfGame from "./components/MoreOfGame";
 import { cn } from "../../lib/cn";
+
+/* Loaded, not imported: a second static importer split it from the
+   community pages' chunk, and every new chunk is a name the first load
+   has to carry. */
+const RichTextView = lazy(
+    () => import("../../components/community/RichTextView")
+);
 import PageBackdrop, {
     TALL_BACKDROP_OFFSET,
 } from "../../components/layout/PageBackdrop";
@@ -97,6 +104,11 @@ const ReviewPage = () => {
 
     const status = reviewStatus(review);
     const { name: platformName, Icon: PlatformIcon } = playedOn(review);
+    const plainBody = (
+        <p className="max-w-[68ch] text-body leading-relaxed wrap-break-word whitespace-pre-line text-content sm:text-[17px]">
+            {review.body}
+        </p>
+    );
     const canReport = !!user && user.id !== author?.id;
 
     return (
@@ -209,9 +221,17 @@ const ReviewPage = () => {
                             covered={review.containsSpoilers}
                             revealLabel="Show review"
                         >
-                            <p className="max-w-[68ch] text-body leading-relaxed wrap-break-word whitespace-pre-line text-content sm:text-[17px]">
-                                {review.body}
-                            </p>
+                            {review.richBody ? (
+                                // The plain words while the formatting loads.
+                                <Suspense fallback={plainBody}>
+                                    <RichTextView
+                                        doc={review.richBody}
+                                        className="max-w-[68ch] leading-relaxed wrap-break-word text-content sm:text-[17px]"
+                                    />
+                                </Suspense>
+                            ) : (
+                                plainBody
+                            )}
                         </SpoilerCover>
 
                         <div className="flex flex-wrap items-center justify-between gap-3 border-t border-subtle pt-4">

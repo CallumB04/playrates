@@ -1131,14 +1131,14 @@ isOneToOne: false
                   ]
                 },"reviews": {
                   Row: {
-                    "body": string,"contains_spoilers": boolean,"created_at": string,"game_id": number,"id": number,"is_public": boolean,"log_id": number,"updated_at": string,"user_id": string
+                    "body": string,"contains_spoilers": boolean,"created_at": string,"game_id": number,"id": number,"is_public": boolean,"log_id": number,"rich_body": Json | null,"updated_at": string,"user_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "body": string,"contains_spoilers"?: boolean,"created_at"?: string,"game_id": number,"id"?: never,"is_public"?: boolean,"log_id": number,"updated_at"?: string,"user_id": string
+                    "body": string,"contains_spoilers"?: boolean,"created_at"?: string,"game_id": number,"id"?: never,"is_public"?: boolean,"log_id": number,"rich_body"?: Json | null,"updated_at"?: string,"user_id": string
                   }
                   Update: {
-                    "body"?: string,"contains_spoilers"?: boolean,"created_at"?: string,"game_id"?: number,"id"?: never,"is_public"?: boolean,"log_id"?: number,"updated_at"?: string,"user_id"?: string
+                    "body"?: string,"contains_spoilers"?: boolean,"created_at"?: string,"game_id"?: number,"id"?: never,"is_public"?: boolean,"log_id"?: number,"rich_body"?: Json | null,"updated_at"?: string,"user_id"?: string
                   }
                   Relationships: [
                     {
@@ -1858,7 +1858,7 @@ isOneToOne: false
                   ]
                 },"review_cards": {
                   Row: {
-                    "author_accent": string | null,"author_avatar_url": string | null,"author_first_name": string | null,"author_last_seen_at": string | null,"author_profile_visibility": string | null,"author_username": string | null,"body": string,"contains_spoilers": boolean,"created_at": string,"game_cover_url": string | null,"game_has_sexual_content": boolean,"game_id": number,"game_slug": string,"game_title": string,"hours_played": number | null,"id": number,"is_public": boolean,"log_id": number,"platform_slug": string | null,"played_status": string | null,"rating": number | null,"status": string | null,"system_slug": string | null,"updated_at": string,"user_id": string,"vote_count": number | null
+                    "author_accent": string | null,"author_avatar_url": string | null,"author_first_name": string | null,"author_last_seen_at": string | null,"author_profile_visibility": string | null,"author_username": string | null,"body": string,"contains_spoilers": boolean,"created_at": string,"game_cover_url": string | null,"game_has_sexual_content": boolean,"game_id": number,"game_slug": string,"game_title": string,"hours_played": number | null,"id": number,"is_public": boolean,"log_id": number,"platform_slug": string | null,"played_status": string | null,"rating": number | null,"rich_body": Json | null,"status": string | null,"system_slug": string | null,"updated_at": string,"user_id": string,"vote_count": number | null
                   }
                   ComputedFields: never
                   Relationships: [

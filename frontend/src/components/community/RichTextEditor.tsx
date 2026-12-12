@@ -40,6 +40,10 @@ interface RichTextEditorProps {
     onUploadingChange?: (uploading: boolean) => void;
     /** Ctrl+Enter (Cmd+Enter on a Mac). Plain Enter is a new line. */
     onSubmit?: () => void;
+    /** False for writing that holds words alone, as a review does. */
+    pictures?: boolean;
+    /** Room to write at length, for an editor that has the screen. */
+    tall?: boolean;
     className?: string;
 }
 
@@ -92,6 +96,8 @@ const RichTextEditor = ({
     disabled = false,
     onUploadingChange,
     onSubmit,
+    pictures = true,
+    tall = false,
     className,
 }: RichTextEditorProps) => {
     const notify = useNotify();
@@ -117,7 +123,9 @@ const RichTextEditor = ({
                 strike: false,
                 link: false,
             }),
-            Image.configure({ inline: false, allowBase64: false }),
+            ...(pictures
+                ? [Image.configure({ inline: false, allowBase64: false })]
+                : []),
             Spoiler,
             Placeholder.configure({ placeholder }),
         ],
@@ -129,12 +137,22 @@ const RichTextEditor = ({
                 "aria-label": label,
                 "aria-multiline": "true",
                 role: "textbox",
-                class: "rich-text min-h-32 px-3.5 py-3 text-body",
+                class: cn(
+                    "rich-text px-3.5 py-3 text-body",
+                    tall ? "min-h-[45dvh] sm:min-h-[55dvh]" : "min-h-32"
+                ),
             },
             /* A picture pasted from another site would point at that site;
                the API only shows ones uploaded here, so they are left out
                and the text comes through on its own. */
             transformPastedHTML: (html) => html.replace(/<img[^>]*>/gi, ""),
+            /* ProseMirror cancels every Escape, which the popup around it
+               reads as handled, so Escape from the editor never asked
+               whether to drop what was written. Left alone, it reaches
+               the popup. */
+            handleDOMEvents: {
+                keydown: (_view, event) => event.key === "Escape",
+            },
             handleKeyDown: (_view, event) => {
                 if (
                     event.key !== "Enter" ||
@@ -149,13 +167,13 @@ const RichTextEditor = ({
             },
             handlePaste: (_view, event) => {
                 const files = imageFiles(event.clipboardData?.files);
-                if (files.length === 0) return false;
+                if (!pictures || files.length === 0) return false;
                 uploadRef.current(files);
                 return true;
             },
             handleDrop: (_view, event) => {
                 const files = imageFiles(event.dataTransfer?.files);
-                if (files.length === 0) return false;
+                if (!pictures || files.length === 0) return false;
                 event.preventDefault();
                 uploadRef.current(files);
                 return true;
@@ -345,26 +363,32 @@ const RichTextEditor = ({
                     <ListOrdered size={17} aria-hidden />
                 </ToolButton>
 
-                <span aria-hidden className="mx-1 h-5 w-px bg-subtle" />
+                {pictures && (
+                    <>
+                        <span aria-hidden className="mx-1 h-5 w-px bg-subtle" />
 
-                <ToolButton
-                    label="Add a picture"
-                    disabled={disabled}
-                    onClick={() => fileRef.current?.click()}
-                >
-                    <ImagePlus size={17} aria-hidden />
-                </ToolButton>
-                <input
-                    ref={fileRef}
-                    type="file"
-                    accept="image/*"
-                    multiple
-                    hidden
-                    onChange={(event) => {
-                        uploadRef.current(imageFiles(event.target.files));
-                        event.target.value = "";
-                    }}
-                />
+                        <ToolButton
+                            label="Add a picture"
+                            disabled={disabled}
+                            onClick={() => fileRef.current?.click()}
+                        >
+                            <ImagePlus size={17} aria-hidden />
+                        </ToolButton>
+                        <input
+                            ref={fileRef}
+                            type="file"
+                            accept="image/*"
+                            multiple
+                            hidden
+                            onChange={(event) => {
+                                uploadRef.current(
+                                    imageFiles(event.target.files)
+                                );
+                                event.target.value = "";
+                            }}
+                        />
+                    </>
+                )}
 
                 {uploading > 0 && (
                     <span className="ml-auto flex items-center gap-2 px-2 text-label-sm text-content-muted">
