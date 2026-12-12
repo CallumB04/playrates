@@ -165,7 +165,7 @@ export const createListsService = (
     const rows = inOrder(await games.findByIds(ids), ids);
     if (rows.length !== ids.length) throw AppError.notFound("Game");
     if (rows.some((row) => row.has_sexual_content)) {
-      throw AppError.validation("An adult game can't go in a list");
+      throw AppError.validation("An adult game can’t go in a list");
     }
     return rows;
   };
@@ -363,7 +363,7 @@ export const createListsService = (
     async toggleVote(userId: string, listId: number): Promise<VoteResult> {
       const card = await visibleCard(listId, userId);
       if (card.user_id === userId) {
-        throw AppError.forbidden("You can't love your own list");
+        throw AppError.forbidden("You can’t love your own list");
       }
       const { state, added } = await react(
         repo.reactions,

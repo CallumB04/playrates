@@ -195,7 +195,7 @@ export const createEventsService = ({
     async update(id: number, input: AdminEventInput): Promise<EventDetail> {
       const row = await eventOf(id);
       if (row.kind !== input.kind) {
-        throw AppError.validation("An event can't change its kind");
+        throw AppError.validation("An event can’t change its kind");
       }
       await repo.update(id, fields(input));
       await kinds[row.kind].save(id, input);

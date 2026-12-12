@@ -27,7 +27,7 @@ const PAGE = 1000;
 const platformTaken = () =>
   AppError.conflict(
     "platform_taken",
-    "You've already logged this game on that platform",
+    "You’ve already logged this game on that platform",
   );
 
 /**
@@ -426,7 +426,7 @@ export const createGameLogsRepository = (db: Db): GameLogsRepository => ({
     );
     if (error?.code === UNIQUE_VIOLATION) throw platformTaken();
     if (error?.code === FOREIGN_KEY_VIOLATION) {
-      throw AppError.validation("Some of those games aren't in the catalogue");
+      throw AppError.validation("Some of those games aren’t in the catalogue");
     }
     if (error) throw error;
     return count ?? logs.length;

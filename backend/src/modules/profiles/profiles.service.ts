@@ -229,7 +229,7 @@ export const createProfilesService = (
           throw new AppError(
             422,
             "validation_failed",
-            "Confirm you're 18 or over to show these",
+            "Confirm you’re 18 or over to show these",
           );
         }
         if (!row?.adult_confirmed_at) {
@@ -328,12 +328,12 @@ export const createProfilesService = (
   ): Promise<MyProfile> {
     if (!(await backgrounds.hasLogged(callerId, gameId))) {
       throw AppError.forbidden(
-        "You can only use pictures from games you've logged",
+        "You can only use pictures from games you’ve logged",
       );
     }
     const offered = await backgrounds.backdrops(gameId);
     if (!offered.some((b) => b.url === url)) {
-      throw AppError.validation("That picture isn't one of this game's");
+      throw AppError.validation("That picture isn’t one of this game’s");
     }
     if (!(await backgrounds.owns(callerId, url))) {
       throw new AppError(402, "insufficient_tokens", "Buy that picture first");

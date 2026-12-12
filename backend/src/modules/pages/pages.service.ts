@@ -558,7 +558,7 @@ export const createPagesService = (repos: Repos) => {
         links: [
           {
             href: `/user/${row.owner_username}`,
-            label: `${row.owner_username}'s profile`,
+            label: `${row.owner_username}’s profile`,
           },
         ],
       };
@@ -634,11 +634,11 @@ export const createPagesService = (repos: Repos) => {
       const more = named.length - shown.length;
       const description =
         shown.length === 0
-          ? `${profile.username}'s 25 games, one for each category, on PlayRates.`
+          ? `${profile.username}’s 25 games, one for each category, on PlayRates.`
           : `${shown.join(" · ")}${more > 0 ? `, and ${more} more` : ""}. ${named.length} of ${GAMING_25_SIZE} picked on PlayRates.`;
 
       const body: PageBody = {
-        heading: `${profile.username}'s Gaming 25`,
+        heading: `${profile.username}’s Gaming 25`,
         lead: `${named.length} of ${GAMING_25_SIZE} picked, one game for each category.`,
         sections: [
           {
@@ -652,7 +652,7 @@ export const createPagesService = (repos: Repos) => {
         links: [
           {
             href: `/user/${profile.username}`,
-            label: `${profile.username}'s profile`,
+            label: `${profile.username}’s profile`,
           },
         ],
       };
@@ -660,7 +660,7 @@ export const createPagesService = (repos: Repos) => {
       return {
         body,
         breadcrumbs: gaming25Trail(profile.username),
-        title: pageTitle(`${profile.username}'s Gaming 25`),
+        title: pageTitle(`${profile.username}’s Gaming 25`),
         description: truncateDescription(description),
         path,
         image: `${SITE_ORIGIN}/api/v1/gaming-25/${encodeURIComponent(profile.username)}/image.png?layout=wide&v=${gaming25ImageQueryVersion(card.updated_at, profile.card_theme ?? "default")}`,

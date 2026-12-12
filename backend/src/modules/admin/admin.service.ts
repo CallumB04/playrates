@@ -290,7 +290,7 @@ export const createAdminService = (deps: {
       const ok = await gamesService.resyncDetails(id, actorId);
       if (!ok) {
         throw AppError.upstream(
-          "IGDB did not return this game's details. The game log has the reason.",
+          "IGDB did not return this game’s details. The game log has the reason.",
         );
       }
       return findGame(id);

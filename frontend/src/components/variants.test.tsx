@@ -169,7 +169,7 @@ describe("ProfilePicture variants", () => {
             </MemoryRouter>
         );
         expect(
-            withPicture.getByAltText("devuser's profile picture")
+            withPicture.getByAltText("devuser’s profile picture")
         ).toBeInTheDocument();
 
         const withoutPicture = render(

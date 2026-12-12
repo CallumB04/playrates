@@ -135,7 +135,7 @@ export const createAwardsService = ({
     const row = await games.findById(gameId);
     if (!row) throw AppError.notFound("Game");
     if (row.has_sexual_content) {
-      throw AppError.validation("An adult game can't be a nominee");
+      throw AppError.validation("An adult game can’t be a nominee");
     }
   };
 

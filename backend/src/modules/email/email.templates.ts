@@ -60,20 +60,20 @@ const SANS = EMAIL_SANS;
 
 /** Why each kind of email came, in its footer. */
 export const EMAIL_REASONS: Record<EmailScope, string> = {
-  all: "You're getting this because you just joined PlayRates.",
+  all: "You’re getting this because you just joined PlayRates.",
   friend_requests:
-    "You're getting this because you have friend request emails on.",
-  replies: "You're getting this because you have reply emails on.",
+    "You’re getting this because you have friend request emails on.",
+  replies: "You’re getting this because you have reply emails on.",
   milestones:
-    "You're getting this because you have reaction and love emails on.",
+    "You’re getting this because you have reaction and love emails on.",
   gifts_invites:
-    "You're getting this because you have gift and invite emails on.",
+    "You’re getting this because you have gift and invite emails on.",
   wishlist_releases:
-    "You're getting this because you have wishlist release emails on.",
-  news: "You're getting this because you have news emails on.",
+    "You’re getting this because you have wishlist release emails on.",
+  news: "You’re getting this because you have news emails on.",
   reminders:
-    "You're getting this because you turned on streak and task reminder emails.",
-  digest: "You're getting this because you have the weekly digest on.",
+    "You’re getting this because you turned on streak and task reminder emails.",
+  digest: "You’re getting this because you have the weekly digest on.",
 };
 
 const footerLinks = (scope: EmailScope, links: EmailLinks) => [
@@ -802,7 +802,7 @@ export type AlertContent =
   | { kind: "job"; job: string; failures: { part: string; message: string }[] }
   | { kind: "spike"; errors: "server" | "client"; count: number };
 
-const ALERT_REASON = "You're getting this because you're a PlayRates admin.";
+const ALERT_REASON = "You’re getting this because you’re a PlayRates admin.";
 
 /** To the admins only, so no way out: it stops when they stop being one. */
 export const alertEmail = (
@@ -823,7 +823,7 @@ export const alertEmail = (
         ]
       : [
           "More than usual. The newest are on the Health page, with their stacks.",
-          "You won't hear about this again for six hours.",
+          "You won’t hear about this again for six hours.",
         ];
   const html = [
     ...lines.map((line, i) =>

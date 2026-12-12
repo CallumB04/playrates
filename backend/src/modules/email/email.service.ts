@@ -335,7 +335,7 @@ export const createEmailService = ({
     const claim = settings.signingSecret
       ? readUnsubscribeToken(settings.signingSecret, token)
       : null;
-    if (!claim) throw AppError.badRequest("That unsubscribe link isn't valid");
+    if (!claim) throw AppError.badRequest("That unsubscribe link isn’t valid");
     return claim;
   };
 
@@ -681,7 +681,7 @@ export const createEmailService = ({
               .catch((error: unknown) => {
                 logger.warn(
                   { err: error },
-                  "email: couldn't read Resend's sends",
+                  "email: couldn’t read Resend’s sends",
                 );
                 return null;
               })

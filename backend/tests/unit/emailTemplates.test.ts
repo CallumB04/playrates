@@ -366,6 +366,13 @@ describe("every email as a member gets it", () => {
     expect(email.subject + email.html + email.text).not.toContain("—");
   });
 
+  it.each(samples)(
+    "writes the %s email with curly apostrophes, never straight ones",
+    (_, email) => {
+      expect(email.subject + email.text).not.toMatch(/[A-Za-z]'[A-Za-z]/);
+    },
+  );
+
   it("loads the email's own pictures from wherever it's told", () => {
     const html = friendRequestEmail(
       { actor: "ana", actorAvatar: null, recipient: "bo" },

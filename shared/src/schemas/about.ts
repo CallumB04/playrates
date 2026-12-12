@@ -282,7 +282,7 @@ export const AboutFieldsSchema = z.object({
       .refine((v) => /^https?:\/\//i.test(v), "Only web addresses link out"),
   ),
   discord: clearable(
-    z.string().trim().regex(DISCORD_USERNAME, "That isn't a Discord username"),
+    z.string().trim().regex(DISCORD_USERNAME, "That isn’t a Discord username"),
   ),
   steam: clearable(
     z
@@ -291,7 +291,7 @@ export const AboutFieldsSchema = z.object({
       .max(120, "120 characters at most")
       .refine(
         (v) => steamProfileUrl(v) !== null,
-        "Paste your Steam profile's address, or its custom name",
+        "Paste your Steam profile’s address, or its custom name",
       ),
   ),
 });

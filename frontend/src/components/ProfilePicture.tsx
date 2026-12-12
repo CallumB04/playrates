@@ -79,7 +79,7 @@ const ProfilePicture: React.FC<ProfilePictureProps> = ({
     const body = file ? (
         <img
             src={file}
-            alt={`${username}'s profile picture`}
+            alt={`${username}’s profile picture`}
             className="size-full object-cover"
         />
     ) : (

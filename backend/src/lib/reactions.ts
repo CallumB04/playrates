@@ -62,7 +62,7 @@ export const react = async (
     reaction !== DEFAULT_REACTION &&
     !(await reactionsFor(userId)).has(reaction)
   ) {
-    throw AppError.forbidden("That reaction isn't unlocked yet");
+    throw AppError.forbidden("That reaction isn’t unlocked yet");
   }
   const current = await repo.of(userId, id);
   if (current === reaction) await repo.remove(userId, id);

@@ -594,7 +594,7 @@ export const createProgressService = (
       const used = () =>
         AppError.conflict(
           "conflict",
-          "You've swapped a task this week already",
+          "You’ve swapped a task this week already",
         );
       if (swapsLeft(deal) === 0) throw used();
       const current = deal.quests[slot];
@@ -608,7 +608,7 @@ export const createProgressService = (
         counts,
       });
       if (!next)
-        throw AppError.conflict("conflict", "There's no task to swap in");
+        throw AppError.conflict("conflict", "There’s no task to swap in");
       if (!(await repo.recordSwap(userId, week.key, slot, next.key)))
         throw used();
       const after = await dealOf(userId, week);
@@ -906,7 +906,7 @@ export const createProgressService = (
       };
       const patch: Partial<ProfileRow> = {};
       const locked = (what: string) =>
-        AppError.forbidden(`${what} isn't unlocked yet`);
+        AppError.forbidden(`${what} isn’t unlocked yet`);
 
       if (input.frame !== undefined) {
         if (
@@ -1137,12 +1137,12 @@ export const createProgressService = (
       }
       if (!(await backdrops.hasLogged(userId, gameId))) {
         throw AppError.forbidden(
-          "You can only use pictures from games you've logged",
+          "You can only use pictures from games you’ve logged",
         );
       }
       const offered = await backdrops.backdrops(gameId);
       if (!offered.some((b) => b.url === url)) {
-        throw AppError.validation("That picture isn't one of this game's");
+        throw AppError.validation("That picture isn’t one of this game’s");
       }
       try {
         return await repo.buyBackground(userId, gameId, url);
@@ -1251,12 +1251,12 @@ export const createProgressService = (
       if (me.referred_by)
         throw AppError.conflict(
           "conflict",
-          "You've said who invited you already",
+          "You’ve said who invited you already",
         );
       if (Date.now() - Date.parse(me.created_at) > REFERRAL_WINDOW_MS) {
         throw AppError.conflict(
           "conflict",
-          "Invites count for an account's first week only",
+          "Invites count for an account’s first week only",
         );
       }
       const referrer = await profiles.findByUsername(username);

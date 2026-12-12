@@ -59,13 +59,13 @@ export const createSteamClient = (
         signal: AbortSignal.timeout(TIMEOUT_MS),
       });
     } catch {
-      throw AppError.upstream("Steam isn't answering");
+      throw AppError.upstream("Steam isn’t answering");
     }
   };
 
   const call = async <T>(path: string, params: Record<string, string>) => {
     const response = await request(path, params);
-    if (!response.ok) throw AppError.upstream("Steam isn't answering");
+    if (!response.ok) throw AppError.upstream("Steam isn’t answering");
     return (await response.json()) as T;
   };
 
@@ -116,7 +116,7 @@ export const createSteamClient = (
       // profile with a 403, both as JSON saying which.
       if (response.status === 403) return "private";
       if (response.status === 400) return null;
-      if (!response.ok) throw AppError.upstream("Steam isn't answering");
+      if (!response.ok) throw AppError.upstream("Steam isn’t answering");
       const body = (await response.json()) as {
         playerstats?: { achievements?: { achieved?: number }[] };
       };

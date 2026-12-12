@@ -47,7 +47,7 @@ export const createEmailRouter = ({
       token: typeof req.query.t === "string" ? req.query.t : body.token,
     });
     if (!parsed.success)
-      throw AppError.badRequest("That unsubscribe link isn't valid");
+      throw AppError.badRequest("That unsubscribe link isn’t valid");
     const scope = req.query.scope ?? body.scope;
     if (scope !== undefined && scope !== "all") {
       throw AppError.badRequest("Only all emails can be turned off this way");

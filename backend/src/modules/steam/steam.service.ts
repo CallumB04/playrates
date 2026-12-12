@@ -105,7 +105,7 @@ export const createSteamService = ({
       const ref = parseSteamProfile(profile);
       if (!ref) {
         throw AppError.validation(
-          "That isn't a Steam profile link, name or id",
+          "That isn’t a Steam profile link, name or id",
         );
       }
       const steamId =
@@ -223,7 +223,7 @@ export const createSteamService = ({
         throw new AppError(
           422,
           "steam_private",
-          "That Steam profile's achievements are private",
+          "That Steam profile’s achievements are private",
         );
       }
       return appids.map((appid, i) => ({

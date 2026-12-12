@@ -99,7 +99,7 @@ export const createGaming25Service = (
       if (!row) throw AppError.notFound("Game");
       // Shown to everyone who may see the profile, adult filter or not.
       if (row.has_sexual_content) {
-        throw AppError.validation("An adult game can't go in a Gaming 25");
+        throw AppError.validation("An adult game can’t go in a Gaming 25");
       }
       await repo.setPick(userId, category, gameId);
       return gridOf(await ownProfile(userId));
@@ -116,7 +116,7 @@ export const createGaming25Service = (
     async toggleLove(viewerId: string, username: string): Promise<LoveResult> {
       const profile = await gate(username, viewerId);
       if (profile.id === viewerId) {
-        throw AppError.forbidden("You can't love your own Gaming 25");
+        throw AppError.forbidden("You can’t love your own Gaming 25");
       }
       const card = await repo.card(profile.id);
       if (!card || card.pick_count === 0) throw AppError.notFound("Gaming 25");

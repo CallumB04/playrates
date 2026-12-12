@@ -287,7 +287,7 @@ const CommunityPage = () => {
                                                 link={false}
                                             />
                                         }
-                                        label={`${person?.username ?? participant}'s threads`}
+                                        label={`${person?.username ?? participant}’s threads`}
                                         to={`/user/${encodeURIComponent(participant)}`}
                                         clearLabel={`Clear the ${participant} filter and show every thread`}
                                         onClear={() =>

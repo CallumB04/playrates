@@ -83,7 +83,7 @@ export const createFavouritesService = (
       /* The favourites are shown to everyone who may see the profile, people
          who have chosen not to see adult games among them. */
       if (rows.some((row) => row.has_sexual_content)) {
-        throw AppError.validation("An adult game can't be a favourite");
+        throw AppError.validation("An adult game can’t be a favourite");
       }
       await repo.set(userId, gameIds);
       return withOwnerStatus(userId, rows);

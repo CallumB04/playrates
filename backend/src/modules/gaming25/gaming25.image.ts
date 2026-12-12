@@ -396,7 +396,7 @@ const portrait = (
             el(
               "div",
               { fontSize: 26, fontWeight: 500, color: TEXT_SOFT },
-              `${grid.username}'s`,
+              `${grid.username}’s`,
             ),
             el(
               "div",
@@ -478,7 +478,7 @@ const wide = (
               fontWeight: 500,
               color: TEXT_SOFT,
             },
-            `${grid.username}'s`,
+            `${grid.username}’s`,
           ),
           el(
             "div",

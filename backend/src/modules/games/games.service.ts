@@ -489,7 +489,7 @@ export const createGamesService = (
       const row = await repo.findById(id);
       if (!row) throw AppError.notFound("Game");
       if (!row.igdb_id) {
-        throw AppError.validation("This game isn't linked to IGDB yet");
+        throw AppError.validation("This game isn’t linked to IGDB yet");
       }
       if (!provider.isConfigured) {
         throw AppError.notConfigured("No games provider is configured.");

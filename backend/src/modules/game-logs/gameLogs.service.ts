@@ -68,8 +68,8 @@ export const createGameLogsService = (
       game.game_systems?.map((s) => s.system_slug) ?? [],
     );
     if (listed.length > 0 && !listed.includes(system)) {
-      throw AppError.validation("This game isn't on that platform", {
-        system: ["This game isn't on that platform"],
+      throw AppError.validation("This game isn’t on that platform", {
+        system: ["This game isn’t on that platform"],
       });
     }
   };

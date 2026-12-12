@@ -170,12 +170,12 @@ export const createReportsService = ({
       const target = await findTarget(input.targetType, input.targetId);
       if (!target) throw AppError.notFound("That post");
       if (target.authorId === userId) {
-        throw AppError.validation("You can't report your own post");
+        throw AppError.validation("You can’t report your own post");
       }
       if (await repo.findOpen(userId, input.targetType, input.targetId)) {
         throw AppError.conflict(
           "already_reported",
-          "You've already reported this",
+          "You’ve already reported this",
         );
       }
       await repo.create({

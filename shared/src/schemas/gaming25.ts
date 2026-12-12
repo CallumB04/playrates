@@ -34,7 +34,7 @@ export const GAMING_25_CATEGORIES = [
 
   { key: "remake_it_already", label: "Remake it already" },
   { key: "best_world", label: "Best world" },
-  { key: "didnt_expect_to_love", label: "Didn't expect to love" },
+  { key: "didnt_expect_to_love", label: "Didn’t expect to love" },
   { key: "best_indie", label: "Best indie" },
   { key: "everyone_should_play", label: "Everyone should play" },
 ] as const;
