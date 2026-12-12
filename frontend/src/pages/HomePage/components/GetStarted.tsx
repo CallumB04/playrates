@@ -86,7 +86,7 @@ const GetStarted = () => {
 
             <ol
                 ref={rail}
-                className="grid snap-x snap-proximity scroll-px-4 [scrollbar-width:none] auto-cols-[29%] grid-flow-col gap-2.5 overflow-x-auto overscroll-x-contain px-4 pt-1 pb-4 sm:scroll-px-5 sm:auto-cols-[minmax(0,1fr)] sm:gap-3 sm:px-5 sm:pb-5 [&::-webkit-scrollbar]:hidden"
+                className="grid snap-x snap-proximity scroll-px-4 [scrollbar-width:none] auto-cols-[29%] grid-flow-col gap-2.5 overflow-x-auto overscroll-x-contain px-4 pt-1 pb-4 sm:scroll-px-5 sm:auto-cols-[23%] sm:gap-3 sm:px-5 sm:pb-5 lg:auto-cols-[minmax(0,1fr)] [&::-webkit-scrollbar]:hidden"
             >
                 {steps.map((step, i) => {
                     const Icon = STEP_META[step.key].icon;

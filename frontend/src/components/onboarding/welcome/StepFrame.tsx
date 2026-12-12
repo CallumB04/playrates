@@ -37,8 +37,10 @@ const StepFrame = ({
     skipLabel = "Skip for now",
     busy = false,
 }: StepFrameProps) => (
-    <div className="flex min-h-0 flex-1 flex-col">
-        <div className="shrink-0">
+    // Below tall (200% zoom on a laptop, a phone on its side) the whole
+    // step scrolls: pinned top and foot left the list a 150px strip.
+    <div className="-mx-4 -mb-4 flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain sm:-mx-6 sm:-mb-6 tall:overflow-visible">
+        <div className="shrink-0 px-4 sm:px-6">
             <h2
                 id={titleId}
                 // Focused on each new step, so a screen reader hears it.
@@ -56,10 +58,10 @@ const StepFrame = ({
         </div>
         {/* Room round the edge for a ring on what's chosen, which the
             scroll would otherwise clip. */}
-        <div className="-mx-4 mt-4 flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto overscroll-contain px-4 pt-1 pb-4 sm:-mx-6 sm:px-6">
+        <div className="mt-4 flex shrink-0 flex-col gap-4 px-4 pt-1 pb-4 sm:px-6 tall:min-h-0 tall:flex-1 tall:shrink tall:overflow-y-auto tall:overscroll-contain">
             {children}
         </div>
-        <div className="-mx-4 -mb-4 flex shrink-0 items-center gap-2 border-t border-subtle px-4 pt-3 pb-[calc(--spacing(3)+env(safe-area-inset-bottom))] sm:-mx-6 sm:-mb-6 sm:px-6 sm:py-4">
+        <div className="flex shrink-0 items-center gap-2 border-t border-subtle px-4 pt-3 pb-[calc(--spacing(3)+env(safe-area-inset-bottom))] sm:px-6 sm:py-4">
             <XpLabel className="mr-auto min-w-0">{reward}</XpLabel>
             {onSkip && (
                 <Button
