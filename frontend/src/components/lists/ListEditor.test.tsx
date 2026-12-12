@@ -24,6 +24,7 @@ const list: GameListDetail = {
     visibility: "everyone",
     colour: null,
     ranked: true,
+    kind: "ranked",
     gameCount: games.length,
     voteCount: 0,
     votedByViewer: false,
@@ -38,6 +39,7 @@ const list: GameListDetail = {
         game,
         rank: i + 1,
         addedAt: "2026-01-01T00:00:00Z",
+        tier: null,
     })),
 };
 
@@ -113,6 +115,19 @@ describe("ListEditor", () => {
         expect(sent).toMatchObject({ coverGameIds: null });
     });
 
+    it("turns a list into a tier list, saying its games start unplaced", async () => {
+        const onClose = vi.fn();
+        renderWithProviders(<ListEditor list={list} onClose={onClose} />);
+        const user = userEvent.setup({ delay: null });
+
+        await user.click(screen.getByRole("radio", { name: /Tier list/ }));
+        expect(screen.getByText(/Every game starts unplaced/)).toBeVisible();
+        await user.click(screen.getByRole("button", { name: /^Save/ }));
+
+        await waitFor(() => expect(onClose).toHaveBeenCalled());
+        expect(sent).toMatchObject({ kind: "tier" });
+    });
+
     it("makes a new list with the game it was started from", async () => {
         const onSaved = vi.fn();
         renderWithProviders(
@@ -132,7 +147,7 @@ describe("ListEditor", () => {
             name: "Cosy games",
             visibility: "friends",
             colour: null,
-            ranked: false,
+            kind: "list",
             gameIds: [3],
         });
     });

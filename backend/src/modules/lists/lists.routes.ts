@@ -12,6 +12,8 @@ import {
   MyListsQuerySchema,
   PaginationSchema,
   SetListGamesSchema,
+  SetListTiersSchema,
+  type SetListTiersInput,
   UpdateListSchema,
   UsernameParamSchema,
   type CreateListInput,
@@ -228,6 +230,16 @@ export const createMyListsRouter = ({ service, requireAuth }: Deps): Router => {
       const { listId } = req.valid!.params as { listId: number };
       const { gameIds } = req.valid!.body as { gameIds: number[] };
       res.json(await service.setGames(callerId(req), listId, gameIds));
+    },
+  );
+
+  router.put(
+    "/:listId/tiers",
+    validate({ params: ListIdParamSchema, body: SetListTiersSchema }),
+    async (req, res) => {
+      const { listId } = req.valid!.params as { listId: number };
+      const body = req.valid!.body as SetListTiersInput;
+      res.json(await service.setTiers(callerId(req), listId, body));
     },
   );
 

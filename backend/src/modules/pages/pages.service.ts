@@ -25,6 +25,7 @@ import {
   gaming25Trail,
   hubTrail,
   listTrail,
+  TIERS,
   reviewTrail,
   threadTrail,
   topicTrail,
@@ -542,19 +543,39 @@ export const createPagesService = (repos: Repos) => {
           .map((g) => [g.id, g]),
       );
       const listed = items.flatMap((i) => games.get(i.game_id) ?? []);
+      const tiered = row.kind === "tier";
+      // A tier list reads as its tiers, S down, then the games not in one.
+      const tierSections = [...TIERS, null].flatMap((tier) => {
+        const inTier = items.flatMap((i) =>
+          (i.tier ?? null) === tier ? (games.get(i.game_id) ?? []) : [],
+        );
+        return inTier.length > 0
+          ? [
+              {
+                heading: tier ? `${tier.toUpperCase()} tier` : "Unplaced",
+                items: inTier.map((g) => ({
+                  title: g.title,
+                  meta: g.release_date ? g.release_date.slice(0, 4) : undefined,
+                })),
+              },
+            ]
+          : [];
+      });
       const body: PageBody = {
         heading: row.name,
-        lead: `${row.ranked ? "A ranked list" : "A list"} by ${row.owner_username}, ${row.game_count} ${row.game_count === 1 ? "game" : "games"}.`,
+        lead: `${tiered ? "A tier list" : row.ranked ? "A ranked list" : "A list"} by ${row.owner_username}, ${row.game_count} ${row.game_count === 1 ? "game" : "games"}.`,
         text: toParagraphs(row.description ?? ""),
-        sections: [
-          {
-            heading: "The games",
-            items: listed.map((g, i) => ({
-              title: row.ranked ? `${i + 1}. ${g.title}` : g.title,
-              meta: g.release_date ? g.release_date.slice(0, 4) : undefined,
-            })),
-          },
-        ],
+        sections: tiered
+          ? tierSections
+          : [
+              {
+                heading: "The games",
+                items: listed.map((g, i) => ({
+                  title: row.ranked ? `${i + 1}. ${g.title}` : g.title,
+                  meta: g.release_date ? g.release_date.slice(0, 4) : undefined,
+                })),
+              },
+            ],
         links: [
           {
             href: `/user/${row.owner_username}`,
@@ -571,9 +592,10 @@ export const createPagesService = (repos: Repos) => {
           "@type": "ItemList",
           name: row.name,
           ...(row.description ? { description: row.description } : {}),
-          itemListOrder: row.ranked
-            ? "https://schema.org/ItemListOrderAscending"
-            : "https://schema.org/ItemListUnordered",
+          itemListOrder:
+            row.ranked || tiered
+              ? "https://schema.org/ItemListOrderAscending"
+              : "https://schema.org/ItemListUnordered",
           numberOfItems: listed.length,
           itemListElement: listed.map((g, i) => ({
             "@type": "ListItem",

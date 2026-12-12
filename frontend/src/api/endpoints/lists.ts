@@ -5,6 +5,7 @@ import type {
     ListSort,
     MyListOption,
     Paginated,
+    SetListTiersInput,
     UpdateListInput,
     VoteResult,
 } from "@playrates/shared";
@@ -93,6 +94,18 @@ export const setListGames = async (
     const { data } = await api.put<GameListDetail>(
         `/me/lists/${listId}/games`,
         { gameIds }
+    );
+    return data;
+};
+
+/** A tier list's games, all of them, each in its tier, in this order. */
+export const setListTiers = async (
+    listId: number,
+    games: SetListTiersInput["games"]
+): Promise<GameListDetail> => {
+    const { data } = await api.put<GameListDetail>(
+        `/me/lists/${listId}/tiers`,
+        { games }
     );
     return data;
 };

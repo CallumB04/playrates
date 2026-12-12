@@ -19,6 +19,7 @@ export interface ListItem {
   game_id: number;
   position: number;
   added_at: string;
+  tier?: string | null;
 }
 
 /**
@@ -152,23 +153,39 @@ export const createInMemoryLists = (state: InMemoryState): ListsRepository => {
       touch(id);
     },
     async items(listId) {
-      return itemsOf(listId).map(({ game_id, position, added_at }) => ({
+      return itemsOf(listId).map(({ game_id, position, added_at, tier }) => ({
         game_id,
         position,
         added_at,
+        tier: tier ?? null,
       }));
     },
     async setGames(listId, gameIds) {
-      const before = new Map(
-        itemsOf(listId).map((i) => [i.game_id, i.added_at]),
-      );
+      // Each game keeps its tier, as the SQL does.
+      const before = new Map(itemsOf(listId).map((i) => [i.game_id, i]));
       state.gameListItems = [
         ...state.gameListItems.filter((i) => i.list_id !== listId),
         ...gameIds.map((game_id, position) => ({
           list_id: listId,
           game_id,
           position,
-          added_at: before.get(game_id) ?? tick(),
+          added_at: before.get(game_id)?.added_at ?? tick(),
+          tier: before.get(game_id)?.tier ?? null,
+        })),
+      ];
+    },
+    async setTiers(listId, games) {
+      const before = new Map(
+        itemsOf(listId).map((i) => [i.game_id, i.added_at]),
+      );
+      state.gameListItems = [
+        ...state.gameListItems.filter((i) => i.list_id !== listId),
+        ...games.map(({ gameId, tier }, position) => ({
+          list_id: listId,
+          game_id: gameId,
+          position,
+          added_at: before.get(gameId) ?? tick(),
+          tier,
         })),
       ];
     },

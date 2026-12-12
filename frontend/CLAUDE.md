@@ -135,6 +135,11 @@ variant or tone instead of overriding it at the call site.
   itself when it opens and back to its trigger when it closes; arrows move
   between its options. Portalling must never take it out of the keyboard's
   reach.
+- Anything that drags can be moved without dragging: a sheet with the
+  moves (`RankedList`, `TierBoard`), and from the keyboard by structure,
+  not by where things sit on screen (Space lifts, arrows step by row and
+  place, Space drops, Escape puts back), so an empty row is never skipped.
+  Focus follows the item it moved, and each step is announced.
 - Every search-and-pick list follows the APG combobox pattern: the active
   option resets when the results change and is always highlighted, hover
   moves it only when the pointer really moves, an exact title match ranks

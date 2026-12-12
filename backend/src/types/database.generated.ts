@@ -607,14 +607,14 @@ isOneToOne: false
                   ]
                 },"game_list_items": {
                   Row: {
-                    "added_at": string,"game_id": number,"list_id": number,"position": number
+                    "added_at": string,"game_id": number,"list_id": number,"position": number,"tier": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "added_at"?: string,"game_id": number,"list_id": number,"position": number
+                    "added_at"?: string,"game_id": number,"list_id": number,"position": number,"tier"?: string | null
                   }
                   Update: {
-                    "added_at"?: string,"game_id"?: number,"list_id"?: number,"position"?: number
+                    "added_at"?: string,"game_id"?: number,"list_id"?: number,"position"?: number,"tier"?: string | null
                   }
                   Relationships: [
                     {
@@ -677,14 +677,14 @@ isOneToOne: false
                   ]
                 },"game_lists": {
                   Row: {
-                    "colour": string | null,"cover_game_ids": (number)[] | null,"created_at": string,"description": string,"id": number,"name": string,"ranked": boolean,"updated_at": string,"user_id": string,"visibility": string
+                    "colour": string | null,"cover_game_ids": (number)[] | null,"created_at": string,"description": string,"id": number,"kind": string,"name": string,"ranked": boolean,"updated_at": string,"user_id": string,"visibility": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "colour"?: string | null,"cover_game_ids"?: (number)[] | null,"created_at"?: string,"description"?: string,"id"?: never,"name": string,"ranked"?: boolean,"updated_at"?: string,"user_id": string,"visibility"?: string
+                    "colour"?: string | null,"cover_game_ids"?: (number)[] | null,"created_at"?: string,"description"?: string,"id"?: never,"kind"?: string,"name": string,"ranked"?: boolean,"updated_at"?: string,"user_id": string,"visibility"?: string
                   }
                   Update: {
-                    "colour"?: string | null,"cover_game_ids"?: (number)[] | null,"created_at"?: string,"description"?: string,"id"?: never,"name"?: string,"ranked"?: boolean,"updated_at"?: string,"user_id"?: string,"visibility"?: string
+                    "colour"?: string | null,"cover_game_ids"?: (number)[] | null,"created_at"?: string,"description"?: string,"id"?: never,"kind"?: string,"name"?: string,"ranked"?: boolean,"updated_at"?: string,"user_id"?: string,"visibility"?: string
                   }
                   Relationships: [
                     {
@@ -1766,7 +1766,7 @@ isOneToOne: false
                   ]
                 },"game_list_cards": {
                   Row: {
-                    "colour": string | null,"cover_game_ids": (number)[] | null,"created_at": string,"description": string,"first_game_ids": (number)[] | null,"game_count": number | null,"id": number,"name": string,"owner_accent": string,"owner_avatar_url": string | null,"owner_username": string,"owner_visibility": string,"ranked": boolean,"updated_at": string,"user_id": string,"visibility": string,"vote_count": number | null
+                    "colour": string | null,"cover_game_ids": (number)[] | null,"created_at": string,"description": string,"first_game_ids": (number)[] | null,"game_count": number | null,"id": number,"kind": string,"name": string,"owner_accent": string,"owner_avatar_url": string | null,"owner_username": string,"owner_visibility": string,"ranked": boolean,"updated_at": string,"user_id": string,"visibility": string,"vote_count": number | null
                   }
                   ComputedFields: never
                   Relationships: [
@@ -2152,6 +2152,9 @@ isOneToOne: false
                            },
 "set_game_list_items":
 { Args: { "p_game_ids": (number)[],"p_list_id": number }; Returns: undefined
+                           },
+"set_game_list_tiers":
+{ Args: { "p_game_ids": (number)[],"p_list_id": number,"p_tiers": (string)[] }; Returns: undefined
                            },
 "set_game_series":
 { Args: { "p_rows": Json }; Returns: number

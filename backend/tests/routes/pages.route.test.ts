@@ -583,6 +583,7 @@ describe("list and Gaming 25 pages for readers that never run the app", () => {
             visibility: "everyone",
             colour: null,
             ranked: true,
+            kind: "ranked" as const,
             cover_game_ids: [],
             created_at: "2026-10-01T00:00:00.000Z",
             updated_at: "2026-10-02T00:00:00.000Z",
@@ -620,6 +621,52 @@ describe("list and Gaming 25 pages for readers that never run the app", () => {
       body.indexOf("2. Celeste"),
     );
     expect(body).not.toContain("Hidden One");
+  });
+
+  it("writes out a tier list by tier, S down, then the games not in one", async () => {
+    const item = (game_id: number, position: number, tier: string | null) => ({
+      list_id: 1,
+      game_id,
+      position,
+      added_at: "2026-10-01T00:00:00.000Z",
+      tier,
+    });
+    const { app } = buildTestApp({
+      seed: {
+        ...baseSeed(),
+        games: [
+          buildGame({ id: 1, title: "Outer Wilds" }),
+          buildGame({ id: 2, title: "Celeste" }),
+          buildGame({ id: 3, title: "Hades" }),
+        ],
+        gameLists: [
+          {
+            id: 1,
+            user_id: USER_A,
+            name: "Indies",
+            description: "",
+            visibility: "everyone",
+            colour: null,
+            ranked: false,
+            kind: "tier" as const,
+            cover_game_ids: [],
+            created_at: "2026-10-01T00:00:00.000Z",
+            updated_at: "2026-10-02T00:00:00.000Z",
+          },
+        ],
+        gameListItems: [item(2, 0, "s"), item(1, 1, "b"), item(3, 2, null)],
+      },
+    });
+
+    const html = (await request(app).get("/user/devuser/lists/1")).text;
+    const body = html.slice(html.indexOf('<div id="root">'));
+    const at = (text: string) => body.indexOf(text);
+
+    expect(body).toContain("A tier list by");
+    expect(at("S tier")).toBeLessThan(at("Celeste"));
+    expect(at("Celeste")).toBeLessThan(at("B tier"));
+    expect(at("B tier")).toBeLessThan(at("Outer Wilds"));
+    expect(at("Unplaced")).toBeLessThan(at("Hades"));
   });
 });
 
@@ -689,6 +736,7 @@ describe("structured data", () => {
               visibility,
               colour: null,
               ranked: false,
+              kind: "list" as const,
               cover_game_ids: [],
               created_at: "2026-10-01T00:00:00.000Z",
               updated_at: "2026-10-02T00:00:00.000Z",

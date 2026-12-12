@@ -53,12 +53,19 @@ import RankedGameRow from "../../components/ranked/RankedGameRow";
 import ReportDialog from "../../components/ReportDialog";
 import { ItemSheetFor } from "../../components/shop/ItemSheet";
 import ShareList from "../../components/lists/ShareList";
+import TierBoard from "../../components/lists/tiers/TierBoard";
 import { usePins } from "../ProfilePage/lib/usePinReviews";
 import { accentHue, avatarGradient } from "../../lib/profileAccent";
 import { formatCount, formatDate, plural, releaseYear } from "../../lib/format";
 import { listPath, profilePath } from "../../lib/profilePaths";
 import { cn } from "../../lib/cn";
 import { whyCannotLove } from "../../lib/voting";
+
+const KIND_NAME = {
+    list: "List",
+    ranked: "Ranked list",
+    tier: "Tier list",
+} as const;
 
 /** Why a list didn't come back: gone, or not this viewer's to see, which
  *  the API says the same way. */
@@ -206,7 +213,7 @@ const LoadedList = ({ list }: { list: GameListDetail }) => {
                     )}
                     <div className="flex min-w-0 flex-1 flex-col">
                         <div className="flex flex-wrap items-center gap-2 text-label-sm text-content-muted">
-                            <span>{list.ranked ? "Ranked list" : "List"}</span>
+                            <span>{KIND_NAME[list.kind]}</span>
                             {isOwner ? (
                                 <ListVisibilitySelect list={list} />
                             ) : (
@@ -451,6 +458,12 @@ const ListGames = ({
                         : undefined
                 }
             />
+        );
+    }
+
+    if (list.kind === "tier") {
+        return (
+            <TierBoard list={list} isOwner={isOwner} onRemove={removeGame} />
         );
     }
 
