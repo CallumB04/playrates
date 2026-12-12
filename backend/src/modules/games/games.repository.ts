@@ -274,18 +274,22 @@ export const createGamesRepository = (db: Db): GamesRepository => {
      through the link tables, which reads indexes alone: through the slug
      copies it read every match's row, eight seconds for Mac. */
   const linkedTotals = new Map<string, () => Promise<number>>();
-  const linkedTotal = (args: {
-    p_genre: string | null;
-    p_platform: string | null;
-    p_include_sexual: boolean;
-    p_released_until?: string;
-    p_released_after?: string;
-  }): Promise<number> => {
-    const key = JSON.stringify(args);
+  const linkedTotal = (
+    fn: "count_linked_games" | "count_system_games",
+    args: {
+      p_genre: string | null;
+      p_platform?: string | null;
+      p_system?: string;
+      p_include_sexual: boolean;
+      p_released_until?: string;
+      p_released_after?: string;
+    },
+  ): Promise<number> => {
+    const key = JSON.stringify([fn, args]);
     let total = linkedTotals.get(key);
     if (!total) {
       total = memoFor(10 * 60_000, async () => {
-        const { data, error } = await db.rpc("count_linked_games", args);
+        const { data, error } = await db.rpc(fn, args);
         if (error) throw error;
         return Number(data ?? 0);
       });
@@ -343,7 +347,7 @@ export const createGamesRepository = (db: Db): GamesRepository => {
           !query.releasedAfter &&
           !query.releasedBefore &&
           !query.forTeens;
-        const linked = !!query.genre || !!query.platform;
+        const linked = !!query.genre || !!query.platform || !!query.system;
         /* Only the few thousand games with a time to beat, so none of the
            catalogue's kept totals fit: counted outright, over their index. */
         const timed = query.sort === "shortest" || query.sort === "longest";
@@ -376,6 +380,9 @@ export const createGamesRepository = (db: Db): GamesRepository => {
         }
         if (query.platform) {
           builder = builder.contains("platform_slugs", [query.platform]);
+        }
+        if (query.system) {
+          builder = builder.contains("system_slugs", [query.system]);
         }
 
         /* "Hide games I have already logged", as an anti-join: games with no
@@ -507,14 +514,23 @@ export const createGamesRepository = (db: Db): GamesRepository => {
           return { rows, total };
         }
         if (justLinked && query.count !== false) {
+          const window = {
+            p_genre: query.genre ?? null,
+            p_include_sexual: !!showSexualContent,
+            ...(query.sort === "released" && { p_released_until: today() }),
+            ...(query.sort === "upcoming" && { p_released_after: today() }),
+          };
+          // A console is within its family, so it alone decides the count.
           const total = await kept(
-            linkedTotal({
-              p_genre: query.genre ?? null,
-              p_platform: query.platform ?? null,
-              p_include_sexual: !!showSexualContent,
-              ...(query.sort === "released" && { p_released_until: today() }),
-              ...(query.sort === "upcoming" && { p_released_after: today() }),
-            }),
+            query.system
+              ? linkedTotal("count_system_games", {
+                  ...window,
+                  p_system: query.system,
+                })
+              : linkedTotal("count_linked_games", {
+                  ...window,
+                  p_platform: query.platform ?? null,
+                }),
           );
           return { rows, total };
         }

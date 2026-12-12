@@ -49,8 +49,15 @@ const ChipRow = ({
 
 const GameDetails = ({ facts }: { facts: GameFacts }) => {
     if (!hasFacts(facts)) return null;
-    const { released, rated, platforms, genres, developers, publishers } =
-        facts;
+    const {
+        released,
+        rated,
+        platforms,
+        consoles,
+        genres,
+        developers,
+        publishers,
+    } = facts;
 
     return (
         <section
@@ -96,6 +103,24 @@ const GameDetails = ({ facts }: { facts: GameFacts }) => {
                     param="platform"
                     iconFor={platformIcon}
                 />
+            )}
+
+            {consoles.length > 0 && (
+                <div className="flex flex-col gap-1">
+                    <Label>Consoles</Label>
+                    <ul className="flex flex-wrap gap-x-4 gap-y-3 text-body-sm">
+                        {consoles.map(({ slug, name, platform }) => (
+                            <li key={slug}>
+                                <Link
+                                    to={`/library?platform=${encodeURIComponent(platform)}&system=${encodeURIComponent(slug)}`}
+                                    className="relative text-content-secondary underline-offset-2 before:absolute before:-inset-x-1.5 before:-inset-y-3 before:content-[''] hover:text-content hover:underline"
+                                >
+                                    {name}
+                                </Link>
+                            </li>
+                        ))}
+                    </ul>
+                </div>
             )}
 
             {genres.length > 0 && (

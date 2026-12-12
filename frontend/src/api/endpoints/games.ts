@@ -14,6 +14,7 @@ import { api } from "../client";
 export interface GameListFilters {
     search?: string;
     platform?: string;
+    system?: string;
     genre?: string;
     trending?: boolean;
     excludeLogged?: boolean;

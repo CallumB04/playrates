@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { Game, Genre, Platform } from "@playrates/shared";
+import type { Game, Genre, Platform, PlatformSystem } from "@playrates/shared";
 import { buildGameFacts, hasFacts } from "./gameFacts";
 
 const PLATFORMS: Platform[] = [
@@ -42,6 +42,52 @@ describe("buildGameFacts", () => {
             { slug: "xbox", name: "Xbox" },
         ]);
         expect(both.genres).toEqual([{ slug: "indie", name: "Indie" }]);
+    });
+
+    it("names the consoles within families of more than one, in catalogue order", () => {
+        const systems: PlatformSystem[] = [
+            {
+                slug: "playstation5",
+                displayName: "PlayStation 5",
+                platformSlug: "playstation",
+                sortOrder: 10,
+            },
+            {
+                slug: "playstation4",
+                displayName: "PlayStation 4",
+                platformSlug: "playstation",
+                sortOrder: 20,
+            },
+            {
+                slug: "steam",
+                displayName: "Steam",
+                platformSlug: "steam",
+                sortOrder: 10,
+            },
+        ];
+        const consoles = buildGameFacts(
+            game({ systems: ["steam", "playstation4", "playstation5"] }),
+            PLATFORMS,
+            GENRES,
+            systems
+        ).consoles;
+
+        expect(consoles).toEqual([
+            {
+                slug: "playstation5",
+                name: "PlayStation 5",
+                platform: "playstation",
+            },
+            {
+                slug: "playstation4",
+                name: "PlayStation 4",
+                platform: "playstation",
+            },
+        ]);
+    });
+
+    it("has no consoles to name before the systems have loaded", () => {
+        expect(facts({ systems: ["playstation5"] }).consoles).toEqual([]);
     });
 
     it("falls back to the slug when a genre is not in the lookup", () => {

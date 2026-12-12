@@ -1,4 +1,4 @@
-import type { Game, Genre, Platform } from "@playrates/shared";
+import type { Game, Genre, Platform, PlatformSystem } from "@playrates/shared";
 import { formatDate } from "../../../lib/format";
 
 export interface NamedSlug {
@@ -12,6 +12,9 @@ export interface GameFacts {
     released: string | null;
     rated: string | null;
     platforms: NamedSlug[];
+    /** The machines within families that have more than one ("PlayStation
+     *  5" under "PlayStation"), in catalogue order. */
+    consoles: (NamedSlug & { platform: string })[];
     genres: NamedSlug[];
     developers: string[];
     /** Empty when it only repeats the developers. */
@@ -54,14 +57,32 @@ export const ageRating = (
         .filter(Boolean)
         .join(" · ") || null;
 
+/** A family of one machine (Switch, Linux) would only repeat its chip. */
+const consolesOf = (game: Game, systems: PlatformSystem[]) => {
+    const perFamily = new Map<string, number>();
+    for (const s of systems) {
+        perFamily.set(s.platformSlug, (perFamily.get(s.platformSlug) ?? 0) + 1);
+    }
+    const on = new Set(game.systems ?? []);
+    return systems
+        .filter((s) => on.has(s.slug) && perFamily.get(s.platformSlug)! > 1)
+        .map((s) => ({
+            slug: s.slug,
+            name: s.displayName,
+            platform: s.platformSlug,
+        }));
+};
+
 export const buildGameFacts = (
     game: Game,
     platforms: Platform[],
-    genres: Genre[]
+    genres: Genre[],
+    systems: PlatformSystem[] = []
 ): GameFacts => ({
     released: game.releaseDate ? formatDate(game.releaseDate) : null,
     rated: ageRating(game),
     platforms: named(game.platforms, platforms, (p) => p.displayName),
+    consoles: consolesOf(game, systems),
     genres: named(game.genres, genres, (g) => g.name),
     developers: game.developers,
     /* Most self-published games list the same name twice, and saying it

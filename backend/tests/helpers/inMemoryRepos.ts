@@ -841,6 +841,14 @@ export const createInMemoryRepos = (
           );
           rows = rows.filter((g) => ids.has(g.id));
         }
+        if (query.system) {
+          const ids = new Set(
+            state.gameSystems
+              .filter((gs) => gs.system_slug === query.system)
+              .map((gs) => gs.game_id),
+          );
+          rows = rows.filter((g) => ids.has(g.id));
+        }
         if (excludeLoggedForUser) {
           const logged = new Set(
             state.gameLogs

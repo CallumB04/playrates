@@ -130,6 +130,12 @@ export const GameQuerySchema = PaginationSchema.extend({
     .string()
     .regex(/^[a-z0-9-]+$/)
     .optional(),
+  /** One machine within a family: a PS5 rather than "PlayStation". */
+  system: z
+    .string()
+    .regex(/^[a-z0-9-]+$/)
+    .max(40)
+    .optional(),
   genre: z
     .string()
     .regex(/^[a-z0-9-]+$/)

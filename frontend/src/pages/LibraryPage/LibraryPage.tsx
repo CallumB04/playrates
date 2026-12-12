@@ -6,6 +6,7 @@ import {
     useGames,
     useGenres,
     usePlatforms,
+    usePlatformSystems,
 } from "../../hooks/queries/useGames";
 import { useWindowSize } from "../../hooks/useWindowSize";
 import { useDebouncedValue } from "../../hooks/useDebouncedValue";
@@ -38,6 +39,7 @@ const LibraryPage = () => {
     const { query, setQuery } = useLibraryQuery();
 
     const { data: platforms } = usePlatforms();
+    const { data: systems } = usePlatformSystems();
     const { data: genres } = useGenres();
 
     /* The input is local so typing is instant; the query trails it. */
@@ -73,6 +75,7 @@ const LibraryPage = () => {
         limit: perPage,
         search: query.search || undefined,
         platform: query.platform || undefined,
+        system: query.system || undefined,
         genre: query.genre || undefined,
         sort: query.sort,
         excludeLogged: user ? query.excludeLogged : false,
@@ -153,6 +156,7 @@ const LibraryPage = () => {
                 searchDraft={searchDraft}
                 onSearchDraft={setSearchDraft}
                 platforms={platforms ?? []}
+                systems={systems ?? []}
                 genres={genres ?? []}
                 isSignedIn={!!user}
             />

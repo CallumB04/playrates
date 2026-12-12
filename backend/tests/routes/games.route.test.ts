@@ -105,6 +105,53 @@ describe("games", () => {
     expect(response.body.data[0].id).toBe(2);
   });
 
+  it("filters by one console within a family", async () => {
+    const { app } = buildTestApp({
+      seed: {
+        ...baseSeed(),
+        games: [
+          buildGame({ id: 1, title: "Super Metroid" }),
+          buildGame({ id: 2, title: "Super Mario 64", igdb_id: 4200 }),
+          buildGame({ id: 3, title: "Ocarina of Time", igdb_id: 4300 }),
+        ],
+        gamePlatforms: [1, 2, 3].map((game_id) => ({
+          game_id,
+          platform_slug: "nintendo",
+        })),
+        gameSystems: [
+          { game_id: 1, system_slug: "snes" },
+          { game_id: 2, system_slug: "nintendo-64" },
+          { game_id: 3, system_slug: "nintendo-64" },
+        ],
+      },
+    });
+
+    const response = await request(app).get(
+      "/api/v1/games?platform=nintendo&system=nintendo-64&sort=title",
+    );
+
+    expect(response.status).toBe(200);
+    expect(response.body.data.map((g: { id: number }) => g.id)).toEqual([3, 2]);
+    expect(response.body.meta.total).toBe(2);
+  });
+
+  it("finds nothing for a console no game is on", async () => {
+    const { app } = buildTestApp({ seed: baseSeed() });
+
+    const response = await request(app).get("/api/v1/games?system=gamecube");
+
+    expect(response.status).toBe(200);
+    expect(response.body.data).toEqual([]);
+  });
+
+  it("refuses a console that isn't a slug", async () => {
+    const { app } = buildTestApp({ seed: baseSeed() });
+
+    const response = await request(app).get("/api/v1/games?system=PS5%3Bdrop");
+
+    expect(response.status).toBe(422);
+  });
+
   it("can exclude adult games", async () => {
     const { app } = buildTestApp({
       seed: {

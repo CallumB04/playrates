@@ -3,13 +3,14 @@ import { cardClass } from "../../../components/ui/cardClass";
 import { ListFilter, Search } from "lucide-react";
 import Button from "../../../components/ui/Button";
 import Popup from "../../../components/ui/Popup";
-import type { Genre, Platform } from "@playrates/shared";
+import type { Genre, Platform, PlatformSystem } from "@playrates/shared";
 import { SearchInput } from "../../../components/ui/Input";
 import Dropdown, { type DropdownOption } from "../../../components/ui/Dropdown";
 import Field from "../../../components/ui/Field";
-import { platformOptions } from "../../../lib/platformIcons";
+import { platformOptions, systemOptions } from "../../../lib/platformIcons";
 import Toggle from "../../../components/ui/Toggle";
 import type { LibraryQuery } from "../lib/useLibraryQuery";
+import { consolesIn } from "../lib/consoles";
 
 interface LibraryFiltersProps {
     query: LibraryQuery;
@@ -18,6 +19,7 @@ interface LibraryFiltersProps {
     searchDraft: string;
     onSearchDraft: (value: string) => void;
     platforms: Platform[];
+    systems: PlatformSystem[];
     genres: Genre[];
     isSignedIn: boolean;
 }
@@ -38,6 +40,7 @@ const LibraryFilters = ({
     searchDraft,
     onSearchDraft,
     platforms,
+    systems,
     genres,
     isSignedIn,
 }: LibraryFiltersProps) => {
@@ -48,6 +51,8 @@ const LibraryFilters = ({
         ...genres.map((genre) => ({ value: genre.slug, label: genre.name })),
     ];
 
+    const consoles = consolesIn(systems, query.platform);
+
     const selects = [
         {
             label: "Platform",
@@ -55,15 +60,29 @@ const LibraryFilters = ({
             options: platformOptions(platforms, "All"),
             value: query.platform,
             onChange: (platform: string) => setQuery({ platform }),
-            width: "w-60",
+            // Four to a line at lg only if each gives a little.
+            width: consoles.length > 0 ? "w-52" : "w-60",
         },
+        // Under its family, once one with more than one machine is chosen.
+        ...(consoles.length > 0
+            ? [
+                  {
+                      label: "Console",
+                      ariaLabel: "Filter by console",
+                      options: systemOptions(consoles, "All"),
+                      value: query.system,
+                      onChange: (system: string) => setQuery({ system }),
+                      width: "w-52",
+                  },
+              ]
+            : []),
         {
             label: "Genre",
             ariaLabel: "Filter by genre",
             options: genreOptions,
             value: query.genre,
             onChange: (genre: string) => setQuery({ genre }),
-            width: "w-56",
+            width: consoles.length > 0 ? "w-52" : "w-56",
         },
         {
             label: "Sort by",
@@ -122,8 +141,10 @@ const LibraryFilters = ({
                     padding: "none",
                 })}
             >
-                <div className="flex flex-col gap-3 lg:flex-row lg:items-center">
-                    <div className="relative flex-1">
+                {/* Wraps, so a fourth select (a family's consoles) puts the
+                    search on a line of its own rather than crushing it. */}
+                <div className="flex flex-col gap-3 lg:flex-row lg:flex-wrap lg:items-center">
+                    <div className="relative flex-1 lg:min-w-64">
                         <Search
                             size={14}
                             aria-hidden
