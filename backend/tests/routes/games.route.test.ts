@@ -135,6 +135,33 @@ describe("games", () => {
     expect(response.body.meta.total).toBe(2);
   });
 
+  it("filters by any of several consoles, each game once", async () => {
+    const { app } = buildTestApp({
+      seed: {
+        ...baseSeed(),
+        games: [
+          buildGame({ id: 1, title: "Super Metroid" }),
+          buildGame({ id: 2, title: "Super Mario 64", igdb_id: 4200 }),
+          buildGame({ id: 3, title: "Tetris", igdb_id: 4300 }),
+        ],
+        gameSystems: [
+          { game_id: 1, system_slug: "snes" },
+          { game_id: 2, system_slug: "nintendo-64" },
+          { game_id: 3, system_slug: "game-boy" },
+          { game_id: 1, system_slug: "nintendo-64" },
+        ],
+      },
+    });
+
+    const response = await request(app).get(
+      "/api/v1/games?system=snes,nintendo-64&sort=title",
+    );
+
+    expect(response.status).toBe(200);
+    expect(response.body.data.map((g: { id: number }) => g.id)).toEqual([2, 1]);
+    expect(response.body.meta.total).toBe(2);
+  });
+
   it("finds nothing for a console no game is on", async () => {
     const { app } = buildTestApp({ seed: baseSeed() });
 

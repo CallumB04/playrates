@@ -189,3 +189,88 @@ describe("Dropdown", () => {
         });
     });
 });
+
+describe("Dropdown with several values", () => {
+    const CONSOLES = [
+        { value: "", label: "All" },
+        { value: "ds", label: "Nintendo DS" },
+        { value: "3ds", label: "Nintendo 3DS" },
+        { value: "switch", label: "Switch" },
+    ];
+    const Several = ({
+        values,
+        onValuesChange,
+    }: {
+        values: string[];
+        onValuesChange: (values: string[]) => void;
+    }) => (
+        <Dropdown
+            options={CONSOLES}
+            values={values}
+            onValuesChange={onValuesChange}
+            aria-label="Platform"
+        />
+    );
+    const option = (name: RegExp | string) =>
+        screen.getByRole("option", { name });
+
+    it("takes an option alone by its name, and closes, as with one", async () => {
+        const onValuesChange = vi.fn();
+        render(<Several values={["ds"]} onValuesChange={onValuesChange} />);
+        await open("Platform");
+        await userEvent.click(screen.getByText("Switch"));
+        expect(onValuesChange).toHaveBeenCalledWith(["switch"]);
+        expect(screen.queryByRole("listbox")).toBeNull();
+    });
+
+    it("adds one by its tick box, staying open, in the menu's order", async () => {
+        const onValuesChange = vi.fn();
+        render(<Several values={["3ds"]} onValuesChange={onValuesChange} />);
+        await open("Platform");
+        const box = option(/Nintendo DS/).querySelector("span[aria-hidden]")!;
+        await userEvent.click(box);
+        expect(onValuesChange).toHaveBeenCalledWith(["ds", "3ds"]);
+        expect(screen.getByRole("listbox")).toHaveAttribute(
+            "aria-multiselectable",
+            "true"
+        );
+    });
+
+    it("names the first pick and counts the rest when closed", () => {
+        render(<Several values={["ds", "3ds"]} onValuesChange={vi.fn()} />);
+        expect(
+            screen.getByRole("button", { name: "Platform" })
+        ).toHaveTextContent("Nintendo DS +1");
+    });
+
+    it("ticks with Space and takes only one with Enter", async () => {
+        const onValuesChange = vi.fn();
+        render(<Several values={["ds"]} onValuesChange={onValuesChange} />);
+        screen.getByRole("button", { name: "Platform" }).focus();
+        await userEvent.keyboard("{Enter}");
+        // Lands on the first pick, then steps to the 3DS.
+        await userEvent.keyboard("{ArrowDown} ");
+        expect(onValuesChange).toHaveBeenLastCalledWith(["ds", "3ds"]);
+        expect(screen.getByRole("listbox")).toBeInTheDocument();
+        await userEvent.keyboard("{Enter}");
+        expect(onValuesChange).toHaveBeenLastCalledWith(["3ds"]);
+    });
+
+    it("clears every pick with All, and marks All while nothing is picked", async () => {
+        const onValuesChange = vi.fn();
+        const { rerender } = render(
+            <Several
+                values={["ds", "switch"]}
+                onValuesChange={onValuesChange}
+            />
+        );
+        await open("Platform");
+        await userEvent.click(option("All"));
+        expect(onValuesChange).toHaveBeenCalledWith([]);
+
+        rerender(<Several values={[]} onValuesChange={onValuesChange} />);
+        await open("Platform");
+        expect(option("All")).toHaveAttribute("aria-selected", "true");
+        expect(option(/Switch/)).toHaveAttribute("aria-selected", "false");
+    });
+});

@@ -48,17 +48,19 @@ interface ShelfFiltersProps {
     };
     /** Only the played shelf has endings to filter by. */
     ending?: {
-        value: PlayedStatusFilter | undefined;
-        onChange: (value: PlayedStatusFilter | undefined) => void;
+        /** Any of them; none is every ending. */
+        value: PlayedStatusFilter[];
+        onChange: (value: PlayedStatusFilter[]) => void;
     };
     /** The consoles on the shelf, so none on offer comes up empty. */
     consoles: string[];
-    console: string | undefined;
-    onConsoleChange: (value: string | undefined) => void;
+    /** The ones picked: any of them, or none for all. */
+    console: string[];
+    onConsoleChange: (value: string[]) => void;
     /** The genres on the shelf, as slugs, so none on offer comes up empty. */
     genres: string[];
-    genre: string | undefined;
-    onGenreChange: (value: string | undefined) => void;
+    genre: string[];
+    onGenreChange: (value: string[]) => void;
     /** Only on someone else's profile, to a viewer with logs of their own.
      *  `count` is how many it would leave, the other filters applied. */
     common?: {
@@ -143,14 +145,14 @@ const ShelfFilters = ({
 
     const active =
         (search.active ? 1 : 0) +
-        (ending?.value ? 1 : 0) +
-        (consoleSlug ? 1 : 0) +
-        (genre ? 1 : 0) +
+        (ending?.value.length ? 1 : 0) +
+        (consoleSlug.length > 0 ? 1 : 0) +
+        (genre.length > 0 ? 1 : 0) +
         (common?.on ? 1 : 0);
     // One console or none is nothing to choose between, unless a link chose.
-    const showConsoles = shelfSystems.length > 1 || !!consoleSlug;
+    const showConsoles = shelfSystems.length > 1 || consoleSlug.length > 0;
     // The same for genres, counting "All genres".
-    const showGenres = genreOptions.length > 2 || !!genre;
+    const showGenres = genreOptions.length > 2 || genre.length > 0;
 
     const body = (
         <div className="flex flex-col gap-4">
@@ -179,12 +181,9 @@ const ShelfFilters = ({
                         <Dropdown
                             id={id}
                             options={ENDINGS}
-                            value={ending.value ?? ""}
-                            onChange={(next) =>
-                                ending.onChange(
-                                    (next || undefined) as
-                                        PlayedStatusFilter | undefined
-                                )
+                            values={ending.value}
+                            onValuesChange={(next) =>
+                                ending.onChange(next as PlayedStatusFilter[])
                             }
                         />
                     )}
@@ -199,10 +198,8 @@ const ShelfFilters = ({
                                 shelfSystems,
                                 "All platforms"
                             )}
-                            value={consoleSlug ?? ""}
-                            onChange={(next) =>
-                                onConsoleChange(next || undefined)
-                            }
+                            values={consoleSlug}
+                            onValuesChange={onConsoleChange}
                         />
                     )}
                 </Field>
@@ -213,10 +210,8 @@ const ShelfFilters = ({
                         <Dropdown
                             id={id}
                             options={genreOptions}
-                            value={genre ?? ""}
-                            onChange={(next) =>
-                                onGenreChange(next || undefined)
-                            }
+                            values={genre}
+                            onValuesChange={onGenreChange}
                         />
                     )}
                 </Field>

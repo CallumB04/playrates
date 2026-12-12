@@ -19,30 +19,35 @@ export const moveTo = (
 /** What narrows a wishlist, as the shelves' own filters narrow them on
  *  the server. `common` is the viewer's logged games, to keep only those. */
 export interface WishlistFilters {
-    console?: string;
+    /** Any of these consoles; none is every console. */
+    consoles?: readonly string[];
     q?: string;
-    genre?: string;
+    /** Any of these genres. */
+    genres?: readonly string[];
     common?: ReadonlySet<number>;
 }
 
 export const wishlistFiltered = ({
-    console: consoleSlug,
+    consoles,
     q,
-    genre,
+    genres,
     common,
-}: WishlistFilters) => !!(consoleSlug || q?.trim() || genre || common);
+}: WishlistFilters) =>
+    !!(consoles?.length || q?.trim() || genres?.length || common);
 
 export const narrowWishlist = <T extends WishlistEntry>(
     entries: T[],
-    { console: consoleSlug, q, genre, common }: WishlistFilters
+    { consoles, q, genres, common }: WishlistFilters
 ): T[] => {
     const term = q?.trim().toLocaleLowerCase();
     return entries.filter(
         (e) =>
-            (!consoleSlug || e.consoles.includes(consoleSlug)) &&
+            (!consoles?.length ||
+                e.consoles.some((c) => !!c && consoles.includes(c))) &&
             (!term ||
                 (e.game?.title ?? "").toLocaleLowerCase().includes(term)) &&
-            (!genre || (e.genres ?? []).includes(genre)) &&
+            (!genres?.length ||
+                (e.genres ?? []).some((g) => genres.includes(g))) &&
             (!common || common.has(e.gameId))
     );
 };

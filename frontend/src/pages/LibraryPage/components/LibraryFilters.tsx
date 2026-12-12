@@ -70,8 +70,9 @@ const LibraryFilters = ({
                       label: "Console",
                       ariaLabel: "Filter by console",
                       options: systemOptions(consoles, "All"),
-                      value: query.system,
-                      onChange: (system: string) => setQuery({ system }),
+                      values: query.system,
+                      onValuesChange: (system: string[]) =>
+                          setQuery({ system }),
                       width: "w-52",
                   },
               ]
@@ -80,8 +81,8 @@ const LibraryFilters = ({
             label: "Genre",
             ariaLabel: "Filter by genre",
             options: genreOptions,
-            value: query.genre,
-            onChange: (genre: string) => setQuery({ genre }),
+            values: query.genre,
+            onValuesChange: (genre: string[]) => setQuery({ genre }),
             width: consoles.length > 0 ? "w-52" : "w-56",
         },
         {
@@ -108,19 +109,23 @@ const LibraryFilters = ({
             className={width}
         />
     ));
-    const inSheet = selects.map(({ label, options, value, onChange }) => (
-        <Field key={label} label={label}>
-            {({ id }) => (
-                <Dropdown
-                    id={id}
-                    options={options}
-                    value={value}
-                    onChange={onChange}
-                    placeholder="All"
-                />
-            )}
-        </Field>
-    ));
+    const inSheet = selects.map(
+        ({ label, options, value, onChange, values, onValuesChange }) => (
+            <Field key={label} label={label}>
+                {({ id }) => (
+                    <Dropdown
+                        id={id}
+                        options={options}
+                        value={value}
+                        onChange={onChange}
+                        values={values}
+                        onValuesChange={onValuesChange}
+                        placeholder="All"
+                    />
+                )}
+            </Field>
+        )
+    );
 
     const toggles = (
         <>

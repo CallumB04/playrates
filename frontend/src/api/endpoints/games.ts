@@ -14,8 +14,10 @@ import { api } from "../client";
 export interface GameListFilters {
     search?: string;
     platform?: string;
-    system?: string;
-    genre?: string;
+    /** Machines within the family; one or several, any of them. */
+    system?: string | readonly string[];
+    /** One genre or several, any of them. */
+    genre?: string | readonly string[];
     trending?: boolean;
     excludeLogged?: boolean;
     forTeens?: boolean;

@@ -1,14 +1,16 @@
 import { useCallback, useMemo } from "react";
 import { useSearchParams } from "react-router-dom";
 import { GAME_SORTS, type GameSort } from "@playrates/shared";
+import { readList, writeList } from "../../../lib/listParam";
 
 export interface LibraryQuery {
     page: number;
     search: string;
     platform: string;
-    /** One machine within the platform family, or "" for all of them. */
-    system: string;
-    genre: string;
+    /** Machines within the platform family, any of them; none for all. */
+    system: string[];
+    /** Genres, any of them; none for all. */
+    genre: string[];
     excludeLogged: boolean;
     sort: GameSort;
 }
@@ -17,8 +19,8 @@ const DEFAULTS: LibraryQuery = {
     page: 1,
     search: "",
     platform: "",
-    system: "",
-    genre: "",
+    system: [],
+    genre: [],
     excludeLogged: false,
     sort: "logged",
 };
@@ -39,8 +41,8 @@ export const useLibraryQuery = () => {
             page: Math.max(1, Number(params.get("page")) || 1),
             search: params.get("q") ?? DEFAULTS.search,
             platform: params.get("platform") ?? DEFAULTS.platform,
-            system: params.get("system") ?? DEFAULTS.system,
-            genre: params.get("genre") ?? DEFAULTS.genre,
+            system: readList(params, "system"),
+            genre: readList(params, "genre"),
             excludeLogged: params.get("hideLogged") === "1",
             sort: isSort(sort) ? sort : DEFAULTS.sort,
         };
@@ -56,15 +58,15 @@ export const useLibraryQuery = () => {
             };
             // A console belongs to its family, so another family drops it.
             if (patch.platform !== undefined && patch.system === undefined) {
-                next.system = "";
+                next.system = [];
             }
 
             const params = new URLSearchParams();
             if (next.page > 1) params.set("page", String(next.page));
             if (next.search) params.set("q", next.search);
             if (next.platform) params.set("platform", next.platform);
-            if (next.system) params.set("system", next.system);
-            if (next.genre) params.set("genre", next.genre);
+            writeList(params, "system", next.system);
+            writeList(params, "genre", next.genre);
             if (next.excludeLogged) params.set("hideLogged", "1");
             if (next.sort !== DEFAULTS.sort) params.set("sort", next.sort);
 

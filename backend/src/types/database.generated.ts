@@ -2039,6 +2039,9 @@ isOneToOne: false
               "cover_url": string,"game_id": number,"recent_message_count": number,"title": string
             }[]
                            },
+"count_games_in_any":
+{ Args: { "p_genres": (string)[],"p_include_sexual": boolean,"p_platform": string,"p_released_after"?: string,"p_released_until"?: string,"p_systems": (string)[] }; Returns: number
+                           },
 "count_linked_games":
 { Args: { "p_genre": string,"p_include_sexual": boolean,"p_platform": string,"p_released_after"?: string,"p_released_until"?: string }; Returns: number
                            },

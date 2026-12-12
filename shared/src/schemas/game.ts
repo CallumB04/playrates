@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { BooleanQuerySchema, PaginationSchema } from "./common.js";
+import { BooleanQuerySchema, listQuery, PaginationSchema } from "./common.js";
 
 export interface Game {
   id: number;
@@ -130,16 +130,21 @@ export const GameQuerySchema = PaginationSchema.extend({
     .string()
     .regex(/^[a-z0-9-]+$/)
     .optional(),
-  /** One machine within a family: a PS5 rather than "PlayStation". */
-  system: z
-    .string()
-    .regex(/^[a-z0-9-]+$/)
-    .max(40)
-    .optional(),
-  genre: z
-    .string()
-    .regex(/^[a-z0-9-]+$/)
-    .optional(),
+  /** Machines within a family, any of them: a PS5 rather than
+   *  "PlayStation", or a DS and a 3DS. */
+  system: listQuery(
+    z
+      .string()
+      .regex(/^[a-z0-9-]+$/)
+      .max(40),
+  ),
+  /** Genres, any of them. */
+  genre: listQuery(
+    z
+      .string()
+      .regex(/^[a-z0-9-]+$/)
+      .max(60),
+  ),
   trending: BooleanQuerySchema.optional(),
   /** Requires auth: excludes games the caller has already logged. */
   excludeLogged: BooleanQuerySchema.default(false),

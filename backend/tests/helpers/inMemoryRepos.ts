@@ -906,7 +906,7 @@ export const createInMemoryRepos = (
         if (query.system) {
           const ids = new Set(
             state.gameSystems
-              .filter((gs) => gs.system_slug === query.system)
+              .filter((gs) => query.system!.includes(gs.system_slug))
               .map((gs) => gs.game_id),
           );
           rows = rows.filter((g) => ids.has(g.id));
@@ -1290,8 +1290,9 @@ export const createInMemoryRepos = (
         const rows = state.gameLogs.filter((l) => {
           if (l.user_id !== userId) return false;
           if (query.status && l.status !== query.status) return false;
-          if (query.playedStatus === "none") return l.played_status === null;
-          if (query.playedStatus) return l.played_status === query.playedStatus;
+          const ended = query.playedStatus?.[0];
+          if (ended === "none") return l.played_status === null;
+          if (ended) return l.played_status === ended;
           return true;
         });
 
@@ -1367,7 +1368,9 @@ export const createInMemoryRepos = (
             return logs.some(
               (l) =>
                 l.status === "played" &&
-                (l.played_status ?? "none") === query.playedStatus,
+                query.playedStatus!.includes(
+                  (l.played_status ?? "none") as never,
+                ),
             );
           })
           .map((logs) => ({ logs, game: findGame(logs[0]!.game_id) }))
@@ -1381,7 +1384,8 @@ export const createInMemoryRepos = (
               !query.system ||
               logs.some(
                 (l) =>
-                  l.system_slug === query.system &&
+                  !!l.system_slug &&
+                  query.system!.includes(l.system_slug) &&
                   (!query.status || l.status === query.status),
               ),
           )
@@ -1391,7 +1395,7 @@ export const createInMemoryRepos = (
               state.gameGenres.some(
                 (g) =>
                   g.game_id === logs[0]!.game_id &&
-                  g.genre_slug === query.genre,
+                  query.genre!.includes(g.genre_slug),
               ),
           )
           .filter(({ logs }) => {

@@ -113,9 +113,9 @@ const Harness = (props: {
                 wishlist={data.data}
                 sort={props.sort ?? "rank"}
                 filters={{
-                    console: props.console,
+                    consoles: props.console ? [props.console] : undefined,
                     q: props.q,
-                    genre: props.genre,
+                    genres: props.genre ? [props.genre] : undefined,
                 }}
                 isMyAccount={props.isMyAccount ?? true}
                 buildTileActions={() => []}

@@ -76,8 +76,8 @@ const LibraryPage = () => {
         limit: perPage,
         search: query.search || undefined,
         platform: query.platform || undefined,
-        system: query.system || undefined,
-        genre: query.genre || undefined,
+        system: query.system.length > 0 ? query.system : undefined,
+        genre: query.genre.length > 0 ? query.genre : undefined,
         sort: query.sort,
         excludeLogged: user ? query.excludeLogged : false,
     });

@@ -158,6 +158,47 @@ describe("filtering by console", () => {
   });
 });
 
+describe("filtering by several values at once", () => {
+  const shelfTitles = (response: request.Response) =>
+    response.body.data.map((e: { game: { title: string } }) => e.game.title);
+
+  it("narrows the wishlist to games wished for on any of the consoles", async () => {
+    const { log, wishlist } = setup();
+    await log({ gameId: 1, status: "wishlist", system: "steam" });
+    await log({ gameId: 2, status: "wishlist", system: "switch" });
+    await log({ gameId: 3, status: "wishlist" });
+
+    const page = await wishlist("?system=steam,switch");
+    expect(titles(page)).toEqual(["Game 1", "Game 2"]);
+  });
+
+  it("narrows a shelf to any of the consoles, and any of the genres", async () => {
+    const { app, log } = setup();
+    await log({ gameId: 1, status: "played", system: "steam" });
+    await log({ gameId: 2, status: "played", system: "switch" });
+    await log({ gameId: 3, status: "played" });
+
+    const consoles = await request(app).get(
+      "/api/v1/users/devuser/shelf?status=played&system=steam,switch",
+    );
+    const genres = await request(app).get(
+      "/api/v1/users/devuser/shelf?status=played&genre=indie,shooter",
+    );
+
+    expect(shelfTitles(consoles).sort()).toEqual(["Game 1", "Game 2"]);
+    expect(shelfTitles(genres).sort()).toEqual(["Game 2", "Game 3"]);
+  });
+
+  it("refuses more than twelve values in one filter", async () => {
+    const { app } = setup();
+    const many = Array.from({ length: 13 }, (_, i) => `c${i}`).join(",");
+    const response = await request(app).get(
+      `/api/v1/users/devuser/shelf?status=played&system=${many}`,
+    );
+    expect(response.status).toBe(422);
+  });
+});
+
 describe("filtering by genre", () => {
   const shelfTitles = (response: request.Response) =>
     response.body.data.map((e: { game: { title: string } }) => e.game.title);

@@ -921,6 +921,7 @@ export const createPagesService = (repos: Repos) => {
                 excludeLogged: false,
                 count: false,
                 ...filters,
+                genre: filters.genre ? [filters.genre] : undefined,
               },
               0,
               limit - 1,

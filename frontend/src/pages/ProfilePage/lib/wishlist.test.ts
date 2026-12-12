@@ -107,11 +107,24 @@ describe("narrowWishlist", () => {
             ...e,
             genres: i === 1 ? ["indie"] : [],
         }));
-        expect(ids(narrowWishlist(withGenres, { genre: "indie" }))).toEqual([
+        expect(ids(narrowWishlist(withGenres, { genres: ["indie"] }))).toEqual([
             2,
         ]);
         // An API from before genres sends none, so nothing matches.
-        expect(ids(narrowWishlist(list, { genre: "indie" }))).toEqual([]);
+        expect(ids(narrowWishlist(list, { genres: ["indie"] }))).toEqual([]);
+    });
+
+    it("narrows to any of several consoles, or genres", () => {
+        const withGenres = list.map((e, i) => ({
+            ...e,
+            genres: i === 0 ? ["rpg"] : i === 1 ? ["indie"] : [],
+        }));
+        expect(
+            ids(narrowWishlist(withGenres, { genres: ["rpg", "indie"] }))
+        ).toEqual([1, 2]);
+        expect(ids(narrowWishlist(list, { consoles: [] })).length).toBe(
+            list.length
+        );
     });
 
     it("keeps only what the viewer has logged too", () => {
@@ -123,12 +136,12 @@ describe("narrowWishlist", () => {
     it("counts as filtered with any filter on", () => {
         expect(wishlistFiltered({})).toBe(false);
         expect(wishlistFiltered({ q: "  " })).toBe(false);
-        expect(wishlistFiltered({ genre: "indie" })).toBe(true);
+        expect(wishlistFiltered({ genres: ["indie"] })).toBe(true);
     });
 
     it("narrows by console and search together", () => {
         expect(
-            ids(narrowWishlist(list, { q: "zelda", console: "steam" }))
+            ids(narrowWishlist(list, { q: "zelda", consoles: ["steam"] }))
         ).toEqual([3]);
     });
 });

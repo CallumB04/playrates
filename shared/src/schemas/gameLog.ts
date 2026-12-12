@@ -2,6 +2,7 @@ import { z } from "zod";
 import type { GameLogRollup } from "../logRollup.js";
 import type { Review } from "./review.js";
 import type { Game } from "./game.js";
+import { listQuery } from "./common.js";
 
 export const GAME_STATUSES = [
   "played",
@@ -213,10 +214,13 @@ export const GameLogQuerySchema = z.object({
 /** A shelf's query: a game log query, and a title to narrow it to. */
 export const ShelfQuerySchema = GameLogQuerySchema.extend({
   q: z.string().trim().min(1).max(100).optional(),
-  /** Narrows to games with a log on this shelf for this console. */
-  system: z.string().trim().min(1).max(60).optional(),
-  /** A genre's slug. */
-  genre: z.string().trim().min(1).max(60).optional(),
+  /** Narrows to games with a log on this shelf for any of these
+   *  consoles. */
+  system: listQuery(z.string().min(1).max(60)),
+  /** Genres' slugs, any of them. */
+  genre: listQuery(z.string().min(1).max(60)),
+  /** Played logs ending any of these ways. */
+  playedStatus: listQuery(PlayedStatusFilterSchema),
   /** Only the games the viewer has logged too. For a signed-in viewer of
    *  someone else's shelf. */
   common: z.literal("both").optional(),
@@ -227,8 +231,8 @@ export const ShelfQuerySchema = GameLogQuerySchema.extend({
 export const MAX_WISHLIST = 1000;
 
 export const WishlistQuerySchema = z.object({
-  /** Only the games wished for on this console. */
-  system: z.string().trim().min(1).max(60).optional(),
+  /** Only the games wished for on any of these consoles. */
+  system: listQuery(z.string().min(1).max(60)),
   limit: z.coerce.number().int().min(1).max(MAX_WISHLIST).optional(),
 });
 

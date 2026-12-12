@@ -1,3 +1,4 @@
+import { readList, writeList } from "../../../lib/listParam";
 import { useMemo } from "react";
 import { useSearchParams } from "react-router-dom";
 import {
@@ -82,15 +83,14 @@ const GamesView = ({
     )
         ? (rawSort as WishlistSort)
         : "rank";
-    const consoleSlug = params.get("platform") || undefined;
-    const genre = params.get("genre") || undefined;
-
-    const rawPlayed = params.get("ending");
-    const playedStatus: PlayedStatusFilter | undefined =
-        rawPlayed === "none" ||
-        PLAYED_STATUSES.includes(rawPlayed as (typeof PLAYED_STATUSES)[number])
-            ? (rawPlayed as PlayedStatusFilter)
-            : undefined;
+    // Each takes one value or several, any of them: a DS and a 3DS.
+    const consoleSlugs = readList(params, "platform");
+    const genres = readList(params, "genre");
+    const playedStatus = readList(params, "ending").filter(
+        (ending): ending is PlayedStatusFilter =>
+            ending === "none" ||
+            PLAYED_STATUSES.includes(ending as (typeof PLAYED_STATUSES)[number])
+    );
 
     // Kept from shelf to shelf: "which of my Zelda games are in the backlog?"
     const {
@@ -112,9 +112,9 @@ const GamesView = ({
     const narrowing = {
         // Only the played shelf has endings to filter by.
         playedStatus: activeSection === "played" ? playedStatus : undefined,
-        system: consoleSlug,
+        system: consoleSlugs,
         q,
-        genre,
+        genre: genres,
     };
     // Each tab pages independently.
     const { data: logsPage, isLoading } = useUserShelf(
@@ -149,18 +149,21 @@ const GamesView = ({
     );
     const consoles =
         (isWishlist ? wishlistPage?.consoles : shelfConsoles) ?? [];
-    const genres = (isWishlist ? wishlistPage?.genres : shelfGenres) ?? [];
+    const shelfGenreList =
+        (isWishlist ? wishlistPage?.genres : shelfGenres) ?? [];
     const { data: platforms } = usePlatforms();
 
     const wishlist = useMemo(() => wishlistPage?.data ?? [], [wishlistPage]);
     const wishlistFilters = useMemo<WishlistFilters>(
         () => ({
-            console: consoleSlug,
+            consoles: consoleSlugs,
             q,
-            genre,
+            genres,
             common: common && myLogGameIds ? myLogGameIds : undefined,
         }),
-        [consoleSlug, q, genre, common, myLogGameIds]
+        // Joined: the lists are new on every render.
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+        [consoleSlugs.join(), q, genres.join(), common, myLogGameIds]
     );
     const entries = useMemo(
         () =>
@@ -198,29 +201,15 @@ const GamesView = ({
         setParams(updated);
     };
 
-    const setEnding = (next: PlayedStatusFilter | undefined) => {
+    const setList = (key: string) => (next: readonly string[]) => {
         const updated = new URLSearchParams(params);
-        if (next) updated.set("ending", next);
-        else updated.delete("ending");
+        writeList(updated, key, next);
         updated.delete("page");
         setParams(updated);
     };
-
-    const setConsole = (next: string | undefined) => {
-        const updated = new URLSearchParams(params);
-        if (next) updated.set("platform", next);
-        else updated.delete("platform");
-        updated.delete("page");
-        setParams(updated);
-    };
-
-    const setGenre = (next: string | undefined) => {
-        const updated = new URLSearchParams(params);
-        if (next) updated.set("genre", next);
-        else updated.delete("genre");
-        updated.delete("page");
-        setParams(updated);
-    };
+    const setEnding = setList("ending");
+    const setConsole = setList("platform");
+    const setGenre = setList("genre");
 
     const setCommon = (on: boolean) => {
         const updated = new URLSearchParams(params);
@@ -297,10 +286,10 @@ const GamesView = ({
                 isMyAccount={isMyAccount}
                 sort={sort}
                 filtered={
-                    !!consoleSlug ||
-                    !!genre ||
+                    consoleSlugs.length > 0 ||
+                    genres.length > 0 ||
                     !!common ||
-                    (activeSection === "played" && !!playedStatus)
+                    (activeSection === "played" && playedStatus.length > 0)
                 }
                 search={q}
                 list={
@@ -334,10 +323,10 @@ const GamesView = ({
                                     : undefined
                             }
                             consoles={consoles}
-                            console={consoleSlug}
+                            console={consoleSlugs}
                             onConsoleChange={setConsole}
-                            genres={genres}
-                            genre={genre}
+                            genres={shelfGenreList}
+                            genre={genres}
                             onGenreChange={setGenre}
                             common={
                                 offerCommon

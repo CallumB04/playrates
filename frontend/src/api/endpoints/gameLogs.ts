@@ -46,13 +46,14 @@ export interface GameLogPage {
     limit?: number;
     sort?: GameLogSort;
     direction?: SortDirection;
-    playedStatus?: PlayedStatusFilter;
+    /** Any of these endings. */
+    playedStatus?: PlayedStatusFilter[];
     /** Narrows a shelf to games whose title has this in it. */
     q?: string;
-    /** Narrows a shelf to games logged on it for this console. */
-    system?: string;
-    /** Narrows a shelf to games in this genre, by slug. */
-    genre?: string;
+    /** Narrows a shelf to games logged on it for any of these consoles. */
+    system?: string[];
+    /** Narrows a shelf to games in any of these genres, by slug. */
+    genre?: string[];
     /** Someone else's shelf, narrowed to the games the viewer has too. */
     common?: "both";
 }

@@ -67,9 +67,11 @@ const WishlistList = ({
           ? "Sort by your order to rearrange."
           : !filtered
             ? undefined
-            : filters.console && !filters.q && !filters.genre
+            : filters.consoles?.length && !filters.q && !filters.genres?.length
               ? "Clear the platform filter to rearrange."
-              : filters.q && !filters.console && !filters.genre
+              : filters.q &&
+                  !filters.consoles?.length &&
+                  !filters.genres?.length
                 ? "Clear the search to rearrange."
                 : "Clear the filters to rearrange.";
 

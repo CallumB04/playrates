@@ -93,6 +93,10 @@ variant or tone instead of overriding it at the call site.
 - `ui/ConfirmPopup` for every "are you sure", `ui/Dropdown` for every
   select, `ui/SegmentedChoice` for a short fixed set of options,
   `ui/Toggle` for on and off.
+- A filter people may want more than one of (consoles, genres, endings)
+  uses `Dropdown`'s `values`: a name still picks one alone, its tick box
+  adds it. The API takes them as `a,b` (`listQuery` in `shared`), matching
+  any, and still reads one value as before.
 - Every dropdown has a visible label, one of two ways. In a form, a sheet or
   a popover, a `Field` label above it, as in the shelf's Filters. Standing
   alone in a toolbar, its `lead` inside it, before the value ("Sort by",

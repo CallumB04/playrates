@@ -157,7 +157,7 @@ export const createGameLogsService = (
     async wishlistForUsername(
       username: string,
       viewerId: string | undefined,
-      { system, limit }: { system?: string; limit?: number },
+      { system, limit }: { system?: string[]; limit?: number },
     ): Promise<WishlistPage> {
       const userId = await visibleProfileId(username, viewerId);
       const ids = await repo.wishlistGameIds(userId);
@@ -182,7 +182,9 @@ export const createGameLogsService = (
         ),
       ].sort();
       const shown = system
-        ? entries.filter((e) => e.consoles.includes(system))
+        ? entries.filter((e) =>
+            e.consoles.some((c) => !!c && system.includes(c)),
+          )
         : entries;
       return {
         data: limit ? shown.slice(0, limit) : shown,

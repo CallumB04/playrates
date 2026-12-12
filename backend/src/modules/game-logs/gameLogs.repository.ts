@@ -77,16 +77,18 @@ const ROLLUP_SORT_COLUMNS: Record<GameLogSort, string> = {
  *  through three layers as loose arguments. */
 export interface ShelfQuery {
   status?: string;
-  /** Only meaningful on the played shelf, where substatuses live. */
-  playedStatus?: PlayedStatusFilter;
+  /** Only meaningful on the played shelf, where substatuses live. Any of
+   *  them. */
+  playedStatus?: PlayedStatusFilter[];
   sort: GameLogSort;
   direction: SortDirection;
   /** Narrows to games whose title has this in it. */
   q?: string;
-  /** Narrows to games with a log on the shelf's status for this console. */
-  system?: string;
-  /** Narrows to games in this genre, by slug. */
-  genre?: string;
+  /** Narrows to games with a log on the shelf's status for any of these
+   *  consoles. */
+  system?: string[];
+  /** Narrows to games in any of these genres, by slug. */
+  genre?: string[];
   /** Narrows to games this other member has logged too, in any status. */
   common?: { viewerId: string };
 }
@@ -174,10 +176,12 @@ export const createGameLogsRepository = (db: Db): GameLogsRepository => ({
 
     if (query.status) builder = builder.eq("status", query.status);
 
-    if (query.playedStatus === "none") {
+    // The per-log list, kept for older clients, takes one ending.
+    const ended = query.playedStatus?.[0];
+    if (ended === "none") {
       builder = builder.is("played_status", null);
-    } else if (query.playedStatus) {
-      builder = builder.eq("played_status", query.playedStatus);
+    } else if (ended) {
+      builder = builder.eq("played_status", ended);
     }
 
     const { data, error, count } = await builder
@@ -221,7 +225,7 @@ export const createGameLogsRepository = (db: Db): GameLogsRepository => ({
         .from("game_logs")
         .select("game_id")
         .eq("user_id", userId)
-        .eq("system_slug", query.system);
+        .in("system_slug", query.system);
       if (query.status) logs = logs.eq("status", query.status);
       const { data, error } = await logs;
       if (error) throw error;
@@ -239,7 +243,7 @@ export const createGameLogsRepository = (db: Db): GameLogsRepository => ({
           .from("game_logs")
           .select("game_id, games!inner(game_genres!inner(genre_slug))")
           .eq("user_id", userId)
-          .eq("games.game_genres.genre_slug", genre)
+          .in("games.game_genres.genre_slug", genre)
           .order("id")
           .range(from, to);
         if (error) throw error;
@@ -276,7 +280,7 @@ export const createGameLogsRepository = (db: Db): GameLogsRepository => ({
     if (matched) builder = builder.in("game_id", matched);
     if (query.status) builder = builder.contains("statuses", [query.status]);
     if (query.playedStatus) {
-      builder = builder.contains("played_endings", [query.playedStatus]);
+      builder = builder.overlaps("played_endings", query.playedStatus);
     }
 
     const { data, error, count } = await builder
