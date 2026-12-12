@@ -31,6 +31,7 @@ export interface AccountData {
   showcaseHype: unknown[];
   xpEvents: unknown[];
   tokenEvents: unknown[];
+  dailyChests: unknown[];
   badges: unknown[];
   items: unknown[];
   pushDevices: ReturnType<typeof toExportedPushDevice>[];
@@ -109,6 +110,7 @@ export const createAccountExportRepository = (
         showcaseHype,
         xpEvents,
         tokenEvents,
+        dailyChests,
         badges,
         items,
         pushDevices,
@@ -143,6 +145,7 @@ export const createAccountExportRepository = (
         everything("showcase_hype", "reveal_id", own("user_id")),
         everything("xp_events", "id", own("user_id")),
         everything("token_events", "id", own("user_id")),
+        everything("daily_chests", "day", own("user_id")),
         everything("user_badges", "unlocked_at", own("user_id")),
         everything("user_items", "item", own("user_id")),
         everything(
@@ -195,6 +198,7 @@ export const createAccountExportRepository = (
         showcaseHype,
         xpEvents,
         tokenEvents,
+        dailyChests,
         badges,
         items,
         pushDevices: (

@@ -118,6 +118,7 @@ export const queryKeys = {
     progress: {
         all: ["progress"] as const,
         me: ["progress", "me"] as const,
+        chest: ["progress", "chest"] as const,
         badges: (username: string) => ["progress", "badges", username] as const,
         leaderboard: (period: string) =>
             ["progress", "leaderboard", period] as const,

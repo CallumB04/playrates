@@ -224,6 +224,7 @@ export interface InMemoryState {
   showcaseHype: { user_id: string; reveal_id: number }[];
   xpEvents: XpEventState[];
   tokenEvents: TokenEventState[];
+  dailyChests: { user_id: string; day: string; step: number; tokens: number }[];
   userBadges: {
     user_id: string;
     badge: string;
@@ -346,6 +347,7 @@ export const createInMemoryRepos = (
     showcaseHype: [...(seed.showcaseHype ?? [])],
     xpEvents: [],
     tokenEvents: [],
+    dailyChests: [],
     userBadges: [],
     userItems: [],
     shieldsUsed: [],
@@ -767,6 +769,7 @@ export const createInMemoryRepos = (
           showcaseHype: state.showcaseHype.filter((h) => h.user_id === userId),
           xpEvents: state.xpEvents.filter((e) => e.user_id === userId),
           tokenEvents: state.tokenEvents.filter((e) => e.user_id === userId),
+          dailyChests: state.dailyChests.filter((c) => c.user_id === userId),
           badges: state.userBadges.filter((b) => b.user_id === userId),
           items: state.userItems.filter((i) => i.user_id === userId),
           pushDevices: state.pushSubscriptions
@@ -2334,6 +2337,39 @@ export const createInMemoryRepos = (
 
     community: createInMemoryCommunity(state),
     lists: createInMemoryLists(state),
+    chests: {
+      async last(userId) {
+        const mine = state.dailyChests
+          .filter((c) => c.user_id === userId)
+          .sort((a, b) => b.day.localeCompare(a.day));
+        const top = mine[0];
+        return top
+          ? { day: top.day, step: top.step, tokens: top.tokens }
+          : null;
+      },
+      // As open_daily_chest: one a day, paid once.
+      async open(userId, chest) {
+        const had = state.dailyChests.find(
+          (c) => c.user_id === userId && c.day === chest.day,
+        );
+        if (had) {
+          return {
+            day: had.day,
+            step: had.step,
+            tokens: had.tokens,
+            fresh: false,
+          };
+        }
+        state.dailyChests.push({ user_id: userId, ...chest });
+        state.tokenEvents.push({
+          user_id: userId,
+          source: "chest",
+          key: `chest:${chest.day}`,
+          amount: chest.tokens,
+        });
+        return { ...chest, fresh: true };
+      },
+    },
     gaming25: createInMemoryGaming25(state),
     events: createInMemoryEvents(state),
     awards: createInMemoryAwards(state),
@@ -2456,6 +2492,7 @@ export const createInMemoryRepos = (
       // Their ledgers, badges and what they bought go with them.
       state.xpEvents = state.xpEvents.filter((e) => e.user_id !== userId);
       state.tokenEvents = state.tokenEvents.filter((e) => e.user_id !== userId);
+      state.dailyChests = state.dailyChests.filter((c) => c.user_id !== userId);
       state.userBadges = state.userBadges.filter((b) => b.user_id !== userId);
       state.userItems = state.userItems.filter((i) => i.user_id !== userId);
       for (const p of state.profiles) {

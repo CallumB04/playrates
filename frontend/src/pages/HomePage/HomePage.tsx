@@ -27,6 +27,7 @@ import SignedOutHero from "./components/SignedOutHero";
 import ReEntryPlate, { ReEntrySkeleton } from "./components/ReEntryPlate";
 import EventCard from "./components/EventCard";
 import GetStarted from "./components/GetStarted";
+import DailyChest from "./components/DailyChest";
 
 import Rail from "../../components/game/GameRail";
 import GenreGrid from "./components/GenreGrid";
@@ -155,6 +156,7 @@ const HomePage = () => {
                         trending={trending?.data}
                         onUpdateLog={(log) => flow.edit(log.gameId, log.id)}
                     />
+                    <DailyChest />
                     <GetStarted />
                     <EventCard />
                 </div>

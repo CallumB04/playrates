@@ -1,4 +1,8 @@
 import {
+  createChestsRepository,
+  type ChestsRepository,
+} from "./modules/chests/chests.repository.js";
+import {
   createFavouritesRepository,
   type FavouritesRepository,
 } from "./modules/favourites/favourites.repository.js";
@@ -121,6 +125,7 @@ export interface Repositories {
   sitemap: SitemapRepository;
   favourites: FavouritesRepository;
   lists: ListsRepository;
+  chests: ChestsRepository;
   gaming25: Gaming25Repository;
   progress: ProgressRepository;
   email: EmailRepository;
@@ -149,6 +154,7 @@ export const createRepositories = (db: Db): Repositories => ({
   sitemap: createSitemapRepository(db),
   favourites: createFavouritesRepository(db),
   lists: createListsRepository(db),
+  chests: createChestsRepository(db),
   gaming25: createGaming25Repository(db),
   progress: createProgressRepository(db),
   email: createEmailRepository(db),

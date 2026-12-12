@@ -39,7 +39,9 @@ the browser gets nothing but sign-in.
 - A table that only grows (errors, events) gets a retention rule in
   `prune_old_rows`, run daily by the evening cron. Member data that the auth
   cascade doesn't delete is cleared in `erase_account_traces`. Both are
-  redefined whole with `create or replace` and revoked again.
+  redefined whole with `create or replace` and revoked again, starting from
+  the newest migration that defines them (`grep -l prune_old_rows
+  supabase/migrations/* | sort | tail -1`), or a later change is undone.
 
 ## Counting
 

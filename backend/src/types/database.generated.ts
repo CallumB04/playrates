@@ -403,6 +403,32 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"daily_chests": {
+                  Row: {
+                    "day": string,"opened_at": string,"step": number,"tokens": number,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "day": string,"opened_at"?: string,"step": number,"tokens": number,"user_id": string
+                  }
+                  Update: {
+                    "day"?: string,"opened_at"?: string,"step"?: number,"tokens"?: number,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "daily_chests_user_id_fkey"
+      columns: ["user_id"]
+isOneToOne: false
+      referencedRelation: "admin_user_directory"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "daily_chests_user_id_fkey"
+      columns: ["user_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"email_log": {
                   Row: {
                     "id": number,"kind": string,"ref": string,"sent_at": string,"user_id": string
@@ -2082,6 +2108,11 @@ isOneToOne: false
 "nudge_candidates":
 { Args: { "p_now"?: string,"p_since": string }; Returns: {
               "month_counts": Json,"month_habits": Json,"shields": (string)[],"spare": number,"swaps": Json,"timezone": string,"user_id": string,"week_counts": Json,"week_habits": Json,"weeks": (string)[]
+            }[]
+                           },
+"open_daily_chest":
+{ Args: { "p_day": string,"p_step": number,"p_tokens": number,"p_user": string }; Returns: {
+              "day": string,"fresh": boolean,"step": number,"tokens": number
             }[]
                            },
 "player_metrics":

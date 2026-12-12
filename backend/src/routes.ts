@@ -28,6 +28,8 @@ import { createProfilesRouter } from "./modules/profiles/profiles.routes.js";
 import { createProfileGate } from "./modules/profiles/profileGate.js";
 import { toProfileVisibility } from "./modules/profiles/profiles.mapper.js";
 import { createListsService } from "./modules/lists/lists.service.js";
+import { createChestsService } from "./modules/chests/chests.service.js";
+import { createMyChestRouter } from "./modules/chests/chests.routes.js";
 import {
   createGameListsRouter,
   createListsRouter,
@@ -233,6 +235,7 @@ export const buildRoutes = ({
   // Reactions open with level and packs, which progress knows; asked at
   // request time, by when it exists.
   const reactionsFor = (userId: string) => progress.reactionsFor(userId);
+  const chests = createChestsService(repos.chests, repos.profiles);
   const lists = createListsService(
     repos.lists,
     repos.games,
@@ -454,6 +457,10 @@ export const buildRoutes = ({
       requireAuth,
       optionalAuth,
     }),
+  );
+  router.use(
+    "/me/chest",
+    createMyChestRouter({ service: chests, requireAuth }),
   );
   router.use(
     "/me/lists",

@@ -262,6 +262,9 @@ export const handlers = [
     // A fresh member's progress, for anything that shows it in passing.
     http.post(`${API}/me/progress`, () => HttpResponse.json(buildProgress())),
 
+    // No Steam key, as on the local stack: the import offers nothing.
+    http.get(`${API}/me/steam`, () => HttpResponse.json({ available: false })),
+
     http.get(`${API}/stats`, () =>
         HttpResponse.json({ userCount: 2, gameCount: 6, logCount: 1 })
     ),
