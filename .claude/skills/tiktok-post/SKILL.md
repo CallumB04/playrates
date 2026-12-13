@@ -431,7 +431,12 @@ out of an old transcript.
   `#eldenringtips`); use the nearest real tag and change the post file to
   match. A tag with no match stays as plain text and the next tag runs into
   it: put the caret after it with a Selection range and press Backspace
-  over it before typing on.
+  over it before typing on. Since December 2026 a tag ending in a digit
+  (`#kcd2`, `#kingdomcomedeliverance2`, `#nintendoswitch2`) gets an empty
+  list; type the prefix without the digit and pick from what it lists
+  (`#kingdomcome2` was there) or use the nearest tag. An empty list can
+  also be a hiccup: Backspace over the tag, add the others, and retry it
+  last.
 - **Sound**: Add sound under the description, search, then the row's
   **Use**. Neither kind of click always takes: on 2026-11-25 the scripted
   `.click()` failed and a real click worked for one post, and the reverse
