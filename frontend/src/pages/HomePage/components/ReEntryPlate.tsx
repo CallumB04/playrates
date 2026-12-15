@@ -34,7 +34,6 @@ import {
     formatHours,
     formatPercent,
     plural,
-    relativeTime,
     todayIsoDate,
 } from "../../../lib/format";
 import { completionTone } from "../../../lib/completionTone";
@@ -66,13 +65,6 @@ const EYEBROW = "text-label-sm font-medium tracking-[0.14em] uppercase";
 
 /** Covers in the row under the game on the go, before the rest are counted. */
 const ON_THE_GO_SHOWN = 5;
-
-const today = () =>
-    new Intl.DateTimeFormat("en-GB", {
-        weekday: "long",
-        day: "numeric",
-        month: "long",
-    }).format(new Date());
 
 const completionOf = (log: GameLogWithGame): number | null =>
     log.achievementsTotal
@@ -703,15 +695,12 @@ const NowPlaying = ({
                         >
                             {game.title}
                         </Link>
-                        <p className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-label-sm text-content-secondary">
-                            {playedOn.name && (
-                                <span className="inline-flex items-center gap-1.5">
-                                    <PlatformIcon size={13} aria-hidden />
-                                    {playedOn.name}
-                                </span>
-                            )}
-                            <span>Updated {relativeTime(open.updatedAt)}</span>
-                        </p>
+                        {playedOn.name && (
+                            <p className="mt-1.5 inline-flex items-center gap-1.5 text-label-sm text-content-secondary">
+                                <PlatformIcon size={13} aria-hidden />
+                                {playedOn.name}
+                            </p>
+                        )}
                     </div>
                     <div className="col-span-2 flex flex-col gap-3.5 sm:col-span-1 sm:col-start-2 sm:flex-row sm:flex-wrap sm:items-center sm:justify-start sm:gap-x-5 sm:gap-y-3">
                         <RunFigures log={open} />
@@ -863,10 +852,9 @@ const Greeting = ({
 }) => (
     <div className="mb-1 flex flex-wrap items-end justify-between gap-x-10 gap-y-5 lg:mb-2">
         <div>
-            <p className={cn(EYEBROW, "text-content-muted")}>{today()}</p>
             <h1
                 id="home-greeting"
-                className="mt-2 font-display text-[28px] leading-[1.05] text-content sm:text-[44px] lg:text-[52px]"
+                className="font-display text-[28px] leading-[1.05] text-content sm:text-[44px] lg:text-[52px]"
             >
                 {greeting ?? (
                     <Skeleton className="my-[0.05em] h-[0.95em] w-[11ch] max-w-full" />
