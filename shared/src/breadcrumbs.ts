@@ -40,6 +40,11 @@ export const gaming25Trail = (username: string): Crumb[] => [
   { name: "Gaming 25", path: `/user/${username}/gaming-25` },
 ];
 
+export const wrappedTrail = (username: string, year: number): Crumb[] => [
+  { name: username, path: `/user/${username}` },
+  { name: `Wrapped ${year}`, path: `/user/${username}/wrapped/${year}` },
+];
+
 const topicCrumb = (topic: ThreadTopic): Crumb => ({
   name: TOPIC_WORDS[topic].name,
   path: topicPath(topic),

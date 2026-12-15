@@ -807,6 +807,11 @@
     );
 }
 
+/* The one bar a Wrapped chart picks out, in the same colour. */
+@utility wrapped-accent {
+    background-color: hsl(var(--hue) 80% 62%);
+}
+
 /* The lift. Every stateful control shares this one gesture: it rises a hair
    and the light comes closer on hover, and settles back on press. Replaces
    the plate press, which pushed things into the page. */

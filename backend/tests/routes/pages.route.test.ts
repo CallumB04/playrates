@@ -1,5 +1,5 @@
 import { readFileSync } from "node:fs";
-import { FIXED_PAGES } from "@playrates/shared";
+import { FIXED_PAGES, WRAPPED_FIRST_YEAR } from "@playrates/shared";
 import { describe, expect, it } from "vitest";
 import request from "supertest";
 import { buildTestApp, USER_A, USER_B } from "../helpers/buildTestApp.js";
@@ -540,6 +540,8 @@ describe("every other page", () => {
         .replace(":threadId", "1")
         .replace(":topic", "retro")
         .replace(":reviewId", "1")
+        // A year whose Wrapped has opened; 2024 never had one.
+        .replace("/wrapped/:year", `/wrapped/${WRAPPED_FIRST_YEAR}`)
         .replace(":year", "2024")
         .replace("/genre/:slug", "/genre/indie")
         .replace("/platform/:slug", `/platform/${buildPlatform().slug}`)

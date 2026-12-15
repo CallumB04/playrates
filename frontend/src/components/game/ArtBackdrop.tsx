@@ -21,6 +21,9 @@ const FADES = {
     // A tile's picture panel: a header fading down on a phone, a panel of
     // its own beside the words from sm, where it can show more.
     panel: "[mask-image:linear-gradient(to_bottom,rgb(0_0_0/0.6),rgb(0_0_0/0.25)_60%,transparent)] sm:[mask-image:linear-gradient(to_right,rgb(0_0_0/0.5),rgb(0_0_0/0.2))]",
+    // A whole screen, Wrapped's: the art lights the top and is gone by the
+    // controls at the foot.
+    stage: "[mask-image:linear-gradient(to_bottom,rgb(0_0_0/0.45),rgb(0_0_0/0.16)_50%,transparent_85%)]",
 };
 
 /** How long a picture takes to fade in, and so to count as shown. */

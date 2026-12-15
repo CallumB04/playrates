@@ -10,6 +10,7 @@ import Button from "../ui/Button";
 import AccountMenu from "./AccountMenu";
 import NavMenus from "./navMenu/NavMenus";
 import NotificationMenu from "./NotificationMenu";
+import ChestMenu from "../chest/ChestMenu";
 import GlobalSearch from "./GlobalSearch";
 import MobileSearch from "./MobileSearch";
 import { cn } from "../../lib/cn";
@@ -78,6 +79,7 @@ const Header = () => {
 
                         {user ? (
                             <>
+                                <ChestMenu />
                                 <NotificationMenu />
                                 {/* From lg only: below it the bar's Profile
                                     and More tabs hold all of this. */}

@@ -27,6 +27,12 @@ beforeEach(() => {
     auth.signOut.mockClear();
 });
 
+/** The popup is its own chunk: rendered once it has loaded. */
+const open = async () => {
+    renderWithProviders(<ChooseUsername />);
+    await screen.findByLabelText("Username");
+};
+
 const continueButton = () => screen.getByRole("button", { name: "Continue" });
 
 describe("ChooseUsername", () => {
@@ -38,15 +44,15 @@ describe("ChooseUsername", () => {
     });
 
     /* Not the generated name, and not one from the provider either. */
-    it("starts with an empty field", () => {
-        renderWithProviders(<ChooseUsername />);
+    it("starts with an empty field", async () => {
+        await open();
 
         expect(screen.getByLabelText("Username")).toHaveValue("");
     });
 
     it("waits for a free name and the agreement", async () => {
         const user = userEvent.setup();
-        renderWithProviders(<ChooseUsername />);
+        await open();
 
         await user.type(screen.getByLabelText("Username"), "new_player");
         expect(await screen.findByText(/new_player is free/)).toBeVisible();
@@ -58,7 +64,7 @@ describe("ChooseUsername", () => {
 
     it("says when the name is taken", async () => {
         const user = userEvent.setup();
-        renderWithProviders(<ChooseUsername />);
+        await open();
 
         await user.type(screen.getByLabelText("Username"), "devuser");
         await user.click(screen.getByRole("checkbox", { name: /13 or older/ }));
@@ -71,7 +77,7 @@ describe("ChooseUsername", () => {
 
     it("says what is wrong with a name it would never accept", async () => {
         const user = userEvent.setup();
-        renderWithProviders(<ChooseUsername />);
+        await open();
 
         await user.type(screen.getByLabelText("Username"), "no spaces");
 
@@ -91,7 +97,7 @@ describe("ChooseUsername", () => {
             })
         );
         const user = userEvent.setup();
-        renderWithProviders(<ChooseUsername />);
+        await open();
 
         await user.type(screen.getByLabelText("Username"), "new_player");
         await user.click(screen.getByRole("checkbox", { name: /13 or older/ }));
@@ -112,7 +118,7 @@ describe("ChooseUsername", () => {
             })
         );
         const user = userEvent.setup();
-        renderWithProviders(<ChooseUsername />);
+        await open();
 
         await user.type(screen.getByLabelText("Username"), "new_player");
         await user.click(screen.getByRole("checkbox", { name: /13 or older/ }));
@@ -146,7 +152,7 @@ describe("ChooseUsername", () => {
             )
         );
         const user = userEvent.setup();
-        renderWithProviders(<ChooseUsername />);
+        await open();
 
         await user.type(screen.getByLabelText("Username"), "new_player");
         await user.click(screen.getByRole("checkbox", { name: /13 or older/ }));
@@ -160,7 +166,7 @@ describe("ChooseUsername", () => {
 
     it("can't be dismissed, only left by signing out", async () => {
         const user = userEvent.setup();
-        renderWithProviders(<ChooseUsername />);
+        await open();
 
         await user.keyboard("{Escape}");
         expect(screen.getByRole("dialog")).toBeInTheDocument();

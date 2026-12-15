@@ -285,7 +285,13 @@ describe("WelcomeFlow", () => {
         await userEvent.click(
             screen.getByRole("button", { name: "Skip anyway" })
         );
-        await heading("Add your ratings");
+        /* On past the games. Not "Add your ratings": with nothing unrated
+           that step passes itself over at once, and catching it was luck. */
+        await waitFor(() =>
+            expect(
+                screen.queryByRole("heading", { name: "Games you’ve played" })
+            ).toBeNull()
+        );
         expect(paths()).not.toContain("POST /api/v1/me/logs");
     });
 

@@ -9,6 +9,7 @@ import {
     ListChecks,
     MessagesSquare,
     PartyPopper,
+    Sparkles,
     UserCheck,
     UserPlus,
     type LucideIcon,
@@ -38,6 +39,7 @@ import {
     TaskNearlyDoneContent,
     UnknownContent,
     WelcomeContent,
+    WrappedReadyContent,
 } from "./NotificationContents";
 
 export interface ContentProps<T extends AppNotification> {
@@ -147,6 +149,11 @@ export const NOTIFICATION_RENDERERS: {
         tone: ANNOUNCEMENT_PRESENTATION.update.tone,
         Content: AnnouncementContent,
         Leading: AnnouncementMark,
+    },
+    wrapped_ready: {
+        icon: Sparkles,
+        tone: "gold",
+        Content: WrappedReadyContent,
     },
     unknown: {
         icon: Bell,

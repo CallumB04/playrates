@@ -76,6 +76,7 @@ import {
   type Gaming25PickState,
   type Gaming25Row,
 } from "./inMemoryGaming25.js";
+import { createInMemoryWrapped } from "./inMemoryWrapped.js";
 import {
   createInMemoryLists,
   type ListItem,
@@ -2375,6 +2376,7 @@ export const createInMemoryRepos = (
       },
     },
     gaming25: createInMemoryGaming25(state),
+    wrapped: createInMemoryWrapped(state),
     events: createInMemoryEvents(state),
     awards: createInMemoryAwards(state),
     showcase: createInMemoryShowcase(state),

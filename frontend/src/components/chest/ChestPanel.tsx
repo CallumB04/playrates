@@ -1,11 +1,10 @@
 import { useState } from "react";
-import { MAX_CHEST_STEP } from "@playrates/shared";
-import Button from "../../../components/ui/Button";
-import { cardClass } from "../../../components/ui/cardClass";
-import { TokenCoin } from "../../../components/progress/TokenAmount";
-import { useDailyChest, useOpenChest } from "../../../hooks/queries/useChest";
-import { cn } from "../../../lib/cn";
-import { plural } from "../../../lib/format";
+import { MAX_CHEST_STEP, type DailyChest } from "@playrates/shared";
+import Button from "../ui/Button";
+import { TokenCoin } from "../progress/TokenAmount";
+import { useOpenChest } from "../../hooks/queries/useChest";
+import { cn } from "../../lib/cn";
+import { plural } from "../../lib/format";
 import ChestArt from "./ChestArt";
 
 const COINS = ["22%", "44%", "64%"];
@@ -14,36 +13,33 @@ const range = ({ min, max }: { min: number; max: number }) =>
     `${min}–${max} tokens`;
 
 /**
- * The day's chest, on home: a few tokens for coming back, more for each
- * day in a row, a step back for each day missed. What it holds is shown
- * before it's opened, and nothing counts down or nags.
+ * The day's chest, behind the header's chest: a few tokens for coming back,
+ * more for each day in a row, a step back for each day missed. What it
+ * holds is shown before it's opened, and nothing counts down or nags.
  */
-const DailyChest = () => {
-    const { data: chest } = useDailyChest();
+const ChestPanel = ({
+    chest,
+    titleId,
+}: {
+    chest: DailyChest;
+    titleId: string;
+}) => {
     const open = useOpenChest();
-    // Opened here and now, so the lid lifts once; not on a later visit.
+    // Opened here and now, so the lid lifts once; not on a later look.
     const [fresh, setFresh] = useState(false);
 
-    if (!chest) return null;
-
     return (
-        <section
-            aria-labelledby="daily-chest"
-            className={cardClass(
-                "relative isolate flex flex-wrap items-center gap-x-4 gap-y-3 overflow-hidden sm:flex-nowrap sm:gap-5",
-                { padding: "none" }
-            )}
-        >
-            {/* Lamplight behind the chest, warmer once it's open. */}
-            <span
-                aria-hidden
-                className={cn(
-                    "absolute -top-16 -left-12 -z-10 size-56 rounded-full bg-[radial-gradient(circle,rgb(242_201_76/0.22),transparent_65%)] transition-opacity duration-700",
-                    chest.opened ? "opacity-100" : "opacity-60"
-                )}
-            />
-            <div className="relative flex min-w-0 flex-1 items-center gap-4 py-4 pl-4 sm:gap-5 sm:py-5 sm:pl-5">
-                <div className="relative w-16 shrink-0 sm:w-24">
+        <div className="isolate">
+            <div className="flex items-center gap-4">
+                <div className="relative w-20 shrink-0">
+                    {/* Lamplight behind the chest, warmer once it's open. */}
+                    <span
+                        aria-hidden
+                        className={cn(
+                            "absolute -inset-8 -z-10 rounded-full bg-[radial-gradient(circle,rgb(242_201_76/0.22),transparent_65%)] transition-opacity duration-700",
+                            chest.opened ? "opacity-100" : "opacity-60"
+                        )}
+                    />
                     <ChestArt open={chest.opened} fresh={fresh} />
                     {fresh &&
                         COINS.map((left, i) => (
@@ -62,8 +58,8 @@ const DailyChest = () => {
                 </div>
                 <div className="min-w-0">
                     <h2
-                        id="daily-chest"
-                        className="text-body font-semibold text-content"
+                        id={titleId}
+                        className="font-display text-lg font-semibold text-content"
                     >
                         Daily chest
                     </h2>
@@ -84,31 +80,29 @@ const DailyChest = () => {
                             <>Holds {range(chest.range)} today.</>
                         )}
                     </p>
-                    <Steps step={chest.step} />
                 </div>
             </div>
+            <Steps step={chest.step} />
             {!chest.opened && (
-                <div className="w-full px-4 pb-4 sm:w-auto sm:py-5 sm:pr-5 sm:pl-0">
-                    <Button
-                        onClick={() =>
-                            open.mutate(undefined, {
-                                onSuccess: () => setFresh(true),
-                            })
-                        }
-                        disabled={open.isPending}
-                        className="w-full sm:w-auto"
-                    >
-                        {open.isPending ? "Opening…" : "Open"}
-                    </Button>
-                </div>
+                <Button
+                    onClick={() =>
+                        open.mutate(undefined, {
+                            onSuccess: () => setFresh(true),
+                        })
+                    }
+                    disabled={open.isPending}
+                    className="mt-4 w-full"
+                >
+                    {open.isPending ? "Opening…" : "Open"}
+                </Button>
             )}
-        </section>
+        </div>
     );
 };
 
 /** Five marks for the five steps, and the same in words. */
 const Steps = ({ step }: { step: number }) => (
-    <div className="mt-2 flex items-center gap-2">
+    <div className="mt-3 flex flex-wrap items-center gap-x-2 gap-y-1">
         <span aria-hidden className="flex gap-1">
             {Array.from({ length: MAX_CHEST_STEP }, (_, i) => (
                 <span
@@ -132,4 +126,4 @@ const Steps = ({ step }: { step: number }) => (
     </div>
 );
 
-export default DailyChest;
+export default ChestPanel;

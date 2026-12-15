@@ -39,6 +39,7 @@ const ProfilePageRoute = lazy(
 );
 const ListPage = lazy(() => import("./pages/ListPage/ListPage"));
 const Gaming25Page = lazy(() => import("./pages/Gaming25Page/Gaming25Page"));
+const WrappedPage = lazy(() => import("./pages/WrappedPage/WrappedRoute"));
 const LibraryPage = lazy(() => import("./pages/LibraryPage/LibraryPage"));
 const GamePage = lazy(() => import("./pages/GamePage/GamePage"));
 const SettingsPage = lazy(() => import("./pages/SettingsPage"));
@@ -82,7 +83,10 @@ function App() {
     useScrollMemory();
     // Signing up and logging in stand alone, full screen: no header, footer
     // or tab bar, nothing to wander off to halfway through.
-    const bare = pathname.startsWith("/join") || pathname === "/login";
+    const joining = pathname.startsWith("/join") || pathname === "/login";
+    // Wrapped is a story, the screen its own.
+    const story = /^\/user\/[^/]+\/wrapped\/[^/]+\/?$/.test(pathname);
+    const bare = joining || story;
     const Frame = bare ? Bare : PageShell;
 
     /* A new page takes focus, so a screen reader reads it and Tab starts
@@ -126,7 +130,7 @@ function App() {
                     {!bare && <InviteBanner />}
                     {/* One key for the join pages, so moving between them keeps
                         their shared frame rather than starting it afresh. */}
-                    <ErrorBoundary key={bare ? "join" : pathname}>
+                    <ErrorBoundary key={joining ? "join" : pathname}>
                         <Suspense fallback={<PageLoading />}>
                             {/* Each page fades in once it has loaded. The
                                 shell's own column, so the gap between a
@@ -141,6 +145,10 @@ function App() {
                                     <Route
                                         path="/user/:username/gaming-25"
                                         element={<Gaming25Page />}
+                                    />
+                                    <Route
+                                        path="/user/:username/wrapped/:year"
+                                        element={<WrappedPage />}
                                     />
                                     <Route
                                         path="/me/*"

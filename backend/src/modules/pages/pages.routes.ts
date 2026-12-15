@@ -133,6 +133,16 @@ export const createPagesRouter = ({
     render((req) => service.gaming25(String(req.params.username))),
   );
 
+  router.get(
+    "/user/:username/wrapped/:year",
+    render(async (req) => {
+      const year = numericParam(req.params.year);
+      return year === null
+        ? null
+        : service.wrapped(String(req.params.username), year);
+    }),
+  );
+
   // A view of a profile previews as the profile; an unknown one is a 404.
   router.get(
     "/user/:username/:view",

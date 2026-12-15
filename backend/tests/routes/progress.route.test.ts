@@ -915,6 +915,7 @@ describe("nudges", () => {
     expect((await cron(app, "test-cron-secret")).body).toEqual({
       members: 4,
       raised: 1,
+      wrapped: { year: null, members: 0, raised: 0, emailed: false },
       pruned: {
         serverErrors: 0,
         clientErrors: 0,

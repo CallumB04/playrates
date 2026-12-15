@@ -1,4 +1,4 @@
-import { cn } from "../../../lib/cn";
+import { cn } from "../../lib/cn";
 
 // Tipped back on its hinge, as if seen a little from the front.
 const LID_OPEN = "translate(-3px, -13px) rotate(-22deg) skewX(-8deg)";

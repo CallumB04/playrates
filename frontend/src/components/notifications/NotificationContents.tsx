@@ -19,7 +19,9 @@ import type {
     FriendRequestNotification,
     FriendUser,
     WelcomeNotification,
+    WrappedReadyNotification,
 } from "@playrates/shared";
+import { wrappedPath } from "@playrates/shared";
 import Button from "../ui/Button";
 import {
     BRAND_NAME,
@@ -620,6 +622,31 @@ export const TaskNearlyDoneContent = ({
             <p className="mt-1">
                 <Reward xp={notification.xp} tokens={notification.tokens} />
             </p>
+        </Link>
+    );
+};
+
+export const WrappedReadyContent = ({
+    notification,
+    onNavigate,
+}: ContentProps<WrappedReadyNotification>) => {
+    const open = useOpen(notification, onNavigate);
+    const { user } = useAuth();
+    return (
+        <Link
+            to={user ? wrappedPath(user.username, notification.year) : "/"}
+            onClick={open}
+            className="group block"
+        >
+            <p className={TITLE}>
+                <span className="group-hover:underline">
+                    PlayRates Wrapped {notification.year}
+                </span>{" "}
+                <span className="font-normal text-content-secondary">
+                    is ready
+                </span>
+            </p>
+            <p className={BODY}>See what you played this year, and share it.</p>
         </Link>
     );
 };

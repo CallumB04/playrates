@@ -44,6 +44,16 @@ describe("summaryOf", () => {
                 } as AppNotification,
             ])
         ).toBe("Down for a moment");
+        expect(
+            summaryOf([
+                {
+                    ...base,
+                    id: 3,
+                    kind: "wrapped_ready",
+                    year: 2026,
+                } as AppNotification,
+            ])
+        ).toBe("PlayRates Wrapped 2026 is ready");
     });
 
     it("says why a reply reached you", () => {

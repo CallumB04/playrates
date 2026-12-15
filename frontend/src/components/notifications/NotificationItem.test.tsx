@@ -283,6 +283,17 @@ describe("NotificationItem", () => {
         expect(link).toHaveTextContent("2 of 3");
     });
 
+    it("sends a ready Wrapped to the reader's own year", () => {
+        renderItem({
+            ...welcome(),
+            kind: "wrapped_ready",
+            year: 2026,
+        } as AppNotification);
+        expect(
+            screen.getByRole("link", { name: /PlayRates Wrapped 2026 is ready/ })
+        ).toHaveAttribute("href", "/user/devuser/wrapped/2026");
+    });
+
     it("takes a gift to where it's worn, with the sender's face", () => {
         renderItem({
             ...welcome(),

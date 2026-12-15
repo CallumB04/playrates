@@ -25,6 +25,7 @@ export const NOTIFICATION_KINDS = [
   "streak_at_risk",
   "task_nearly_done",
   "announcement",
+  "wrapped_ready",
 ] as const;
 
 /** The upvote counts that are worth telling someone about. */
@@ -204,6 +205,13 @@ export interface GiftReceivedNotification extends NotificationBase {
   item: string;
 }
 
+/** A year's Wrapped is open, for a member with enough games for one. It
+ *  lives under their own profile, so the year is all it needs. */
+export interface WrappedReadyNotification extends NotificationBase {
+  kind: "wrapped_ready";
+  year: number;
+}
+
 /** A message from PlayRates to everyone, sent from the admin dashboard. */
 export interface AnnouncementNotification extends NotificationBase {
   kind: "announcement";
@@ -243,6 +251,7 @@ export type AppNotification =
   | StreakAtRiskNotification
   | TaskNearlyDoneNotification
   | AnnouncementNotification
+  | WrappedReadyNotification
   | UnknownNotification;
 
 export const NotificationQuerySchema = PaginationSchema.extend({

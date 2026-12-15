@@ -1,3 +1,4 @@
+import type { SiteWrapped } from "../wrapped/wrapped.mapper.js";
 import {
   EMAIL_CATEGORY_OF,
   EMAIL_LIMITS,
@@ -32,6 +33,7 @@ import {
 import {
   announcementEmail,
   patchNotesEmail,
+  wrappedNewsEmail,
   welcomeEmail,
   wishlistReleaseEmail,
   type EmailLinks,
@@ -73,7 +75,8 @@ export type NewsContent =
       doc: Parameters<typeof patchNotesEmail>[0]["doc"];
       note?: Parameters<typeof patchNotesEmail>[0]["note"];
       link: string;
-    };
+    }
+  | { kind: "wrapped"; year: number; site: SiteWrapped };
 
 export interface EmailServiceDeps {
   repo: EmailRepository;
@@ -124,7 +127,9 @@ const byRef = (items: Queued[]): Map<string, Queued[]> => {
 const renderNews = (content: NewsContent, links: EmailLinks): RenderedEmail =>
   content.kind === "announcement"
     ? announcementEmail(content, links)
-    : patchNotesEmail(content, links);
+    : content.kind === "wrapped"
+      ? wrappedNewsEmail(content, links)
+      : patchNotesEmail(content, links);
 
 export const createEmailService = ({
   repo,

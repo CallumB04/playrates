@@ -60,6 +60,8 @@ const one = (n: AppNotification): string => {
             return `Nearly there: ${n.label}`;
         case "announcement":
             return n.title;
+        case "wrapped_ready":
+            return `PlayRates Wrapped ${n.year} is ready`;
         case "unknown":
             return "New notification";
     }

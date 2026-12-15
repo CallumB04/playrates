@@ -583,6 +583,7 @@ describe("notification mapper", () => {
       },
       { period: "week", quest: "w_rate3", count: 2, target: 3, tokens: 5 },
     ],
+    ["wrapped_ready", { year: 2026 }, { year: 2026 }],
   ])("maps %s, and refuses one without its data", (kind, data, expected) => {
     expect(
       toNotification(buildNotification({ kind, data }), () => null),

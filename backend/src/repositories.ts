@@ -100,6 +100,10 @@ import {
   type ShowcaseRepository,
 } from "./modules/events/showcase/showcase.repository.js";
 import {
+  createWrappedRepository,
+  type WrappedRepository,
+} from "./modules/wrapped/wrapped.repository.js";
+import {
   createCommunityRepository,
   type CommunityRepository,
 } from "./modules/community/community.repository.js";
@@ -133,6 +137,7 @@ export interface Repositories {
   events: EventsRepository;
   awards: AwardsRepository;
   showcase: ShowcaseRepository;
+  wrapped: WrappedRepository;
 }
 
 export const createRepositories = (db: Db): Repositories => ({
@@ -162,4 +167,5 @@ export const createRepositories = (db: Db): Repositories => ({
   events: createEventsRepository(db),
   awards: createAwardsRepository(db),
   showcase: createShowcaseRepository(db),
+  wrapped: createWrappedRepository(db),
 });

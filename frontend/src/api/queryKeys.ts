@@ -150,6 +150,12 @@ export const queryKeys = {
             ["gaming25", "most-loved", limit] as const,
     },
 
+    wrapped: {
+        all: ["wrapped"] as const,
+        byYear: (username: string, year: number) =>
+            ["wrapped", username, year] as const,
+    },
+
     friends: {
         mine: ["friends", "me"] as const,
         activity: ["friends", "me", "activity"] as const,

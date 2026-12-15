@@ -40,12 +40,17 @@ import {
   eventLead,
   eventWords,
   REVEAL_TAG_LABELS,
+  isWrappedYear,
+  wrappedPath,
+  wrappedTrail,
+  wrappedVersion,
 } from "@playrates/shared";
 import type { Repositories } from "../../repositories.js";
 import type { GameRow, GenreRow } from "../../types/database.types.js";
 import type { ReviewRowJoined } from "../reviews/reviews.repository.js";
 import { memoFor } from "../../lib/memo.js";
 import { inGridOrder } from "../gaming25/gaming25.mapper.js";
+import { toWrapped, wrappedSummary } from "../wrapped/wrapped.mapper.js";
 import { buildEvents } from "../events/buildEvents.js";
 import {
   aboutVisibilityOf,
@@ -78,6 +83,7 @@ type Repos = Pick<
   | "showcase"
   | "progress"
   | "friends"
+  | "wrapped"
 >;
 
 /** What a hub page names in its HTML. */
@@ -689,6 +695,45 @@ export const createPagesService = (repos: Repos) => {
         imageSize: WIDE_IMAGE_SIZE,
         card: "summary_large_image",
         type: "article",
+      };
+    },
+
+    /** Someone's year, never indexed. Its figures and picture are shown
+     *  for a profile open to everyone; any other previews as nothing in
+     *  particular, so a link doesn't say what the profile keeps to itself. */
+    async wrapped(username: string, year: number): Promise<HeadMeta | null> {
+      if (!isWrappedYear(year, new Date())) return null;
+      const profile = await repos.profiles.findByUsername(username);
+      if (!profile) return null;
+      const path = wrappedPath(profile.username, year);
+      const shared = {
+        title: pageTitle(`${profile.username}’s PlayRates Wrapped ${year}`),
+        path,
+        breadcrumbs: wrappedTrail(profile.username, year),
+        noindex: true,
+      };
+      const wrapped =
+        toProfileVisibility(profile.profile_visibility) === "everyone"
+          ? toWrapped(
+              profile.username,
+              year,
+              await repos.wrapped.forYear(profile.id, year, false),
+            )
+          : null;
+      if (!wrapped?.eligible) {
+        return {
+          ...shared,
+          description: `${profile.username}’s PlayRates Wrapped ${year}.`,
+          image: DEFAULT_IMAGE,
+          card: "summary",
+        };
+      }
+      return {
+        ...shared,
+        description: wrappedSummary(wrapped),
+        image: `${SITE_ORIGIN}/api/v1/wrapped/${encodeURIComponent(profile.username)}/${year}/image.png?layout=wide&v=${wrappedVersion(wrapped)}`,
+        imageSize: WIDE_IMAGE_SIZE,
+        card: "summary_large_image",
       };
     },
 

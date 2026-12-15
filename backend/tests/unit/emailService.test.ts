@@ -1,14 +1,13 @@
 import { createHmac } from "node:crypto";
 import { describe, expect, it } from "vitest";
 import { EMAIL_LIMITS } from "@playrates/shared";
-import {
-  createEmailService,
-} from "../../src/modules/email/email.service.js";
+import { createEmailService } from "../../src/modules/email/email.service.js";
 import {
   groupWishlistReleases,
   planReconcile,
 } from "../../src/modules/email/email.events.js";
 import { readUnsubscribeToken } from "../../src/modules/email/email.tokens.js";
+import { SAMPLE_SITE_YEAR } from "../helpers/emailSamples.js";
 import { createLogger } from "../../src/lib/logger.js";
 import { createInMemoryRepos } from "../helpers/inMemoryRepos.js";
 import {
@@ -621,3 +620,21 @@ describe("Resend's webhook", () => {
     ).toBe(false);
   });
 });
+
+describe("the Wrapped email", () => {
+  it("goes out as one broadcast, with nothing in it about any one member", async () => {
+    const { service, email, state } = setup();
+    expect(await service.broadcastNews({ kind: "wrapped", year: 2026, site: SAMPLE_SITE_YEAR })).toEqual({
+      emailed: true,
+      broadcastId: "broadcast-1",
+    });
+    expect(email.sent).toHaveLength(0);
+    expect(email.broadcasts[0]!.subject).toBe("PlayRates Wrapped 2026 is ready");
+    expect(email.broadcasts[0]!.text).toContain("before 15 January");
+    expect(email.broadcasts[0]!.text).toContain("Fewer than 3 games");
+    expect(state.emailSends).toEqual([
+      expect.objectContaining({ kind: "wrapped", transactional: false }),
+    ]);
+  });
+});
+

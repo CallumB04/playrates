@@ -23,6 +23,12 @@ import {
   createMyGaming25Router,
   createUserGaming25Router,
 } from "./modules/gaming25/gaming25.routes.js";
+import { createWrappedService } from "./modules/wrapped/wrapped.service.js";
+import { createWrappedReady } from "./modules/wrapped/wrapped.ready.js";
+import {
+  createUserWrappedRouter,
+  createWrappedRouter,
+} from "./modules/wrapped/wrapped.routes.js";
 import { createProfilesService } from "./modules/profiles/profiles.service.js";
 import { createProfilesRouter } from "./modules/profiles/profiles.routes.js";
 import { createProfileGate } from "./modules/profiles/profileGate.js";
@@ -265,16 +271,23 @@ export const buildRoutes = ({
     async (id) => (await repos.reviews.findById(id))?.user_id ?? null,
     repos.blocks,
   );
+  const canSeeExplicit = async (viewerId?: string) =>
+    viewerId
+      ? ((await repos.profiles.findById(viewerId))?.show_sexual_content ??
+        false)
+      : false;
   const gameLogs = createGameLogsService(
     repos.gameLogs,
     repos.games,
     repos.reviews,
     profileGate,
-    async (viewerId) =>
-      viewerId
-        ? ((await repos.profiles.findById(viewerId))?.show_sexual_content ??
-          false)
-        : false,
+    canSeeExplicit,
+  );
+  const wrapped = createWrappedService(
+    repos.wrapped,
+    repos.profiles,
+    profileGate,
+    canSeeExplicit,
   );
   const reviews = createReviewsService(
     repos.reviews,
@@ -549,6 +562,14 @@ export const buildRoutes = ({
     createUserGaming25Router({ service: gaming25, requireAuth, optionalAuth }),
   );
   router.use(
+    "/users/:username/wrapped",
+    createUserWrappedRouter({ service: wrapped, optionalAuth }),
+  );
+  router.use(
+    "/wrapped",
+    createWrappedRouter({ service: wrapped, optionalAuth }),
+  );
+  router.use(
     "/progress",
     createProgressRouter({ service: progress, requireAuth, optionalAuth }),
   );
@@ -605,6 +626,12 @@ export const buildRoutes = ({
       provider,
       repo: repos.games,
       progress,
+      wrapped: createWrappedReady(
+        repos.wrapped,
+        repos.notifications,
+        repos.admin,
+        emails,
+      ),
       emails,
       admin: repos.admin,
       alerts,

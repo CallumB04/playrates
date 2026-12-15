@@ -285,6 +285,12 @@ export const toNotification = (
       return { ...base, kind: "gaming_25_love_milestone", username, milestone };
     }
 
+    case "wrapped_ready": {
+      const year = num(row.data.year);
+      if (year === null) return { ...base, kind: "unknown" };
+      return { ...base, kind: "wrapped_ready", year };
+    }
+
     case "announcement": {
       const title = str(row.data.title);
       const body = str(row.data.body);

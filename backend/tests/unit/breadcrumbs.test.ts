@@ -6,11 +6,19 @@ import {
   reviewTrail,
   threadTrail,
   topicTrail,
+  wrappedTrail,
 } from "@playrates/shared";
 
 const names = (trail: { name: string }[]) => trail.map((c) => c.name);
 
 describe("breadcrumb trails", () => {
+  it("puts a year's Wrapped under its owner", () => {
+    expect(wrappedTrail("ana", 2026)).toEqual([
+      { name: "ana", path: "/user/ana" },
+      { name: "Wrapped 2026", path: "/user/ana/wrapped/2026" },
+    ]);
+  });
+
   it("puts a list under its owner's lists, ending on the list", () => {
     expect(listTrail("ana", { id: 7, name: "Best of" })).toEqual([
       { name: "ana", path: "/user/ana" },

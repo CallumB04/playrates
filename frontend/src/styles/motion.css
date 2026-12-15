@@ -43,6 +43,10 @@
     --animate-chest-lid: chest-lid 520ms cubic-bezier(0.34, 1.56, 0.64, 1) both;
     --animate-chest-glow: chest-glow 700ms cubic-bezier(0.23, 1, 0.32, 1) both;
     --animate-chest-coin: chest-coin 900ms cubic-bezier(0.23, 1, 0.32, 1) both;
+    /* Wrapped: each slide arrives out of a soft focus, and a chart's bars
+       grow from the floor, slowly enough to feel like an unveiling. */
+    --animate-slide-in: slide-in 560ms cubic-bezier(0.23, 1, 0.32, 1) both;
+    --animate-bar-rise: bar-rise 900ms cubic-bezier(0.23, 1, 0.32, 1) both;
 }
 
 :root {
@@ -248,6 +252,20 @@
     }
 }
 
+@keyframes slide-in {
+    from {
+        opacity: 0;
+        filter: blur(6px);
+        transform: translateY(10px) scale(0.985);
+    }
+}
+
+@keyframes bar-rise {
+    from {
+        transform: scaleY(0);
+    }
+}
+
 /* Done: a ring of the control's own colour, gone as it widens. */
 @keyframes confirm {
     from {
@@ -278,6 +296,8 @@
         --animate-chest-lid: none;
         --animate-chest-glow: none;
         --animate-chest-coin: none;
+        --animate-slide-in: none;
+        --animate-bar-rise: none;
         --exit-pop: 0;
         --exit-dialog: 0;
         --exit-sheet: 0;

@@ -2220,6 +2220,9 @@ isOneToOne: false
               "rank": number,"total": number,"user_id": string,"xp": number
             }[]
                            },
+"site_wrapped":
+{ Args: { "p_year": number }; Returns: Json
+                           },
 "sitemap_games":
 { Args: { "p_limit": number,"p_offset": number }; Returns: Json
                            },
@@ -2244,6 +2247,9 @@ isOneToOne: false
               "average_rating": number,"backlog": number,"game_count": number,"hours_played": number,"log_count": number,"played": number,"playing": number,"rated_games": number,"wishlist": number
             }[]
                            },
+"user_wrapped":
+{ Args: { "p_include_sexual": boolean,"p_user": string,"p_year": number }; Returns: Json
+                           },
 "valid_rating_breakdown":
 { Args: { "p": Json }; Returns: boolean
                            },
@@ -2255,6 +2261,11 @@ isOneToOne: false
 "wishlist_releases_on":
 { Args: { "p_day": string }; Returns: {
               "cover_url": string,"game_id": number,"slug": string,"title": string,"user_id": string
+            }[]
+                           },
+"wrapped_ready_members":
+{ Args: { "p_min_games": number,"p_since": string,"p_year": number }; Returns: {
+              "user_id": string
             }[]
                            },
 "xp_since":

@@ -17,6 +17,7 @@ import {
   replyEmail,
   welcomeEmail,
   wishlistReleaseEmail,
+  wrappedNewsEmail,
   type EmailLinks,
   type RenderedEmail,
 } from "../../src/modules/email/email.templates.js";
@@ -24,7 +25,7 @@ import {
   richTextToEmailHtml,
   richTextToEmailText,
 } from "../../src/modules/email/email.richText.js";
-import { emailSamples } from "../helpers/emailSamples.js";
+import { emailSamples, SAMPLE_SITE_YEAR } from "../helpers/emailSamples.js";
 
 const links: EmailLinks = {
   site: "https://playrates.test",
@@ -268,7 +269,6 @@ describe("email templates", () => {
     expect(email.html).toContain('href="https://playrates.test/community"');
     expect(email.html).toContain('href="https://status.test"');
     expect(email.html).toContain('href="https://playrates.test/settings"');
-    expect(email.html).toContain("Heads up");
     expect(email.html).toContain("<br>Thanks");
     expect(email.text).toContain(
       "the notes (https://playrates.test/community)",
@@ -604,5 +604,83 @@ describe("patchNotesEmail from a note", () => {
     expect(email.text.indexOf("Thanks for playing.")).toBeGreaterThan(
       email.text.indexOf("Steam import"),
     );
+  });
+});
+
+describe("the top of every email", () => {
+  it("opens with the title, with no small capitals label above it", () => {
+    for (const { key, email } of emailSamples(links)) {
+      const top = email.html.slice(0, email.html.indexOf("<h1"));
+      expect(top, key).not.toContain("text-transform:uppercase");
+    }
+  });
+});
+
+describe("the Wrapped email", () => {
+  const empty = {
+    members: 0,
+    gamesPlayed: 0,
+    gamesFinished: 0,
+    hoursPlayed: 0,
+    months: Array.from({ length: 12 }, () => 0),
+    topGame: null,
+  };
+
+  it("leads with the title, then the whole site's year", () => {
+    const { html, text } = wrappedNewsEmail(
+      { year: 2026, site: SAMPLE_SITE_YEAR },
+      links,
+    );
+    expect(html.indexOf("PlayRates Wrapped 2026 is ready")).toBeLessThan(
+      html.indexOf("PlayRates in 2026"),
+    );
+    expect(html).toContain("402,118");
+    expect(html).toContain("Busiest month: December");
+    expect(html).toContain("https://playrates.test/game/259435");
+    expect(text).toContain(
+      "PlayRates in 2026: 402,118 hours played between 1,284 members, 15,032 games played and 6,120 finished.",
+    );
+    expect(text).toContain("The game most of you played: Hades II.");
+    expect(html).not.toContain("???");
+  });
+
+  it("thanks everyone in the first year only", () => {
+    const first = wrappedNewsEmail({ year: 2026, site: SAMPLE_SITE_YEAR }, links);
+    const later = wrappedNewsEmail({ year: 2027, site: SAMPLE_SITE_YEAR }, links);
+    expect(first.text).toContain("first couple of months of PlayRates");
+    expect(later.text).not.toContain("Merry Christmas");
+    expect(later.text).not.toContain("Callum");
+  });
+
+  it("leaves the card out of a year with nothing in it, and a top game only one member played", () => {
+    expect(
+      wrappedNewsEmail({ year: 2026, site: empty }, links).html,
+    ).not.toContain("PlayRates in 2026");
+    const lone = wrappedNewsEmail(
+      {
+        year: 2026,
+        site: {
+          ...SAMPLE_SITE_YEAR,
+          topGame: { ...SAMPLE_SITE_YEAR.topGame!, members: 1 },
+        },
+      },
+      links,
+    );
+    expect(lone.html).not.toContain("The game most of you played");
+  });
+
+  it("draws a top game without a cover as a title alone", () => {
+    const { html } = wrappedNewsEmail(
+      {
+        year: 2026,
+        site: {
+          ...SAMPLE_SITE_YEAR,
+          topGame: { ...SAMPLE_SITE_YEAR.topGame!, coverUrl: null },
+        },
+      },
+      links,
+    );
+    expect(html).toContain("The game most of you played");
+    expect(html).not.toContain('alt="Hades II"');
   });
 });

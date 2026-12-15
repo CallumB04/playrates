@@ -203,8 +203,6 @@ export interface EmailLayout {
   assets?: string;
   /** The footer's ways out: "Turn these off", "Email settings". */
   links?: { href: string; label: string }[];
-  /** A small label over the title: "Patch notes", "Your week". */
-  eyebrow?: string;
   /** Above the title, inside the card: who did it, usually. */
   lead?: string;
 }
@@ -236,7 +234,6 @@ export const emailLayout = ({
   site = SITE_ORIGIN,
   assets = SITE_ORIGIN,
   links = [],
-  eyebrow,
   lead = "",
 }: EmailLayout) => `<!DOCTYPE html>
 <html lang="en" xmlns="http://www.w3.org/1999/xhtml" xmlns:v="urn:schemas-microsoft-com:vml" xmlns:o="urn:schemas-microsoft-com:office:office">
@@ -305,11 +302,7 @@ export const emailLayout = ({
             <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" class="pr-card" bgcolor="${C.paper}" style="background-color:${C.paper};border:1px solid ${C.rule};border-radius:18px;border-collapse:separate;">
               <tr>
                 <td class="pr-pad" style="padding:44px 48px 40px;">
-                  ${lead}${
-                    eyebrow
-                      ? `<p class="pr-link" style="margin:0 0 12px;font-family:${SANS};font-size:12px;line-height:16px;font-weight:600;letter-spacing:0.1em;text-transform:uppercase;color:${C.iris};">${eyebrow}</p>`
-                      : ""
-                  }
+                  ${lead}
                   <h1 class="pr-ink pr-title" style="margin:0 0 18px;font-family:${SANS};font-size:28px;line-height:35px;font-weight:700;letter-spacing:-0.02em;color:${C.ink};">${title}</h1>
                   ${body}
                 </td>
