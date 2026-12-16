@@ -2100,6 +2100,11 @@ isOneToOne: false
 "mark_games_time_to_beat_checked":
 { Args: { "p_ids": (number)[] }; Returns: undefined
                            },
+"match_game_titles":
+{ Args: { "p_include_sexual": boolean,"p_titles": (string)[] }; Returns: {
+              "id": number,"ord": number,"tier": number
+            }[]
+                           },
 "member_emails":
 { Args: { "p_ids": (string)[] }; Returns: {
               "email": string,"email_prefs": Json,"id": string,"username": string

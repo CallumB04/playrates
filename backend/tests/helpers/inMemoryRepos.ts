@@ -1032,6 +1032,18 @@ export const createInMemoryRepos = (
           .map(({ g }) => withPlatforms(g));
         return { rows, exact: rows.length };
       },
+      async matchTitles(titles, showSexualContent) {
+        return titles.flatMap((title, i) => {
+          const best = state.games
+            .filter((g) => showSexualContent || !g.has_sexual_content)
+            .flatMap((g) => {
+              const tier = tierOf(g, title);
+              return tier === null ? [] : [{ g, tier }];
+            })
+            .sort((a, b) => a.tier - b.tier || a.g.id - b.g.id)[0];
+          return best ? [{ ord: i + 1, id: best.g.id, tier: best.tier }] : [];
+        });
+      },
       async upsertMany(games) {
         const ids: number[] = [];
         for (const external of games) {

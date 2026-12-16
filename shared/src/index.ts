@@ -21,6 +21,7 @@ export * from "./announcementBody.js";
 export * from "./schemas/admin.js";
 export * from "./schemas/clientError.js";
 export * from "./schemas/steam.js";
+export * from "./schemas/sheetImport.js";
 export * from "./schemas/patchNotes.js";
 export * from "./schemas/report.js";
 export * from "./schemas/list.js";

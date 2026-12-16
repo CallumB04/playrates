@@ -104,6 +104,8 @@ import { withPush } from "./modules/push/withPush.js";
 import type { SteamClient } from "./providers/steam.js";
 import { createSteamService } from "./modules/steam/steam.service.js";
 import { createSteamRouter } from "./modules/steam/steam.routes.js";
+import { createSheetImportService } from "./modules/sheetImport/sheetImport.service.js";
+import { createSheetImportRouter } from "./modules/sheetImport/sheetImport.routes.js";
 import type { Logger } from "./lib/logger.js";
 import type { Alerts } from "./modules/admin/alerts.js";
 import { createEmailService } from "./modules/email/email.service.js";
@@ -400,6 +402,19 @@ export const buildRoutes = ({
         games: repos.games,
         gameLogs: repos.gameLogs,
         gameEvents: repos.gameEvents,
+        profiles: repos.profiles,
+      }),
+      requireAuth,
+    }),
+  );
+
+  router.use(
+    "/me/import/sheet",
+    createSheetImportRouter({
+      service: createSheetImportService({
+        games: repos.games,
+        gameLogs: repos.gameLogs,
+        platforms: repos.platforms,
         profiles: repos.profiles,
       }),
       requireAuth,

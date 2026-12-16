@@ -7,7 +7,7 @@ import type { PaginationState } from "../../../hooks/usePagination";
 import type { TileAction } from "../../../components/game/GameTile";
 import Button from "../../../components/ui/Button";
 import { buttonClass } from "../../../components/ui/buttonClass";
-import SteamImportButton from "../../../components/steam/SteamImportButton";
+import ImportGamesButton from "../../../components/import/ImportGamesButton";
 import { TileSkeleton } from "../../../components/ui/Skeleton";
 import EmptyPlate from "../../../components/ui/EmptyPlate";
 import DrawerTabs from "./DrawerTabs";
@@ -145,20 +145,19 @@ const ShelfPanel = ({
                                     >
                                         {empty.cta}
                                     </Link>
-                                    {/* A Steam import fills these two. */}
-                                    {(active === "played" ||
-                                        active === "backlog") && (
-                                        <SteamImportButton>
+                                    {/* Nothing imports as playing. */}
+                                    {active !== "playing" && (
+                                        <ImportGamesButton>
                                             {(open) => (
                                                 <Button
                                                     variant="secondary"
                                                     onClick={open}
                                                     className="w-full sm:w-auto"
                                                 >
-                                                    Import from Steam
+                                                    Import games
                                                 </Button>
                                             )}
-                                        </SteamImportButton>
+                                        </ImportGamesButton>
                                     )}
                                 </div>
                             ) : undefined

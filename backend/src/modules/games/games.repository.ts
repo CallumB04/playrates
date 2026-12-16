@@ -47,6 +47,13 @@ export interface GamesRepository {
     limit: number,
     showSexualContent: boolean,
   ): Promise<{ rows: GameRowWithPlatforms[]; exact: number }>;
+  /** Each name's best game, as the search box would find it: ord is the
+   *  name's place in the list from 1, tier 0 an exact title. A name with no
+   *  game has no row. */
+  matchTitles(
+    titles: string[],
+    showSexualContent: boolean,
+  ): Promise<{ ord: number; id: number; tier: number }[]>;
   upsertMany(games: ExternalGame[]): Promise<number[]>;
   /** Keeps a game's pictures once fetched, so IGDB is asked once a game. */
   setBackdrops(id: number, backdrops: GameBackdrop[]): Promise<void>;
@@ -634,6 +641,16 @@ export const createGamesRepository = (db: Db): GamesRepository => {
         rows: ranked.flatMap((h) => byId.get(h.id) ?? []),
         exact: ranked.filter((h) => h.tier < CLOSE_TIER).length,
       };
+    },
+
+    async matchTitles(titles, showSexualContent) {
+      const { data, error } = await db.rpc("match_game_titles", {
+        p_titles: titles,
+        p_include_sexual: showSexualContent,
+      });
+      if (error) throw error;
+      const rows = (data ?? []) as { ord: number; id: number; tier: number }[];
+      return rows.map((r) => ({ ord: r.ord, id: Number(r.id), tier: r.tier }));
     },
 
     /** Upserts a batch on the IGDB id and replaces their platform, system and

@@ -20,7 +20,7 @@ import { useWindowSize } from "../../../hooks/useWindowSize";
 import { usePagination } from "../../../hooks/usePagination";
 import { useUrlSearchTerm } from "../../../hooks/useUrlSearchTerm";
 import { GAME_STATUSES, type GameStatus } from "../../../constants/gameStatus";
-import SteamImportButton from "../../../components/steam/SteamImportButton";
+import ImportGamesButton from "../../../components/import/ImportGamesButton";
 import ShelfPanel from "../components/ShelfPanel";
 import ShelfSort from "../components/ShelfSort";
 import ShelfFilters from "../components/ShelfFilters";
@@ -360,20 +360,20 @@ const GamesView = ({
             {/* Once the shelves have something on them: an empty one offers
             the import in its own empty state. */}
             {isMyAccount && entries.length > 0 && (
-                <SteamImportButton>
+                <ImportGamesButton>
                     {(open) => (
                         <p className="mt-3 text-right text-body-sm text-content-secondary">
-                            Got more on Steam?{" "}
+                            Got more elsewhere?{" "}
                             <button
                                 type="button"
                                 onClick={open}
                                 className="relative cursor-pointer font-medium text-brand-text underline-offset-2 before:absolute before:-inset-x-1 before:-inset-y-3 before:content-[''] hover:underline"
                             >
-                                Import your library
+                                Import games
                             </button>
                         </p>
                     )}
-                </SteamImportButton>
+                </ImportGamesButton>
             )}
         </>
     );

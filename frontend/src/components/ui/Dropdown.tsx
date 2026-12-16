@@ -25,6 +25,10 @@ export interface DropdownOption {
     icon?: ComponentType<IconProps>;
     /** A second line in the list, for options that need explaining. */
     hint?: string;
+    /** The choice not to use this at all ("Leave out"). Chosen, the closed
+     *  control is drawn open-sided rather than greyed, which would read as
+     *  disabled, so what's left out stands apart from what's in. */
+    off?: boolean;
 }
 
 interface DropdownProps {
@@ -313,6 +317,8 @@ const Dropdown = ({
                         : fieldClass(
                               cn(
                                   "flex cursor-pointer items-center gap-2 pr-9 text-left",
+                                  selected?.off &&
+                                      "border-dashed border-content-muted/70 bg-transparent text-content-secondary",
                                   open && "border-brand shadow-glow",
                                   disabled && "cursor-not-allowed"
                               )

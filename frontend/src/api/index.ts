@@ -17,3 +17,4 @@ export * from "./endpoints/admin";
 export * from "./endpoints/reports";
 export * from "./endpoints/email";
 export * from "./endpoints/steam";
+export * from "./endpoints/sheetImport";
