@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ELLIPSIS, pageRange } from "./pageRange";
+import { ELLIPSIS, pageRange, pageWindow } from "./pageRange";
 
 describe("pageRange", () => {
     it("lists every page when they all fit", () => {
@@ -75,5 +75,18 @@ describe("pageRange", () => {
         for (let page = 1; page <= 60; page++) {
             expect(pageRange(page, 60), `page ${page}`).toContain(page);
         }
+    });
+});
+
+describe("pageWindow", () => {
+    it("centres the pages on the current one, held inside the ends", () => {
+        expect(pageWindow(5, 20, 3)).toEqual([4, 5, 6]);
+        expect(pageWindow(1, 20, 3)).toEqual([1, 2, 3]);
+        expect(pageWindow(20, 20, 3)).toEqual([18, 19, 20]);
+        expect(pageWindow(7, 20, 1)).toEqual([7]);
+    });
+
+    it("shows every page when there are fewer than it has room for", () => {
+        expect(pageWindow(2, 2, 3)).toEqual([1, 2]);
     });
 });

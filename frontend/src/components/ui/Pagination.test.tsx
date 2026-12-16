@@ -28,10 +28,10 @@ describe("Pagination", () => {
         render(<Pagination pagination={pagination} />);
 
         fireEvent.click(screen.getByRole("button", { name: "Next page" }));
-        fireEvent.click(screen.getByRole("button", { name: "Page 4" }));
+        fireEvent.click(screen.getByRole("button", { name: "Page 2" }));
 
         expect(pagination.next).toHaveBeenCalled();
-        expect(pagination.setPage).toHaveBeenCalledWith(4);
+        expect(pagination.setPage).toHaveBeenCalledWith(2);
         expect(scroll).toHaveBeenCalledTimes(2);
         expect(scroll).toHaveBeenCalledWith({ top: 0, behavior: "instant" });
     });
@@ -47,6 +47,54 @@ describe("Pagination", () => {
 
         expect(pagination.prev).toHaveBeenCalled();
         expect(scroll).not.toHaveBeenCalled();
+    });
+
+    it("jumps to the first and last pages, and greys the ends it's at", () => {
+        const pagination = state();
+        const { rerender } = render(<Pagination pagination={pagination} />);
+        vi.spyOn(window, "scrollTo").mockImplementation(() => {});
+
+        fireEvent.click(screen.getByRole("button", { name: "First page" }));
+        fireEvent.click(screen.getByRole("button", { name: "Last page" }));
+        expect(pagination.setPage).toHaveBeenCalledWith(1);
+        expect(pagination.setPage).toHaveBeenCalledWith(5);
+
+        rerender(
+            <Pagination pagination={state({ page: 5, canNext: false })} />
+        );
+        expect(
+            screen.getByRole("button", { name: "Last page" })
+        ).toBeDisabled();
+        expect(
+            screen.getByRole("button", { name: "First page" })
+        ).toBeEnabled();
+    });
+
+    it("shows the pages around this one on a wide enough phone, and gaps from sm up", () => {
+        const widths = (min: number) =>
+            vi.spyOn(window, "matchMedia").mockImplementation(
+                (query: string) =>
+                    ({
+                        matches: Number(query.match(/[\d.]+/)![0]) <= min,
+                        addEventListener: () => {},
+                        removeEventListener: () => {},
+                    }) as unknown as MediaQueryList
+            );
+        const pages = () =>
+            screen
+                .getAllByRole("button", { name: /^Page / })
+                .map((b) => b.textContent);
+
+        widths(23);
+        const { unmount } = render(
+            <Pagination pagination={state({ page: 5, pageCount: 20 })} />
+        );
+        expect(pages()).toEqual(["4", "5", "6"]);
+        unmount();
+
+        widths(40);
+        render(<Pagination pagination={state({ page: 5, pageCount: 20 })} />);
+        expect(pages()).toEqual(["1", "4", "5", "6", "20"]);
     });
 
     it("shows nothing for a single page", () => {
