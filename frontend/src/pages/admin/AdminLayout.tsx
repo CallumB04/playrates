@@ -16,24 +16,13 @@ import {
 } from "lucide-react";
 import ThemeToggle from "../../components/ui/ThemeToggle";
 import { popoverClass } from "../../components/ui/popover";
-import { tagClass } from "../../components/ui/tagClass";
 import { cn } from "../../lib/cn";
-import { formatCount } from "../../lib/format";
 import type { IconComponent } from "../../lib/icons";
 import { useDismiss } from "../../hooks/useDismiss";
 import { useAdminAttention } from "../../hooks/queries/useAdmin";
-import {
-    SwitcherButton,
-    SwitcherSheet,
-    SwitcherTileBody,
-} from "../../components/ui/SectionSwitcher";
-import { switcherTileClass } from "../../components/ui/switcherTileClass";
+import TabRow, { TabLabel, TabRowLink } from "../../components/ui/TabRow";
 import AttentionCount from "./components/AttentionCount";
-import {
-    attentionBySection,
-    waitingElsewhere,
-    type AttentionSection,
-} from "./lib/attention";
+import { attentionBySection, type AttentionSection } from "./lib/attention";
 
 interface AdminView {
     to: string;
@@ -165,12 +154,10 @@ const MoreMenu = ({ current }: { current: AdminView }) => {
  */
 const AdminLayout = () => {
     const { pathname } = useLocation();
-    const [sheetOpen, setSheetOpen] = useState(false);
     const { data: attention } = useAdminAttention();
     const counts = attentionBySection(attention);
     const current =
         ADMIN_VIEWS.find((v) => pathname.startsWith(v.to)) ?? ADMIN_VIEWS[0]!;
-    const elsewhere = waitingElsewhere(counts, current.attention);
 
     return (
         <div className="flex flex-col gap-6">
@@ -182,58 +169,29 @@ const AdminLayout = () => {
                     <ThemeToggle />
                 </div>
 
-                {/* Eleven views don't fit a phone or a tablet: the
-                    profile's switcher there, the grouped row from lg. */}
-                <SwitcherButton
-                    until="lg"
-                    icon={current.icon}
-                    label={current.label}
-                    open={sheetOpen}
-                    onOpen={() => setSheetOpen(true)}
-                    extra={
-                        elsewhere > 0 && (
-                            <span className={tagClass("brand", "shrink-0")}>
-                                {formatCount(elsewhere)} waiting{" "}
-                                <span className="sr-only">elsewhere</span>
-                            </span>
-                        )
-                    }
-                />
-                {sheetOpen && (
-                    <SwitcherSheet
-                        title="Admin"
-                        titleId="admin-views-title"
-                        onClose={() => setSheetOpen(false)}
-                    >
-                        {ADMIN_VIEWS.map((view) => (
-                            <li key={view.to}>
-                                <NavLink
-                                    to={view.to}
-                                    onClick={() => setSheetOpen(false)}
-                                    className={switcherTileClass(
-                                        view === current
+                {/* Eleven views don't fit a phone or a tablet: the row
+                    scrolls there, and groups from lg. */}
+                <TabRow
+                    label="Admin sections"
+                    active={current.to}
+                    className="lg:hidden"
+                >
+                    {ADMIN_VIEWS.map((view) => (
+                        <TabRowLink key={view.to} to={view.to}>
+                            {() => (
+                                <>
+                                    <TabLabel>{view.label}</TabLabel>
+                                    {view.attention && (
+                                        <AttentionCount
+                                            section={view.attention}
+                                            count={counts[view.attention]}
+                                        />
                                     )}
-                                >
-                                    <SwitcherTileBody
-                                        icon={view.icon}
-                                        label={view.label}
-                                        active={view === current}
-                                        note={
-                                            view.attention && (
-                                                <AttentionCount
-                                                    section={view.attention}
-                                                    count={
-                                                        counts[view.attention]
-                                                    }
-                                                />
-                                            )
-                                        }
-                                    />
-                                </NavLink>
-                            </li>
-                        ))}
-                    </SwitcherSheet>
-                )}
+                                </>
+                            )}
+                        </TabRowLink>
+                    ))}
+                </TabRow>
                 <nav
                     aria-label="Admin"
                     className="hidden items-center gap-1 self-start rounded-md border border-subtle bg-surface-sunken p-1 lg:flex lg:flex-wrap"

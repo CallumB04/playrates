@@ -1,11 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { AdminAttention, AdminHealth } from "@playrates/shared";
-import {
-    attentionBySection,
-    attentionWords,
-    needsYou,
-    waitingElsewhere,
-} from "./attention";
+import { attentionBySection, attentionWords, needsYou } from "./attention";
 
 describe("attentionBySection", () => {
     it("adds the server's and the browsers' errors together under Health", () => {
@@ -40,20 +35,6 @@ describe("attentionWords", () => {
         expect(attentionWords("announcements", 2)).toBe(
             "2 patch notes entries to send"
         );
-    });
-});
-
-describe("waitingElsewhere", () => {
-    const counts = { reports: 2, health: 3, announcements: 1 };
-
-    it("leaves out the section on screen", () => {
-        expect(waitingElsewhere(counts, "reports")).toBe(4);
-        expect(waitingElsewhere(counts, "health")).toBe(3);
-    });
-
-    it("counts everything from a section with nothing of its own", () => {
-        expect(waitingElsewhere(counts, "overview")).toBe(6);
-        expect(waitingElsewhere(counts, undefined)).toBe(6);
     });
 });
 

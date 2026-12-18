@@ -29,8 +29,9 @@ mobile behaviour alongside the desktop one, in the same change.
 - Game covers go three to a row at most on a phone (`grid-cols-3`, more
   from `sm:`); four were too small to know or to tap. Gaming 25 is the one
   exception: a 5×5 whose shape is the point.
-- Sections a phone can't fit in a row switch through `ui/SectionSwitcher`,
-  as the profile, Settings, Admin and the Shop do.
+- A page's sections are a `ui/TabRow`: one row of tabs that scrolls on a
+  phone, with an arrow at each end that has more past it, as the profile,
+  Settings, Admin and the Shop do.
 - Check 375px before calling it done. Watch for horizontal overflow: `html`
   sets `overflow-x: hidden`, which hides overflow rather than preventing it, so
   it will not show up in a screenshot: compare `scrollWidth` to `clientWidth`.

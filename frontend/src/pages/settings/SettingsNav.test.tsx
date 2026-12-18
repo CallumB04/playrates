@@ -9,8 +9,8 @@ const sections = [
     { id: "privacy", label: "Privacy", icon: Lock },
 ];
 
-describe("SettingsNav on a phone", () => {
-    it("names the section it's on, and picks another from a sheet", async () => {
+describe("SettingsNav", () => {
+    it("marks the section it's on, and picks another from the row", async () => {
         const onSelect = vi.fn();
         const user = userEvent.setup({ delay: null });
         render(
@@ -20,14 +20,15 @@ describe("SettingsNav on a phone", () => {
                 onSelect={onSelect}
             />
         );
+        const [row] = screen.getAllByRole("navigation", {
+            name: "Settings sections",
+        });
 
-        await user.click(
-            screen.getByRole("button", { name: /Viewing.*Account.*Switch/ })
-        );
-        const sheet = within(screen.getByRole("dialog"));
-        await user.click(sheet.getByRole("button", { name: "Privacy" }));
+        expect(
+            within(row!).getByRole("button", { name: "Account" })
+        ).toHaveAttribute("aria-current", "page");
+        await user.click(within(row!).getByRole("button", { name: "Privacy" }));
 
         expect(onSelect).toHaveBeenCalledWith("privacy");
-        expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
     });
 });

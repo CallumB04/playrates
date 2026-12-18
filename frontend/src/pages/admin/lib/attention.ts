@@ -33,16 +33,6 @@ export const attentionWords = (section: AttentionSection, n: number) => {
     }
 };
 
-/** Everything waiting outside the section on screen, for the phone's
- *  switcher, where the rest of the nav is out of sight. */
-export const waitingElsewhere = (
-    counts: Record<AttentionSection, number>,
-    here: string | undefined
-) =>
-    (Object.keys(counts) as AttentionSection[])
-        .filter((section) => section !== here)
-        .reduce((n, section) => n + counts[section], 0);
-
 /** One thing on the overview that wants the admin. */
 export interface NeedsYouItem {
     key: AttentionSection | "systems";
