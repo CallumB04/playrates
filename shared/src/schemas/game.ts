@@ -1,6 +1,11 @@
 import { z } from "zod";
 import { BooleanQuerySchema, listQuery, PaginationSchema } from "./common.js";
 
+/** How much of a release date is known. IGDB parks "2027" on 31 Dec and
+ *  "Q1 2027" on 31 Mar, which read as real days without this. */
+export const RELEASE_PRECISIONS = ["day", "month", "quarter", "year"] as const;
+export type ReleasePrecision = (typeof RELEASE_PRECISIONS)[number];
+
 export interface Game {
   id: number;
   /** Null only on a game from before IGDB, not yet replaced. */
@@ -13,6 +18,9 @@ export interface Game {
    *  the cover again. */
   artworkUrl: string | null;
   releaseDate: string | null;
+  /** How much of releaseDate is known. Absent or null reads as a day, as
+   *  everything did before it was kept. */
+  releasePrecision?: ReleasePrecision | null;
   /** Platform family slugs, e.g. ["steam", "xbox"]. */
   platforms: string[];
   /** The individual machines, e.g. ["playstation5", "xbox-series-x"]. */

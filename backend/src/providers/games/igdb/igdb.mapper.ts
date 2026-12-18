@@ -1,4 +1,4 @@
-import type { GameBackdrop } from "@playrates/shared";
+import type { GameBackdrop, ReleasePrecision } from "@playrates/shared";
 import type { AltCover, ExternalGame } from "../GamesProvider.js";
 import { isSexualContent } from "../explicitContent.js";
 import { IGDB_PC, IGDB_SYSTEMS, SYSTEM_FAMILY } from "./igdb.platforms.js";
@@ -13,6 +13,9 @@ export interface IgdbGame {
   storyline?: string;
   /** Unix seconds. */
   first_release_date?: number;
+  /** Each platform's and region's release. date_format: 0 a day, 1 a
+   *  month, 2 a year, 3 to 6 a quarter, 7 still to be announced. */
+  release_dates?: { date?: number; date_format?: number }[];
   cover?: { image_id: string };
   artworks?: { image_id: string }[];
   screenshots?: { image_id: string }[];
@@ -116,6 +119,32 @@ const releaseDate = (seconds: number | undefined): string | null =>
   seconds === undefined
     ? null
     : new Date(seconds * 1000).toISOString().slice(0, 10);
+
+const PRECISION: Record<number, ReleasePrecision> = {
+  0: "day",
+  1: "month",
+  2: "year",
+  3: "quarter",
+  4: "quarter",
+  5: "quarter",
+  6: "quarter",
+};
+
+/** How much of the first release date is known, from the release it was
+ *  taken from. The surest wins where several share it: a day announced
+ *  for one platform is a day. */
+export const releasePrecision = (
+  game: Pick<IgdbGame, "first_release_date" | "release_dates">,
+): ReleasePrecision | null => {
+  if (game.first_release_date === undefined) return null;
+  const order: ReleasePrecision[] = ["day", "month", "quarter", "year"];
+  const known = (game.release_dates ?? [])
+    .filter((r) => r.date === game.first_release_date)
+    .map((r) => PRECISION[r.date_format ?? -1])
+    .filter((p): p is ReleasePrecision => p !== undefined)
+    .sort((a, b) => order.indexOf(a) - order.indexOf(b));
+  return known[0] ?? null;
+};
 
 const companies = (
   game: IgdbGame,
@@ -228,6 +257,7 @@ export const toExternalGame = (
     boxArtUrl: cover,
     bannerUrl: pickBanner(game),
     releaseDate: releaseDate(game.first_release_date),
+    releasePrecision: releasePrecision(game),
     platformSlugs: unique(systemSlugs.map((s) => SYSTEM_FAMILY[s]!)),
     systemSlugs,
     genres: (game.genres ?? []).map(({ slug, name }) => ({ slug, name })),

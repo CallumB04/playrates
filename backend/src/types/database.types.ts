@@ -8,6 +8,7 @@
 import type {
   EmailMessageStatus,
   GameBackdrop,
+  ReleasePrecision,
   GameRequestStatus,
   ThreadTopic,
 } from "@playrates/shared";
@@ -123,6 +124,8 @@ export interface GameRow {
   /** The portrait cover. Preferred whenever the API hands a game out. */
   box_art_url: string | null;
   release_date: string | null;
+  /** How much of release_date is known; null reads as a day. */
+  release_precision?: ReleasePrecision | null;
   has_sexual_content: boolean;
   developers: string[];
   publishers: string[];

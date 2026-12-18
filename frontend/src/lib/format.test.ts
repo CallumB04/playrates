@@ -16,6 +16,7 @@ import {
     formatAverageRating,
     formatRating,
     formatRatingOutOfTen,
+    formatRelease,
     formatReleaseShort,
     relativeTime,
     releaseYear,
@@ -141,6 +142,25 @@ describe("formatReleaseShort", () => {
         expect(formatReleaseShort(null)).toBe("TBA");
         expect(formatReleaseShort(undefined)).toBe("TBA");
         expect(formatReleaseShort("")).toBe("TBA");
+    });
+
+    /* IGDB parks "2027" on 31 Dec: shown as a day, most upcoming games
+       came out on New Year's Eve. */
+    it("says only as much as is known, never the period's last day", () => {
+        expect(formatReleaseShort("2027-12-31", "year")).toBe("2027");
+        expect(formatReleaseShort("2027-03-31", "quarter")).toBe("Q1 2027");
+        expect(formatReleaseShort("2027-09-30", "quarter")).toBe("Q3 2027");
+        expect(formatReleaseShort("2027-03-31", "month")).toBe("Mar 2027");
+        expect(formatReleaseShort("2027-03-12", "day")).toBe("12 Mar");
+    });
+});
+
+describe("formatRelease", () => {
+    it("spells out as much of the date as is known", () => {
+        expect(formatRelease("2026-11-06")).toBe("6 Nov 2026");
+        expect(formatRelease("2027-03-31", "month")).toBe("March 2027");
+        expect(formatRelease("2027-03-31", "quarter")).toBe("Q1 2027");
+        expect(formatRelease("2027-12-31", "year")).toBe("2027");
     });
 });
 

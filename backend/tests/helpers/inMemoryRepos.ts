@@ -494,6 +494,9 @@ export const createInMemoryRepos = (
       box_art_url: external.boxArtUrl,
       banner_url: external.bannerUrl,
       release_date: external.releaseDate,
+      ...(external.releasePrecision !== undefined
+        ? { release_precision: external.releasePrecision }
+        : {}),
       has_sexual_content: external.hasSexualContent,
       developers: external.developers,
       publishers: external.publishers,
@@ -1172,6 +1175,22 @@ export const createInMemoryRepos = (
           changed += 1;
         }
         return changed;
+      },
+      async upcomingToRecheck(limit) {
+        const day = 24 * 60 * 60 * 1000;
+        const from = new Date(Date.now() - 30 * day).toISOString().slice(0, 10);
+        const stale = new Date(Date.now() - 2 * day).toISOString();
+        return state.games
+          .filter(
+            (g) =>
+              g.igdb_id !== null &&
+              g.release_date !== null &&
+              g.release_date >= from &&
+              (g.synced_at === null || g.synced_at < stale),
+          )
+          .sort((a, b) => (a.synced_at ?? "").localeCompare(b.synced_at ?? ""))
+          .slice(0, limit)
+          .map((g) => g.igdb_id!);
       },
       async markTimesToBeatChecked(ids) {
         const now = new Date().toISOString();

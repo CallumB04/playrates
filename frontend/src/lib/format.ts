@@ -1,3 +1,5 @@
+import type { ReleasePrecision } from "@playrates/shared";
+
 /** Uppercases the first character. */
 export const capitalise = (value: string): string =>
     value.length === 0 ? value : value[0]!.toUpperCase() + value.slice(1);
@@ -79,16 +81,44 @@ export const todayIsoDate = (now: Date = new Date()): string => {
     return `${part("year")}-${part("month")}-${part("day")}`;
 };
 
-/** "12 Mar" — enough to place a new release without spelling the year. */
+/** "Q1 2027", from a date IGDB parks on the quarter's last day. */
+const quarterOf = (isoDate: string) =>
+    `Q${Math.ceil(Number(isoDate.slice(5, 7)) / 3)} ${isoDate.slice(0, 4)}`;
+
+/** "12 Mar" — enough to place a new release without spelling the year.
+ *  One known only to its month, quarter or year says that much, not the
+ *  last day of it: "Mar 2027", "Q1 2027", "2027". */
 export const formatReleaseShort = (
-    isoDate: string | null | undefined
+    isoDate: string | null | undefined,
+    precision?: ReleasePrecision | null
+): string => {
+    if (!isoDate) return "TBA";
+    if (precision === "year") return isoDate.slice(0, 4);
+    if (precision === "quarter") return quarterOf(isoDate);
+    return formatter(
+        precision === "month"
+            ? { month: "short", year: "numeric" }
+            : { day: "numeric", month: "short" },
+        zoneFor(isoDate)
+    ).format(new Date(isoDate));
+};
+
+/** A release date in full, as much of it as is known: "6 Nov 2026",
+ *  "Nov 2026", "Q1 2027" or "2027". */
+export const formatRelease = (
+    isoDate: string,
+    precision?: ReleasePrecision | null
 ): string =>
-    isoDate
-        ? formatter(
-              { day: "numeric", month: "short" },
-              zoneFor(isoDate)
-          ).format(new Date(isoDate))
-        : "TBA";
+    precision === "year"
+        ? isoDate.slice(0, 4)
+        : precision === "quarter"
+          ? quarterOf(isoDate)
+          : precision === "month"
+            ? formatter(
+                  { month: "long", year: "numeric" },
+                  zoneFor(isoDate)
+              ).format(new Date(isoDate))
+            : formatDate(isoDate);
 
 /** The year from an ISO date, or an em dash when there isn't one. */
 export const releaseYear = (isoDate: string | null | undefined): string =>

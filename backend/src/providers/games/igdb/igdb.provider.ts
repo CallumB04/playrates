@@ -66,6 +66,8 @@ export const GAME_FIELDS = [
   "summary",
   "storyline",
   "first_release_date",
+  "release_dates.date",
+  "release_dates.date_format",
   "cover.image_id",
   "artworks.image_id",
   "screenshots.image_id",

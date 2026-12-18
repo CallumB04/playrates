@@ -109,6 +109,9 @@ export interface GamesRepository {
   setTimesToBeat(rows: ExternalTimeToBeat[]): Promise<number>;
   /** Notes that IGDB was just asked for these games' times. */
   markTimesToBeatChecked(ids: number[]): Promise<void>;
+  /** IGDB ids of games out in the last month or still to come, not read
+   *  from IGDB for two days, the stalest first. */
+  upcomingToRecheck(limit: number): Promise<number[]>;
 }
 
 /**
@@ -168,6 +171,10 @@ const toRow = (g: ExternalGame, now: string) => ({
   box_art_url: g.boxArtUrl,
   banner_url: g.bannerUrl,
   release_date: g.releaseDate,
+  // Left alone where the source didn't say.
+  ...(g.releasePrecision !== undefined
+    ? { release_precision: g.releasePrecision }
+    : {}),
   has_sexual_content: g.hasSexualContent,
   developers: g.developers,
   publishers: g.publishers,
@@ -863,6 +870,25 @@ export const createGamesRepository = (db: Db): GamesRepository => {
         changed += data ?? 0;
       }
       return changed;
+    },
+
+    async upcomingToRecheck(limit) {
+      const day = 24 * 60 * 60 * 1000;
+      const { data, error } = await db
+        .from("games")
+        .select("igdb_id")
+        .not("igdb_id", "is", null)
+        .gte(
+          "release_date",
+          new Date(Date.now() - 30 * day).toISOString().slice(0, 10),
+        )
+        .or(
+          `synced_at.is.null,synced_at.lt.${new Date(Date.now() - 2 * day).toISOString()}`,
+        )
+        .order("synced_at", { ascending: true, nullsFirst: true })
+        .limit(limit);
+      if (error) throw error;
+      return ((data ?? []) as { igdb_id: number }[]).map((r) => r.igdb_id);
     },
 
     async markTimesToBeatChecked(ids) {

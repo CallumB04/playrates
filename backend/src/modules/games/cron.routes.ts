@@ -10,6 +10,7 @@ import type { WrappedReady } from "../wrapped/wrapped.ready.js";
 import type { GamesRepository } from "./games.repository.js";
 import { refreshTimesToBeat } from "./timeToBeat.js";
 import { refreshTrending } from "./trending.js";
+import { refreshUpcomingReleases } from "./releaseDates.js";
 
 interface Deps {
   provider: GamesProvider;
@@ -77,6 +78,11 @@ export const createCronRouter = ({
       "Trending list",
       refreshTrending(provider, repo),
     );
+    // Before the wishlist emails, so they go by the dates as they stand.
+    const releases = await part(
+      "Upcoming release dates",
+      refreshUpcomingReleases(provider, repo),
+    );
     const timesToBeat = await part(
       "Times to beat",
       refreshTimesToBeat(provider, repo),
@@ -93,7 +99,7 @@ export const createCronRouter = ({
     );
     await alerts.jobFailed("trending", failures);
     if (failures[0]?.part === "Trending list") throw failures[0].error;
-    res.json({ ...trending, ...timesToBeat, wishlist, audience });
+    res.json({ ...trending, ...releases, ...timesToBeat, wishlist, audience });
   });
 
   // Streaks about to go and tasks nearly done, in the inbox once a day,

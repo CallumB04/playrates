@@ -1,7 +1,12 @@
 import { describe, expect, it, vi } from "vitest";
 import request from "supertest";
 import { buildTestApp } from "../helpers/buildTestApp.js";
-import { baseSeed, buildGame, buildProfile } from "../helpers/fixtures.js";
+import {
+  baseSeed,
+  buildExternalGame,
+  buildGame,
+  buildProfile,
+} from "../helpers/fixtures.js";
 import {
   nullGamesProvider,
   type GamesProvider,
@@ -269,5 +274,53 @@ describe("times to beat from IGDB", () => {
       expect(game.body.timeToBeat).toBeNull();
       expect(igdb.timesToBeatOf).toHaveBeenCalledTimes(2);
     });
+  });
+});
+
+describe("upcoming release dates", () => {
+  const LONG_AGO = "2020-01-01T00:00:00.000Z";
+
+  /* A game imported as "2027" kept IGDB's 31 December for good, and was
+     wished-for as out that day. */
+  it("reads upcoming games from IGDB again, so a date firms up", async () => {
+    const getByIds = vi.fn(async (ids: number[]) =>
+      ids.map((id) => ({
+        ...buildExternalGame(id, id === 70 ? "Coming" : `Game ${id}`),
+        releaseDate: "2999-11-06",
+        releasePrecision: "day" as const,
+      })),
+    );
+    const { app, state } = buildTestApp({
+      seed: {
+        ...seed(),
+        games: [
+          buildGame({
+            id: 7,
+            title: "Coming",
+            igdb_id: 70,
+            release_date: "2999-12-31",
+            release_precision: "year",
+            synced_at: LONG_AGO,
+          }),
+          buildGame({ id: 8, title: "Old", igdb_id: 80, synced_at: LONG_AGO }),
+          buildGame({
+            id: 9,
+            title: "Fresh",
+            igdb_id: 90,
+            release_date: "2999-01-01",
+          }),
+        ],
+      },
+      provider: { ...provider([]), getByIds },
+    });
+
+    const response = await run(app);
+
+    expect(response.body).toMatchObject({ releases: 1 });
+    // Not one out years ago, nor one read from IGDB just now.
+    expect(getByIds).toHaveBeenCalledWith([70]);
+    const coming = state.games.find((g) => g.id === 7)!;
+    expect(coming.release_date).toBe("2999-11-06");
+    expect(coming.release_precision).toBe("day");
   });
 });

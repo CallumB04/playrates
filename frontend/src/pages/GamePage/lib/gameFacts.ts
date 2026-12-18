@@ -1,5 +1,5 @@
 import type { Game, Genre, Platform, PlatformSystem } from "@playrates/shared";
-import { formatDate } from "../../../lib/format";
+import { formatRelease } from "../../../lib/format";
 
 export interface NamedSlug {
     slug: string;
@@ -79,7 +79,9 @@ export const buildGameFacts = (
     genres: Genre[],
     systems: PlatformSystem[] = []
 ): GameFacts => ({
-    released: game.releaseDate ? formatDate(game.releaseDate) : null,
+    released: game.releaseDate
+        ? formatRelease(game.releaseDate, game.releasePrecision)
+        : null,
     rated: ageRating(game),
     platforms: named(game.platforms, platforms, (p) => p.displayName),
     consoles: consolesOf(game, systems),

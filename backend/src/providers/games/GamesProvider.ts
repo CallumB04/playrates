@@ -1,3 +1,4 @@
+import type { ReleasePrecision } from "@playrates/shared";
 /**
  * The seam between PlayRates and whichever games API is in use (IGDB).
  * Everything above deals in `ExternalGame`, so another source would be a
@@ -23,6 +24,8 @@ export interface ExternalGame {
   bannerUrl: string | null;
   /** YYYY-MM-DD */
   releaseDate: string | null;
+  /** How much of it is known; absent where the source doesn't say. */
+  releasePrecision?: ReleasePrecision | null;
   /** Already translated to PlayRates platform family slugs. */
   platformSlugs: string[];
   /** The individual machines within those families. */

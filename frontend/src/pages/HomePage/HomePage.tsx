@@ -266,7 +266,9 @@ const HomePage = () => {
                 isLoading={freshLoading}
                 actionsFor={actionsFor}
                 statusFor={statusFor}
-                footValueFor={(game) => formatReleaseShort(game.releaseDate)}
+                footValueFor={(game) =>
+                    formatReleaseShort(game.releaseDate, game.releasePrecision)
+                }
             />
         </div>
     );
