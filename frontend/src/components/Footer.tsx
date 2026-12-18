@@ -37,7 +37,7 @@ const COLUMNS: { heading: string; links: FooterLink[] }[] = [
         ],
     },
     {
-        heading: "Follow",
+        heading: "Socials",
         links: [
             { href: DISCORD_INVITE_URL, label: "Discord" },
             { href: TIKTOK_URL, label: "TikTok" },
