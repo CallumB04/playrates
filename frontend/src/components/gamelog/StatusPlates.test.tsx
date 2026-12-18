@@ -81,7 +81,7 @@ describe("StatusPlates", () => {
     it("wears the ending's mark rather than the played one", () => {
         const { rerender } = plates({ value: "played", playedStatus: null });
         expect(played().querySelector("svg")).toHaveClass(
-            "lucide-circle-check"
+            "lucide-check"
         );
 
         rerender(

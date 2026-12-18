@@ -31,7 +31,7 @@ beforeEach(() => {
 afterEach(() => vi.restoreAllMocks());
 
 describe("TabBar", () => {
-    it("shows each tab's word under its icon, not only to a screen reader", () => {
+    it("names each tab to a screen reader, the icons standing alone on screen", () => {
         const tabs = bar();
         for (const word of [
             "Home",
@@ -42,7 +42,7 @@ describe("TabBar", () => {
             "More",
         ]) {
             const text = tabs.getByText(word);
-            expect(text).not.toHaveClass("sr-only");
+            expect(text).toHaveClass("sr-only");
         }
     });
 

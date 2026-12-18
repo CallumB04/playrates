@@ -155,6 +155,7 @@ export interface GameLogSummaryRow {
   status: string;
   played_status: string | null;
   rating: number | null;
+  hype: number | null;
 }
 
 export interface UserLogStats {
@@ -469,7 +470,7 @@ export const createGameLogsRepository = (db: Db): GameLogsRepository => ({
     for (let from = 0; ; from += PAGE) {
       const { data, error } = await db
         .from("game_logs")
-        .select("id, game_id, system_slug, status, played_status, rating")
+        .select("id, game_id, system_slug, status, played_status, rating, hype")
         .eq("user_id", userId)
         .order("id")
         .range(from, from + PAGE - 1);

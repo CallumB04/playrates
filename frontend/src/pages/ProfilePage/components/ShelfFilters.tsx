@@ -1,4 +1,11 @@
-import { useEffect, useId, useMemo, useRef, useState } from "react";
+import {
+    useEffect,
+    useId,
+    useMemo,
+    useRef,
+    useState,
+    type ReactNode,
+} from "react";
 import { ListFilter, Search } from "lucide-react";
 import type { PlayedStatusFilter } from "@playrates/shared";
 import Button from "../../../components/ui/Button";
@@ -16,7 +23,7 @@ import {
 import { useGenres, usePlatformSystems } from "../../../hooks/queries/useGames";
 import { useWindowSize } from "../../../hooks/useWindowSize";
 import { cn } from "../../../lib/cn";
-import { formatCount } from "../../../lib/format";
+import { formatCountOf } from "../../../lib/format";
 import { systemOptions } from "../../../lib/platformIcons";
 
 /** "none" is the played logs carrying no ending, a state of its own rather
@@ -70,6 +77,9 @@ interface ShelfFiltersProps {
     };
     /** Every filter off at once: one URL change, not one per filter. */
     onClear: () => void;
+    /** The shelf's sort, taken into the sheet on a phone, where a row of
+     *  its own pushed the games another field further down. */
+    sort?: ReactNode;
 }
 
 /**
@@ -89,6 +99,7 @@ const ShelfFilters = ({
     onGenreChange,
     common,
     onClear,
+    sort,
 }: ShelfFiltersProps) => {
     const [open, setOpen] = useState(false);
     const wrapper = useRef<HTMLDivElement>(null);
@@ -154,8 +165,12 @@ const ShelfFilters = ({
     // The same for genres, counting "All genres".
     const showGenres = genreOptions.length > 2 || genre.length > 0;
 
+    const sorted = phone && !!sort;
+    const name = sorted ? "Sort and filter" : "Filters";
+
     const body = (
         <div className="flex flex-col gap-4">
+            {sorted && sort}
             <Field label="Title">
                 {({ id }) => (
                     <div className="relative">
@@ -220,10 +235,11 @@ const ShelfFilters = ({
                 <Toggle
                     checked={common.on}
                     onChange={common.onChange}
-                    label={
+                    label="Only show games you have both logged"
+                    detail={
                         common.count === undefined
-                            ? "Only show games you have both logged"
-                            : `Only show games you have both logged (${formatCount(common.count)})`
+                            ? undefined
+                            : formatCountOf(common.count, "game")
                     }
                 />
             )}
@@ -252,7 +268,7 @@ const ShelfFilters = ({
                 }}
                 aria-expanded={open}
                 aria-haspopup="dialog"
-                aria-label={active > 0 ? `Filters, ${active} on` : "Filters"}
+                aria-label={active > 0 ? `${name}, ${active} on` : name}
                 className={fieldClass(
                     cn(
                         "flex cursor-pointer items-center gap-2 whitespace-nowrap max-sm:justify-center",
@@ -265,7 +281,7 @@ const ShelfFilters = ({
                     aria-hidden
                     className="text-content-secondary"
                 />
-                Filters
+                {name}
                 {active > 0 && (
                     <span className="-mr-1 grid size-5 place-items-center rounded-full bg-action font-mono text-label-sm text-action-ink tabular-nums">
                         <span className="cap-box">{active}</span>
@@ -278,7 +294,7 @@ const ShelfFilters = ({
                     <Popup
                         onClose={() => setOpen(false)}
                         titleId={titleId}
-                        title="Filters"
+                        title={name}
                         footer={
                             <div className="flex flex-col gap-2">
                                 <Button

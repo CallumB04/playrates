@@ -85,10 +85,7 @@ export const createListsService = (
 
   /** Cards with their covers and the viewer's votes, in two lookups for
    *  however many there are. */
-  const summaries = async (
-    rows: ListCardRow[],
-    viewerId?: string,
-  ): Promise<GameListSummary[]> => {
+  const coversOf = async (rows: ListCardRow[]) => {
     const coverIds = new Map(rows.map((row) => [row.id, cardCoverIds(row)]));
     const wanted = [...new Set([...coverIds.values()].flat())];
     const covers = new Map<number, ListCover>(
@@ -103,6 +100,14 @@ export const createListsService = (
           ];
         }),
     );
+    return { coverIds, covers };
+  };
+
+  const summaries = async (
+    rows: ListCardRow[],
+    viewerId?: string,
+  ): Promise<GameListSummary[]> => {
+    const { coverIds, covers } = await coversOf(rows);
     const stateOf = await reactionStates(
       repo.reactions,
       viewerId,
@@ -279,6 +284,7 @@ export const createListsService = (
               rows.map((row) => row.id),
             ),
       );
+      const { coverIds, covers } = await coversOf(rows);
       return rows.map((row) => ({
         id: row.id,
         name: row.name,
@@ -286,6 +292,7 @@ export const createListsService = (
         visibility: row.visibility as ProfileVisibility,
         gameCount: row.game_count,
         hasGame: holding.has(row.id),
+        covers: coverIds.get(row.id)!.flatMap((id) => covers.get(id) ?? []),
       }));
     },
 

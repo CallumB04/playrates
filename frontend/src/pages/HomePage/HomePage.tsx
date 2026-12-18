@@ -28,6 +28,9 @@ import ReEntryPlate, { ReEntrySkeleton } from "./components/ReEntryPlate";
 import EventCard from "./components/EventCard";
 import GetStarted from "./components/GetStarted";
 import WrappedCard from "../../components/wrapped/LazyWrappedCard";
+import { useWrapped } from "../../hooks/queries/useWrapped";
+import { homeLead } from "./lib/homeLead";
+import { wrappedYearAt } from "@playrates/shared";
 
 import Rail from "../../components/game/GameRail";
 import GenreGrid from "./components/GenreGrid";
@@ -120,6 +123,17 @@ const HomePage = () => {
         [playing]
     );
 
+    // Shared with the card's own query, so it's asked once.
+    const { data: wrapped } = useWrapped(
+        user?.username ?? "",
+        wrappedYearAt(new Date())
+    );
+    const lead = homeLead({
+        playingKnown: !playingPending,
+        playingCount: onTheGo.length,
+        wrapped: !!wrapped?.eligible,
+    });
+
     // A game counts once in the year however many consoles it was played on.
     const yearLogs = useMemo(
         () => (played?.data ?? []).map(latestRun),
@@ -160,9 +174,10 @@ const HomePage = () => {
                         username={user.username}
                         isOwner
                         feature
+                        primary={lead === "wrapped"}
                     />
                     <GetStarted />
-                    <EventCard />
+                    <EventCard primary={lead === "event"} />
                 </div>
             ) : authLoading ? (
                 session && <ReEntrySkeleton />

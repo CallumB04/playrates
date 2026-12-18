@@ -26,10 +26,9 @@ import { useInviteFor } from "../progress/useInviteFor";
 const TAB =
     "group relative flex min-w-0 flex-1 cursor-pointer flex-col items-center justify-center gap-0.5 transition-colors";
 
-/* The word under each icon: an icon alone meant nothing to the older and
-   the lapsed testers. */
-const WORD =
-    "max-w-full truncate text-[10.5px] leading-tight font-medium tracking-tight";
+/* Each icon's word, for a screen reader only: on screen the words made the
+   bar look busy, and the icons are the ones every phone uses. */
+const WORD = "sr-only";
 
 /** The tile behind the icon that marks where you are. */
 const Mark = ({
@@ -41,7 +40,7 @@ const Mark = ({
 }) => (
     <span
         className={cn(
-            "grid h-8 w-12 place-items-center rounded-md transition-colors duration-200",
+            "grid h-10 w-14 place-items-center rounded-md transition-colors duration-200",
             active ? "bg-surface-active" : "group-hover:bg-surface-hover"
         )}
     >
@@ -86,8 +85,8 @@ const NavTab = ({
 
 /**
  * The phone and tablet's main navigation, below `lg` where the header has no
- * room for its links. Destinations, not actions, each icon with its word:
- * six fit a small phone at well over a thumb's width each. The rest of what
+ * room for its links. Destinations, not actions, as icons alone: six fit
+ * a small phone at well over a thumb's width each. The rest of what
  * the old menu held is behind More.
  */
 const TabBar = () => {

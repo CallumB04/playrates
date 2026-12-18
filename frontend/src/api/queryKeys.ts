@@ -42,6 +42,9 @@ export const queryKeys = {
                 order ?? "",
             ] as const,
         mineIds: ["gamelogs", "me", "ids"] as const,
+        /* Under "gamelogs", so a game moved to Playing leaves the pool. */
+        pickPool: (backlog: boolean, lists: number[]) =>
+            ["gamelogs", "me", "pick", backlog, lists.join(",")] as const,
         /* Under "gamelogs", so every log write refreshes it with the rest. */
         wishlist: (username: string, system?: string, limit?: number) =>
             [

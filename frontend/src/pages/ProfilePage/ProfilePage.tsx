@@ -9,6 +9,7 @@ import {
     Settings,
 } from "lucide-react";
 import ReportDialog from "../../components/ReportDialog";
+import MoreMenu from "../../components/ui/MoreMenu";
 import { useLogFlow } from "../../components/gamelog/useLogFlow";
 import { useAuth } from "../../contexts/AuthContext";
 import { useAccountForm } from "../../contexts/AccountFormContext";
@@ -295,16 +296,14 @@ const ProfilePage = ({ username: targetUsername, tab }: ProfilePageProps) => {
                             <Link
                                 to="/settings"
                                 aria-label="Settings"
+                                title="Settings"
                                 className={buttonClass(
                                     "secondary",
-                                    "max-sm:size-11 max-sm:px-0",
+                                    "aspect-square px-0 max-sm:size-11",
                                     "sm"
                                 )}
                             >
                                 <Settings size={15} aria-hidden />
-                                <span className="hidden sm:inline">
-                                    Settings
-                                </span>
                             </Link>
                         </>
                     ) : (
@@ -332,28 +331,37 @@ const ProfilePage = ({ username: targetUsername, tab }: ProfilePageProps) => {
                                 />
                             )}
                             {currentUser && targetUser && (
-                                <Button
-                                    variant="secondary"
-                                    size="sm"
-                                    aria-label="Report this profile"
-                                    title="Report this profile"
-                                    onClick={() => setReportingProfile(true)}
-                                    className="max-sm:size-11 max-sm:px-0"
-                                >
-                                    <Flag size={15} aria-hidden />
-                                </Button>
-                            )}
-                            {currentUser && targetUser && !blockedByYou && (
-                                <Button
-                                    variant="secondary"
-                                    size="sm"
-                                    aria-label={`Block ${targetUser.username}`}
-                                    title={`Block ${targetUser.username}`}
-                                    onClick={() => setModal({ kind: "block" })}
-                                    className="max-sm:size-11 max-sm:px-0"
-                                >
-                                    <Ban size={15} aria-hidden />
-                                </Button>
+                                <MoreMenu
+                                    label={`More for ${targetUser.username}`}
+                                    items={[
+                                        {
+                                            label: "Report profile",
+                                            icon: (
+                                                <Flag size={15} aria-hidden />
+                                            ),
+                                            onSelect: () =>
+                                                setReportingProfile(true),
+                                        },
+                                        ...(blockedByYou
+                                            ? []
+                                            : [
+                                                  {
+                                                      label: `Block ${targetUser.username}`,
+                                                      icon: (
+                                                          <Ban
+                                                              size={15}
+                                                              aria-hidden
+                                                          />
+                                                      ),
+                                                      onSelect: () =>
+                                                          setModal({
+                                                              kind: "block",
+                                                          }),
+                                                      tone: "danger" as const,
+                                                  },
+                                              ]),
+                                    ]}
+                                />
                             )}
                         </>
                     )

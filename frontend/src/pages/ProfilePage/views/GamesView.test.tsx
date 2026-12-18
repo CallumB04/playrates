@@ -3,12 +3,19 @@ import { screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { useLocation } from "react-router-dom";
 import { http, HttpResponse } from "msw";
+import type { UserStats } from "@playrates/shared";
 import { server } from "../../../test/msw/server";
+import { buildShelfEntry } from "../../../test/msw/handlers";
 import { renderWithProviders } from "../../../test/renderWithProviders";
 import GamesView from "./GamesView";
 
 // The viewer's own logged games, as "in common" weighs a shelf against.
 let mine: Set<number> | undefined;
+
+// Signed in, as the picker's banner asks for your own backlog.
+vi.mock("../../../contexts/AuthContext", () => ({
+    useAuth: () => ({ user: { username: "devuser" } }),
+}));
 
 vi.mock("../lib/useShelfTileActions", () => ({
     useShelfTileActions: () => ({
@@ -70,13 +77,17 @@ beforeEach(() => {
 
 const Search = () => <output>{useLocation().search}</output>;
 
-const setup = (route: string, isMyAccount = true) => {
+const setup = (
+    route: string,
+    isMyAccount = true,
+    byStatus?: Record<string, number>
+) => {
     renderWithProviders(
         <>
             <GamesView
                 username="devuser"
                 isMyAccount={isMyAccount}
-                stats={undefined}
+                stats={byStatus && ({ byStatus } as unknown as UserStats)}
                 canSee
             />
             <Search />
@@ -232,7 +243,7 @@ describe("GamesView's filters", () => {
             await screen.findByRole("button", { name: /^Filters/ })
         );
         const toggle = await screen.findByRole("switch", {
-            name: "Only show games you have both logged (7)",
+            name: /^Only show games you have both logged\s*,\s*7 games$/,
         });
         // The count is asked with the other filters on, for one row.
         expect(
@@ -303,5 +314,89 @@ describe("importing games", () => {
         expect(
             await screen.findByRole("button", { name: "Import games" })
         ).toBeInTheDocument();
+    });
+});
+
+describe("picking what to play next", () => {
+    const backlogOfOne = () =>
+        server.use(
+            http.get(`${API}/users/:username/shelf`, ({ request }) => {
+                shelfAsked = new URL(request.url).searchParams;
+                return HttpResponse.json({
+                    data: [buildShelfEntry()],
+                    meta: { page: 1, limit: 20, total: 1, totalPages: 1 },
+                });
+            })
+        );
+
+    const counts = (playing: number) => ({
+        played: 0,
+        playing,
+        backlog: 1,
+        wishlist: 0,
+    });
+
+    it("is offered above your backlog with nothing on the go", async () => {
+        backlogOfOne();
+        setup("/user/devuser/games?type=backlog", true, counts(0));
+        expect(
+            await screen.findByRole("button", { name: "Pick my next game" })
+        ).toBeInTheDocument();
+        expect(screen.getByText("Not playing anything")).toBeInTheDocument();
+    });
+
+    it("stays out of the way while something's on the go", async () => {
+        backlogOfOne();
+        setup("/user/devuser/games?type=backlog", true, counts(2));
+        await waitFor(() => expect(shelfAsked?.get("status")).toBe("backlog"));
+        expect(
+            screen.queryByRole("button", { name: "Pick my next game" })
+        ).not.toBeInTheDocument();
+    });
+
+    it("is the empty Playing shelf's call to action, with a backlog", async () => {
+        setup("/user/devuser/games?type=playing", true, counts(0));
+        expect(
+            await screen.findByRole("button", { name: "Pick my next game" })
+        ).toBeInTheDocument();
+        // The other way in is the backlog it picks from.
+        await userEvent.click(
+            screen.getByRole("button", { name: "View backlog" })
+        );
+        await waitFor(() => expect(shelfAsked?.get("status")).toBe("backlog"));
+    });
+
+    it("sends an empty Playing shelf to the library, with no backlog", async () => {
+        setup("/user/devuser/games?type=playing", true, {
+            ...counts(0),
+            backlog: 0,
+        });
+        expect(
+            await screen.findByRole("link", { name: "Browse the library" })
+        ).toHaveAttribute("href", "/library");
+        expect(
+            screen.queryByRole("button", { name: "Pick my next game" })
+        ).not.toBeInTheDocument();
+    });
+
+    it("isn't offered on someone else's backlog", async () => {
+        backlogOfOne();
+        setup("/user/devuser/games?type=backlog", false, counts(0));
+        await waitFor(() => expect(shelfAsked?.get("status")).toBe("backlog"));
+        expect(
+            screen.queryByRole("button", { name: "Pick my next game" })
+        ).not.toBeInTheDocument();
+    });
+});
+
+describe("the shelf tabs", () => {
+    it("say what each shelf is on hover, not under them", async () => {
+        setup("/user/devuser/games?type=backlog");
+        expect(
+            await screen.findByRole("tab", { name: /Backlog/ })
+        ).toHaveAttribute("title", "Games waiting to be started");
+        expect(
+            screen.queryByText("Games waiting to be started.")
+        ).not.toBeInTheDocument();
     });
 });

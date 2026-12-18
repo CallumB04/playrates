@@ -521,6 +521,24 @@ describe("lists beyond a profile", () => {
       ["Has it", true],
     ]);
   });
+
+  it("gives each of your lists its covers, as its card has them", async () => {
+    const { app, create } = setup();
+    await create({ name: "Two", gameIds: [1, 2] });
+    await create({ name: "None" });
+
+    const { body } = await request(app).get("/api/v1/me/lists").set(as(USER_A));
+
+    expect(
+      body.map((l: { name: string; covers: { id: number }[] }) => [
+        l.name,
+        l.covers.map((c) => c.id),
+      ]),
+    ).toEqual([
+      ["None", []],
+      ["Two", [1, 2]],
+    ]);
+  });
 });
 
 describe("a list and its owner's account", () => {

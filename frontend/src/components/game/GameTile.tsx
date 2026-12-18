@@ -253,7 +253,7 @@ const GameTile = ({
                             else void primary.onSelect();
                         }}
                         className={cn(
-                            "absolute top-1.5 left-1.5 grid size-9 place-items-center rounded-full",
+                            "absolute top-1.5 right-1.5 grid size-9 place-items-center rounded-full",
                             "border border-content-on-media/30 bg-overlay-tile text-content-on-media backdrop-blur-sm",
                             "active:bg-action active:text-action-ink",
                             "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-content-on-media",

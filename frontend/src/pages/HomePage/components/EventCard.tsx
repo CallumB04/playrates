@@ -13,7 +13,12 @@ import { eventAction } from "../../../lib/events";
 /** Home's invitation to the event that's on, while there is one: its name,
  *  when it is and the time to it, in one band. Its art and its large name
  *  set it apart without making it the biggest thing on the page. */
-const EventCard = () => {
+const EventCard = ({
+    primary = false,
+}: {
+    /** Home's one primary action, when nothing above has it. */
+    primary?: boolean;
+}) => {
     const { data: event } = useCurrentEvent();
     if (!event) return null;
 
@@ -62,7 +67,7 @@ const EventCard = () => {
                 <Link
                     to={eventPath(event.slug)}
                     className={buttonClass(
-                        "primary",
+                        primary ? "primary" : "secondary",
                         "relative z-10 w-full shrink-0 sm:w-auto"
                     )}
                 >

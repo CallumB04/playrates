@@ -1645,6 +1645,7 @@ export const createInMemoryRepos = (
             status: l.status,
             played_status: l.played_status,
             rating: l.rating,
+            hype: l.hype ?? null,
           }));
       },
       /* Mirrors user_log_stats(): shelf counts are games, with a game on

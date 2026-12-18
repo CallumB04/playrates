@@ -1,6 +1,6 @@
 import {
     Archive,
-    CircleCheck,
+    Check,
     Flag,
     Heart,
     Layers,
@@ -58,7 +58,7 @@ export interface StatusPresentation {
 export const STATUS_PRESENTATION: Record<DisplayStatus, StatusPresentation> = {
     played: {
         label: "Played",
-        icon: CircleCheck,
+        icon: Check,
         hint: "Played",
         chip: "border-status-played bg-status-played-quiet text-content",
         markTone: "text-status-played",

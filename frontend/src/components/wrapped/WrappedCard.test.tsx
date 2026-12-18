@@ -40,7 +40,7 @@ describe("WrappedCard", () => {
             name: /Your PlayRates Wrapped 2026/,
         });
         expect(card).toHaveAttribute("href", "/user/tester/wrapped/2026");
-        expect(card).toHaveTextContent("Play it");
+        expect(card).toHaveTextContent("Open my Wrapped");
     });
 
     it("names whose year it is for a visitor, into January", async () => {

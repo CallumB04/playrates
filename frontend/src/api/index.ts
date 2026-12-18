@@ -18,3 +18,4 @@ export * from "./endpoints/reports";
 export * from "./endpoints/email";
 export * from "./endpoints/steam";
 export * from "./endpoints/sheetImport";
+export * from "./endpoints/pickNext";

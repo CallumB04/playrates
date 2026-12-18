@@ -24,14 +24,27 @@ const FADES = {
     // A whole screen, Wrapped's: the art lights the top and is gone by the
     // controls at the foot.
     stage: "[mask-image:linear-gradient(to_bottom,rgb(0_0_0/0.45),rgb(0_0_0/0.16)_50%,transparent_85%)]",
+    // The picker's dark screen: brightest behind the pick in the middle,
+    // dark at the edges like a lit room.
+    screen: "[mask-image:radial-gradient(ellipse_70%_90%_at_50%_50%,rgb(0_0_0/0.6),rgb(0_0_0/0.2)_70%,transparent)]",
 };
 
-/** How long a picture takes to fade in, and so to count as shown. */
+/** How long a picture takes to fade in, and so to count as shown; slower
+ *  for art that changes by itself, so the change is felt more than seen. */
 const FADE_MS = 500;
+const SLOW_FADE_MS = 1800;
 
 /** One picture, hidden until it has loaded and then faded in, so a slow
  *  one never shows half drawn or pops in late. */
-const Layer = ({ url, onShown }: { url: string; onShown?: () => void }) => {
+const Layer = ({
+    url,
+    ms,
+    onShown,
+}: {
+    url: string;
+    ms: number;
+    onShown?: () => void;
+}) => {
     const [loaded, setLoaded] = useState(false);
     const img = useRef<HTMLImageElement>(null);
     // One already in the cache can finish before React is listening.
@@ -42,9 +55,9 @@ const Layer = ({ url, onShown }: { url: string; onShown?: () => void }) => {
     // motion.
     useEffect(() => {
         if (!loaded || !onShown) return;
-        const done = setTimeout(onShown, FADE_MS);
+        const done = setTimeout(onShown, ms);
         return () => clearTimeout(done);
-    }, [loaded, onShown]);
+    }, [loaded, onShown, ms]);
     return (
         <img
             ref={img}
@@ -52,8 +65,9 @@ const Layer = ({ url, onShown }: { url: string; onShown?: () => void }) => {
             alt=""
             decoding="async"
             onLoad={() => setLoaded(true)}
+            style={{ transitionDuration: `${ms}ms` }}
             className={cn(
-                "absolute inset-0 size-full object-cover transition-opacity duration-500 ease-out motion-reduce:transition-none",
+                "absolute inset-0 size-full object-cover transition-opacity ease-out motion-reduce:transition-none",
                 loaded ? "opacity-100" : "opacity-0"
             )}
         />
@@ -76,10 +90,15 @@ const Layer = ({ url, onShown }: { url: string; onShown?: () => void }) => {
 const ArtBackdrop = ({
     url,
     fade = "side",
+    slow = false,
 }: {
     url: string | null | undefined;
     fade?: keyof typeof FADES;
+    /** For art that moves on by itself rather than when something's
+     *  chosen. */
+    slow?: boolean;
 }) => {
+    const ms = slow ? SLOW_FADE_MS : FADE_MS;
     const [settled, setSettled] = useState<string | null>(null);
     const settle = useCallback(() => setSettled(url ?? null), [url]);
 
@@ -94,9 +113,9 @@ const ArtBackdrop = ({
             {/* Keyed by picture, so the one underneath keeps its state
                 as it moves down and never fades in again. */}
             {settled && settled !== url && (
-                <Layer key={settled} url={settled} />
+                <Layer key={settled} url={settled} ms={ms} />
             )}
-            <Layer key={url} url={url} onShown={settle} />
+            <Layer key={url} url={url} ms={ms} onShown={settle} />
         </span>
     ) : null;
 };

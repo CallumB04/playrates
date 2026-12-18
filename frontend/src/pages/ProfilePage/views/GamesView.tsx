@@ -258,6 +258,25 @@ const GamesView = ({
         setParams(updated);
     };
 
+    const sortControl = (inForm?: boolean) =>
+        isWishlist ? (
+            <WishlistSortControl
+                sort={wishlistSort}
+                isMyAccount={isMyAccount}
+                onChange={setWishlistSort}
+                inForm={inForm}
+            />
+        ) : (
+            <ShelfSort
+                sort={sort}
+                direction={direction}
+                isMyAccount={isMyAccount}
+                shelf={activeSection}
+                onChange={setOrder}
+                inForm={inForm}
+            />
+        );
+
     return (
         <>
             <ShelfPanel
@@ -338,22 +357,12 @@ const GamesView = ({
                                     : undefined
                             }
                             onClear={clearFilters}
+                            sort={sortControl(true)}
                         />
-                        {isWishlist ? (
-                            <WishlistSortControl
-                                sort={wishlistSort}
-                                isMyAccount={isMyAccount}
-                                onChange={setWishlistSort}
-                            />
-                        ) : (
-                            <ShelfSort
-                                sort={sort}
-                                direction={direction}
-                                isMyAccount={isMyAccount}
-                                shelf={activeSection}
-                                onChange={setOrder}
-                            />
-                        )}
+                        {/* On a phone it's in the filters' sheet. */}
+                        <div className="contents max-sm:hidden">
+                            {sortControl()}
+                        </div>
                     </div>
                 }
             />

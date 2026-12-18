@@ -121,8 +121,8 @@ variant or tone instead of overriding it at the call site.
   without replacing it.
 - Icon-only controls have an `aria-label`; decorative icons are
   `aria-hidden`. Where colour carries meaning, words or `sr-only` text carry
-  it too. Navigation icons (the tab bar) show their word as well: an icon
-  alone meant nothing to the older and the lapsed testers.
+  it too. The phone's tab bar is icons alone, its words `sr-only` (chosen
+  in December 2026: the words made it look cheap).
 - A control repeated per item names its item: "Reply to apexsam26",
   "Accept kaiclutch’s request", "Add Hades II to your wishlist". A list of
   twenty "Reply" buttons is useless by ear.

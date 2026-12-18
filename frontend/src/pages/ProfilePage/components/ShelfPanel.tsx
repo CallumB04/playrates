@@ -1,4 +1,5 @@
 import { Link } from "react-router-dom";
+import { Dices } from "lucide-react";
 import { cardClass } from "../../../components/ui/cardClass";
 import type { ShelfEntry } from "@playrates/shared";
 import type { GameLogSort, Platform } from "@playrates/shared";
@@ -10,6 +11,9 @@ import { buttonClass } from "../../../components/ui/buttonClass";
 import ImportGamesButton from "../../../components/import/ImportGamesButton";
 import { TileSkeleton } from "../../../components/ui/Skeleton";
 import EmptyPlate from "../../../components/ui/EmptyPlate";
+import PickNextBand from "../../../components/pickNext/PickNextBand";
+import PickNextButton from "../../../components/pickNext/PickNextButton";
+import { useMyShelf } from "../../../hooks/queries/useGameLogs";
 import DrawerTabs from "./DrawerTabs";
 import ShelfTile from "./ShelfTile";
 import ListFoot from "./ListFoot";
@@ -51,7 +55,7 @@ const EMPTY_COPY: Record<
     playing: {
         title: "Nothing in progress",
         body: "Games you mark as playing appear here.",
-        cta: "Find a game to log",
+        cta: "Browse the library",
     },
     backlog: {
         title: "Your backlog is empty",
@@ -65,13 +69,23 @@ const EMPTY_COPY: Record<
     },
 };
 
-/* What each shelf means, under its tab: the lapsed and non-native testers
-   stalled on "backlog" and wondered where a finished game went. */
-const SHELF_MEANING: Record<GameStatus, string> = {
-    played: "Games played before, finished or not.",
-    playing: "Games being played right now.",
-    backlog: "Games waiting to be started.",
-    wishlist: "Games wanted, to buy or play one day.",
+/** The picker over the art of the backlog's most hyped games: the shelf's
+ *  own entries come without their art, and in whatever order it's sorted. */
+const BacklogBanner = () => {
+    const { data } = useMyShelf("backlog", { limit: 8, sort: "hype" });
+    return (
+        <PickNextBand
+            compact
+            arts={(data?.data ?? []).map((e) => e.game?.artworkUrl)}
+        >
+            <p className="text-body-sm font-medium text-content">
+                Not playing anything
+            </p>
+            <p className="mt-0.5 text-label text-content-secondary sm:text-body-sm">
+                Can’t choose? Let us pick one from your backlog
+            </p>
+        </PickNextBand>
+    );
 };
 
 /** Tabs, grid and pagination — the drawer and its contents. */
@@ -93,6 +107,8 @@ const ShelfPanel = ({
     search,
 }: ShelfPanelProps) => {
     const empty = EMPTY_COPY[active];
+    // An empty Playing shelf, with games waiting to be started.
+    const pickFromBacklog = active === "playing" && (counts.backlog ?? 0) > 0;
 
     return (
         <section>
@@ -102,9 +118,16 @@ const ShelfPanel = ({
                 onSelect={onSelect}
                 trailing={trailing}
             />
-            <p className="mt-2 px-1 text-label-sm text-content-muted">
-                {SHELF_MEANING[active]}
-            </p>
+            {/* Nothing on the go, and a backlog to start from: the picker
+                between the tabs and the games it picks from. */}
+            {isMyAccount &&
+                active === "backlog" &&
+                entries.length > 0 &&
+                counts.playing === 0 && (
+                    <div className="mt-3">
+                        <BacklogBanner />
+                    </div>
+                )}
 
             <div
                 className={cardClass(list ? "mt-3 p-1.5 sm:p-2" : "mt-3 p-5", {
@@ -136,15 +159,43 @@ const ShelfPanel = ({
                         action={
                             isMyAccount ? (
                                 <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row">
-                                    <Link
-                                        to="/library"
-                                        className={buttonClass(
-                                            "primary",
-                                            "w-full sm:w-auto"
-                                        )}
-                                    >
-                                        {empty.cta}
-                                    </Link>
+                                    {pickFromBacklog && (
+                                        <PickNextButton>
+                                            {(open) => (
+                                                <Button
+                                                    onClick={open}
+                                                    className="w-full sm:w-auto"
+                                                >
+                                                    <Dices
+                                                        size={16}
+                                                        aria-hidden
+                                                    />
+                                                    Pick my next game
+                                                </Button>
+                                            )}
+                                        </PickNextButton>
+                                    )}
+                                    {/* The picker draws from the backlog,
+                                        so it's the other way in. */}
+                                    {pickFromBacklog ? (
+                                        <Button
+                                            variant="secondary"
+                                            onClick={() => onSelect("backlog")}
+                                            className="w-full sm:w-auto"
+                                        >
+                                            View backlog
+                                        </Button>
+                                    ) : (
+                                        <Link
+                                            to="/library"
+                                            className={buttonClass(
+                                                "primary",
+                                                "w-full sm:w-auto"
+                                            )}
+                                        >
+                                            {empty.cta}
+                                        </Link>
+                                    )}
                                     {/* Nothing imports as playing. */}
                                     {active !== "playing" && (
                                         <ImportGamesButton>

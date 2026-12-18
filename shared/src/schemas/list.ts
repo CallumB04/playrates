@@ -173,6 +173,8 @@ export interface MyListOption {
   gameCount: number;
   /** The game asked about is in it. */
   hasGame: boolean;
+  /** Up to four, as a list's card shows them. Absent from an older API. */
+  covers?: ListCover[];
 }
 
 /* Raised whenever the picture's design or wording changes: a versioned URL

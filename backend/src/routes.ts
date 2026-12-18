@@ -106,6 +106,8 @@ import { createSteamService } from "./modules/steam/steam.service.js";
 import { createSteamRouter } from "./modules/steam/steam.routes.js";
 import { createSheetImportService } from "./modules/sheetImport/sheetImport.service.js";
 import { createSheetImportRouter } from "./modules/sheetImport/sheetImport.routes.js";
+import { createPickNextService } from "./modules/pickNext/pickNext.service.js";
+import { createPickNextRouter } from "./modules/pickNext/pickNext.routes.js";
 import type { Logger } from "./lib/logger.js";
 import type { Alerts } from "./modules/admin/alerts.js";
 import { createEmailService } from "./modules/email/email.service.js";
@@ -415,6 +417,19 @@ export const buildRoutes = ({
         games: repos.games,
         gameLogs: repos.gameLogs,
         platforms: repos.platforms,
+        profiles: repos.profiles,
+      }),
+      requireAuth,
+    }),
+  );
+
+  router.use(
+    "/me/pick",
+    createPickNextRouter({
+      service: createPickNextService({
+        gameLogs: repos.gameLogs,
+        games: repos.games,
+        lists: repos.lists,
         profiles: repos.profiles,
       }),
       requireAuth,
