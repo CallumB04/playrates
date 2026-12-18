@@ -41,12 +41,12 @@ const GenreGrid = ({ genres }: { genres: Genre[] | undefined }) => {
                             key={genre.slug}
                             to={`/library?genre=${genre.slug}`}
                             className={cn(
-                                "group/genre flex items-center gap-2.5 rounded-md border border-subtle bg-surface-raised px-3.5 py-3 transition-colors duration-300",
+                                "group/genre flex items-center gap-2 rounded-md border border-subtle bg-surface-raised px-3 py-3 transition-colors duration-300 sm:gap-2.5 sm:px-3.5",
                                 "hover:border-strong hover:bg-surface-hover",
                                 "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
                             )}
                         >
-                            <span className="grid size-7 shrink-0 place-items-center rounded-sm bg-surface-sunken text-content-muted transition-colors duration-300 group-hover/genre:bg-brand-subtle group-hover/genre:text-brand-text">
+                            <span className="grid size-6 shrink-0 place-items-center rounded-sm bg-surface-sunken text-content-muted transition-colors duration-300 group-hover/genre:bg-brand-subtle group-hover/genre:text-brand-text sm:size-7">
                                 <Icon size={14} aria-hidden />
                             </span>
                             {/* Two columns leaves ~70px for the name, so on a

@@ -1,3 +1,4 @@
+import Tag from "../ui/Tag";
 import { Link } from "react-router-dom";
 import { Heart } from "lucide-react";
 import type { GameListSummary } from "@playrates/shared";
@@ -70,11 +71,11 @@ const ListCard = ({
                         {plural(list.gameCount, "game")}
                     </span>
                     {showVisibility && privacy && (
-                        <span className="inline-flex items-center gap-1 rounded-full bg-surface-sunken px-2 py-0.5 text-content-secondary">
+                        <Tag tone="muted" className="gap-1">
                             <privacy.icon size={11} aria-hidden />
                             <span className="sr-only">Who can see it: </span>
                             {privacy.label}
-                        </span>
+                        </Tag>
                     )}
                     <span className="ml-auto inline-flex items-center gap-1">
                         <Heart

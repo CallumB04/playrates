@@ -242,6 +242,7 @@ const NewThreadPage = () => {
             >
                 <div className="flex flex-col gap-3">
                     <SegmentedChoice
+                        fill
                         segments={KINDS}
                         value={kind}
                         onChange={setKind}

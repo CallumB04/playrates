@@ -485,8 +485,10 @@ const Streak = ({ data }: { data: Progress }) => {
                 </span>
             </div>
 
-            <div className="mt-3 grid grid-cols-2 divide-x divide-subtle">
-                <div className="pr-3">
+            {/* Stacked on a phone: beside the shield, the weeks had half
+                the card and the months no room for their names. */}
+            <div className="mt-3 grid grid-cols-1 gap-4 sm:grid-cols-2 sm:gap-0 sm:divide-x sm:divide-subtle">
+                <div className="sm:pr-3">
                     <div
                         className="flex gap-1"
                         role="img"
@@ -529,7 +531,7 @@ const Streak = ({ data }: { data: Progress }) => {
                 </div>
 
                 <div
-                    className="flex flex-col items-center justify-center gap-2 pl-3 text-center"
+                    className="flex items-center gap-3 border-t border-subtle pt-4 text-left sm:flex-col sm:justify-center sm:gap-2 sm:border-t-0 sm:pt-0 sm:pl-3 sm:text-center"
                     title="A shield covers a missed week, so your streak carries on. One free a month."
                 >
                     <span

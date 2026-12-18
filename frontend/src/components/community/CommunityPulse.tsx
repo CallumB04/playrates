@@ -114,10 +114,10 @@ const CommunityPulse = ({
                                                 {relativeTime(reply.createdAt)}
                                             </span>
                                         </span>
-                                        <span className="mt-0.5 line-clamp-2 text-label-sm text-content-secondary">
+                                        <span className="mt-0.5 line-clamp-2 text-label text-content-secondary sm:text-label-sm">
                                             {reply.excerpt}
                                         </span>
-                                        <span className="mt-0.5 block truncate text-stamp text-content-muted">
+                                        <span className="mt-0.5 block truncate text-label-sm text-content-muted sm:text-stamp">
                                             in {reply.threadTitle}
                                         </span>
                                     </span>

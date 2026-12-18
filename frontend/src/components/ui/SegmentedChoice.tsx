@@ -95,7 +95,7 @@ const SegmentedChoice = <T extends string>({
                             onClick={() => onChange(option)}
                             onKeyDown={(event) => onKeyDown(event, i)}
                             className={cn(
-                                "relative flex min-h-11 cursor-pointer items-center gap-2 rounded-sm px-3 py-1.5 text-body-sm lift sm:min-h-0",
+                                "relative flex min-h-11 cursor-pointer items-center gap-2 rounded-sm px-3 py-1.5 text-body-sm whitespace-nowrap lift sm:min-h-0",
                                 fill && "flex-1 justify-center",
                                 "focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand",
                                 /* Its plate is the sliding one above: flat,

@@ -18,6 +18,9 @@ const AVATAR_VARIANT = {
     review: { box: "size-16", text: "text-2xl" },
     /** The header. */
     nav: { box: "size-9", text: "text-sm" },
+    /** Beside a line of activity: smaller on a phone, where the line needs
+     *  the room. */
+    feed: { box: "size-7 sm:size-9", text: "text-xs sm:text-sm" },
     /** The phone's bottom bar, in an icon's place. */
     tab: { box: "size-6", text: "text-[11px]" },
     /** Friend list in the profile sidebar. */

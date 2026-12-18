@@ -136,7 +136,9 @@ const Rail = ({
                     // layout viewport itself, letting the whole page pan
                     // sideways on a phone. Clipping an ancestor does not fix
                     // it; only containment here does.
-                    "flex snap-x snap-mandatory gap-3.5 overflow-x-auto pb-2 [contain:layout]",
+                    // A wider gap on a phone, where a tile's figure ran
+                    // into the next tile's platforms.
+                    "flex snap-x snap-mandatory gap-4 overflow-x-auto pb-2 [contain:layout] sm:gap-3.5",
                     // The lift moves tiles up; without room they clip.
                     "-mt-1 pt-1",
                     "[scrollbar-width:none] [&::-webkit-scrollbar]:hidden",

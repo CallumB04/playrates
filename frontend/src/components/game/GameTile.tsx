@@ -442,18 +442,25 @@ const GameTile = ({
                         // The link says it, with the meta.
                         aria-hidden
                         className={cn(
-                            "line-clamp-2 block text-[13px] leading-tight font-medium text-content-on-media",
+                            "line-clamp-2 text-[13px] leading-tight font-medium text-content-on-media",
                             !shortTitle && "sm:line-clamp-3"
                         )}
                     >
                         {title}
                     </span>
                     {meta && (
+                        // One line of whole parts: what doesn't fit is left
+                        // off rather than cut to "Your…".
                         <span
                             aria-hidden
-                            className="mt-1 line-clamp-1 text-[10px] text-content-on-media/70"
+                            className="mt-1 flex h-[1lh] flex-wrap gap-x-1 overflow-hidden text-[10px] text-content-on-media/70"
                         >
-                            {meta}
+                            {meta.split(" · ").map((part, i) => (
+                                <span key={i} className="whitespace-nowrap">
+                                    {i > 0 && "· "}
+                                    {part}
+                                </span>
+                            ))}
                         </span>
                     )}
                 </span>
@@ -462,7 +469,12 @@ const GameTile = ({
             {(platformSlugs || rating !== undefined || footValue) && (
                 // Held at the marks' height without any, so a game with no
                 // platforms yet sits level with the rest of its row.
-                <div className="mt-2 flex min-h-[13px] items-center gap-1">
+                <div
+                    className={cn(
+                        "mt-2 flex min-h-[13px] items-center",
+                        narrowFoot ? "gap-0.5 sm:gap-1" : "gap-1"
+                    )}
+                >
                     {/* Three, not four: the figure beside them is the
                         reason the tile is in this rail, so it gets the room.
                         Two in a narrow grid, where three and a "+n" ran
@@ -471,14 +483,21 @@ const GameTile = ({
                         slugs={platformSlugs ?? []}
                         platforms={platforms ?? []}
                         max={narrowFoot ? 2 : 3}
+                        // One whole mark on a phone's narrow grid, never one
+                        // and half of another: two and the figure don't fit.
                         className={cn(
-                            "text-content-muted",
-                            narrowFoot
-                                ? "min-w-0 shrink overflow-hidden sm:shrink-0"
-                                : "shrink-0"
+                            "shrink-0 text-content-muted",
+                            narrowFoot &&
+                                "max-sm:[&>:nth-child(n+2):not(.sr-only)]:hidden"
                         )}
                     />
-                    <span className="leader" aria-hidden="true" />
+                    <span
+                        className={cn(
+                            "flex-1",
+                            narrowFoot ? "min-w-1 sm:min-w-3" : "min-w-3"
+                        )}
+                        aria-hidden="true"
+                    />
                     {rating === undefined ? (
                         <span
                             className={cn(

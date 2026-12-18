@@ -38,7 +38,8 @@ const ContributorStack = ({
                 </span>
             ))}
             {extra > 0 && (
-                <span className="-ml-2 grid h-7 min-w-7 place-items-center rounded-full bg-surface-sunken px-1.5 font-mono text-stamp text-content-secondary ring-2 ring-surface-raised">
+                // relative: above the last face, which is positioned too.
+                <span className="relative -ml-2 grid h-7 min-w-7 place-items-center rounded-full bg-surface-sunken px-1.5 font-mono text-stamp text-content-secondary ring-2 ring-surface-raised">
                     +{extra}
                 </span>
             )}

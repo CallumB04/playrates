@@ -55,7 +55,7 @@ const InsightCard = ({
             className={cn(
                 "flex flex-1 flex-col",
                 size === "key" &&
-                    "mt-3 grid grid-cols-[minmax(0,8.5rem)_minmax(0,1fr)] items-end gap-4 sm:grid-cols-[minmax(0,13rem)_minmax(0,1fr)] lg:mt-0 lg:flex lg:items-stretch lg:gap-0"
+                    "mt-3 grid grid-cols-[minmax(0,10rem)_minmax(0,1fr)] items-end gap-4 sm:grid-cols-[minmax(0,13rem)_minmax(0,1fr)] lg:mt-0 lg:flex lg:items-stretch lg:gap-0"
             )}
         >
             {value !== undefined && (

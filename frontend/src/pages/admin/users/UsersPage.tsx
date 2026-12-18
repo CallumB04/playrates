@@ -4,6 +4,7 @@ import type { AdminUserSummary, AdminUsersQuery } from "@playrates/shared";
 import { cardClass } from "../../../components/ui/cardClass";
 import { SearchInput } from "../../../components/ui/Input";
 import SegmentedChoice from "../../../components/ui/SegmentedChoice";
+import Dropdown from "../../../components/ui/Dropdown";
 import Pagination, {
     PaginationSummary,
 } from "../../../components/ui/Pagination";
@@ -22,6 +23,13 @@ import UserModal from "./UserModal";
 type Sort = AdminUsersQuery["sort"];
 
 const PER_PAGE = 25;
+
+const SORTS: { value: Sort; label: string }[] = [
+    { value: "recent", label: "Last seen" },
+    { value: "joined", label: "Newest" },
+    { value: "active", label: "Most days active" },
+    { value: "logs", label: "Most logs" },
+];
 
 const COUNTS = [
     { key: "logCount", label: "Logs" },
@@ -162,6 +170,18 @@ const UsersPage = () => {
                         maxLength={24}
                     />
                 </div>
+                {/* Four side by side don't fit a phone: there, a menu. */}
+                <Dropdown
+                    options={SORTS}
+                    value={sort}
+                    onChange={(value) => {
+                        setSort(value as Sort);
+                        setPage(1);
+                    }}
+                    aria-label="Order"
+                    lead="Sort by"
+                    className="w-full sm:hidden"
+                />
                 <SegmentedChoice
                     label="Order"
                     value={sort}
@@ -169,12 +189,8 @@ const UsersPage = () => {
                         setSort(value);
                         setPage(1);
                     }}
-                    segments={[
-                        { value: "recent", label: "Last seen" },
-                        { value: "joined", label: "Newest" },
-                        { value: "active", label: "Most days active" },
-                        { value: "logs", label: "Most logs" },
-                    ]}
+                    segments={SORTS}
+                    className="max-sm:hidden"
                 />
             </div>
 

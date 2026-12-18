@@ -62,16 +62,21 @@ const ReportRow = ({
             <span className="font-medium text-content">
                 {REPORT_REASON_LABELS[report.reason]}
             </span>
-            <span aria-hidden>·</span>
-            <span>{TARGET_NOUNS[report.targetType]}</span>
-            <span aria-hidden>·</span>
-            <span>
+            {/* Each dot leads its part, so a line never ends on one. */}
+            <span className="whitespace-nowrap">
+                <span aria-hidden>· </span>
+                {TARGET_NOUNS[report.targetType]}
+            </span>
+            <span className="whitespace-nowrap">
+                <span aria-hidden>· </span>
                 {report.reporter
                     ? `from ${report.reporter.username}`
                     : "from a deleted account"}
             </span>
-            <span aria-hidden>·</span>
-            <span>{relativeTime(report.createdAt)}</span>
+            <span className="whitespace-nowrap">
+                <span aria-hidden>· </span>
+                {relativeTime(report.createdAt)}
+            </span>
             {report.otherReports > 0 && (
                 <Tag tone="brand">{report.otherReports} more open</Tag>
             )}

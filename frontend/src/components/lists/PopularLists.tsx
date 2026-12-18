@@ -47,7 +47,10 @@ const PopularLists = () => {
                                     aria-hidden
                                     className="fill-love text-love"
                                 />
-                                {formatCount(list.voteCount)}
+                                {/* Held to one width, so the hearts line up. */}
+                                <span className="min-w-[2ch] text-right tabular-nums">
+                                    {formatCount(list.voteCount)}
+                                </span>
                             </span>
                         </Link>
                     </li>

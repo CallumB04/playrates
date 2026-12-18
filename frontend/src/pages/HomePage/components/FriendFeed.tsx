@@ -61,13 +61,15 @@ const Row = ({ item }: { item: FriendActivity }) => {
             <span className="min-w-0 flex-1">
                 <span className="flex items-center gap-1.5 text-body-sm text-content-secondary">
                     <ProfilePicture
-                        variant="nav"
+                        variant="feed"
                         file={item.actor.avatarUrl ?? ""}
                         accent={item.actor.accent}
                         username={item.actor.username}
                         link={false}
                     />
-                    <span className="truncate">
+                    {/* Two lines on a phone rather than a name and half a
+                        title. */}
+                    <span className="line-clamp-2 min-w-0 sm:line-clamp-1">
                         <span className="font-medium text-content">
                             {item.actor.username}
                         </span>{" "}
@@ -77,7 +79,7 @@ const Row = ({ item }: { item: FriendActivity }) => {
                         </span>
                     </span>
                 </span>
-                <span className="mt-1 flex items-center gap-2 pl-[calc(2.25rem+0.375rem)] text-label-sm text-content-muted">
+                <span className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-0.5 pl-[calc(1.75rem+0.375rem)] text-label-sm whitespace-nowrap text-content-muted sm:pl-[calc(2.25rem+0.375rem)]">
                     {Icon && presentation && (
                         <span
                             className={cn(

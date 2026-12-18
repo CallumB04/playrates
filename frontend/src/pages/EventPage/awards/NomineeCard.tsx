@@ -232,13 +232,19 @@ const NomineeCard = ({
                 // under it moves.
                 <p
                     className={cn(
-                        "flex min-h-6 items-center gap-1.5 text-body-sm",
+                        "flex min-h-6 items-center gap-1.5 text-label whitespace-nowrap sm:text-body-sm",
                         nominee.won
                             ? "font-bold text-brand-text"
                             : "font-medium text-content-secondary"
                     )}
                 >
-                    {picked && <Check size={16} aria-hidden />}
+                    {picked && (
+                        <Check
+                            size={16}
+                            aria-hidden
+                            className="shrink-0 max-sm:hidden"
+                        />
+                    )}
                     {picked
                         ? nominee.won
                             ? "You called it"

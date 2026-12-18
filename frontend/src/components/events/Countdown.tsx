@@ -59,7 +59,9 @@ const Countdown = ({
                         {over ? "Finished" : "On now"}
                     </span>
                     {when && (
-                        <span className="text-content-secondary">{when}</span>
+                        <span className="whitespace-nowrap text-content-secondary">
+                            {when}
+                        </span>
                     )}
                 </p>
             </div>

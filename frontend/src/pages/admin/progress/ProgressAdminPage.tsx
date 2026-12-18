@@ -64,16 +64,17 @@ const Badges = ({ badges }: { badges: AdminProgress["badges"] }) => {
     const rows = badgeRows(badges);
     if (rows.length === 0) return <EmptyNote>Nobody holds one yet.</EmptyNote>;
     return (
-        // A table wider than a phone scrolls inside its card, not the page.
+        // Narrow columns on a phone, so all four metals show at once
+        // rather than three behind a sideways scroll.
         <div className="-mx-1 overflow-x-auto px-1">
-            <table className="w-full min-w-[28rem] text-body-sm">
+            <table className="w-full text-body-sm sm:min-w-[28rem]">
                 <thead>
-                    <tr className="text-label-sm text-content-muted">
+                    <tr className="text-[10px] text-content-muted sm:text-label-sm">
                         <th className="py-2 text-left font-normal">Badge</th>
                         {METAL_COLUMNS.map((m) => (
                             <th
                                 key={m.metal}
-                                className="w-16 py-2 text-right font-normal"
+                                className="w-12 py-2 text-right font-normal sm:w-16"
                             >
                                 {m.label}
                             </th>

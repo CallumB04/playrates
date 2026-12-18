@@ -284,111 +284,128 @@ const RichTextEditor = ({
                 aria-label="Formatting"
                 className="flex flex-wrap items-center gap-0.5 border-b border-subtle bg-surface-sunken/40 p-1"
             >
-                <ToolButton
-                    label="Bold"
-                    active={state?.bold}
-                    disabled={disabled}
-                    onClick={() => chain()?.toggleBold().run()}
-                >
-                    <Bold size={16} aria-hidden />
-                </ToolButton>
-                <ToolButton
-                    label="Italic"
-                    active={state?.italic}
-                    disabled={disabled}
-                    onClick={() => chain()?.toggleItalic().run()}
-                >
-                    <Italic size={16} aria-hidden />
-                </ToolButton>
-                <ToolButton
-                    label="Underline"
-                    active={state?.underline}
-                    disabled={disabled}
-                    onClick={() => chain()?.toggleUnderline().run()}
-                >
-                    <Underline size={16} aria-hidden />
-                </ToolButton>
-                <ToolButton
-                    label="Spoiler"
-                    active={state?.spoiler}
-                    disabled={disabled}
-                    onClick={() => chain()?.toggleMark("spoiler").run()}
-                >
-                    <EyeOff size={16} aria-hidden />
-                </ToolButton>
+                {/* Each group kept whole: on a phone the marks take one
+                    row and the rest the next, rather than breaking mid-way. */}
+                <span className="flex items-center gap-0.5">
+                    <ToolButton
+                        label="Bold"
+                        active={state?.bold}
+                        disabled={disabled}
+                        onClick={() => chain()?.toggleBold().run()}
+                    >
+                        <Bold size={16} aria-hidden />
+                    </ToolButton>
+                    <ToolButton
+                        label="Italic"
+                        active={state?.italic}
+                        disabled={disabled}
+                        onClick={() => chain()?.toggleItalic().run()}
+                    >
+                        <Italic size={16} aria-hidden />
+                    </ToolButton>
+                    <ToolButton
+                        label="Underline"
+                        active={state?.underline}
+                        disabled={disabled}
+                        onClick={() => chain()?.toggleUnderline().run()}
+                    >
+                        <Underline size={16} aria-hidden />
+                    </ToolButton>
+                    <ToolButton
+                        label="Spoiler"
+                        active={state?.spoiler}
+                        disabled={disabled}
+                        onClick={() => chain()?.toggleMark("spoiler").run()}
+                    >
+                        <EyeOff size={16} aria-hidden />
+                    </ToolButton>
+                </span>
+                <span className="flex items-center gap-0.5">
+                    <span
+                        aria-hidden
+                        className="mx-1 h-5 w-px bg-subtle max-sm:hidden"
+                    />
 
-                <span aria-hidden className="mx-1 h-5 w-px bg-subtle" />
+                    <ToolButton
+                        label="Heading 1"
+                        active={state?.h1}
+                        disabled={disabled}
+                        onClick={() =>
+                            chain()?.toggleHeading({ level: 1 }).run()
+                        }
+                    >
+                        <Heading1 size={17} aria-hidden />
+                    </ToolButton>
+                    <ToolButton
+                        label="Heading 2"
+                        active={state?.h2}
+                        disabled={disabled}
+                        onClick={() =>
+                            chain()?.toggleHeading({ level: 2 }).run()
+                        }
+                    >
+                        <Heading2 size={17} aria-hidden />
+                    </ToolButton>
+                    <ToolButton
+                        label="Heading 3"
+                        active={state?.h3}
+                        disabled={disabled}
+                        onClick={() =>
+                            chain()?.toggleHeading({ level: 3 }).run()
+                        }
+                    >
+                        <Heading3 size={17} aria-hidden />
+                    </ToolButton>
 
-                <ToolButton
-                    label="Heading 1"
-                    active={state?.h1}
-                    disabled={disabled}
-                    onClick={() => chain()?.toggleHeading({ level: 1 }).run()}
-                >
-                    <Heading1 size={17} aria-hidden />
-                </ToolButton>
-                <ToolButton
-                    label="Heading 2"
-                    active={state?.h2}
-                    disabled={disabled}
-                    onClick={() => chain()?.toggleHeading({ level: 2 }).run()}
-                >
-                    <Heading2 size={17} aria-hidden />
-                </ToolButton>
-                <ToolButton
-                    label="Heading 3"
-                    active={state?.h3}
-                    disabled={disabled}
-                    onClick={() => chain()?.toggleHeading({ level: 3 }).run()}
-                >
-                    <Heading3 size={17} aria-hidden />
-                </ToolButton>
+                    <span aria-hidden className="mx-1 h-5 w-px bg-subtle" />
 
-                <span aria-hidden className="mx-1 h-5 w-px bg-subtle" />
+                    <ToolButton
+                        label="Bulleted list"
+                        active={state?.bullets}
+                        disabled={disabled}
+                        onClick={() => chain()?.toggleBulletList().run()}
+                    >
+                        <List size={17} aria-hidden />
+                    </ToolButton>
+                    <ToolButton
+                        label="Numbered list"
+                        active={state?.numbers}
+                        disabled={disabled}
+                        onClick={() => chain()?.toggleOrderedList().run()}
+                    >
+                        <ListOrdered size={17} aria-hidden />
+                    </ToolButton>
 
-                <ToolButton
-                    label="Bulleted list"
-                    active={state?.bullets}
-                    disabled={disabled}
-                    onClick={() => chain()?.toggleBulletList().run()}
-                >
-                    <List size={17} aria-hidden />
-                </ToolButton>
-                <ToolButton
-                    label="Numbered list"
-                    active={state?.numbers}
-                    disabled={disabled}
-                    onClick={() => chain()?.toggleOrderedList().run()}
-                >
-                    <ListOrdered size={17} aria-hidden />
-                </ToolButton>
+                    {pictures && (
+                        <>
+                            <span
+                                aria-hidden
+                                className="mx-1 h-5 w-px bg-subtle"
+                            />
 
-                {pictures && (
-                    <>
-                        <span aria-hidden className="mx-1 h-5 w-px bg-subtle" />
-
-                        <ToolButton
-                            label="Add a picture"
-                            disabled={disabled}
-                            onClick={() => fileRef.current?.click()}
-                        >
-                            <ImagePlus size={17} aria-hidden />
-                        </ToolButton>
-                        <input
-                            ref={fileRef}
-                            type="file"
-                            accept="image/*"
-                            multiple
-                            hidden
-                            onChange={(event) => {
-                                uploadRef.current(
-                                    imageFiles(event.target.files)
-                                );
-                                event.target.value = "";
-                            }}
-                        />
-                    </>
-                )}
+                            <ToolButton
+                                label="Add a picture"
+                                disabled={disabled}
+                                onClick={() => fileRef.current?.click()}
+                            >
+                                <ImagePlus size={17} aria-hidden />
+                            </ToolButton>
+                            <input
+                                ref={fileRef}
+                                type="file"
+                                accept="image/*"
+                                multiple
+                                hidden
+                                onChange={(event) => {
+                                    uploadRef.current(
+                                        imageFiles(event.target.files)
+                                    );
+                                    event.target.value = "";
+                                }}
+                            />
+                        </>
+                    )}
+                </span>
 
                 {uploading > 0 && (
                     <span className="ml-auto flex items-center gap-2 px-2 text-label-sm text-content-muted">

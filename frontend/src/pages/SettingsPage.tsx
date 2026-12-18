@@ -102,7 +102,9 @@ const Title = ({ label, help }: Omit<SettingProps, "children">) => (
     <div className="min-w-0">
         <p className="text-body-sm font-medium text-content">{label}</p>
         {help && (
-            <p className="mt-0.5 text-label-sm text-content-muted">{help}</p>
+            <p className="mt-0.5 text-label text-content-muted sm:text-label-sm">
+                {help}
+            </p>
         )}
     </div>
 );

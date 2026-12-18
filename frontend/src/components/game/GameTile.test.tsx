@@ -276,7 +276,22 @@ describe("GameTile standing button", () => {
    on a phone. jsdom draws nothing, so this holds the caps in place; the
    gap itself was measured on 177 covers at 320 and 375px. */
 describe("GameTile text", () => {
-    it("caps the title and the line under it", () => {
+    it("caps the title, with nothing overriding the clamp", () => {
+        renderWithProviders(
+            <GameTile
+                gameId={1}
+                title="Grand Theft Auto: San Andreas"
+                coverUrl={null}
+            />
+        );
+        const title = screen.getByText("Grand Theft Auto: San Andreas");
+        expect(title).toHaveClass("line-clamp-2");
+        /* `block` comes later in the stylesheet and undid the clamp:
+           titles ran to four lines on a phone. */
+        expect(title).not.toHaveClass("block");
+    });
+
+    it("keeps the line under it to whole parts on one line", () => {
         renderWithProviders(
             <GameTile
                 gameId={1}
@@ -285,12 +300,12 @@ describe("GameTile text", () => {
                 meta="7.00/10 · Your logs · 2 platforms"
             />
         );
-        expect(screen.getByText("Grand Theft Auto: San Andreas")).toHaveClass(
-            "line-clamp-2"
+        const first = screen.getByText("7.00/10");
+        expect(first).toHaveClass("whitespace-nowrap");
+        expect(screen.getByText("· 2 platforms")).toHaveClass(
+            "whitespace-nowrap"
         );
-        expect(
-            screen.getByText("7.00/10 · Your logs · 2 platforms")
-        ).toHaveClass("line-clamp-1");
+        expect(first.parentElement).toHaveClass("h-[1lh]", "overflow-hidden");
     });
 });
 

@@ -297,13 +297,17 @@ const GameReviews = ({
                                                                 ? `Report ${author.username}’s review`
                                                                 : "Report this review"
                                                         }
-                                                        className="-mr-2.5 min-h-11 px-2.5 text-content-muted sm:min-h-8"
+                                                        className="-mr-2.5 ml-auto min-h-11 px-2.5 text-content-muted sm:min-h-8"
                                                     >
                                                         <Flag
                                                             size={13}
                                                             aria-hidden
                                                         />
-                                                        Report
+                                                        {/* The flag alone on a phone, so it
+                                                            stays on the reactions' row. */}
+                                                        <span className="max-sm:sr-only">
+                                                            Report
+                                                        </span>
                                                     </Button>
                                                 )}
                                         </div>
