@@ -346,7 +346,7 @@ export interface AdminActivityEvent {
 
 // Users --------------------------------------------------------------------------
 
-export const ADMIN_USER_SORTS = ["recent", "joined", "active"] as const;
+export const ADMIN_USER_SORTS = ["recent", "joined", "active", "logs"] as const;
 
 export const AdminUsersQuerySchema = PaginationSchema.extend({
   q: z.string().trim().max(24).optional(),

@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Search } from "lucide-react";
-import type { AdminUserSummary } from "@playrates/shared";
+import type { AdminUserSummary, AdminUsersQuery } from "@playrates/shared";
 import { cardClass } from "../../../components/ui/cardClass";
 import { SearchInput } from "../../../components/ui/Input";
 import SegmentedChoice from "../../../components/ui/SegmentedChoice";
@@ -19,7 +19,7 @@ import { formatCount, formatDate, relativeTime } from "../../../lib/format";
 import AdminPageHeader from "../components/AdminPageHeader";
 import UserModal from "./UserModal";
 
-type Sort = "recent" | "joined" | "active";
+type Sort = AdminUsersQuery["sort"];
 
 const PER_PAGE = 25;
 
@@ -173,6 +173,7 @@ const UsersPage = () => {
                         { value: "recent", label: "Last seen" },
                         { value: "joined", label: "Newest" },
                         { value: "active", label: "Most days active" },
+                        { value: "logs", label: "Most logs" },
                     ]}
                 />
             </div>

@@ -282,7 +282,21 @@ export const createInMemoryAdmin = (state: InMemoryState): AdminRepository => {
             !query.q ||
             p.username.toLowerCase().includes(query.q.toLowerCase()),
         )
-        .map((p) => directoryRow(p.id)!);
+        .map((p) => directoryRow(p.id)!)
+        .sort((a, b) => {
+          const key = {
+            recent: "last_seen_at",
+            joined: "created_at",
+            active: "active_day_count",
+            logs: "log_count",
+          }[query.sort] as keyof AdminUserDirectoryRow;
+          const [x, y] = [a[key], b[key]] as [number | string, number | string];
+          return (
+            (typeof x === "number"
+              ? (y as number) - x
+              : String(y).localeCompare(String(x))) || a.id.localeCompare(b.id)
+          );
+        });
       return { rows: all.slice(from, to + 1), total: all.length };
     },
 

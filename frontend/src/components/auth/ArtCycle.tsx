@@ -13,8 +13,8 @@ const artProps = (url: string) => ({
 });
 
 /**
- * The trending games' art, one after another: each fades in over the last,
- * drifting slowly as it does. The next is loaded before it's shown, so a
+ * The trending games' art, one after another: each fades in over the last
+ * and holds still. The next is loaded before it's shown, so a
  * change is never a blank; the cycle rests while the tab is hidden, and
  * with reduced motion one picture simply stays.
  */
@@ -69,9 +69,7 @@ const ArtCycle = ({
                             {...artProps(arts[i])}
                             alt=""
                             decoding="async"
-                            // Its own layer: a drift this slow, repainted,
-                            // steps a whole pixel at a time.
-                            className="absolute inset-0 size-full animate-art-in object-cover will-change-transform"
+                            className="absolute inset-0 size-full animate-art-in object-cover"
                         />
                     )
             )}

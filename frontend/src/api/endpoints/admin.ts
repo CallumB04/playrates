@@ -21,6 +21,7 @@ import type {
     AdminRange,
     AdminUserDetail,
     AdminUserSummary,
+    AdminUsersQuery,
     Announcement,
     ClientErrorEntry,
     CursorPage,
@@ -101,7 +102,7 @@ export const fetchAdminActivity = async (
 
 export interface AdminUsersFilters {
     q?: string;
-    sort?: "recent" | "joined" | "active";
+    sort?: AdminUsersQuery["sort"];
     page?: number;
 }
 

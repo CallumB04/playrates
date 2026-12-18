@@ -33,11 +33,9 @@
     --animate-label-in: label-in 200ms cubic-bezier(0.23, 1, 0.32, 1);
     --animate-confirm: confirm 520ms cubic-bezier(0.23, 1, 0.32, 1);
     --animate-toast-in: toast-enter 300ms cubic-bezier(0.23, 1, 0.32, 1);
-    /* A picture taking over from the one under it, then drifting in so
-       slowly it reads as stillness with life in it. */
-    --animate-art-in:
-        art-in 1600ms cubic-bezier(0.23, 1, 0.32, 1) both,
-        art-drift 9s linear both;
+    /* A picture fading in over the one under it, and then holding still:
+       a slow zoom stepped visibly, pixel by pixel. */
+    --animate-art-in: art-in 1600ms cubic-bezier(0.23, 1, 0.32, 1) both;
     /* The daily chest: its lid lifts on a hinge, light spills out, and a
        few coins rise from it and fade. */
     --animate-chest-lid: chest-lid 520ms cubic-bezier(0.34, 1.56, 0.64, 1) both;
@@ -248,12 +246,6 @@
 @keyframes art-in {
     from {
         opacity: 0;
-    }
-}
-
-@keyframes art-drift {
-    from {
-        transform: scale(1.06);
     }
 }
 

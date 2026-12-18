@@ -14,6 +14,7 @@ import {
   baseSeed,
   buildExternalGame,
   buildGame,
+  buildGameLog,
   buildMessage,
   buildProfile,
   buildThread,
@@ -737,6 +738,32 @@ describe("admin feeds", () => {
       username: "frienduser",
       logCount: 0,
     });
+  });
+
+  it("orders users by how many games they've logged, most first", async () => {
+    const { app } = buildTestApp({
+      seed: {
+        ...seed(),
+        gameLogs: [
+          buildGameLog({ id: 1, user_id: USER_B }),
+          buildGameLog({ id: 2, user_id: USER_B, game_id: 2 }),
+          buildGameLog({ id: 3, user_id: USER_A }),
+        ],
+      },
+    });
+    const response = await request(app)
+      .get("/api/v1/admin/users?sort=logs")
+      .set("Authorization", authHeader(ADMIN));
+    expect(
+      response.body.data.map((u: { username: string; logCount: number }) => [
+        u.username,
+        u.logCount,
+      ]),
+    ).toEqual([
+      ["frienduser", 2],
+      ["devuser", 1],
+      ["calbgyn", 0],
+    ]);
   });
 
   it("reports health, with the database reachable", async () => {
