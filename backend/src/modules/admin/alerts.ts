@@ -1,3 +1,4 @@
+import type { ErrorSink } from "../../config/errorSink.js";
 import type { Logger } from "../../lib/logger.js";
 import type { EmailSender } from "../email/email.sender.js";
 import type { EmailRepository } from "../email/email.repository.js";
@@ -45,6 +46,7 @@ export const createAlerts = ({
   sender,
   site,
   logger,
+  record = async () => undefined,
   now = () => Date.now(),
 }: {
   admin: Pick<
@@ -55,6 +57,9 @@ export const createAlerts = ({
   sender: EmailSender;
   site: string;
   logger: Logger;
+  /** Where a failed part is kept, so it shows on Health: the parts are
+   *  caught, so the error handler never sees them. */
+  record?: ErrorSink;
   now?: () => number;
 }): Alerts => {
   const lastChecked: Record<ErrorKind, number> = { server: 0, client: 0 };
@@ -88,6 +93,18 @@ export const createAlerts = ({
   return {
     async jobFailed(job, failures) {
       if (failures.length === 0) return;
+      for (const { part, error } of failures) {
+        await record({
+          status: 500,
+          code: "job_failed",
+          method: "CRON",
+          path: `/cron/${job}`,
+          message: `${JOB_NAMES[job] ?? job}, ${part}: ${messageOf(error)}`,
+          requestId: null,
+          userId: null,
+          stack: error instanceof Error ? (error.stack ?? null) : null,
+        });
+      }
       try {
         await send({
           kind: "job",

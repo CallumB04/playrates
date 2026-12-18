@@ -97,6 +97,7 @@ export const buildApp = ({
     sender: email.sender,
     site: email.settings.site,
     logger,
+    record: errorSink,
   });
 
   // Pages before helmet: they wear the site's CSP, not the API's.
