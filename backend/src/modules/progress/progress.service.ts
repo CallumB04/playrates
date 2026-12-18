@@ -831,7 +831,7 @@ export const createProgressService = (
               icon: BADGE_ICONS[def.icon] ?? null,
               metal: moment.metal,
             },
-            eyebrow: "NEW BADGE",
+            eyebrow: "New badge",
             headline: def.name,
             detail:
               def.tiers.length > 1
@@ -845,7 +845,7 @@ export const createProgressService = (
           return {
             ...who,
             hero: { kind: "level", level: moment.level },
-            eyebrow: "LEVEL UP",
+            eyebrow: "Level up",
             headline: `Level ${moment.level}`,
             detail: `${formatCount(row.xp)} XP and counting`,
             invite: levelUp,
@@ -860,10 +860,10 @@ export const createProgressService = (
             hero: { kind: "game", cover: game.cover, rating: game.rating },
             eyebrow:
               game.playedStatus === "mastered"
-                ? "MASTERED"
+                ? "Mastered"
                 : game.playedStatus === "finished"
-                  ? "FINISHED"
-                  : "PLAYED",
+                  ? "Finished"
+                  : "Played",
             headline: game.title,
             detail:
               game.hours === null
@@ -884,7 +884,7 @@ export const createProgressService = (
                 Math.min(moment.count, 5),
               ),
             },
-            eyebrow: "MILESTONE",
+            eyebrow: "Milestone",
             headline:
               moment.count === 1
                 ? "First game"

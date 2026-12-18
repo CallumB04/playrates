@@ -241,7 +241,7 @@ export const renderMoment = async (moment: MomentSource): Promise<Buffer> => {
       [
         el(
           "div",
-          { fontSize: 26, fontWeight: 700, color: SOFT, letterSpacing: 3 },
+          { fontSize: 26, fontWeight: 700, color: SOFT },
           moment.eyebrow,
         ),
         signature(44),
