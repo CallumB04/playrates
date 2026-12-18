@@ -44,31 +44,34 @@ export const createUserWrappedRouter = ({
 export const createWrappedRouter = ({ service }: Deps): Router => {
   const router = Router();
 
-  router.get(
-    "/:username/:year/image.png",
-    perMinute("wrapped-image", 30),
-    validate({ params: WrappedParamsSchema, query: WrappedImageQuerySchema }),
-    async (req, res) => {
-      const { username, year } = req.valid!.params as Params;
-      const { layout, v } = req.valid!.query as {
-        layout: WrappedLayout;
-        v?: string;
-      };
-      const shown = await service.publicWrapped(username, year);
-      if (!shown) throw AppError.notFound("Wrapped");
-      if (redirectToVersion(req, res, wrappedVersion(shown.wrapped))) return;
-      const png = await renderWrapped(shown, layout, fetch);
-      res
-        .type("png")
-        .setHeader(
-          "Cache-Control",
-          v ? PICTURE_CACHE.versioned : PICTURE_CACHE.unversioned,
-        )
-        // Made to be shown anywhere, not only on the site's own origin.
-        .setHeader("Cross-Origin-Resource-Policy", "cross-origin")
-        .send(png);
-    },
-  );
+  // The PNG to keep and post; the JPEG beside it is the link's preview.
+  for (const format of ["png", "jpg"] as const) {
+    router.get(
+      `/:username/:year/image.${format}`,
+      perMinute("wrapped-image", 30),
+      validate({ params: WrappedParamsSchema, query: WrappedImageQuerySchema }),
+      async (req, res) => {
+        const { username, year } = req.valid!.params as Params;
+        const { layout, v } = req.valid!.query as {
+          layout: WrappedLayout;
+          v?: string;
+        };
+        const shown = await service.publicWrapped(username, year);
+        if (!shown) throw AppError.notFound("Wrapped");
+        if (redirectToVersion(req, res, wrappedVersion(shown.wrapped))) return;
+        const picture = await renderWrapped(shown, layout, fetch, format);
+        res
+          .type(format === "png" ? "png" : "jpeg")
+          .setHeader(
+            "Cache-Control",
+            v ? PICTURE_CACHE.versioned : PICTURE_CACHE.unversioned,
+          )
+          // Made to be shown anywhere, not only on the site's own origin.
+          .setHeader("Cross-Origin-Resource-Policy", "cross-origin")
+          .send(picture);
+      },
+    );
+  }
 
   return router;
 };

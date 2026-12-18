@@ -12,10 +12,9 @@ import {
   host,
   loadFonts,
   toPng,
-  mark,
-  THEMES,
   type Node,
-} from "../gaming25/gaming25.image.js";
+} from "../share/draw.js";
+import { ACCENTS, avatar, canvas, ground, signature } from "../share/art.js";
 import type { ProfilesRepository } from "../profiles/profiles.repository.js";
 
 const WIDTH = 1080;
@@ -255,7 +254,7 @@ const rankBadge = (rank: number, accent: string) =>
       minWidth: 46,
       paddingLeft: 14,
       paddingRight: 14,
-      borderRadius: 23,
+      borderRadius: 6,
       alignItems: "center",
       justifyContent: "center",
       backgroundColor: "rgba(10,9,14,0.84)",
@@ -316,47 +315,41 @@ const coverNode = (
   );
 };
 
-const avatarNode = (avatar: string | null, username: string, glow: string) =>
-  avatar
-    ? el("img", { width: 72, height: 72, borderRadius: 36 }, [], {
-        src: avatar,
-        width: 72,
-        height: 72,
-      })
-    : el(
-        "div",
-        {
-          width: 72,
-          height: 72,
-          borderRadius: 36,
-          alignItems: "center",
-          justifyContent: "center",
-          backgroundImage: `linear-gradient(145deg, rgba(${glow},0.9), rgba(${glow},0.35))`,
-          fontSize: 34,
-          fontWeight: 800,
-          color: "#ffffff",
-        },
-        username.slice(0, 1).toUpperCase(),
-      );
-
 /** A public list as a picture to post: its name, its owner, its covers. */
 export const renderListImage = async (
   list: GameListDetail,
   fetchImpl: Fetch = fetch,
   themeKey: CardThemeKey = "default",
 ): Promise<Buffer> => {
-  const theme = THEMES[themeKey];
+  const { accent } = ACCENTS[themeKey];
   const tiered = list.kind === "tier";
   const rows = tiered ? tierRows(list.games) : [];
   const mosaic = mosaicFor(list.games.length);
   const shown = tiered
     ? rows.flatMap((row) => row.games)
     : shareGames(list, mosaic.columns * mosaic.rows);
-  const [covers, avatar, fontData] = await Promise.all([
+  const lead = shown[0]?.game;
+  const [covers, picture, back, fontData] = await Promise.all([
     Promise.all(
       shown.map((entry) => coverData(entry.game.coverUrl, fetchImpl)),
     ),
     coverData(list.owner.avatarUrl, fetchImpl),
+    ground(
+      { width: WIDTH, height: HEIGHT },
+      {
+        art: lead ? (lead.artworkUrl ?? lead.coverUrl) : null,
+        dim: 0.5,
+        shade: {
+          to: "down",
+          stops: [
+            [0, 0.82],
+            [0.4, 0.9],
+            [1, 0.96],
+          ],
+        },
+      },
+      fetchImpl,
+    ),
     loadFonts(),
   ]);
   const slots = Array.from(
@@ -365,131 +358,135 @@ export const renderListImage = async (
   );
   const count = list.gameCount;
 
-  const tree: Node = el(
-    "div",
-    {
-      position: "relative",
-      width: WIDTH,
-      height: HEIGHT,
-      flexDirection: "column",
-      paddingTop: 56,
-      paddingLeft: SIDE,
-      paddingRight: SIDE,
-      paddingBottom: 40,
-      backgroundColor: theme.ground,
-      backgroundImage: `radial-gradient(ellipse at 50% 0%, rgba(${theme.glow},0.34) 0%, rgba(${theme.glow},0) 62%)`,
-      fontFamily: "Geist",
-    },
-    [
-      el("div", { alignItems: "center", justifyContent: "space-between" }, [
-        el("div", { alignItems: "center", gap: 18 }, [
-          avatarNode(avatar, list.owner.username, theme.glow),
-          el("div", { flexDirection: "column" }, [
-            el(
-              "div",
-              { fontSize: 22, fontWeight: 500, color: TEXT_MUTED },
-              tiered ? "A tier list by" : "A list by",
-            ),
-            el(
-              "div",
-              { fontSize: 32, fontWeight: 700, color: TEXT, marginTop: 2 },
-              list.owner.username,
-            ),
-          ]),
-        ]),
-        mark(72),
-      ]),
-      el(
-        "div",
-        {
-          marginTop: 44,
-          fontSize: titleSize(list.name),
-          fontWeight: 800,
-          letterSpacing: titleSize(list.name) * -0.035,
-          lineHeight: 1.04,
-          color: TEXT,
-          lineClamp: 2,
-        },
-        list.name,
-      ),
-      el(
-        "div",
-        {
-          marginTop: 18,
-          alignItems: "center",
-          gap: 14,
-          fontSize: 26,
-          fontWeight: 500,
-          color: TEXT_SOFT,
-        },
-        [
-          `${count.toLocaleString("en-GB")} ${count === 1 ? "game" : "games"}`,
-          ...(list.ranked || tiered
-            ? [
-                el("div", { color: TEXT_MUTED }, "·"),
-                el(
-                  "div",
-                  { color: theme.accent, fontWeight: 700 },
-                  tiered ? "Tier list" : "Ranked",
-                ),
-              ]
-            : []),
-        ],
-      ),
-      el(
-        "div",
-        { flexGrow: 1, alignItems: "center", justifyContent: "center" },
-        tiered
-          ? [
-              tierBoard(
-                rows,
-                new Map(
-                  shown.map((entry, i) => [entry.game.id, covers[i] ?? null]),
-                ),
-              ),
-            ]
-          : [
+  const tree: Node = canvas({ width: WIDTH, height: HEIGHT }, back, [
+    el(
+      "div",
+      {
+        position: "absolute",
+        left: 0,
+        top: 0,
+        width: WIDTH,
+        height: HEIGHT,
+        flexDirection: "column",
+        paddingTop: 64,
+        paddingLeft: SIDE,
+        paddingRight: SIDE,
+        paddingBottom: 48,
+      },
+      [
+        el("div", { alignItems: "center", justifyContent: "space-between" }, [
+          el("div", { alignItems: "center", gap: 18 }, [
+            avatar(picture, list.owner.username, 72, {
+              colour: accent,
+              width: 3,
+            }),
+            el("div", { flexDirection: "column" }, [
               el(
                 "div",
-                {
-                  width:
-                    mosaic.cover.width * mosaic.columns +
-                    GAP * (mosaic.columns - 1),
-                  flexWrap: "wrap",
-                  gap: GAP,
-                },
-                slots.map((i) =>
-                  coverNode(
-                    mosaic,
-                    shown[i] ?? null,
-                    covers[i] ?? null,
-                    list.ranked,
-                    theme.accent,
+                { fontSize: 22, fontWeight: 500, color: TEXT_MUTED },
+                tiered ? "A tier list by" : "A list by",
+              ),
+              el(
+                "div",
+                { fontSize: 32, fontWeight: 700, color: TEXT, marginTop: 2 },
+                list.owner.username,
+              ),
+            ]),
+          ]),
+          signature(44),
+        ]),
+        el(
+          "div",
+          {
+            marginTop: 44,
+            fontSize: titleSize(list.name),
+            fontWeight: 800,
+            letterSpacing: titleSize(list.name) * -0.035,
+            lineHeight: 1.04,
+            color: TEXT,
+            lineClamp: 2,
+          },
+          list.name,
+        ),
+        el(
+          "div",
+          {
+            marginTop: 18,
+            alignItems: "center",
+            gap: 14,
+            fontSize: 26,
+            fontWeight: 500,
+            color: TEXT_SOFT,
+          },
+          [
+            `${count.toLocaleString("en-GB")} ${count === 1 ? "game" : "games"}`,
+            ...(list.ranked || tiered
+              ? [
+                  el("div", { color: TEXT_MUTED }, "·"),
+                  el(
+                    "div",
+                    { color: accent, fontWeight: 700 },
+                    tiered ? "Tier list" : "Ranked",
+                  ),
+                ]
+              : []),
+          ],
+        ),
+        el(
+          "div",
+          { flexGrow: 1, alignItems: "center", justifyContent: "center" },
+          tiered
+            ? [
+                tierBoard(
+                  rows,
+                  new Map(
+                    shown.map((entry, i) => [entry.game.id, covers[i] ?? null]),
                   ),
                 ),
-              ),
-            ],
-      ),
-      el(
-        "div",
-        {
-          justifyContent: "space-between",
-          alignItems: "center",
-          fontSize: 22,
-          fontWeight: 500,
-          color: TEXT_MUTED,
-        },
-        [
-          el("div", {}, "Make yours on PlayRates"),
-          el(
-            "div",
-            { color: TEXT_SOFT },
-            `${host}/user/${list.owner.username}/lists/${list.id}`,
-          ),
-        ],
-      ),
-    ],
-  );
+              ]
+            : [
+                el(
+                  "div",
+                  {
+                    width:
+                      mosaic.cover.width * mosaic.columns +
+                      GAP * (mosaic.columns - 1),
+                    flexWrap: "wrap",
+                    gap: GAP,
+                  },
+                  slots.map((i) =>
+                    coverNode(
+                      mosaic,
+                      shown[i] ?? null,
+                      covers[i] ?? null,
+                      list.ranked,
+                      accent,
+                    ),
+                  ),
+                ),
+              ],
+        ),
+        el(
+          "div",
+          {
+            justifyContent: "space-between",
+            alignItems: "center",
+            fontSize: 22,
+            fontWeight: 500,
+            color: TEXT_MUTED,
+          },
+          [
+            el("div", {}, "Make yours on PlayRates"),
+            el(
+              "div",
+              { color: TEXT_SOFT },
+              `${host}/user/${list.owner.username}/lists/${list.id}`,
+            ),
+          ],
+        ),
+      ],
+    ),
+  ]);
 
   return toPng(tree, { width: WIDTH, height: HEIGHT }, fontData);
 };

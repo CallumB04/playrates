@@ -350,7 +350,7 @@ describe("its page's preview", () => {
       "Favourite game: Game 1 · Best story: Game 2. 2 of 25 picked on PlayRates.",
     );
     expect(page.text).toMatch(
-      /og:image" content="[^"]*\/api\/v1\/gaming-25\/devuser\/image\.png\?layout=wide&amp;v=\d+\.\d+\.default"/,
+      /og:image" content="[^"]*\/api\/v1\/gaming-25\/devuser\/image\.jpg\?layout=wide&amp;v=\d+\.\d+\.default"/,
     );
   });
 

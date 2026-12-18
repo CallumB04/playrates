@@ -22,8 +22,8 @@ export interface HeadMeta {
   body?: PageBody;
 }
 
-export const DEFAULT_IMAGE = `${SITE_ORIGIN}/og-default.png`;
-/** og-default.png, and the wide Gaming 25 picture. */
+export const DEFAULT_IMAGE = `${SITE_ORIGIN}/og-default.jpg`;
+/** og-default.jpg, and the wide Gaming 25 picture. */
 export const WIDE_IMAGE_SIZE = { width: 1200, height: 630 };
 
 const ENTITIES: Record<string, string> = {

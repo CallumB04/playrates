@@ -47,8 +47,8 @@ message, and is written to `server_errors`.
   friends, favourites, Gaming 25, threads or badges. It throws 404 for no
   such profile and 403 `profile_private` when the viewer can't see it.
   `canSeeProfile` in `shared` is the rule itself, shared with the frontend.
-- A picture that can leave the site (player card, Gaming 25 image) is drawn
-  only for a profile open to everyone.
+- A picture that can leave the site (player card, Gaming 25 image, a link's
+  card) is drawn only for a profile open to everyone.
 - Sexually explicit games: hidden unless the viewer has
   `show_sexual_content` on, which needs `adult_confirmed_at`. Repositories
   take a `showSexualContent` argument; a game page answers 404 when it's
@@ -86,6 +86,16 @@ message, and is written to `server_errors`.
   `providers/games/igdb/igdb.provider.ts` (6 seconds, two tries); batch work
   may use `PATIENT`. With Upstash configured, every instance shares one pace
   and one token.
+
+## Shared pictures
+
+Every drawn picture builds on `modules/share/art.ts`: the art, shading and
+grain baked into one JPEG by sharp (`ground`), then satori lays the words
+over it. A link's preview is a JPEG; a picture to keep is a PNG. Each URL
+carries a `v` of what it shows, answered by `redirectToVersion`, so the
+CDN can keep it for good; a change to a picture's drawing raises its
+revision. The link cards (`/share/...`) take their data and version from
+the pages service, so a head and its picture always agree.
 
 ## Headers
 

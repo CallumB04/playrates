@@ -39,9 +39,11 @@ describe("rendered pages", () => {
     expect(response.text).toContain(
       "The Witcher 3: Wild Hunt (2015) on Steam. Critic score 92/100. Rated 8.5/10 from 4 ratings on PlayRates.",
     );
-    expect(response.text).toContain(
-      '<meta property="og:image" content="https://example.test/cover.jpg" />',
+    // Its own card, drawn, and its size, so a preview lays out at once.
+    expect(response.text).toMatch(
+      /<meta property="og:image" content="https:\/\/playrates\.app\/api\/v1\/share\/game\/1\.jpg\?v=[0-9a-f]{12}" \/>/,
     );
+    expect(response.text).toContain('<meta property="og:image:width" content="1200" />');
     expect(response.text).toContain('"@type":"AggregateRating"');
     expect(response.text).toContain(
       '<div id="root"><article class="prerender"><h1>The Witcher 3: Wild Hunt</h1>',

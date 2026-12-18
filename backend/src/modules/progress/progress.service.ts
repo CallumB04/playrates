@@ -752,10 +752,11 @@ export const createProgressService = (
         return null;
       }
       const row = (await repo.profile(profile.id))!;
-      const [metrics, badges, items] = await Promise.all([
+      const [metrics, badges, items, [art]] = await Promise.all([
         repo.metrics(profile.id),
         repo.badges(profile.id),
         repo.items(profile.id),
+        repo.recentCovers(profile.id, 1),
       ]);
       const level = levelFor(row.xp);
       const best = new Map<string, number>();
@@ -769,6 +770,7 @@ export const createProgressService = (
       return {
         username: row.username,
         avatarUrl: row.avatar_url,
+        art: art ?? null,
         level: level.level,
         progress: level.progress,
         xp: row.xp,

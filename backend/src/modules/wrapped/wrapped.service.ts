@@ -15,6 +15,8 @@ import type { WrappedRepository } from "./wrapped.repository.js";
 export interface PublicWrapped {
   wrapped: Wrapped;
   avatarUrl: string | null;
+  /** The wide art of their top-rated game, behind the picture. */
+  art: string | null;
   cardTheme: CardThemeKey;
 }
 
@@ -65,9 +67,11 @@ export const createWrappedService = (
     );
     if (!wrapped.eligible) return null;
     const theme = profile.card_theme as CardThemeKey;
+    const top = wrapped.topRated[0];
     return {
       wrapped,
       avatarUrl: profile.avatar_url,
+      art: top ? (top.artUrl ?? top.coverUrl) : null,
       cardTheme: CARD_THEME_KEYS.includes(theme) ? theme : "default",
     };
   },

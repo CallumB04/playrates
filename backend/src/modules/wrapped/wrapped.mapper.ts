@@ -75,6 +75,7 @@ export const toWrappedFigures = (row: WrappedRow): WrappedFigures => ({
   busiestMonth: row.busiestMonth,
   topRated: row.topRated.map((g) => ({
     ...toWrappedGame(g),
+    artUrl: g.cover_url,
     rating: Number(g.rating),
   })),
   topPlatform: row.topPlatform,

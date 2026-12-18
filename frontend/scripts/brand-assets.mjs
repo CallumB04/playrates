@@ -13,6 +13,10 @@ import { fileURLToPath } from "node:url";
 import path from "node:path";
 import satori from "satori";
 import { Resvg } from "@resvg/resvg-js";
+import sharp from "sharp";
+// The API's own unpacker: satori's draws every letter as a box with the
+// fflate the security override pins. Node runs the TypeScript as it is.
+import { woffToSfnt } from "../../backend/src/lib/woff.ts";
 
 const require = createRequire(import.meta.url);
 const here = path.dirname(fileURLToPath(import.meta.url));
@@ -28,13 +32,18 @@ const EMBER = "#ff8438";
 const TEXT = "#f4f2f8";
 const TEXT_SOFT = "#b9b3c7";
 const TEXT_MUTED = "#7d778b";
+// The shared pictures' softer greys, which read on art as well as on ink.
+const SOFT = "#cfc9da";
+const MUTED = "#9a94a8";
 
 const MOTTO = "A single home for all your games";
 
-const font = (weight) =>
-    readFile(
-        require.resolve(
-            `@fontsource/geist/files/geist-latin-${weight}-normal.woff`
+const font = async (weight) =>
+    woffToSfnt(
+        await readFile(
+            require.resolve(
+                `@fontsource/geist/files/geist-latin-${weight}-normal.woff`
+            )
         )
     );
 const fonts = [
@@ -176,115 +185,194 @@ const night = {
     ].join(", "),
 };
 
+// The default card's wall: well-loved covers anyone would know, on
+// IGDB's image server. Each is fetched as the script runs.
+const WALL = [
+    "co4jni", // Elden Ring
+    "cob9kr", // Hades
+    "coa93h", // Stardew Valley
+    "cobfzp", // Hollow Knight
+    "coaarl", // The Witcher 3: Wild Hunt
+    "cob9dh", // Celeste
+    "co1sfj", // Disco Elysium
+    "co1q1f", // Red Dead Redemption 2
+    "co65ac", // Outer Wilds
+    "coclf1", // Persona 5 Royal
+    "co1rs4", // Portal 2
+    "co2a23", // Sekiro: Shadows Die Twice
+    "cob99l", // Bloodborne
+    "co1mxf", // Super Mario Odyssey
+    "co670h", // Baldur's Gate III
+    "co2crj", // Ghost of Tsushima
+    "coaknx", // Hades II
+    "co1r7f", // The Last of Us
+    "co6lxr", // Lies of P
+    "co4tt2", // Stray
+];
+
+/** The card's ground, drawn as the API draws its shared pictures
+ *  (backend/src/modules/share/art.ts): covers straight on ink, shaded to
+ *  solid ink on the left, under a fine grain. */
+const wallGround = async (width, height) => {
+    const cw = 132;
+    const ch = 176;
+    const gap = 12;
+    const cols = 5;
+    const x0 = width - cols * (cw + gap) + gap + 40;
+    const y0 = -40;
+    const corner = Buffer.from(
+        `<svg xmlns="http://www.w3.org/2000/svg" width="${cw}" height="${ch}"><rect width="${cw}" height="${ch}" rx="8" ry="8"/></svg>`
+    );
+    const layers = await Promise.all(
+        WALL.map(async (id, i) => {
+            const res = await fetch(
+                `https://images.igdb.com/igdb/image/upload/t_cover_big/${id}.jpg`
+            );
+            if (!res.ok) throw new Error(`cover ${id}: ${res.status}`);
+            const left = x0 + (i % cols) * (cw + gap);
+            const top = y0 + Math.floor(i / cols) * (ch + gap);
+            let cover = sharp(Buffer.from(await res.arrayBuffer()))
+                .resize(cw, ch, { fit: "cover" })
+                .composite([{ input: corner, blend: "dest-in" }]);
+            // sharp places nothing past the canvas: cut to what shows.
+            const cutTop = Math.max(0, -top);
+            const shown = Math.min(ch - cutTop, height - Math.max(top, 0));
+            cover = sharp(await cover.png().toBuffer()).extract({
+                left: 0,
+                top: cutTop,
+                width: cw,
+                height: shown,
+            });
+            return {
+                input: await cover.png().toBuffer(),
+                left,
+                top: Math.max(top, 0),
+            };
+        })
+    );
+    const shade = Buffer.from(
+        `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}"><defs><linearGradient id="s" x1="0" y1="0" x2="1" y2="0">` +
+            [
+                [0, 1],
+                [0.4, 1],
+                [0.62, 0.55],
+                [1, 0.15],
+            ]
+                .map(
+                    ([o, a]) =>
+                        `<stop offset="${o}" stop-color="rgb(12,11,15)" stop-opacity="${a}"/>`
+                )
+                .join("") +
+            `</linearGradient></defs><rect width="100%" height="100%" fill="url(#s)"/></svg>`
+    );
+    const tile = 128;
+    const raw = Buffer.alloc(tile * tile * 4);
+    let seed = 0x2f6b3d;
+    for (let i = 0; i < tile * tile; i++) {
+        seed = (seed * 1103515245 + 12345) & 0x7fffffff;
+        const v = seed % 256;
+        raw.set([v, v, v, 13], i * 4);
+    }
+    const grain = await sharp(raw, {
+        raw: { width: tile, height: tile, channels: 4 },
+    })
+        .png()
+        .toBuffer();
+    const jpeg = await sharp({
+        create: { width, height, channels: 3, background: INK },
+    })
+        .composite([
+            ...layers,
+            { input: shade, left: 0, top: 0 },
+            { input: grain, tile: true, left: 0, top: 0 },
+        ])
+        .jpeg({ quality: 92 })
+        .toBuffer();
+    return `data:image/jpeg;base64,${jpeg.toString("base64")}`;
+};
+
 /** 1200x630, the size every preview reader agrees on. */
 const card = async () => {
+    const width = 1200;
+    const height = 630;
+    const margin = 72;
     const tree = el(
         "div",
         {
-            width: 1200,
-            height: 630,
-            flexDirection: "column",
-            justifyContent: "space-between",
-            padding: "72px 80px",
-            ...night,
+            width,
+            height,
+            position: "relative",
+            backgroundColor: INK,
             fontFamily: "Geist",
             color: TEXT,
         },
         [
-            el("div", { alignItems: "center", gap: 20 }, [
-                {
-                    type: "img",
-                    props: {
-                        src: dataUri(favicon),
-                        width: 72,
-                        height: 72,
-                        style: { borderRadius: 16 },
-                    },
+            {
+                type: "img",
+                props: {
+                    src: await wallGround(width, height),
+                    width,
+                    height,
+                    style: { position: "absolute", left: 0, top: 0, width, height },
                 },
-                el(
-                    "div",
-                    {
-                        fontSize: 30,
-                        fontWeight: 500,
-                        color: TEXT_SOFT,
-                        letterSpacing: -0.3,
-                    },
-                    "Video game tracker"
-                ),
-            ]),
-            el("div", { flexDirection: "column" }, [
-                el(
-                    "div",
-                    {
-                        fontSize: 148,
-                        fontWeight: 700,
-                        letterSpacing: -6,
-                        lineHeight: 1,
-                    },
-                    "PlayRates"
-                ),
-                el(
-                    "div",
-                    {
-                        marginTop: 28,
-                        fontSize: 46,
-                        fontWeight: 500,
-                        color: TEXT_SOFT,
-                        letterSpacing: -1,
-                    },
-                    MOTTO
-                ),
-            ]),
+            },
             el(
                 "div",
                 {
-                    alignItems: "center",
+                    position: "absolute",
+                    left: margin,
+                    top: margin,
+                    bottom: margin,
+                    width: 560,
+                    flexDirection: "column",
                     justifyContent: "space-between",
-                    borderTop: `1px solid ${TEXT_MUTED}55`,
-                    paddingTop: 28,
-                    fontSize: 26,
-                    color: TEXT_MUTED,
                 },
                 [
-                    el("div", {}, "playrates.app"),
-                    el("div", { gap: 12 }, [
+                    el("div", { alignItems: "center", gap: 12 }, [
+                        {
+                            type: "img",
+                            props: {
+                                src: dataUri(favicon),
+                                width: 44,
+                                height: 44,
+                                style: { borderRadius: 44 * 0.24 },
+                            },
+                        },
                         el(
                             "div",
-                            {
-                                width: 14,
-                                height: 14,
-                                borderRadius: 7,
-                                backgroundColor: IRIS_LIGHT,
-                            },
-                            []
-                        ),
-                        el(
-                            "div",
-                            {
-                                width: 14,
-                                height: 14,
-                                borderRadius: 7,
-                                backgroundColor: EMBER,
-                            },
-                            []
-                        ),
-                        el(
-                            "div",
-                            {
-                                width: 14,
-                                height: 14,
-                                borderRadius: 7,
-                                backgroundColor: TEXT_MUTED,
-                            },
-                            []
+                            { fontSize: 27, fontWeight: 700 },
+                            "PlayRates"
                         ),
                     ]),
+                    el("div", { flexDirection: "column", gap: 18 }, [
+                        el(
+                            "div",
+                            {
+                                fontSize: 70,
+                                fontWeight: 800,
+                                letterSpacing: -2.5,
+                                lineHeight: 1.02,
+                            },
+                            MOTTO
+                        ),
+                        el(
+                            "div",
+                            { fontSize: 28, fontWeight: 500, color: SOFT },
+                            "Log what you play, rate it, and see what friends are into."
+                        ),
+                    ]),
+                    el(
+                        "div",
+                        { fontSize: 24, fontWeight: 500, color: MUTED },
+                        "playrates.app"
+                    ),
                 ]
             ),
         ]
     );
-    return png(await svgOf(tree, 1200, 630), 1200);
+    return png(await svgOf(tree, width, height), width);
 };
+const ogCard = await card();
 
 /**
  * A profile or server banner: the lockup and the address in the middle, on
@@ -333,7 +421,13 @@ const site = {
     "icon-maskable-512.png": png(await mark(512, { scale: 0.7 }), 512),
     // Square and opaque, for search engines' logo slots (Organization in index.html).
     "logo.png": png(await mark(512), 512),
-    "og-default.png": await card(),
+    // The JPEG is what pages name: the covers and grain come to near a
+    // megabyte as a PNG, past what some apps will show in a preview. The
+    // PNG stays for whatever still names it.
+    "og-default.png": ogCard,
+    "og-default.jpg": await sharp(ogCard)
+        .jpeg({ quality: 86, mozjpeg: true })
+        .toBuffer(),
 };
 
 for (const [name, data] of Object.entries(site)) {

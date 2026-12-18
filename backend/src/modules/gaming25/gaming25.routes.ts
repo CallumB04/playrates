@@ -104,32 +104,48 @@ export const createGaming25Router = ({ service }: Deps): Router => {
     },
   );
 
-  router.get(
-    "/:username/image.png",
-    perMinute("gaming25-image", 30),
-    validate({ params: UsernameParamSchema, query: Gaming25ImageQuerySchema }),
-    async (req, res) => {
-      const { username } = req.valid!.params as { username: string };
-      const { layout, v } = req.valid!.query as {
-        layout: Gaming25ImageLayout;
-        v?: string;
-      };
-      const grid = await service.publicCells(username);
-      if (!grid) throw AppError.notFound("Gaming 25");
-      const current = gaming25ImageQueryVersion(grid.updatedAt, grid.cardTheme);
-      if (redirectToVersion(req, res, current)) return;
-      const png = await renderGaming25(grid, layout, fetch, grid.cardTheme);
-      res
-        .type("png")
-        .setHeader(
-          "Cache-Control",
-          v ? PICTURE_CACHE.versioned : PICTURE_CACHE.unversioned,
-        )
-        // Made to be shown anywhere, not only on the site's own origin.
-        .setHeader("Cross-Origin-Resource-Policy", "cross-origin")
-        .send(png);
-    },
-  );
+  // The PNG to keep and post; the JPEG beside it is the link's preview,
+  // a tenth of the size.
+  for (const format of ["png", "jpg"] as const) {
+    router.get(
+      `/:username/image.${format}`,
+      perMinute("gaming25-image", 30),
+      validate({
+        params: UsernameParamSchema,
+        query: Gaming25ImageQuerySchema,
+      }),
+      async (req, res) => {
+        const { username } = req.valid!.params as { username: string };
+        const { layout, v } = req.valid!.query as {
+          layout: Gaming25ImageLayout;
+          v?: string;
+        };
+        const grid = await service.publicCells(username);
+        if (!grid) throw AppError.notFound("Gaming 25");
+        const current = gaming25ImageQueryVersion(
+          grid.updatedAt,
+          grid.cardTheme,
+        );
+        if (redirectToVersion(req, res, current)) return;
+        const picture = await renderGaming25(
+          grid,
+          layout,
+          fetch,
+          grid.cardTheme,
+          format,
+        );
+        res
+          .type(format === "png" ? "png" : "jpeg")
+          .setHeader(
+            "Cache-Control",
+            v ? PICTURE_CACHE.versioned : PICTURE_CACHE.unversioned,
+          )
+          // Made to be shown anywhere, not only on the site's own origin.
+          .setHeader("Cross-Origin-Resource-Policy", "cross-origin")
+          .send(picture);
+      },
+    );
+  }
 
   return router;
 };

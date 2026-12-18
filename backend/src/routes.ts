@@ -1,3 +1,5 @@
+import { createShareRouter } from "./modules/share/share.routes.js";
+import { createPagesService } from "./modules/pages/pages.service.js";
 import { Router, type RequestHandler } from "express";
 import type { Repositories } from "./repositories.js";
 import type { AuthAdmin } from "./config/authAdmin.js";
@@ -614,6 +616,10 @@ export const buildRoutes = ({
   router.use(
     "/gaming-25",
     createGaming25Router({ service: gaming25, requireAuth, optionalAuth }),
+  );
+  router.use(
+    "/share",
+    createShareRouter({ service: createPagesService(repos) }),
   );
 
   router.use(

@@ -62,6 +62,8 @@ export interface WrappedGame {
 }
 
 export interface WrappedRated extends WrappedGame {
+  /** Its wide art: the top one's is behind the shared picture. */
+  artUrl?: string | null;
   /** Its mean rating across the year's logs, out of 10. */
   rating: number;
 }
@@ -122,7 +124,7 @@ export interface Wrapped {
 
 /** The picture's version: it changes when what it shows does, so a cached
  *  copy is never stale and an unchanged one is never fetched again. */
-export const WRAPPED_IMAGE_REVISION = 2;
+export const WRAPPED_IMAGE_REVISION = 3;
 
 export const wrappedVersion = (w: Wrapped): string => {
   const shown = JSON.stringify([

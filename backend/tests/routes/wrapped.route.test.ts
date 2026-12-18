@@ -141,18 +141,21 @@ describe("a member's Wrapped", () => {
           id: 2,
           title: "Game 2",
           coverUrl: games[1]!.box_art_url,
+          artUrl: games[1]!.cover_url,
           rating: 9,
         },
         {
           id: 1,
           title: "Game 1",
           coverUrl: games[0]!.box_art_url,
+          artUrl: games[0]!.cover_url,
           rating: 9,
         },
         {
           id: 3,
           title: "Game 3",
           coverUrl: games[2]!.box_art_url,
+          artUrl: games[2]!.cover_url,
           rating: 7,
         },
       ],
@@ -532,7 +535,7 @@ describe("its page's head", () => {
     );
     expect(page.text).toContain('<meta name="robots" content="noindex" />');
     expect(page.text).toContain(
-      `/api/v1/wrapped/devuser/2026/image.png?layout=wide&amp;v=${wrappedVersion(body)}`,
+      `/api/v1/wrapped/devuser/2026/image.jpg?layout=wide&amp;v=${wrappedVersion(body)}`,
     );
     expect(page.text).toContain('content="summary_large_image"');
   });
@@ -549,7 +552,7 @@ describe("its page's head", () => {
     expect(page.status).toBe(200);
     expect(page.text).toContain("devuser’s PlayRates Wrapped 2026.");
     expect(page.text).not.toContain("35 hours");
-    expect(page.text).toContain("og-default.png");
+    expect(page.text).toContain("og-default.jpg");
     expect(page.text).toContain('<meta name="robots" content="noindex" />');
   });
 
