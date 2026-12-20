@@ -448,7 +448,9 @@ describe("the Wrapped picture", () => {
     expect(wide.headers["cache-control"]).not.toContain("immutable");
     const size = await sharp(wide.body as Buffer).metadata();
     expect([size.width, size.height]).toEqual([1200, 630]);
-  }, 20_000);
+    // The story is a 1080x1920 ground of art and grain: alone it takes a
+    // few seconds, beside the whole suite under coverage over twenty.
+  }, 60_000);
 
   it("draws a year with nothing rated or timed, in the owner's theme", async () => {
     vi.stubGlobal(
