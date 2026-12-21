@@ -38,6 +38,7 @@ const fakeAudio = (state: AudioContextState = "running") => {
         createBiquadFilter = () => node("filter");
         createGain = () => node("gain");
         createOscillator = () => node("tone");
+        createConvolver = () => node("room");
     }
     vi.stubGlobal("AudioContext", Ctx);
     return { made, resume, at: (t: number) => (now = t) };
@@ -53,10 +54,25 @@ describe("the reel's tick", () => {
         expect(audio.made).toEqual([]);
     });
 
-    it("clicks once primed, a filtered noise over a low note", () => {
+    it("knocks once primed, a filtered noise over a low note, through a softened bus with a tail", () => {
         const audio = fakeAudio();
         primeTicks();
         tick(0.5);
+        expect(audio.made).toEqual([
+            "filter",
+            "room",
+            "gain",
+            "noise",
+            "filter",
+            "gain",
+            "tone",
+            "gain",
+        ]);
+        tick(0.5);
+        audio.made.length = 0;
+        audio.at(1);
+        tick(0.5);
+        // The bus is made once, not per tick.
         expect(audio.made).toEqual(["noise", "filter", "gain", "tone", "gain"]);
     });
 

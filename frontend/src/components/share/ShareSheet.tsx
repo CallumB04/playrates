@@ -165,27 +165,21 @@ const ShareSheet = ({
                     )}
                 </div>
 
-                <div className="flex flex-col gap-5">
+                <div className="flex flex-col gap-3">
                     {hasImage && (
-                        <section className="flex flex-col gap-2">
-                            <h3 className={PART}>Picture</h3>
-                            <Button
-                                size="touch"
-                                onClick={() => void download()}
-                                disabled={busy || !imageUrl}
-                                className="w-full"
-                            >
-                                <Download size={16} aria-hidden />
-                                Download
-                            </Button>
-                        </section>
+                        <Button
+                            size="touch"
+                            onClick={() => void download()}
+                            disabled={busy || !imageUrl}
+                            className="w-full"
+                        >
+                            <Download size={16} aria-hidden />
+                            Download image
+                        </Button>
                     )}
-                    <section className="flex flex-col gap-2">
-                        <h3 className={PART}>Link</h3>
-                        <CopyLink url={url} />
-                    </section>
-                    <section className="flex flex-col gap-2">
-                        <h3 className={PART}>Post it to</h3>
+                    <CopyLink url={url} />
+                    <section className="mt-3 flex flex-col gap-2">
+                        <h3 className={PART}>Share it to</h3>
                         <ShareTargets
                             url={url}
                             text={text}

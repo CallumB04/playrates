@@ -20,10 +20,12 @@ describe("InviteSheet", () => {
         renderWithProviders(<InviteSheet username="bee" onClose={() => {}} />);
         expect(screen.getByText("localhost:3000/?ref=bee")).toBeInTheDocument();
         expect(
-            screen.getByRole("button", { name: "Copy" })
+            screen.getByRole("button", { name: "Copy link" })
         ).toBeInTheDocument();
         expect(screen.queryByRole("img")).toBeNull();
-        expect(screen.queryByRole("button", { name: "Download" })).toBeNull();
+        expect(
+            screen.queryByRole("button", { name: "Download image" })
+        ).toBeNull();
     });
 
     it("sends a friend to your profile when anyone may see it", () => {

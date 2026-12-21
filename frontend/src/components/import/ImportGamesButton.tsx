@@ -9,20 +9,30 @@ const SheetImportModal = lazy(() => import("../sheetImport/SheetImportModal"));
 
 /** Steam's import, with the Steam link from the member's profile filled
  *  in. Read here, once it opens, as the button shows signed out too. */
-const SteamOpened = ({ onClose }: { onClose: () => void }) => {
+const SteamOpened = ({
+    available,
+    onClose,
+    onSheet,
+}: {
+    available: boolean;
+    onClose: () => void;
+    onSheet: () => void;
+}) => {
     const { user } = useAuth();
     return (
         <SteamImportModal
             initialProfile={user?.about.steam ?? ""}
+            available={available}
             onClose={onClose}
+            onSheet={onSheet}
         />
     );
 };
 
 /**
- * Opens the imports from whatever control is passed in: a choice of where
- * from, or straight into the one there is. Steam is offered only where
- * it's switched on.
+ * Opens the imports from whatever control is passed in, starting from a
+ * choice of where from. Steam is offered even where it's switched off, so
+ * people know it exists; its popup then says so and points to the sheet.
  */
 const ImportGamesButton = ({
     children,
@@ -31,14 +41,12 @@ const ImportGamesButton = ({
 }) => {
     const steam = useSteamAvailable();
     const [open, setOpen] = useState<ImportSource | "choose" | null>(null);
-    const sources: ImportSource[] = steam ? ["steam", "sheet"] : ["sheet"];
+    const sources: ImportSource[] = ["steam", "sheet"];
     const close = () => setOpen(null);
 
     return (
         <>
-            {children(() =>
-                setOpen(sources.length > 1 ? "choose" : sources[0]!)
-            )}
+            {children(() => setOpen("choose"))}
             <Suspense fallback={null}>
                 {open === "choose" && (
                     <ImportChooser
@@ -47,7 +55,13 @@ const ImportGamesButton = ({
                         onClose={close}
                     />
                 )}
-                {open === "steam" && <SteamOpened onClose={close} />}
+                {open === "steam" && (
+                    <SteamOpened
+                        available={steam}
+                        onClose={close}
+                        onSheet={() => setOpen("sheet")}
+                    />
+                )}
                 {open === "sheet" && <SheetImportModal onClose={close} />}
             </Suspense>
         </>

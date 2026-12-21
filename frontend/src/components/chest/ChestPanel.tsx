@@ -83,22 +83,33 @@ const ChestPanel = ({
                         Daily chest
                     </h2>
                     {/* One row, centred, so the coin and figure sit level
-                        with the words rather than on their baseline. */}
+                        with the words rather than on their baseline. Shut,
+                        it's what might be inside; open, what came out. */}
                     <p
                         role="status"
                         className="mt-1 flex items-center gap-1.5 text-body-sm text-content-secondary"
                     >
-                        {/* What it holds before, what it gave after: the
-                            same line either way. */}
                         <TokenCoin className="size-4 shrink-0" />
-                        <span className="font-mono font-semibold text-content tabular-nums">
-                            {chest.opened
-                                ? `+${chest.tokens}`
-                                : `+${chest.range.min}–${chest.range.max}`}
-                        </span>{" "}
+                        {chest.opened ? (
+                            <>
+                                <span className="font-mono font-semibold text-content tabular-nums">
+                                    +{chest.tokens}
+                                </span>{" "}
+                                {plural(chest.tokens ?? 0, "token")} added
+                            </>
+                        ) : (
+                            <>
+                                <span className="font-mono font-semibold text-content tabular-nums">
+                                    {chest.range.min}–{chest.range.max}
+                                </span>{" "}
+                                tokens inside
+                            </>
+                        )}
+                    </p>
+                    <p className="mt-0.5 text-label-sm text-content-muted">
                         {chest.opened
-                            ? plural(chest.tokens ?? 0, "token")
-                            : "tokens"}
+                            ? `It could have held ${chest.range.min} to ${chest.range.max}.`
+                            : "Open it to see how many you get."}
                     </p>
                 </div>
             </div>

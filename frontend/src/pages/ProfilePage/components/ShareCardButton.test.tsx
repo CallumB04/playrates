@@ -21,7 +21,7 @@ describe("ShareCardButton", () => {
         ).toBeInTheDocument();
         expect(screen.getByText(/\/user\/bee\?ref=bee$/)).toBeInTheDocument();
         expect(
-            screen.getByRole("button", { name: "Download" })
+            screen.getByRole("button", { name: "Download image" })
         ).toBeInTheDocument();
     });
 });

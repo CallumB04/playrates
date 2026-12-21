@@ -152,3 +152,82 @@ export const wrappedVersion = (w: Wrapped): string => {
 
 export const wrappedPath = (username: string, year: number): string =>
   `/user/${username}/wrapped/${year}`;
+
+/** Whole hours once there are enough that the tenth is noise. */
+export const formatWrappedHours = (hours: number): string =>
+  (hours >= 10 ? Math.round(hours) : hours).toLocaleString("en-GB", {
+    maximumFractionDigits: 1,
+  });
+
+const MONTHS = [
+  "January",
+  "February",
+  "March",
+  "April",
+  "May",
+  "June",
+  "July",
+  "August",
+  "September",
+  "October",
+  "November",
+  "December",
+];
+
+/** 1 to 12, as busiestMonth has it. */
+export const wrappedMonthName = (month: number): string =>
+  MONTHS[month - 1] ?? "";
+
+export interface WrappedStat {
+  key:
+    "played" | "finished" | "hours" | "busiest" | "platform" | "genre" | "beat";
+  value: string;
+  label: string;
+}
+
+/** The figures a picture shows, in its order. Anything missing is left
+ *  out rather than drawn as a nought. */
+export const wrappedStats = (w: Wrapped): WrappedStat[] => {
+  const stats: (WrappedStat | null)[] = [
+    {
+      key: "played",
+      value: w.gamesLogged.toLocaleString("en-GB"),
+      label: w.gamesLogged === 1 ? "game played" : "games played",
+    },
+    w.gamesFinished > 0
+      ? {
+          key: "finished",
+          value: w.gamesFinished.toLocaleString("en-GB"),
+          label: w.gamesFinished === 1 ? "game finished" : "games finished",
+        }
+      : null,
+    w.hoursPlayed > 0
+      ? {
+          key: "hours",
+          value: formatWrappedHours(w.hoursPlayed),
+          label: w.hoursPlayed === 1 ? "hour played" : "hours played",
+        }
+      : null,
+    w.busiestMonth !== null
+      ? {
+          key: "busiest",
+          value: wrappedMonthName(w.busiestMonth),
+          label: "busiest month",
+        }
+      : null,
+    w.topPlatform
+      ? { key: "platform", value: w.topPlatform.name, label: "most played on" }
+      : null,
+    w.topGenre
+      ? { key: "genre", value: w.topGenre.name, label: "top genre" }
+      : null,
+    w.hoursBeat !== null && w.hoursBeat > 0
+      ? {
+          key: "beat",
+          value: `${w.hoursBeat}%`,
+          label: "of members played fewer hours",
+        }
+      : null,
+  ];
+  return stats.filter((s): s is WrappedStat => s !== null);
+};

@@ -28,10 +28,15 @@ const failure = (error: unknown): string => {
  */
 const SteamImportModal = ({
     initialProfile = "",
+    available = true,
     onClose,
+    onSheet,
 }: {
     initialProfile?: string;
+    /** Off where the server has no Steam key: said plainly, not failed. */
+    available?: boolean;
     onClose: () => void;
+    onSheet?: () => void;
 }) => {
     const titleId = useId();
     const formId = useId();
@@ -42,6 +47,44 @@ const SteamImportModal = ({
         mutationFn: () => previewSteamLibrary(profile),
         onSuccess: setPreview,
     });
+
+    if (!available) {
+        return (
+            <Popup
+                onClose={onClose}
+                titleId={titleId}
+                width="w-full sm:max-w-lg"
+                title="Import from Steam"
+                blurb={
+                    <p>
+                        Steam import isn’t switched on here right now. You can
+                        still bring your games in from a spreadsheet.
+                    </p>
+                }
+                footer={
+                    <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+                        <Button
+                            type="button"
+                            variant="secondary"
+                            onClick={onClose}
+                            className="w-full sm:w-auto"
+                        >
+                            Close
+                        </Button>
+                        {onSheet && (
+                            <Button
+                                type="button"
+                                onClick={onSheet}
+                                className="w-full sm:w-auto"
+                            >
+                                Use a spreadsheet
+                            </Button>
+                        )}
+                    </div>
+                }
+            />
+        );
+    }
 
     return (
         <Popup

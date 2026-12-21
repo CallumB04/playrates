@@ -26,10 +26,10 @@ describe("ShareSheet", () => {
 
         expect(screen.queryByRole("button", { name: /Share/ })).toBeNull();
         expect(
-            screen.getByRole("button", { name: "Download" })
+            screen.getByRole("button", { name: "Download image" })
         ).toBeInTheDocument();
         expect(
-            screen.getByRole("button", { name: "Copy" })
+            screen.getByRole("button", { name: "Copy link" })
         ).toBeInTheDocument();
         expect(
             screen.getByText("playrates.app/user/devuser/gaming-25")
@@ -49,7 +49,9 @@ describe("ShareSheet", () => {
         expect(
             container.ownerDocument.querySelector(".animate-pulse")
         ).not.toBeNull();
-        expect(screen.getByRole("button", { name: "Download" })).toBeDisabled();
+        expect(
+            screen.getByRole("button", { name: "Download image" })
+        ).toBeDisabled();
     });
 
     it("hands the picture itself to a share sheet that takes files", async () => {

@@ -1,50 +1,48 @@
 import { Link } from "react-router-dom";
 import { ArrowRight, Share2 } from "lucide-react";
-import { wrappedPath, type Wrapped } from "@playrates/shared";
+import { wrappedPath, wrappedStats, type Wrapped } from "@playrates/shared";
 import { useAuth } from "../../../contexts/AuthContext";
 import { useAccountForm } from "../../../contexts/AccountFormContext";
 import Button from "../../../components/ui/Button";
 import { buttonClass } from "../../../components/ui/buttonClass";
 import GameCover from "../../../components/game/GameCover";
-import { formatCount, formatRating, plural } from "../../../lib/format";
+import { formatCount, formatRating } from "../../../lib/format";
 import { profilePath } from "../../../lib/profilePaths";
 import { wholeHours } from "../lib/slides";
 
 interface WrappedEndProps {
     wrapped: Wrapped;
+    avatarUrl?: string | null;
     isOwner: boolean;
     onShare: () => void;
 }
 
+/** The picture's own pixels (it's 1080 wide) as a share of this card's
+ *  width, so every size and gap scales with it. */
+const px = (n: number) => `${((n / 1080) * 100).toFixed(3)}cqw`;
+
 /**
- * The year as the picture shows it, drawn here rather than fetched: the
- * drawn one took seconds to arrive, and Share fetches it when it's wanted.
- * Its art, the year, four figures and the top rated, on a story's shape.
+ * The story picture drawn here, to its measurements in wrapped.image.ts,
+ * rather than fetched: the drawn one took seconds to arrive, and Share
+ * fetches it when it's wanted. The picture is dark whatever the theme, so
+ * this is too.
  */
-const YearCard = ({ wrapped: w }: { wrapped: Wrapped }) => {
-    const top = w.topRated.slice(0, 5);
+const YearCard = ({
+    wrapped: w,
+    avatarUrl,
+}: {
+    wrapped: Wrapped;
+    avatarUrl?: string | null;
+}) => {
+    const stats = wrappedStats(w);
+    const top = w.topRated;
     const art = top[0]?.artUrl ?? top[0]?.coverUrl ?? null;
-    const figures = [
-        {
-            label: plural(w.gamesLogged, "game", "games") + " played",
-            value: formatCount(w.gamesLogged),
-        },
-        { label: "finished", value: formatCount(w.gamesFinished) },
-        {
-            label: "hours played",
-            value:
-                w.hoursPlayed > 0
-                    ? formatCount(wholeHours(w.hoursPlayed))
-                    : "–",
-        },
-        { label: "top genre", value: w.topGenre?.name ?? "–" },
-    ];
     return (
         <div
             aria-hidden
             // Sized to its own width, as the picture is: from the screen's
             // height, its figures were cut short on a wide one.
-            className="@container relative isolate flex aspect-9/16 h-[min(52dvh,520px)] w-auto shrink-0 flex-col justify-between self-center overflow-hidden rounded-lg bg-(--ink-950) p-[6%] text-white shadow-lifted ring-1 ring-white/10 sm:self-auto"
+            className="@container relative isolate aspect-9/16 h-[min(62dvh,600px)] w-auto shrink-0 self-center overflow-hidden rounded-lg bg-(--ink-950) text-(--ink-50) shadow-lifted ring-1 ring-white/10 sm:self-auto"
         >
             {art && (
                 <img
@@ -53,77 +51,174 @@ const YearCard = ({ wrapped: w }: { wrapped: Wrapped }) => {
                     className="absolute inset-0 -z-20 size-full object-cover opacity-60"
                 />
             )}
-            <span className="absolute inset-0 -z-10 bg-linear-to-b from-black/50 via-black/80 to-black/95" />
-            <div className="flex flex-col gap-1">
-                <span className="text-[5cqw] font-semibold opacity-90">
-                    {w.username}’s year in games
-                </span>
-                <span className="font-display text-[26cqw] leading-[0.9] font-semibold tracking-[-0.05em]">
-                    {w.year}
+            <span className="absolute inset-0 -z-10 bg-[linear-gradient(to_bottom,rgb(15_14_18/0.55)_0%,rgb(15_14_18/0.85)_35%,rgb(15_14_18/0.96)_100%)]" />
+            <div
+                className="absolute flex flex-col justify-between"
+                style={{
+                    left: px(80),
+                    right: px(80),
+                    top: px(110),
+                    bottom: px(100),
+                }}
+            >
+                <div className="flex flex-col" style={{ gap: px(24) }}>
+                    <div className="flex items-center" style={{ gap: px(20) }}>
+                        {avatarUrl ? (
+                            <img
+                                src={avatarUrl}
+                                alt=""
+                                className="aspect-square shrink-0 rounded-full object-cover"
+                                style={{ width: px(76) }}
+                            />
+                        ) : (
+                            <span
+                                className="grid aspect-square shrink-0 place-items-center rounded-full bg-(--ink-800) font-bold"
+                                style={{ width: px(76), fontSize: px(34) }}
+                            >
+                                {w.username.charAt(0).toUpperCase()}
+                            </span>
+                        )}
+                        <span
+                            className="truncate font-bold"
+                            style={{ fontSize: px(40) }}
+                        >
+                            {w.username}’s year in games
+                        </span>
+                    </div>
+                    <span
+                        className="font-extrabold"
+                        style={{
+                            fontSize: px(260),
+                            lineHeight: 0.9,
+                            letterSpacing: "-0.046em",
+                        }}
+                    >
+                        {w.year}
+                    </span>
+                </div>
+                <dl className="flex flex-wrap" style={{ gap: px(20) }}>
+                    {stats.map((s, i) => (
+                        <div
+                            key={s.key}
+                            className="flex flex-col-reverse border border-white/8 bg-[rgb(15_14_18/0.62)]"
+                            style={{
+                                // An odd one out takes a row of its own.
+                                width:
+                                    i === stats.length - 1 &&
+                                    stats.length % 2 === 1
+                                        ? "100%"
+                                        : px(450),
+                                gap: px(6),
+                                padding: `${px(28)} ${px(32)}`,
+                                borderRadius: px(18),
+                            }}
+                        >
+                            <dt
+                                className="truncate font-medium text-(--ink-400)"
+                                style={{ fontSize: px(28) }}
+                            >
+                                {s.label}
+                            </dt>
+                            <dd
+                                className="truncate font-extrabold"
+                                style={{
+                                    fontSize: px(s.value.length > 12 ? 46 : 60),
+                                    lineHeight: 1,
+                                    letterSpacing: "-0.025em",
+                                }}
+                            >
+                                {s.value}
+                            </dd>
+                        </div>
+                    ))}
+                </dl>
+                {top.length > 0 ? (
+                    <div className="flex flex-col" style={{ gap: px(20) }}>
+                        <span
+                            className="font-bold text-(--ink-300)"
+                            style={{ fontSize: px(30) }}
+                        >
+                            Top rated
+                        </span>
+                        <ol className="flex" style={{ gap: px(16) }}>
+                            {top.map((game) => (
+                                <li
+                                    key={game.id}
+                                    className="flex flex-col items-center"
+                                    style={{ gap: px(10), width: px(170) }}
+                                >
+                                    <span
+                                        className="block w-full overflow-hidden shadow-lifted"
+                                        style={{ borderRadius: px(10) }}
+                                    >
+                                        <GameCover
+                                            coverUrl={game.coverUrl}
+                                            title=""
+                                            sizes="80px"
+                                            className="aspect-170/227 w-full"
+                                        />
+                                    </span>
+                                    <span
+                                        className="flex items-baseline font-mono font-semibold"
+                                        style={{
+                                            fontSize: px(32),
+                                            lineHeight: 1,
+                                            letterSpacing: "-0.03em",
+                                        }}
+                                    >
+                                        <span className="text-(--iris-400)">
+                                            {formatRating(game.rating)}
+                                        </span>
+                                        <span
+                                            className="font-medium text-(--ink-400)"
+                                            style={{ fontSize: "0.72em" }}
+                                        >
+                                            /10
+                                        </span>
+                                    </span>
+                                </li>
+                            ))}
+                        </ol>
+                    </div>
+                ) : (
+                    <span />
+                )}
+                <span className="flex items-center" style={{ gap: px(12) }}>
+                    <img
+                        src="/favicon.svg"
+                        alt=""
+                        className="aspect-square"
+                        style={{ width: px(52) }}
+                    />
+                    <span className="font-bold" style={{ fontSize: px(32) }}>
+                        PlayRates
+                    </span>
+                    <span
+                        className="font-medium text-(--ink-400)"
+                        style={{ fontSize: px(29), marginLeft: px(4) }}
+                    >
+                        Wrapped {w.year}
+                    </span>
                 </span>
             </div>
-            <dl className="grid grid-cols-2 gap-[4%]">
-                {figures.map(({ label, value }) => (
-                    <div
-                        key={label}
-                        className="flex min-w-0 flex-col-reverse rounded-md bg-black/45 px-[10%] py-[8%] ring-1 ring-white/10"
-                    >
-                        <dt className="truncate text-[4.2cqw] opacity-70">
-                            {label}
-                        </dt>
-                        <dd className="truncate font-display text-[7.5cqw] font-semibold">
-                            {value}
-                        </dd>
-                    </div>
-                ))}
-            </dl>
-            {top.length > 0 && (
-                <div className="flex flex-col gap-1.5">
-                    <span className="text-[4.6cqw] font-semibold opacity-80">
-                        Top rated
-                    </span>
-                    <ol className="grid grid-cols-5 gap-[3%]">
-                        {top.map((game) => (
-                            <li
-                                key={game.id}
-                                className="flex flex-col items-center gap-1"
-                            >
-                                <GameCover
-                                    coverUrl={game.coverUrl}
-                                    title=""
-                                    sizes="60px"
-                                    className="aspect-3/4 w-full rounded-xs"
-                                />
-                                <span className="font-mono text-[3.8cqw] text-brand-text">
-                                    {formatRating(game.rating)}
-                                </span>
-                            </li>
-                        ))}
-                    </ol>
-                </div>
-            )}
-            <span className="flex items-center gap-1.5 text-[4.6cqw] font-bold">
-                <img
-                    src="/favicon.svg"
-                    alt=""
-                    className="size-[1.6em] rounded-[0.35em]"
-                />
-                PlayRates
-                <span className="font-medium opacity-70">Wrapped {w.year}</span>
-            </span>
         </div>
     );
 };
 
 /** The last slide: the year as a picture to post, and where to go next. */
-const WrappedEnd = ({ wrapped: w, isOwner, onShare }: WrappedEndProps) => {
+const WrappedEnd = ({
+    wrapped: w,
+    avatarUrl,
+    isOwner,
+    onShare,
+}: WrappedEndProps) => {
     const { user } = useAuth();
     const { openSignup } = useAccountForm();
     const whose = isOwner ? "your" : `${w.username}’s`;
 
     return (
         <div className="flex flex-col gap-6 sm:flex-row sm:items-center sm:gap-10">
-            <YearCard wrapped={w} />
+            <YearCard wrapped={w} avatarUrl={avatarUrl} />
             <div className="flex flex-col gap-5">
                 <div className="flex flex-col gap-2">
                     <h2 className="font-display text-[clamp(2.25rem,8vw,3.5rem)] leading-[0.95] font-semibold tracking-[-0.03em] text-content">
@@ -131,7 +226,8 @@ const WrappedEnd = ({ wrapped: w, isOwner, onShare }: WrappedEndProps) => {
                     </h2>
                     {isOwner && (
                         <p className="text-body text-content-secondary sm:text-lg">
-                            Thanks for using PlayRates this year.
+                            Thank you for using PlayRates this year. See you in{" "}
+                            {w.year + 1}.
                         </p>
                     )}
                 </div>

@@ -345,7 +345,7 @@ const GamesView = ({
                                             onClick={open}
                                             aria-label="Pick my next game from my backlog"
                                             title="Pick my next game"
-                                            className="flex size-11 shrink-0 items-center justify-center rounded-sm border border-subtle bg-surface-raised text-content-secondary lift hover:border-strong hover:text-content"
+                                            className="flex size-11 shrink-0 cursor-pointer items-center justify-center rounded-sm border border-subtle bg-surface-raised text-content-secondary lift hover:border-strong hover:text-content"
                                         >
                                             <Dices size={16} aria-hidden />
                                         </button>

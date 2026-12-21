@@ -83,7 +83,7 @@ export const CopyLink = ({
                 {copied ? (
                     <span className="animate-label-in">Copied</span>
                 ) : (
-                    "Copy"
+                    "Copy link"
                 )}
             </Button>
         </div>
@@ -128,7 +128,7 @@ export const ShareTargets = ({
 
     return (
         <ul
-            aria-label="Post it to"
+            aria-label="Share it to"
             className={cn(
                 "flex gap-2.5 sm:gap-3",
                 align === "start" ? "justify-start" : "justify-center",

@@ -89,7 +89,7 @@ const WishlistSortControl = ({
                 onClick={() => onDirection(flipped ? "desc" : "asc")}
                 aria-label={`Sort order: ${label}`}
                 title={label}
-                className="flex size-11 shrink-0 items-center justify-center rounded-sm border border-subtle bg-surface-raised text-content-secondary lift hover:border-strong hover:text-content"
+                className="flex size-11 shrink-0 cursor-pointer items-center justify-center rounded-sm border border-subtle bg-surface-raised text-content-secondary lift hover:border-strong hover:text-content"
             >
                 <Arrow size={16} aria-hidden />
             </button>

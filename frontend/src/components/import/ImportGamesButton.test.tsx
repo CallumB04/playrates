@@ -67,12 +67,20 @@ describe("ImportGamesButton", () => {
         ).toBeInTheDocument();
     });
 
-    it("goes straight to the spreadsheet where Steam is off", async () => {
+    it("still offers Steam where it's off, says so, and points to the spreadsheet", async () => {
         const user = await open(false);
         await user.click(screen.getByRole("button", { name: "Import games" }));
+        await user.click(await screen.findByRole("button", { name: /^Steam/ }));
+        const steam = await screen.findByRole("dialog", {
+            name: "Import from Steam",
+        });
+        expect(steam).toHaveTextContent("isn’t switched on");
+        expect(screen.queryByRole("textbox")).toBeNull();
+        await user.click(
+            screen.getByRole("button", { name: "Use a spreadsheet" })
+        );
         expect(
             await screen.findByRole("dialog", { name: "Import a spreadsheet" })
         ).toBeInTheDocument();
-        expect(screen.queryByText("Steam")).toBeNull();
     });
 });

@@ -178,6 +178,7 @@ const WrappedStory = ({ wrapped, profile, isOwner }: WrappedStoryProps) => {
                     {kind === "end" ? (
                         <WrappedEnd
                             wrapped={wrapped}
+                            avatarUrl={profile?.avatarUrl}
                             isOwner={isOwner}
                             onShare={() => setSharing(true)}
                         />
@@ -186,6 +187,7 @@ const WrappedStory = ({ wrapped, profile, isOwner }: WrappedStoryProps) => {
                             kind={kind}
                             wrapped={wrapped}
                             isOwner={isOwner}
+                            onBegin={() => go(1)}
                         />
                     )}
                 </section>

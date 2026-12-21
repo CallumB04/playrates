@@ -103,7 +103,9 @@ describe("ChestMenu", () => {
         expect(
             await screen.findByRole("dialog", { name: "Daily chest" })
         ).toBeInTheDocument();
-        expect(screen.getByRole("status")).toHaveTextContent("+3–5 tokens");
+        expect(screen.getByRole("status")).toHaveTextContent(
+            "3–5 tokens inside"
+        );
         expect(screen.getByText("3 days in a row")).toBeInTheDocument();
         expect(await ready()).toHaveAttribute("aria-expanded", "true");
     });
@@ -130,7 +132,7 @@ describe("ChestMenu", () => {
         );
 
         const status = await screen.findByRole("status");
-        expect(status).toHaveTextContent("+4 tokens");
+        expect(status).toHaveTextContent("+4 tokens added");
         expect(status).not.toHaveTextContent(/today/);
         expect(status).not.toHaveTextContent(/Tomorrow/);
         // Still there, shut, saying when the next one comes.

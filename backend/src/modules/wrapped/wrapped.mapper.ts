@@ -1,6 +1,7 @@
 import {
   WRAPPED_COMPARE_FROM,
   WRAPPED_MIN_GAMES,
+  formatWrappedHours,
   type Wrapped,
   type WrappedFinished,
   type WrappedGame,
@@ -143,30 +144,13 @@ export const toWrapped = (
 export const plural = (count: number, one: string, many = `${one}s`) =>
   `${count.toLocaleString("en-GB")} ${count === 1 ? one : many}`;
 
-/** Whole hours once there are enough that the tenth is noise. */
-export const formatHours = (hours: number): string =>
-  (hours >= 10 ? Math.round(hours) : hours).toLocaleString("en-GB", {
-    maximumFractionDigits: 1,
-  });
-
-const MONTHS = [
-  "January",
-  "February",
-  "March",
-  "April",
-  "May",
-  "June",
-  "July",
-  "August",
-  "September",
-  "October",
-  "November",
-  "December",
-];
-
-/** 1 to 12, as busiestMonth has it. */
-export const monthName = (month: number): string => MONTHS[month - 1] ?? "";
-
+// Shared with the page, which draws the same picture in place.
+export {
+  formatWrappedHours as formatHours,
+  wrappedMonthName as monthName,
+  wrappedStats,
+  type WrappedStat,
+} from "@playrates/shared";
 /** The year in a sentence, for a link preview: only what it has. */
 export const wrappedSummary = (w: Wrapped): string => {
   const parts = [
@@ -176,7 +160,7 @@ export const wrappedSummary = (w: Wrapped): string => {
       : []),
     ...(w.hoursPlayed > 0
       ? [
-          `${formatHours(w.hoursPlayed)} ${w.hoursPlayed === 1 ? "hour" : "hours"}`,
+          `${formatWrappedHours(w.hoursPlayed)} ${w.hoursPlayed === 1 ? "hour" : "hours"}`,
         ]
       : []),
   ];
@@ -185,60 +169,6 @@ export const wrappedSummary = (w: Wrapped): string => {
       ? parts[0]
       : `${parts.slice(0, -1).join(", ")} and ${parts[parts.length - 1]}`;
   return `${w.username}’s PlayRates Wrapped ${w.year}: ${listed}.`;
-};
-
-export interface WrappedStat {
-  key:
-    "played" | "finished" | "hours" | "busiest" | "platform" | "genre" | "beat";
-  value: string;
-  label: string;
-}
-
-/** The figures a picture shows, in its order. Anything missing is left
- *  out rather than drawn as a nought. */
-export const wrappedStats = (w: Wrapped): WrappedStat[] => {
-  const stats: (WrappedStat | null)[] = [
-    {
-      key: "played",
-      value: w.gamesLogged.toLocaleString("en-GB"),
-      label: w.gamesLogged === 1 ? "game played" : "games played",
-    },
-    w.gamesFinished > 0
-      ? {
-          key: "finished",
-          value: w.gamesFinished.toLocaleString("en-GB"),
-          label: w.gamesFinished === 1 ? "game finished" : "games finished",
-        }
-      : null,
-    w.hoursPlayed > 0
-      ? {
-          key: "hours",
-          value: formatHours(w.hoursPlayed),
-          label: w.hoursPlayed === 1 ? "hour played" : "hours played",
-        }
-      : null,
-    w.busiestMonth !== null
-      ? {
-          key: "busiest",
-          value: monthName(w.busiestMonth),
-          label: "busiest month",
-        }
-      : null,
-    w.topPlatform
-      ? { key: "platform", value: w.topPlatform.name, label: "most played on" }
-      : null,
-    w.topGenre
-      ? { key: "genre", value: w.topGenre.name, label: "top genre" }
-      : null,
-    w.hoursBeat !== null && w.hoursBeat > 0
-      ? {
-          key: "beat",
-          value: `${w.hoursBeat}%`,
-          label: "of members played fewer hours",
-        }
-      : null,
-  ];
-  return stats.filter((s): s is WrappedStat => s !== null);
 };
 
 /** A rating as a member gave it: halves, or a mean to two places. */

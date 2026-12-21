@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { Crown, ThumbsDown } from "lucide-react";
+import { ArrowRight, Crown, ThumbsDown } from "lucide-react";
 import type {
     Wrapped,
     WrappedFinished,
@@ -8,6 +8,7 @@ import type {
     WrappedRated,
 } from "@playrates/shared";
 import GameCover from "../../../components/game/GameCover";
+import Button from "../../../components/ui/Button";
 import RatingBadge from "../../../components/ui/RatingBadge";
 import { cn } from "../../../lib/cn";
 import {
@@ -340,10 +341,12 @@ interface SlideProps {
     kind: Exclude<SlideKind, "end">;
     wrapped: Wrapped;
     isOwner: boolean;
+    /** The first slide's way in: a button, plainer than "tap to begin". */
+    onBegin?: () => void;
 }
 
 /** One slide of the story, the end aside: one thing about the year. */
-const Slide = ({ kind, wrapped: w, isOwner }: SlideProps) => {
+const Slide = ({ kind, wrapped: w, isOwner, onBegin }: SlideProps) => {
     switch (kind) {
         case "intro":
             return (
@@ -357,7 +360,18 @@ const Slide = ({ kind, wrapped: w, isOwner }: SlideProps) => {
                             {w.year}
                         </span>
                     </h2>
-                    <Caption>Tap or press → to begin.</Caption>
+                    {onBegin && (
+                        <Button
+                            size="touch"
+                            onClick={onBegin}
+                            className="w-full sm:w-auto sm:self-start"
+                        >
+                            {isOwner
+                                ? "View my Wrapped"
+                                : `View ${w.username}’s Wrapped`}
+                            <ArrowRight size={16} aria-hidden />
+                        </Button>
+                    )}
                 </Column>
             );
         case "games": {
