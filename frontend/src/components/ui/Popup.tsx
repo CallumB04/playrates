@@ -18,8 +18,9 @@ export interface PopupProps {
     art?: string | null;
     /** A game's cover, beside the title of a popup about that game. */
     cover?: string | null;
-    /** Red for something that can't be undone. */
-    tone?: "brand" | "danger";
+    /** Red for something that can't be undone; plain for no light at all,
+     *  where the popup's own content is the picture. */
+    tone?: "brand" | "danger" | "plain";
     /** Under the heading and held with it, like the log editor's tabs. */
     tabs?: ReactNode;
     /** The way out. */
@@ -101,7 +102,7 @@ const Frame = ({
     const wide = useMediaQuery(BREAKPOINT.sm);
     return (
         <div className="relative isolate">
-            {!art && (
+            {!art && tone !== "plain" && (
                 /* Clipped to the frame: in a popup shorter than the light, a
                confirm, it lengthened the panel's scroll and the sheet
                scrolled over nothing. */

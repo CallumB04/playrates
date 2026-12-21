@@ -1,3 +1,4 @@
+import type { SortDirection } from "@playrates/shared";
 import { useMemo } from "react";
 import type { WishlistEntry } from "@playrates/shared";
 import type { TileAction } from "../../../components/game/GameTile";
@@ -24,6 +25,7 @@ interface WishlistListProps {
     wishlist: WishlistEntry[];
     filters: WishlistFilters;
     sort: WishlistSort;
+    direction?: SortDirection;
     isMyAccount: boolean;
     buildTileActions: (entry: WishlistEntry) => TileAction[];
 }
@@ -42,6 +44,7 @@ const WishlistList = ({
     wishlist,
     filters,
     sort,
+    direction = "desc",
     isMyAccount,
     buildTileActions,
 }: WishlistListProps) => {
@@ -54,16 +57,18 @@ const WishlistList = ({
     );
     const shown = useMemo(() => {
         const ranked = wishlist.map((entry, i) => ({ ...entry, rank: i + 1 }));
-        return sortWishlist(narrowWishlist(ranked, filters), sort);
-    }, [wishlist, filters, sort]);
+        return sortWishlist(narrowWishlist(ranked, filters), sort, direction);
+    }, [wishlist, filters, sort, direction]);
 
     /* Only the whole list in its own order: filtered, a move would have to
        guess where among the hidden games it meant to land. */
     const filtered = wishlistFiltered(filters);
-    const canReorder = isMyAccount && sort === "rank" && !filtered;
+    // Top first only: a drag in the list turned round lands backwards.
+    const inOrder = sort === "rank" && direction === "desc";
+    const canReorder = isMyAccount && inOrder && !filtered;
     const hint = !isMyAccount
         ? undefined
-        : sort !== "rank"
+        : !inOrder
           ? "Sort by your order to rearrange."
           : !filtered
             ? undefined

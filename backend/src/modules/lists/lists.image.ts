@@ -97,7 +97,7 @@ const TIER_HUE: Record<Tier, string> = {
   f: "#8dbaff",
 };
 const TIER_INK = "#1a1220";
-const BOARD = { width: WIDTH - SIDE * 2, height: 820, gap: 10, plate: 104 };
+const BOARD = { width: WIDTH - SIDE * 2, height: 820, gap: 10, plate: 88 };
 const TIER_COVER = (() => {
   const height = Math.floor(
     (BOARD.height - BOARD.gap * (TIERS.length - 1)) / TIERS.length - 16,
@@ -192,7 +192,7 @@ const tierBoard = (rows: TierRowShown[], art: Map<number, string | null>) =>
             (BOARD.height - BOARD.gap * (TIERS.length - 1)) / TIERS.length,
           marginTop: i === 0 ? 0 : BOARD.gap,
           alignItems: "stretch",
-          backgroundColor: `${TIER_HUE[row.tier]}12`,
+          backgroundColor: `${TIER_HUE[row.tier]}0a`,
         },
         [
           el(
@@ -201,12 +201,11 @@ const tierBoard = (rows: TierRowShown[], art: Map<number, string | null>) =>
               width: BOARD.plate,
               alignItems: "center",
               justifyContent: "center",
-              backgroundColor: TIER_HUE[row.tier],
-              backgroundImage:
-                "linear-gradient(180deg, rgba(255,255,255,0.38) 0%, rgba(255,255,255,0.05) 55%, rgba(0,0,0,0.1) 100%)",
-              fontSize: 58,
-              fontWeight: 800,
-              letterSpacing: -1.5,
+              // The hue softened as the board on the site has it: no
+              // gloss, the letter in ink.
+              backgroundColor: `${TIER_HUE[row.tier]}bf`,
+              fontSize: 48,
+              fontWeight: 700,
               color: TIER_INK,
             },
             row.tier.toUpperCase(),

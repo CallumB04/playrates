@@ -101,6 +101,7 @@ export const ShareTargets = ({
     onNative,
     nativeLabel = "Share",
     busy = false,
+    align = "center",
     className,
 }: {
     url: string;
@@ -108,6 +109,8 @@ export const ShareTargets = ({
     onNative?: () => void;
     nativeLabel?: string;
     busy?: boolean;
+    /** Centred under a picture; from the left in a column of actions. */
+    align?: "center" | "start";
     className?: string;
 }) => {
     const notify = useNotify();
@@ -126,7 +129,11 @@ export const ShareTargets = ({
     return (
         <ul
             aria-label="Post it to"
-            className={cn("flex justify-center gap-2.5 sm:gap-3", className)}
+            className={cn(
+                "flex gap-2.5 sm:gap-3",
+                align === "start" ? "justify-start" : "justify-center",
+                className
+            )}
         >
             {native && (
                 <li>

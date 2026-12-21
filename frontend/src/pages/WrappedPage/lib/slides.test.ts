@@ -7,6 +7,7 @@ import {
 import {
     artFor,
     dayOf,
+    firstAndLast,
     lowRated,
     fillWall,
     gamesFor,
@@ -233,5 +234,36 @@ describe("dayOf", () => {
     it("gives a day in the year without it, and one outside with it", () => {
         expect(dayOf("2026-03-04", 2026)).toBe("4 March");
         expect(dayOf("2025-10-12", 2026)).toBe("12 October 2025");
+    });
+});
+
+describe("firstAndLast", () => {
+    const started = (id: number, on: string) => ({
+        ...game(id),
+        startedOn: on,
+        finishedOn: null,
+    });
+
+    /* "First: started 24 November 2025" was the first finished, begun the
+       year before. */
+    it("goes by what was started in the year, where the API says", () => {
+        const w = buildWrapped({
+            firstStarted: started(4, "2026-01-03"),
+            lastStarted: started(5, "2026-12-01"),
+        });
+        const pair = firstAndLast(w)!;
+        expect(pair.by).toBe("started");
+        expect([pair.first.id, pair.last.id]).toEqual([4, 5]);
+    });
+
+    it("goes by finishes from an API without starts", () => {
+        expect(firstAndLast(buildWrapped())?.by).toBe("finished");
+    });
+
+    it("has nothing when one game is both", () => {
+        const one = started(4, "2026-01-03");
+        expect(
+            firstAndLast(buildWrapped({ firstStarted: one, lastStarted: one }))
+        ).toBeNull();
     });
 });

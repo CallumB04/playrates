@@ -155,7 +155,14 @@ const PickNextPopup = ({ onClose }: { onClose: () => void }) => {
             kind: "spin",
             reel: [
                 ...idle,
-                ...reelOf(candidates, next, REEL_BEFORE - LEAD, REEL_AFTER),
+                ...reelOf(
+                    candidates,
+                    next,
+                    REEL_BEFORE - LEAD,
+                    REEL_AFTER,
+                    Math.random,
+                    idle
+                ),
             ],
             landAt: REEL_BEFORE,
             spin: spinId,
@@ -416,19 +423,20 @@ const PickNextPopup = ({ onClose }: { onClose: () => void }) => {
                 ) : (
                     // The whole reel is the way to spin it: no button on
                     // it, just the word, on a shade that keeps it readable
-                    // over a pale cover, lifting as you point at it.
+                    // over a pale cover and eases as you point at it. No
+                    // blur, scale or tilt: those left it soft and wobbly.
                     <PickReel reel={idle} landAt={0} mode="idle">
                         <button
                             type="button"
                             onClick={spin}
                             disabled={!pool.isSuccess || nothing}
-                            className="group absolute inset-0 grid cursor-pointer place-items-center bg-[radial-gradient(ellipse_at_center,rgb(0_0_0/0.55),rgb(0_0_0/0.15)_65%)] backdrop-blur-[0.5px] transition-[background-color,backdrop-filter,opacity] duration-300 hover:backdrop-blur-none focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand disabled:cursor-not-allowed disabled:opacity-60"
+                            className="group absolute inset-0 grid cursor-pointer place-items-center bg-[radial-gradient(ellipse_at_center,rgb(0_0_0/0.55),rgb(0_0_0/0.15)_65%)] transition-opacity duration-300 hover:bg-[radial-gradient(ellipse_at_center,rgb(0_0_0/0.4),rgb(0_0_0/0.05)_65%)] focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand disabled:cursor-not-allowed disabled:opacity-60"
                         >
-                            <span className="inline-flex items-center gap-2.5 font-display text-xl font-semibold tracking-[-0.01em] text-white transition-transform duration-300 ease-[var(--ease-glide)] [text-shadow:0_2px_12px_rgb(0_0_0/0.7)] group-hover:scale-105 group-active:scale-95">
+                            <span className="inline-flex items-center gap-2.5 font-display text-xl font-semibold tracking-[-0.01em] text-white [text-shadow:0_2px_12px_rgb(0_0_0/0.7)]">
                                 <Dices
                                     size={22}
                                     aria-hidden
-                                    className="drop-shadow-[0_2px_8px_rgb(0_0_0/0.7)] transition-transform duration-300 group-hover:-rotate-12"
+                                    className="drop-shadow-[0_2px_8px_rgb(0_0_0/0.7)]"
                                 />
                                 Spin
                             </span>

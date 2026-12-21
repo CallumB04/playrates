@@ -148,6 +148,52 @@ describe("ProgressMoments", () => {
         vi.useRealTimers();
     });
 
+    /* A 400-game import paid its XP in rounds, and the same level's popup
+       came back after each "Nice". */
+    it("shows a level's popup once, however many rounds of XP follow it", async () => {
+        vi.useFakeTimers({ shouldAdvanceTime: true });
+        respond(levelledUp());
+        const { queryClient } = mount();
+        await pause();
+        await userEvent.click(
+            await screen.findByRole("button", { name: "Nice" })
+        );
+        await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+
+        // More XP, the same level: nothing to show.
+        respond(
+            progress({
+                xp: levelledUp().xp + 5,
+                level: levelledUp().level,
+                unseen: {
+                    xp: [{ id: 50, source: "log", xp: 5 }],
+                    badges: [],
+                    tokens: 0,
+                },
+            })
+        );
+        await act(() => queryClient.invalidateQueries());
+        await pause();
+        expect(screen.queryByRole("dialog")).toBeNull();
+
+        // Another level straight after: a toast, not a second popup.
+        respond(
+            progress({
+                xp: 2000,
+                level: levelFor(2000),
+                unseen: {
+                    xp: [{ id: 51, source: "log", xp: 1000 }],
+                    badges: [],
+                    tokens: 0,
+                },
+            })
+        );
+        await act(() => queryClient.invalidateQueries());
+        await pause();
+        expect(screen.queryByRole("dialog")).toBeNull();
+        vi.useRealTimers();
+    });
+
     it("waits for a pause in clicking before a level-up", async () => {
         vi.useFakeTimers({ shouldAdvanceTime: true });
         respond(levelledUp());

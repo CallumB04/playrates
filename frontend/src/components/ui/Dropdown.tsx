@@ -9,7 +9,7 @@ import {
     type SVGProps,
 } from "react";
 import { createPortal } from "react-dom";
-import { Check, ChevronDown, Search } from "lucide-react";
+import { Check, ChevronDown, Search, X } from "lucide-react";
 import { cn } from "../../lib/cn";
 import { fieldClass } from "./fieldClass";
 import { useDismiss } from "../../hooks/useDismiss";
@@ -36,10 +36,8 @@ interface DropdownProps {
     /** One value. Ignored when `values` is given. */
     value?: string;
     onChange?: (value: string) => void;
-    /** Several at once. An option's name still takes it alone and closes
-     *  the menu, as with one; its tick box adds it to the rest and leaves
-     *  the menu open. The option whose value is "" is "All", and clears
-     *  them. */
+    /** Several at once: a row ticks or unticks and leaves the menu open.
+     *  The option whose value is "" is "All", and clears them. */
     values?: string[];
     onValuesChange?: (values: string[]) => void;
     /** Shown when the value matches no option. */
@@ -80,6 +78,9 @@ interface DropdownProps {
  * ours too: arrows move, Enter and Space commit, Escape closes, Home and End
  * jump to the ends.
  */
+/** How many picks the closed control names before counting the rest. */
+const SHOWN_PICKS = 2;
+
 const Dropdown = ({
     options,
     value = "",
@@ -141,8 +142,11 @@ const Dropdown = ({
                 ? picked.length === 0
                 : values.includes(option.value)
             : option.value === value;
-    /* With several, the closed control names the first and counts the
-       rest: "Nintendo DS +1". */
+    /* With several, the closed control names the first two, cut short
+       where they don't fit, and counts the rest beside them, quieter:
+       "Finished, Mastered +1". */
+    const named = picked.slice(0, SHOWN_PICKS).map((o) => o.label);
+    const more = picked.length - named.length;
     const selected: DropdownOption | undefined = multi
         ? picked.length === 0
             ? options.find((o) => o.value === "")
@@ -150,7 +154,7 @@ const Dropdown = ({
               ? picked[0]
               : {
                     value: "",
-                    label: `${picked[0]!.label} +${picked.length - 1}`,
+                    label: `${named.join(", ")}${more > 0 ? ` +${more}` : ""}`,
                 }
         : options.find((o) => o.value === value);
     const instructionsId = useId();
@@ -222,12 +226,16 @@ const Dropdown = ({
         });
     }, [open, active, searchable, multi]);
 
-    /** Takes the option alone, and closes: what a dropdown does. */
+    /** Takes the option and closes: what a dropdown does. With several,
+     *  a row ticks or unticks and the menu stays, as testers expected a
+     *  second pick and lost the menu; "All" clears them and closes. */
     const commit = (index: number) => {
         const option = shown[index];
         if (!option) return;
-        if (multi) onValuesChange?.(option.value === "" ? [] : [option.value]);
-        else onChange?.(option.value);
+        if (multi) {
+            if (option.value !== "") return toggle(index);
+            onValuesChange?.([]);
+        } else onChange?.(option.value);
         close();
     };
 
@@ -350,8 +358,15 @@ const Dropdown = ({
                                 !selected && "text-content-muted"
                             )}
                         >
-                            {selected?.label ?? placeholder}
+                            {multi && picked.length > 1
+                                ? named.join(", ")
+                                : (selected?.label ?? placeholder)}
                         </span>
+                        {multi && more > 0 && (
+                            <span className="shrink-0 font-mono text-label text-content-muted">
+                                +{more}
+                            </span>
+                        )}
                         <ChevronDown
                             size={14}
                             aria-hidden
@@ -419,11 +434,21 @@ const Dropdown = ({
                         )}
 
                         {multi && (
+                            // The pointer's way out; Escape, Tab and the
+                            // control itself close it from the keyboard.
                             <li
                                 aria-hidden
-                                className="px-2.5 pt-1.5 pb-1 text-label-sm text-content-muted"
+                                className="flex items-center justify-between gap-2 pt-0.5 pr-0.5 pb-1 pl-2.5 text-label-sm text-content-muted"
                             >
-                                Tick to pick more than one
+                                Pick as many as you like
+                                <button
+                                    type="button"
+                                    tabIndex={-1}
+                                    onClick={close}
+                                    className="relative grid size-7 cursor-pointer place-items-center rounded-sm text-content-muted transition-colors before:absolute before:-inset-2 before:content-[''] hover:bg-surface-hover hover:text-content"
+                                >
+                                    <X size={15} />
+                                </button>
                             </li>
                         )}
 
@@ -460,16 +485,10 @@ const Dropdown = ({
                                         )}
                                     >
                                         {tickable && (
-                                            // Its own target: the name takes
-                                            // the option alone, this adds it.
                                             <span
                                                 aria-hidden
-                                                onClick={(event) => {
-                                                    event.stopPropagation();
-                                                    toggle(index);
-                                                }}
                                                 className={cn(
-                                                    "relative grid size-4.5 shrink-0 place-items-center rounded-xs border transition-colors before:absolute before:-inset-3 before:content-['']",
+                                                    "grid size-4.5 shrink-0 place-items-center rounded-xs border transition-colors",
                                                     on
                                                         ? "border-action bg-action text-action-ink"
                                                         : "border-strong bg-surface"
@@ -516,7 +535,7 @@ const Dropdown = ({
                 )}
             {multi && (
                 <span id={instructionsId} className="sr-only">
-                    Space ticks or unticks an option. Enter picks only that one.
+                    Enter or Space ticks or unticks an option. Escape closes.
                 </span>
             )}
         </div>

@@ -18,8 +18,10 @@ interface StageProps {
     art?: string | null;
     /** Covers tiled behind a slide about many. */
     wall?: string[];
-    /** Under the slide: the story's Back and Next. */
-    foot?: ReactNode;
+    /** Under the header: the story's progress. */
+    progress?: ReactNode;
+    /** Beside the slide, outside its column: the story's Back and Next. */
+    sides?: ReactNode;
     children: ReactNode;
 }
 
@@ -36,7 +38,8 @@ const Stage = ({
     accent,
     art,
     wall = [],
-    foot,
+    progress,
+    sides,
     children,
 }: StageProps) => {
     const navigate = useNavigate();
@@ -82,9 +85,10 @@ const Stage = ({
                         <X size={22} aria-hidden />
                     </Link>
                 </header>
+                {progress}
                 {children}
-                {foot}
             </div>
+            {sides}
         </div>
     );
 };

@@ -65,6 +65,21 @@ describe("reelOf", () => {
         expect(reel.map((c) => c.game.id)).toEqual([2, 3, 2, 3, 1, 2, 3]);
     });
 
+    /* 42 games in a backlog and Overwatch twice on the screen at once:
+       each cover was drawn afresh, so a repeat was only ever one away. */
+    it("shows no cover twice within a screen of itself, the join included", () => {
+        const pool = Array.from({ length: 42 }, (_, i) => game(i + 1));
+        const lead = reelOf(pool, pool[0]!, 8, 0).slice(0, 8);
+        const reel = [
+            ...lead,
+            ...reelOf(pool, pool[1]!, 36, 6, Math.random, lead),
+        ];
+        for (let i = 0; i + 5 <= reel.length; i++) {
+            const shown = reel.slice(i, i + 5).map((c) => c.game.id);
+            expect(new Set(shown).size).toBe(5);
+        }
+    });
+
     it("is just the pick when there's nothing else", () => {
         const only = game(1);
         expect(reelOf([only], only, 10, 3)).toEqual([only]);

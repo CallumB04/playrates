@@ -181,6 +181,21 @@ describe("a member's Wrapped", () => {
         startedOn: null,
         finishedOn: "2026-11-02",
       },
+      // By start date in the year, finished or not.
+      firstStarted: {
+        id: 1,
+        title: "Game 1",
+        coverUrl: games[0]!.box_art_url,
+        startedOn: "2026-03-01",
+        finishedOn: null,
+      },
+      lastStarted: {
+        id: 3,
+        title: "Game 3",
+        coverUrl: games[2]!.box_art_url,
+        startedOn: "2026-03-05",
+        finishedOn: null,
+      },
       // Two members with hours is too few to compare with.
       hoursBeat: null,
       // Most hours first, each with what a slide picks its games by.

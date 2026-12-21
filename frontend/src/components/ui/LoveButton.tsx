@@ -67,7 +67,7 @@ const LoveButton = ({
             className={buttonClass(
                 "bare",
                 cn(
-                    "gap-2.5 shadow-lip transition-colors",
+                    "gap-2 shadow-lip transition-colors",
                     shown
                         ? "border-love/60 bg-love-quiet text-love-content"
                         : "border-subtle bg-surface-raised text-content",
@@ -91,12 +91,12 @@ const LoveButton = ({
                 )}
             />
             {shown ? "Loved" : "Love"}
+            {/* The count beside the word, quieter and in the figures' face:
+                a rule between them read as two buttons glued together. */}
             <span
                 className={cn(
-                    "border-l pl-2.5 tabular-nums",
-                    shown
-                        ? "border-love/40 text-love-content"
-                        : "border-subtle text-content-secondary"
+                    "font-mono text-body-sm tabular-nums",
+                    shown ? "text-love-content/80" : "text-content-muted"
                 )}
             >
                 {formatCount(shownCount)}

@@ -60,7 +60,6 @@ const ProfileView = ({
                     isOwner={isOwner}
                     canSee={canSee}
                 />
-                <LevelCard username={profile.username} isOwner={isOwner} />
                 <Gaming25Preview
                     username={profile.username}
                     canSee={canSee}
@@ -71,6 +70,7 @@ const ProfileView = ({
                     isOwner={isOwner}
                     onEditProfile={onEditProfile}
                 />
+                <LevelCard username={profile.username} isOwner={isOwner} />
             </div>
             {/* In the order its owner chose, in Edit profile. */}
             <div className="flex min-w-0 flex-col gap-4 lg:gap-6">

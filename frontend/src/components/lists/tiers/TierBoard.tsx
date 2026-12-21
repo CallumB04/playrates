@@ -9,15 +9,17 @@ import {
 } from "react";
 import { Link } from "react-router-dom";
 import {
-    closestCorners,
     DndContext,
     DragOverlay,
     MouseSensor,
+    pointerWithin,
+    rectIntersection,
     TouchSensor,
     useDroppable,
     useSensor,
     useSensors,
     type Announcements,
+    type CollisionDetection,
     type DragEndEvent,
     type DragOverEvent,
     type UniqueIdentifier,
@@ -75,6 +77,19 @@ const slotFromId = (id: UniqueIdentifier): TierSlot | undefined =>
     String(id).startsWith(SLOT_ID)
         ? (String(id).slice(SLOT_ID.length) as TierSlot)
         : undefined;
+
+/* Where the pointer is, not whose corners are nearest: by corners a cover
+   in the row above or below won, so most rows never took a drop. Over a
+   cover, that cover; over the rest of a row, the row; outside every row,
+   whatever the dragged cover overlaps. */
+const underPointer: CollisionDetection = (args) => {
+    const within = pointerWithin(args);
+    if (within.length > 0) {
+        const covers = within.filter((c) => !slotFromId(c.id));
+        return covers.length > 0 ? covers : within;
+    }
+    return rectIntersection(args);
+};
 
 interface TierBoardProps {
     list: GameListDetail;
@@ -304,7 +319,7 @@ const TierBoard = ({ list, isOwner, onRemove }: TierBoardProps) => {
             {isOwner ? (
                 <DndContext
                     sensors={sensors}
-                    collisionDetection={closestCorners}
+                    collisionDetection={underPointer}
                     accessibility={{
                         announcements,
                         screenReaderInstructions: {
@@ -325,7 +340,7 @@ const TierBoard = ({ list, isOwner, onRemove }: TierBoardProps) => {
                             <div
                                 className={cn(
                                     COVER_WIDTH,
-                                    "scale-[1.08] rotate-[-2deg] rounded-xs shadow-cover-hover ring-2 ring-brand"
+                                    "cursor-grabbing rounded-xs shadow-cover-hover"
                                 )}
                             >
                                 <GameCover
@@ -408,12 +423,8 @@ const TierRow = ({
 
     const covers = (
         <ul
-            ref={isOwner ? setNodeRef : undefined}
             aria-labelledby={headingId}
-            className={cn(
-                "flex min-h-[calc(3.5rem*4/3+1rem)] flex-1 flex-wrap content-start gap-1.5 p-2 transition-colors sm:min-h-[calc(4.5rem*4/3+1.25rem)] sm:gap-2 sm:p-2.5 lg:min-h-[calc(5rem*4/3+1.25rem)]",
-                isOver && "bg-brand-subtle/60"
-            )}
+            className="flex min-h-[calc(3.5rem*4/3+1rem)] flex-1 flex-wrap content-start gap-1.5 p-2 sm:min-h-[calc(4.5rem*4/3+1.25rem)] sm:gap-2 sm:p-2.5 lg:min-h-[calc(5rem*4/3+1.25rem)]"
         >
             {ids.map((id) => {
                 const entry = byId.get(id);
@@ -453,9 +464,19 @@ const TierRow = ({
         </SortableContext>
     );
 
+    // The whole row takes a drop, its letter too, not only the strip of
+    // covers beside it.
+    const dropRef = isOwner ? setNodeRef : undefined;
+
     if (tray) {
         return (
-            <div className="rounded-lg border border-dashed border-strong bg-surface-sunken/40">
+            <div
+                ref={dropRef}
+                className={cn(
+                    "rounded-lg border border-dashed border-strong bg-surface-sunken/40 transition-colors",
+                    isOver && "border-brand bg-surface-hover"
+                )}
+            >
                 <h3
                     id={headingId}
                     className="px-3 pt-2.5 text-label font-medium text-content-secondary sm:px-3.5"
@@ -468,23 +489,23 @@ const TierRow = ({
     }
 
     return (
-        <div className={cn("flex", style!.row)}>
+        <div
+            ref={dropRef}
+            className={cn(
+                "flex transition-colors",
+                isOver ? "bg-surface-hover" : style!.row
+            )}
+        >
             <h3
                 id={headingId}
                 className={cn(
-                    "relative isolate grid w-14 shrink-0 place-items-center overflow-hidden text-tier-ink sm:w-20",
+                    "grid w-12 shrink-0 place-items-center text-tier-ink sm:w-16",
                     style!.plate
                 )}
             >
-                {/* A sheen down from the top, and a hairline of light, so
-                    the plate reads as lit rather than flat paint. */}
                 <span
                     aria-hidden
-                    className="absolute inset-0 -z-10 bg-linear-to-b from-white/35 via-white/5 to-black/10"
-                />
-                <span
-                    aria-hidden
-                    className="font-display text-[26px] leading-none font-bold tracking-tight sm:text-[34px]"
+                    className="font-display text-[22px] leading-none font-semibold sm:text-[28px]"
                 >
                     {slot.toUpperCase()}
                 </span>
@@ -534,7 +555,7 @@ const SortableCover = ({
                     "group/cover block w-full cursor-grab touch-manipulation rounded-xs focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand active:cursor-grabbing",
                     ghost && "opacity-30",
                     lifted &&
-                        "relative z-10 -translate-y-1 scale-105 rounded-xs ring-2 ring-brand ring-offset-2 ring-offset-surface-raised"
+                        "relative z-10 -translate-y-1 rounded-xs ring-2 ring-brand ring-offset-2 ring-offset-surface-raised"
                 )}
             >
                 <GameCover
@@ -602,16 +623,12 @@ const TierSheet = ({
                                     onClose();
                                 }}
                                 className={cn(
-                                    "relative isolate grid aspect-square min-h-11 place-items-center overflow-hidden rounded-sm font-display text-[22px] font-bold text-tier-ink shadow-solid transition-transform hover:-translate-y-px focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand",
+                                    "grid aspect-square min-h-11 place-items-center rounded-sm font-display text-[22px] font-semibold text-tier-ink transition-transform hover:-translate-y-px focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand",
                                     TIER_STYLE[s].pick,
                                     here &&
                                         "ring-2 ring-content ring-offset-2 ring-offset-surface-raised"
                                 )}
                             >
-                                <span
-                                    aria-hidden
-                                    className="absolute inset-0 -z-10 bg-linear-to-b from-white/35 to-black/10"
-                                />
                                 <span aria-hidden>{s.toUpperCase()}</span>
                             </button>
                         );

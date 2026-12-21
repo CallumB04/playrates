@@ -61,6 +61,12 @@ describe("sortWishlist", () => {
         expect(sortWishlist(list, "rank")).toBe(list);
     });
 
+    it("turns any order round, the owner's too", () => {
+        expect(ids(sortWishlist(list, "rank", "asc"))).toEqual([3, 2, 1]);
+        expect(ids(sortWishlist(list, "title", "asc"))).toEqual([2, 1, 3]);
+        expect(ids(sortWishlist(list, "added", "asc"))).toEqual([3, 1, 2]);
+    });
+
     it("puts the newest first, and a game with no date last", () => {
         expect(ids(sortWishlist(list, "added"))).toEqual([2, 1, 3]);
         expect(ids(sortWishlist(list, "released"))).toEqual([3, 1, 2]);

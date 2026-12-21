@@ -1,13 +1,14 @@
 import type { ReactNode } from "react";
+import { Crown, ThumbsDown } from "lucide-react";
 import type {
     Wrapped,
+    WrappedFinished,
     WrappedGame,
     WrappedPlayed,
     WrappedRated,
 } from "@playrates/shared";
 import GameCover from "../../../components/game/GameCover";
 import RatingBadge from "../../../components/ui/RatingBadge";
-import Tag from "../../../components/ui/Tag";
 import { cn } from "../../../lib/cn";
 import {
     formatCount,
@@ -17,6 +18,7 @@ import {
 } from "../../../lib/format";
 import {
     dayOf,
+    firstAndLast,
     gamesFor,
     lowRated,
     monthName,
@@ -48,7 +50,7 @@ const Figure = ({
             className={cn(
                 "font-display leading-[0.85] font-semibold tracking-[-0.05em] text-content tabular-nums",
                 small
-                    ? "text-[clamp(3.5rem,17vw,7.5rem)]"
+                    ? "text-[clamp(3.25rem,15vw,6.5rem)]"
                     : "text-[clamp(4.5rem,24vw,10rem)]"
             )}
         >
@@ -103,7 +105,7 @@ const Months = ({ months, busiest }: { months: number[]; busiest: number }) => {
                             <span
                                 className={cn(
                                     "block w-full origin-bottom animate-bar-rise rounded-t-xs",
-                                    top ? "wrapped-accent" : "bg-content/15"
+                                    top ? "bg-brand" : "bg-content/15"
                                 )}
                                 style={{
                                     // A sliver for an empty month, so the
@@ -181,14 +183,24 @@ const GameRow = ({
     games: WrappedPlayed[];
 }) => {
     if (games.length === 0) return null;
+    const shown = games.slice(0, ROW);
+    // Each game's hours against the most-played one's, as a bar under it,
+    // so the gap between them shows as well as reads.
+    const most = Math.max(0, ...shown.map((g) => g.hours ?? 0));
     return (
         <div className="flex flex-col gap-3">
             <h3 className="text-body-sm font-semibold text-content-secondary">
                 {label}
             </h3>
+            {/* Columns of one width whatever the count, so one game or
+                five sit the same size. */}
             <ol className="grid max-w-2xl grid-cols-3 gap-3 sm:grid-cols-5 sm:gap-4">
-                {games.slice(0, ROW).map((game, i) => {
+                {shown.map((game, i) => {
                     const note = gameNote(game);
+                    const share =
+                        most > 0 && game.hours !== null && game.hours > 0
+                            ? Math.max(game.hours / most, 0.04)
+                            : null;
                     return (
                         <li
                             key={game.id}
@@ -198,9 +210,28 @@ const GameRow = ({
                             )}
                         >
                             <Cover game={game} className="w-full rounded-sm" />
-                            <span className="line-clamp-2 text-label font-semibold text-content">
+                            {/* One line each, so the hours under them line
+                                up across the row. */}
+                            <span
+                                title={game.title}
+                                className="truncate text-label font-semibold text-content"
+                            >
                                 {game.title}
                             </span>
+                            {share !== null && (
+                                <span
+                                    aria-hidden
+                                    className="h-1 w-full overflow-hidden rounded-xs bg-content/10"
+                                >
+                                    <span
+                                        className="block h-full origin-left animate-bar-rise rounded-xs bg-brand"
+                                        style={{
+                                            width: `${share * 100}%`,
+                                            animationDelay: `${i * 60}ms`,
+                                        }}
+                                    />
+                                </span>
+                            )}
                             {note && (
                                 <span className="font-mono text-label-sm text-content-muted tabular-nums">
                                     {note}
@@ -214,47 +245,96 @@ const GameRow = ({
     );
 };
 
-/** The first game's start, or its finish where no start was logged. */
-const firstWhen = (w: Wrapped): string | null => {
-    const { startedOn, finishedOn } = w.firstFinished!;
-    if (startedOn) return `Started ${dayOf(startedOn, w.year)}`;
-    return finishedOn ? `Finished ${dayOf(finishedOn, w.year)}` : null;
+/** When a game on the timeline began, or ended where it's read by its
+ *  finish and has no start. */
+const whenOf = (
+    game: WrappedFinished,
+    by: "started" | "finished",
+    year: number
+): string | null =>
+    by === "started" || game.startedOn
+        ? game.startedOn
+            ? `Started ${dayOf(game.startedOn, year)}`
+            : null
+        : game.finishedOn
+          ? `Finished ${dayOf(game.finishedOn, year)}`
+          : null;
+
+/** The mark on the first cover, as Gaming 25 crowns its favourite: gold
+ *  with a crown for the best, red with a thumb down for the worst. */
+const Medal = ({ worst }: { worst: boolean }) => {
+    const Icon = worst ? ThumbsDown : Crown;
+    return (
+        <span
+            aria-hidden
+            className={cn(
+                "absolute top-0 left-1/2 grid size-7 -translate-x-1/2 place-items-center rounded-full shadow-solid sm:size-8",
+                worst
+                    ? "bg-danger text-white"
+                    : "bg-medal-gold text-surface-raised"
+            )}
+        >
+            <Icon size={15} strokeWidth={2.5} />
+        </span>
+    );
 };
 
-/** Ranked games with their ratings, the first set biggest. */
-const RatedList = ({ games }: { games: WrappedRated[] }) => (
-    <ol className="flex max-w-lg flex-col gap-2.5 sm:gap-3">
-        {games.map((game, i) => (
-            <li key={game.id} className="flex items-center gap-3 sm:gap-4">
-                <span className="w-5 shrink-0 font-display text-figure-row text-content-muted tabular-nums">
-                    {i + 1}
+/** Ranked games with their ratings: the first large and marked, the
+ *  rest listed beside it, under it on a phone, so five fit any screen. */
+const RatedList = ({
+    games,
+    worst = false,
+}: {
+    games: WrappedRated[];
+    worst?: boolean;
+}) => {
+    const [first, ...rest] = games;
+    if (!first) return null;
+    return (
+        <ol className="grid max-w-3xl gap-5 sm:grid-cols-[auto_minmax(0,1fr)] sm:items-center sm:gap-10">
+            <li className="flex items-end gap-4 sm:flex-col sm:items-start sm:gap-3">
+                <span className="relative shrink-0 pt-3">
+                    <Cover game={first} className="w-28 rounded-sm sm:w-44" />
+                    <Medal worst={worst} />
                 </span>
-                <Cover
-                    game={game}
-                    className={cn(
-                        "shrink-0 rounded-xs",
-                        i === 0 ? "w-16 sm:w-20" : "w-11 sm:w-14"
-                    )}
-                />
-                <span
-                    className={cn(
-                        "min-w-0 flex-1 font-semibold text-content",
-                        i === 0
-                            ? "line-clamp-2 font-display text-section"
-                            : "truncate text-body"
-                    )}
-                >
-                    {game.title}
+                <span className="flex min-w-0 flex-col gap-1.5 sm:max-w-44">
+                    <span className="line-clamp-2 font-display text-section font-semibold text-content">
+                        {first.title}
+                    </span>
+                    <RatingBadge value={first.rating} size="row" />
                 </span>
-                <RatingBadge
-                    value={game.rating}
-                    size="row"
-                    className="shrink-0"
-                />
             </li>
-        ))}
-    </ol>
-);
+            {rest.length > 0 && (
+                <li>
+                    <ol start={2} className="flex flex-col gap-2.5 sm:gap-3">
+                        {rest.map((game, i) => (
+                            <li
+                                key={game.id}
+                                className="flex items-center gap-3 sm:gap-4"
+                            >
+                                <span className="w-4 shrink-0 font-display text-figure-row text-content-muted tabular-nums">
+                                    {i + 2}
+                                </span>
+                                <Cover
+                                    game={game}
+                                    className="w-12 shrink-0 rounded-xs sm:w-14"
+                                />
+                                <span className="min-w-0 flex-1 truncate text-body font-semibold text-content">
+                                    {game.title}
+                                </span>
+                                <RatingBadge
+                                    value={game.rating}
+                                    size="row"
+                                    className="shrink-0"
+                                />
+                            </li>
+                        ))}
+                    </ol>
+                </li>
+            )}
+        </ol>
+    );
+};
 
 interface SlideProps {
     kind: Exclude<SlideKind, "end">;
@@ -291,7 +371,9 @@ const Slide = ({ kind, wrapped: w, isOwner }: SlideProps) => {
             return (
                 <Column>
                     <Topic>Played</Topic>
-                    <div className="flex flex-wrap items-baseline gap-x-10 gap-y-2">
+                    {/* Apart enough to read as two figures, not one long
+                        number. */}
+                    <div className="flex flex-wrap items-baseline gap-x-12 gap-y-4 sm:gap-x-16">
                         <Figure
                             small
                             value={formatCount(w.gamesLogged)}
@@ -357,7 +439,13 @@ const Slide = ({ kind, wrapped: w, isOwner }: SlideProps) => {
                 <Column className="sm:flex-row sm:items-end sm:gap-10">
                     <Cover game={game} className="w-[min(44vw,220px)]" />
                     <Column>
-                        <Topic>Longest game</Topic>
+                        {/* Most hours logged in the year, finished or not:
+                            "longest" read as the longest to finish. */}
+                        <Topic>
+                            {isOwner
+                                ? "The game you played most"
+                                : `The game ${w.username} played most`}
+                        </Topic>
                         <p className="font-display text-section text-content">
                             {game.title}
                         </p>
@@ -369,55 +457,97 @@ const Slide = ({ kind, wrapped: w, isOwner }: SlideProps) => {
                 </Column>
             );
         }
-        case "finished":
+        case "finished": {
+            const { first, last, by } = firstAndLast(w)!;
+            const ends = [
+                {
+                    label: "First",
+                    game: first,
+                    when: whenOf(first, by, w.year),
+                },
+                {
+                    label: "Last",
+                    game: last,
+                    // The last read by its finish, where that's the rule.
+                    when:
+                        by === "finished" && last.finishedOn
+                            ? `Finished ${dayOf(last.finishedOn, w.year)}`
+                            : whenOf(last, by, w.year),
+                },
+            ];
             return (
                 <Column>
-                    <Topic>First and last finished</Topic>
-                    <ol className="grid max-w-md grid-cols-2 gap-4 sm:gap-6">
-                        {[
-                            {
-                                label: "First",
-                                game: w.firstFinished!,
-                                when: firstWhen(w),
-                            },
-                            {
-                                label: "Last",
-                                game: w.lastFinished!,
-                                when: w.lastFinished!.finishedOn
-                                    ? `Finished ${dayOf(w.lastFinished!.finishedOn, w.year)}`
-                                    : null,
-                            },
-                        ].map(({ label, game, when }) => (
-                            <li key={label} className="flex flex-col gap-2.5">
-                                <Tag tone="neutral">{label}</Tag>
-                                <Cover game={game} className="w-full" />
-                                <p className="flex flex-col gap-0.5">
-                                    <span className="line-clamp-2 text-body-sm font-semibold text-content">
+                    <Topic>
+                        {by === "started"
+                            ? "First and last started"
+                            : "First and last finished"}
+                    </Topic>
+                    {/* The year as a line between them: a dot at each end
+                        with its date, the first on the left, the last on
+                        the right, as a calendar reads. */}
+                    <div className="flex max-w-2xl flex-col gap-5 sm:gap-6">
+                        <div aria-hidden className="relative flex items-center">
+                            <span className="size-3 shrink-0 rounded-full bg-content ring-4 ring-content/15" />
+                            <span className="h-0.5 flex-1 bg-linear-to-r from-content/40 to-brand" />
+                            <span className="size-3 shrink-0 rounded-full bg-brand ring-4 ring-brand/25" />
+                        </div>
+                        <ol className="grid grid-cols-2 gap-6 sm:gap-16">
+                            {ends.map(({ label, game, when }, i) => (
+                                <li
+                                    key={label}
+                                    className={cn(
+                                        "flex min-w-0 flex-col gap-3",
+                                        i === 1 && "items-end text-right"
+                                    )}
+                                >
+                                    {/* Two lines' room either side, so both
+                                        covers start level when one date
+                                        wraps. */}
+                                    <p className="flex min-h-14 flex-col gap-0.5 sm:min-h-0">
+                                        <span className="text-body-sm font-semibold text-content-secondary">
+                                            {label}
+                                        </span>
+                                        {when && (
+                                            <span className="font-mono text-body-sm text-content sm:text-body">
+                                                {when}
+                                            </span>
+                                        )}
+                                    </p>
+                                    <Cover
+                                        game={game}
+                                        className="w-full max-w-[220px]"
+                                    />
+                                    <span
+                                        title={game.title}
+                                        className="w-full max-w-[220px] truncate font-display text-body font-semibold text-content sm:text-section"
+                                    >
                                         {game.title}
                                     </span>
-                                    {when && (
-                                        <span className="font-mono text-label-sm text-content-muted">
-                                            {when}
-                                        </span>
-                                    )}
-                                </p>
-                            </li>
-                        ))}
-                    </ol>
+                                </li>
+                            ))}
+                        </ol>
+                    </div>
                 </Column>
             );
+        }
         case "topRated":
             return (
                 <Column>
-                    <Topic>Rated highest</Topic>
+                    <Topic>
+                        {isOwner ? "Your" : `${w.username}’s`} favourite games
+                        of {w.year}
+                    </Topic>
                     <RatedList games={w.topRated} />
                 </Column>
             );
         case "lowRated":
             return (
                 <Column>
-                    <Topic>Rated lowest</Topic>
-                    <RatedList games={lowRated(w)} />
+                    <Topic>
+                        {isOwner ? "Your" : `${w.username}’s`} least favourite
+                        games of {w.year}
+                    </Topic>
+                    <RatedList games={lowRated(w)} worst />
                 </Column>
             );
     }

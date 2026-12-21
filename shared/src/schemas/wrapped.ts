@@ -115,6 +115,11 @@ export interface Wrapped {
   /** The first and last games finished in the year, by finish date. */
   firstFinished: WrappedFinished | null;
   lastFinished: WrappedFinished | null;
+  /** The first and last games started in the year, by start date: what
+   *  the story shows, as a game begun the year before isn't the year's.
+   *  Absent from an API older than it. */
+  firstStarted?: WrappedFinished | null;
+  lastStarted?: WrappedFinished | null;
   /** The share of members with hours in the year who played fewer, 0 to
    *  100; null below WRAPPED_COMPARE_FROM, or with no hours. */
   hoursBeat: number | null;
@@ -124,7 +129,7 @@ export interface Wrapped {
 
 /** The picture's version: it changes when what it shows does, so a cached
  *  copy is never stale and an unchanged one is never fetched again. */
-export const WRAPPED_IMAGE_REVISION = 3;
+export const WRAPPED_IMAGE_REVISION = 4;
 
 export const wrappedVersion = (w: Wrapped): string => {
   const shown = JSON.stringify([

@@ -81,6 +81,14 @@ export const todayIsoDate = (now: Date = new Date()): string => {
     return `${part("year")}-${part("month")}-${part("day")}`;
 };
 
+/** How long until something, to the minute: "5h 12m", "12m", "1m". A
+ *  last few seconds round up, so it never says "0m" while still waiting. */
+export const formatWait = (ms: number): string => {
+    const minutes = Math.max(1, Math.ceil(ms / 60_000));
+    const hours = Math.floor(minutes / 60);
+    return hours > 0 ? `${hours}h ${minutes % 60}m` : `${minutes}m`;
+};
+
 /** "Q1 2027", from a date IGDB parks on the quarter's last day. */
 const quarterOf = (isoDate: string) =>
     `Q${Math.ceil(Number(isoDate.slice(5, 7)) / 3)} ${isoDate.slice(0, 4)}`;

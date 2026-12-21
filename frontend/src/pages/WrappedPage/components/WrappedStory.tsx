@@ -3,7 +3,6 @@ import { ChevronLeft, ChevronRight } from "lucide-react";
 import { wrappedPath, type Profile, type Wrapped } from "@playrates/shared";
 import { wrappedImageUrl } from "../../../api/endpoints/wrapped";
 import { useAuth } from "../../../contexts/AuthContext";
-import Button from "../../../components/ui/Button";
 import ShareSheet from "../../../components/share/ShareSheet";
 import { cn } from "../../../lib/cn";
 import {
@@ -24,13 +23,18 @@ interface WrappedStoryProps {
     isOwner: boolean;
 }
 
+/** A side arrow: round, on the screen’s edge, from sm up; on a phone,
+ *  where a tap turns the page, still there for a screen reader. */
+const SIDE =
+    "fixed top-1/2 z-10 grid size-12 -translate-y-1/2 cursor-pointer place-items-center rounded-full border border-subtle bg-surface-raised/80 text-content-secondary shadow-plate backdrop-blur-sm transition-colors hover:border-strong hover:text-content focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand max-sm:sr-only";
+
 /** Keys a focused control answers itself: Space presses a button. */
 const CONTROLS = 'a, button, input, textarea, select, [role="dialog"]';
 
 /**
  * The year as story slides, one thing each. It never moves on by itself
  * (WCAG 2.2.2): a tap on the right or left, a swipe, the arrow keys, Space
- * or the Back and Next buttons turn the page. Each new slide is read out
+ * or the arrows at the screen's sides turn the page. Each new slide is read out
  * through the live region it lands in, focus staying where it was.
  */
 const WrappedStory = ({ wrapped, profile, isOwner }: WrappedStoryProps) => {
@@ -59,6 +63,15 @@ const WrappedStory = ({ wrapped, profile, isOwner }: WrappedStoryProps) => {
         return () => window.removeEventListener("keydown", onKey);
     }, [go, sharing]);
 
+    // The picture on the last slide, fetched as the story opens: drawn on
+    // demand, it took seconds to arrive when asked for at the end.
+    const isPublic = profile?.profileVisibility === "everyone";
+    useEffect(() => {
+        if (!isPublic) return;
+        const picture = new Image();
+        picture.src = wrappedImageUrl(wrapped, "story");
+    }, [isPublic, wrapped]);
+
     const pressed = useRef<{ x: number; y: number } | null>(null);
     const swiped = useRef(false);
 
@@ -77,46 +90,49 @@ const WrappedStory = ({ wrapped, profile, isOwner }: WrappedStoryProps) => {
             accent={profile?.accent}
             art={artFor(kind, wrapped)}
             wall={wallFor(kind, wrapped)}
-            foot={
-                // The story's progress between its two arrows, one place
-                // to look; the slide's number is read out with the slide.
-                <nav
-                    aria-label="Slides"
-                    className="flex items-center gap-3 sm:gap-5"
-                >
-                    <Button
-                        variant="ghost"
-                        size="icon"
-                        aria-label="Previous slide"
-                        aria-disabled={at === 0}
-                        onClick={() => go(-1)}
-                    >
-                        <ChevronLeft size={22} aria-hidden />
-                    </Button>
-                    <ol aria-hidden className="flex flex-1 gap-1.5">
-                        {slides.map((slide, i) => (
-                            <li
-                                key={slide}
-                                className="h-1 flex-1 overflow-hidden rounded-xs bg-content/15"
-                            >
-                                <span
-                                    className={cn(
-                                        "block h-full origin-left bg-content transition-transform duration-500 ease-out motion-reduce:transition-none",
-                                        i <= at ? "scale-x-100" : "scale-x-0"
-                                    )}
-                                />
-                            </li>
-                        ))}
-                    </ol>
-                    <Button
-                        variant="secondary"
-                        size="icon"
-                        aria-label="Next slide"
-                        aria-disabled={last}
-                        onClick={() => go(1)}
-                    >
-                        <ChevronRight size={22} aria-hidden />
-                    </Button>
+            progress={
+                // Story-style, across the top where a story keeps it; the
+                // slide's number is read out with the slide.
+                <ol aria-hidden className="mt-3 flex gap-1.5">
+                    {slides.map((slide, i) => (
+                        <li
+                            key={slide}
+                            className="h-1 flex-1 overflow-hidden rounded-xs bg-content/15"
+                        >
+                            <span
+                                className={cn(
+                                    "block h-full origin-left bg-content transition-transform duration-500 ease-out motion-reduce:transition-none",
+                                    i <= at ? "scale-x-100" : "scale-x-0"
+                                )}
+                            />
+                        </li>
+                    ))}
+                </ol>
+            }
+            sides={
+                // At the screen's sides, halfway down, where a mouse finds
+                // them; a phone taps either half of the slide or swipes.
+                <nav aria-label="Slides">
+                    {at > 0 && (
+                        <button
+                            type="button"
+                            aria-label="Previous slide"
+                            onClick={() => go(-1)}
+                            className={cn(SIDE, "left-4 lg:left-8")}
+                        >
+                            <ChevronLeft size={24} aria-hidden />
+                        </button>
+                    )}
+                    {!last && (
+                        <button
+                            type="button"
+                            aria-label="Next slide"
+                            onClick={() => go(1)}
+                            className={cn(SIDE, "right-4 lg:right-8")}
+                        >
+                            <ChevronRight size={24} aria-hidden />
+                        </button>
+                    )}
                 </nav>
             }
         >
@@ -163,7 +179,6 @@ const WrappedStory = ({ wrapped, profile, isOwner }: WrappedStoryProps) => {
                         <WrappedEnd
                             wrapped={wrapped}
                             isOwner={isOwner}
-                            isPublic={profile?.profileVisibility === "everyone"}
                             onShare={() => setSharing(true)}
                         />
                     ) : (
@@ -186,6 +201,7 @@ const WrappedStory = ({ wrapped, profile, isOwner }: WrappedStoryProps) => {
                             : `${wrapped.username}’s PlayRates Wrapped ${wrapped.year}`
                     }
                     imageUrl={wrappedImageUrl(wrapped, "story")}
+                    aspect="aspect-9/16"
                     fileName={`${wrapped.username}-wrapped-${wrapped.year}.png`}
                     noImage="Only public profiles get a picture."
                     onClose={() => setSharing(false)}

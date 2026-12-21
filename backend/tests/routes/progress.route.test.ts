@@ -7,6 +7,7 @@ import {
   REFERRAL,
   SETUP_REWARD,
   xpForLevel,
+  levelTokens,
 } from "@playrates/shared";
 import type { PushSender } from "../../src/config/push.js";
 import {
@@ -320,6 +321,21 @@ describe("style", () => {
   });
 });
 
+type Task = { done: boolean; tokens: number };
+/** What the tasks done so far and the levels reached have paid: which task
+ *  the week deals first decides how much XP the steps bring, and the XP
+ *  can reach a level with tokens of its own ("Finish a game" does). */
+const paidFor = (p: {
+  quests: { week: Task[]; month: Task[] };
+  level: { level: number };
+}) =>
+  [...p.quests.week, ...p.quests.month]
+    .filter((q) => q.done)
+    .reduce((n, q) => n + q.tokens, 0) +
+  Array.from({ length: p.level.level - 1 }, (_, i) =>
+    levelTokens(i + 2),
+  ).reduce((n, t) => n + t, 0);
+
 describe("tasks", () => {
   it("pays each task's tokens once, with its XP", async () => {
     const { progress, xp } = setup();
@@ -331,7 +347,7 @@ describe("tasks", () => {
 
     const after = await progress();
     expect(after.quests.week[0]).toMatchObject({ done: true, tokens: 5 });
-    expect(after.tokens - before.tokens).toBe(5);
+    expect(after.tokens - before.tokens).toBe(paidFor(after) - paidFor(before));
     expect((await progress()).tokens).toBe(after.tokens);
   });
 });
@@ -339,12 +355,15 @@ describe("tasks", () => {
 describe("tokens said once", () => {
   it("says a task's tokens on the visit that pays them, not every one after", async () => {
     const { progress, xp } = setup();
-    const task = (await progress()).quests.week[0] as { key: string };
+    const before = await progress();
+    const task = before.quests.week[0] as { key: string };
     const def = QUESTS.find((q) => q.key === task.key)!;
     for (let i = 0; i < def.target; i++)
       await xp(USER_A, def.sources[0]!, `step:${i}`);
 
-    expect((await progress()).unseen.tokens).toBe(5);
+    const paid = await progress();
+    expect(paid.unseen.tokens).toBeGreaterThanOrEqual(5);
+    expect(paid.unseen.tokens).toBe(paidFor(paid) - paidFor(before));
     expect((await progress()).unseen.tokens).toBe(0);
   });
 

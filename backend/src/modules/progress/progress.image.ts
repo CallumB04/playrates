@@ -18,6 +18,7 @@ import {
   levelTag,
   signature,
   stat,
+  type Placed,
 } from "../share/art.js";
 
 /** Everything the card shows, from the profile, its counts and badges. */
@@ -30,8 +31,8 @@ export interface PlayerCardSource {
   xp: number;
   stats: { logged: number; finished: number; reviews: number; hours: number };
   showcase: { name: string; metal: Metal }[];
-  /** The cover of what they logged last, behind them. */
-  art: string | null;
+  /** Covers of what they logged last, newest first: the wall behind them. */
+  covers: string[];
   /** What the owner wears, and the themes they may wear. */
   theme: CardThemeKey;
   unlocked: CardThemeKey[];
@@ -133,6 +134,35 @@ export const formatCount = (n: number) =>
 const WIDTH = 1080;
 const HEIGHT = 1350;
 
+/** Five across, running off every edge, as the site's own card has them. */
+const WALL = { columns: 5, rows: 5, width: 216, height: 288, gap: 18 };
+/** Fewer than a row's worth reads as a few stray covers, not a shelf. */
+const WALL_MIN = 5;
+
+/**
+ * Their games as a straight wall behind the card: the newest at the top,
+ * where the shading is lightest. Short of enough to fill it, the covers
+ * come round again, each row starting further along so no two sit
+ * together twice.
+ */
+export const coverWall = (covers: string[]): Placed[] => {
+  if (covers.length < WALL_MIN) return [];
+  const { columns, rows, width, height, gap } = WALL;
+  const x0 = (WIDTH - (columns * (width + gap) - gap)) / 2;
+  const y0 = -90;
+  return Array.from({ length: columns * rows }, (_, i) => {
+    const row = Math.floor(i / columns);
+    const col = i % columns;
+    return {
+      url: covers[(i + row * 2) % covers.length]!,
+      left: x0 + col * (width + gap),
+      top: y0 + row * (height + gap),
+      width,
+      height,
+    };
+  });
+};
+
 /** Someone's level, figures and best badges as a picture to post, over
  *  the cover of what they logged last. */
 export const renderPlayerCard = async (
@@ -149,15 +179,17 @@ export const renderPlayerCard = async (
     ground(
       size,
       {
-        art: card.art,
-        dim: 0.25,
+        wall: coverWall(card.covers),
         tint,
+        // Dark enough over the avatar and name that the wall stays a
+        // backdrop, and nearly ink under the figures.
         shade: {
           to: "down",
           stops: [
-            [0, 0.2],
-            [0.45, 0.75],
-            [1, 0.96],
+            [0, 0.74],
+            [0.4, 0.84],
+            [0.62, 0.94],
+            [1, 0.97],
           ],
         },
       },

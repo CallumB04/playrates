@@ -38,6 +38,8 @@ describe("the daily chest", () => {
       range: { min: 1, max: 3 },
       tokens: null,
       next: { step: 1, range: { min: 1, max: 3 } },
+      // The next chest comes with their next day, midnight in UTC here.
+      nextAt: "2026-12-13T00:00:00.000Z",
     });
   });
 

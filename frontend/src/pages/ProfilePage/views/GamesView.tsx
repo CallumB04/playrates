@@ -1,5 +1,7 @@
 import { readList, writeList } from "../../../lib/listParam";
 import { useMemo } from "react";
+import { Dices } from "lucide-react";
+import PickNextButton from "../../../components/pickNext/PickNextButton";
 import { useSearchParams } from "react-router-dom";
 import {
     GAME_LOG_SORTS,
@@ -262,8 +264,10 @@ const GamesView = ({
         isWishlist ? (
             <WishlistSortControl
                 sort={wishlistSort}
+                direction={direction}
                 isMyAccount={isMyAccount}
                 onChange={setWishlistSort}
+                onDirection={(next) => setOrder({ direction: next })}
                 inForm={inForm}
             />
         ) : (
@@ -317,6 +321,7 @@ const GamesView = ({
                             wishlist={wishlist}
                             filters={wishlistFilters}
                             sort={wishlistSort}
+                            direction={direction}
                             isMyAccount={isMyAccount}
                             buildTileActions={buildTileActions}
                         />
@@ -327,6 +332,26 @@ const GamesView = ({
                    width: squeezed beside them, "Time played" and "Time to
                    beat" both read "Time…". */
                     <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto sm:flex-nowrap sm:gap-3">
+                        {/* The picker, small, beside a shelf that has games on
+                            it already; an empty one offers it in full. */}
+                        {isMyAccount &&
+                            activeSection === "playing" &&
+                            entries.length > 0 &&
+                            (stats?.byStatus.backlog ?? 0) > 0 && (
+                                <PickNextButton>
+                                    {(open) => (
+                                        <button
+                                            type="button"
+                                            onClick={open}
+                                            aria-label="Pick my next game from my backlog"
+                                            title="Pick my next game"
+                                            className="flex size-11 shrink-0 items-center justify-center rounded-sm border border-subtle bg-surface-raised text-content-secondary lift hover:border-strong hover:text-content"
+                                        >
+                                            <Dices size={16} aria-hidden />
+                                        </button>
+                                    )}
+                                </PickNextButton>
+                            )}
                         <ShelfFilters
                             search={{
                                 term,

@@ -1,4 +1,9 @@
-import type { Wrapped, WrappedPlayed, WrappedRated } from "@playrates/shared";
+import type {
+    WrappedFinished,
+    Wrapped,
+    WrappedPlayed,
+    WrappedRated,
+} from "@playrates/shared";
 
 export type SlideKind =
     | "intro"
@@ -15,6 +20,28 @@ export type SlideKind =
 /** Whether a slide has anything to say. One with nothing would be a blank
  *  page in the middle of the story, so it's left out rather than shown
  *  empty. */
+/**
+ * The first and last games of the year: by when they were started in it,
+ * from an API that says; by when they were finished before that. Null
+ * where one game would be both, which says nothing the games slide didn't.
+ */
+export const firstAndLast = (
+    w: Wrapped
+): {
+    first: WrappedFinished;
+    last: WrappedFinished;
+    by: "started" | "finished";
+} | null => {
+    const pair = (
+        first: WrappedFinished | null | undefined,
+        last: WrappedFinished | null | undefined,
+        by: "started" | "finished"
+    ) => (first && last && first.id !== last.id ? { first, last, by } : null);
+    return w.firstStarted !== undefined
+        ? pair(w.firstStarted, w.lastStarted, "started")
+        : pair(w.firstFinished, w.lastFinished, "finished");
+};
+
 const HAS: Record<SlideKind, (w: Wrapped) => boolean> = {
     intro: () => true,
     games: (w) => w.gamesLogged > 0,
@@ -25,11 +52,7 @@ const HAS: Record<SlideKind, (w: Wrapped) => boolean> = {
     platform: (w) => !!w.topPlatform,
     genre: (w) => !!w.topGenre,
     longest: (w) => !!w.longest && w.longest.hours > 0,
-    // One game both first and last says nothing the games slide didn't.
-    finished: (w) =>
-        !!w.firstFinished &&
-        !!w.lastFinished &&
-        w.firstFinished.id !== w.lastFinished.id,
+    finished: (w) => firstAndLast(w) !== null,
     topRated: (w) => w.topRated.length > 0,
     lowRated: (w) => lowRated(w).length > 0,
     end: () => true,
@@ -78,7 +101,7 @@ export const artFor = (kind: SlideKind, w: Wrapped): string | null => {
         case "longest":
             return w.longest?.coverUrl ?? null;
         case "finished":
-            return w.lastFinished?.coverUrl ?? null;
+            return firstAndLast(w)?.last.coverUrl ?? null;
         case "topRated":
             return w.topRated[0]?.coverUrl ?? null;
         case "lowRated":

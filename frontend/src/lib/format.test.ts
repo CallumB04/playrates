@@ -17,6 +17,7 @@ import {
     formatRating,
     formatRatingOutOfTen,
     formatRelease,
+    formatWait,
     formatReleaseShort,
     relativeTime,
     releaseYear,
@@ -378,5 +379,18 @@ describe("cn", () => {
 
     it("returns an empty string when nothing survives", () => {
         expect(cn(false, undefined)).toBe("");
+    });
+});
+
+describe("formatWait", () => {
+    it("says hours and minutes, then minutes alone", () => {
+        expect(formatWait((5 * 60 + 12) * 60_000)).toBe("5h 12m");
+        expect(formatWait(60 * 60_000)).toBe("1h 0m");
+        expect(formatWait(12 * 60_000)).toBe("12m");
+    });
+
+    it("never says nothing is left while something is", () => {
+        expect(formatWait(5_000)).toBe("1m");
+        expect(formatWait(0)).toBe("1m");
     });
 });

@@ -27,6 +27,7 @@ const openedToday: Chest = {
     opened: true,
     tokens: 4,
     next: { step: 4, range: { min: 4, max: 6 } },
+    nextAt: new Date(Date.now() + 5 * 60 * 60_000).toISOString(),
 };
 
 let opens: number;
@@ -92,7 +93,7 @@ describe("ChestMenu", () => {
         expect(screen.queryByTestId("chest-dot")).toBeNull();
     });
 
-    it("opens a popover saying what today's chest holds, and how long the run is", async () => {
+    it("opens a popover with what it holds and the run", async () => {
         asDesktop();
         renderWithProviders(<ChestMenu />);
         const user = userEvent.setup({ delay: null });
@@ -102,7 +103,7 @@ describe("ChestMenu", () => {
         expect(
             await screen.findByRole("dialog", { name: "Daily chest" })
         ).toBeInTheDocument();
-        expect(screen.getByText("Holds 3–5 tokens today.")).toBeInTheDocument();
+        expect(screen.getByRole("status")).toHaveTextContent("+3–5 tokens");
         expect(screen.getByText("3 days in a row")).toBeInTheDocument();
         expect(await ready()).toHaveAttribute("aria-expanded", "true");
     });
@@ -119,17 +120,23 @@ describe("ChestMenu", () => {
         await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
     });
 
-    it("opens once from the phone's sheet, saying what it gave and what tomorrow's holds", async () => {
+    it("opens once from the phone's sheet, saying what it gave and no more", async () => {
         renderWithProviders(<ChestMenu />);
         const user = userEvent.setup({ delay: null });
 
         await user.click(await ready());
-        await user.click(await screen.findByRole("button", { name: "Open" }));
-
-        expect(await screen.findByRole("status")).toHaveTextContent(
-            "+4 tokens today. Tomorrow’s holds 4–6 tokens."
+        await user.click(
+            await screen.findByRole("button", { name: "Open chest" })
         );
-        expect(screen.queryByRole("button", { name: "Open" })).toBeNull();
+
+        const status = await screen.findByRole("status");
+        expect(status).toHaveTextContent("+4 tokens");
+        expect(status).not.toHaveTextContent(/today/);
+        expect(status).not.toHaveTextContent(/Tomorrow/);
+        // Still there, shut, saying when the next one comes.
+        expect(
+            screen.getByRole("button", { name: /Next chest in \d+h \d+m/ })
+        ).toBeDisabled();
         expect(screen.queryByTestId("chest-dot")).toBeNull();
         expect(opens).toBe(1);
     });

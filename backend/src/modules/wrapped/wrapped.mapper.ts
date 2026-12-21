@@ -33,6 +33,8 @@ export interface WrappedRow {
   longest: (WrappedGameRow & { hours: number | string }) | null;
   firstFinished: WrappedFinishedRow | null;
   lastFinished: WrappedFinishedRow | null;
+  firstStarted?: WrappedFinishedRow | null;
+  lastStarted?: WrappedFinishedRow | null;
   hoursBeat: number | null;
   hoursCompared: number;
   played: (WrappedGameRow & {
@@ -86,6 +88,8 @@ export const toWrappedFigures = (row: WrappedRow): WrappedFigures => ({
   })),
   firstFinished: orNull(row.firstFinished, toWrappedFinished),
   lastFinished: orNull(row.lastFinished, toWrappedFinished),
+  firstStarted: orNull(row.firstStarted ?? null, toWrappedFinished),
+  lastStarted: orNull(row.lastStarted ?? null, toWrappedFinished),
   hoursBeat: row.hoursBeat,
   hoursCompared: row.hoursCompared,
   played: (row.played ?? []).map((g): WrappedPlayed => ({

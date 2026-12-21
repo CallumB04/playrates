@@ -151,7 +151,7 @@ const story = (
               ),
             ])
           : el("div", {}),
-        signature(52, "Wrapped"),
+        signature(52, `Wrapped ${w.year}`),
       ],
     ),
   ]);
@@ -188,7 +188,7 @@ const wide = (
           { gap: 48 },
           headline.map((s) => stat(s.value, s.label)),
         ),
-        signature(36, "Wrapped"),
+        signature(36, `Wrapped ${w.year}`),
       ],
     ),
     ...(top.length > 0

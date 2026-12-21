@@ -17,6 +17,10 @@ const SPIN_MS = 5200;
 const EASE = "cubic-bezier(0.06, 0.6, 0.1, 1)";
 /** The pause on the pick before it's named, long enough for it to pop. */
 const HOLD_MS = 1400;
+/** Stopped a little off the middle, it locks over the edge and glides on
+ *  to the middle, so the pick comes forward where the marker was. */
+const SNAP_MS = 420;
+const SNAP_EASE = "cubic-bezier(0.25, 1, 0.5, 1)";
 /** Where a waiting reel stands: a cover between the notches, with more
  *  either side of it. */
 const START = 2;
@@ -48,6 +52,9 @@ const PickReel = ({
     const [to, setTo] = useState<number | null>(null);
     const [moving, setMoving] = useState(false);
     const [stopped, setStopped] = useState(mode === "landed");
+    // The pick's own middle, to snap to once the run has slowed to a stop.
+    const [snapping, setSnapping] = useState(false);
+    const middleOf = useRef<number | null>(null);
 
     useLayoutEffect(() => {
         const centre = (i: number) => {
@@ -72,6 +79,7 @@ const PickReel = ({
             return;
         }
         setTo(start);
+        middleOf.current = middle;
         const width = (track.current!.children[landAt] as HTMLElement)
             .offsetWidth;
         const off = (Math.random() * 2 - 1) * width * 0.34;
@@ -149,14 +157,25 @@ const PickReel = ({
                 <div
                     ref={track}
                     onTransitionEnd={(e) => {
-                        if (e.target === track.current) setStopped(true);
+                        if (e.target !== track.current) return;
+                        const middle = middleOf.current;
+                        if (snapping || middle === null || to === middle) {
+                            setStopped(true);
+                            return;
+                        }
+                        // The run has stopped off the middle: lock on.
+                        tick(1);
+                        setSnapping(true);
+                        setTo(middle);
                     }}
                     className="flex w-max gap-2 px-2 will-change-transform"
                     style={{
                         transform: `translateX(${-(to ?? 0)}px)`,
-                        transition: moving
-                            ? `transform ${SPIN_MS}ms ${EASE}`
-                            : undefined,
+                        transition: snapping
+                            ? `transform ${SNAP_MS}ms ${SNAP_EASE}`
+                            : moving
+                              ? `transform ${SPIN_MS}ms ${EASE}`
+                              : undefined,
                     }}
                 >
                     {reel.map((c, i) =>
@@ -188,7 +207,7 @@ const PickReel = ({
                                     stopped
                                         ? "opacity-0 transition-opacity duration-700"
                                         : mode === "idle"
-                                          ? "opacity-60"
+                                          ? "opacity-75"
                                           : "opacity-55 brightness-90 transition-[opacity,filter] duration-150 data-under:opacity-100 data-under:brightness-110"
                                 )}
                             />

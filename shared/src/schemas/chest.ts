@@ -71,6 +71,9 @@ export interface DailyChest {
   tokens: number | null;
   /** Tomorrow's step and range, if it's opened today. */
   next: { step: number; range: ChestRange };
+  /** When the next chest can be opened: the start of the member's next
+   *  day. Absent from an API older than it. */
+  nextAt?: string;
 }
 
 export interface OpenedChest extends DailyChest {

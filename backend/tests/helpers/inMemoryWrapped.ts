@@ -134,6 +134,20 @@ export const createInMemoryWrapped = (
         (a, b) => b.on.localeCompare(a.on) || byTitle(a, b),
       )[0];
 
+      const starts = logs
+        .filter(
+          (l) =>
+            l.start_date !== null && Number(l.start_date.slice(0, 4)) === year,
+        )
+        .map((l) => ({ ...gameRow(l.game_id), started_on: l.start_date! }));
+      const byStart = (dir: 1 | -1) =>
+        [...starts].sort(
+          (a, b) =>
+            dir * a.started_on.localeCompare(b.started_on) || byTitle(a, b),
+        )[0];
+      const firstStarted = byStart(1);
+      const lastStarted = byStart(-1);
+
       const totals = new Map<string, number>();
       for (const l of everyoneLogs) {
         totals.set(
@@ -206,6 +220,10 @@ export const createInMemoryWrapped = (
               finished_on: lastFinished.on,
             }
           : null,
+        firstStarted: firstStarted
+          ? { ...firstStarted, finished_on: null }
+          : null,
+        lastStarted: lastStarted ? { ...lastStarted, finished_on: null } : null,
         hoursBeat:
           hours > 0
             ? Math.floor(

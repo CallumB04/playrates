@@ -1,5 +1,6 @@
 import { useId, useState, type ReactNode } from "react";
 import { Link } from "react-router-dom";
+import { ChevronDown } from "lucide-react";
 import {
     BirthDateSchema,
     type AboutField,
@@ -61,6 +62,48 @@ const Group = ({ label, children }: { label: string; children: ReactNode }) => (
         {children}
     </div>
 );
+
+/** A part of the Socials tab, shut until it's wanted, saying how many are
+ *  filled. One holding a mistake stays open, so it can be seen. */
+const Fold = ({
+    label,
+    filled,
+    defaultOpen,
+    flagged,
+    children,
+}: {
+    label: string;
+    filled: number;
+    defaultOpen: boolean;
+    flagged: boolean;
+    children: ReactNode;
+}) => {
+    const [open, setOpen] = useState(defaultOpen);
+    return (
+        <details
+            open={open || flagged}
+            onToggle={(e) => setOpen(e.currentTarget.open)}
+            className="group rounded-md border border-subtle"
+        >
+            <summary className="flex min-h-12 cursor-pointer list-none items-center gap-3 px-3 text-body-sm font-medium text-content [&::-webkit-details-marker]:hidden">
+                <span className="flex-1">{label}</span>
+                {filled > 0 && (
+                    <span className="text-label text-content-muted">
+                        {filled} added
+                    </span>
+                )}
+                <ChevronDown
+                    size={16}
+                    aria-hidden
+                    className="text-content-muted transition-transform group-open:rotate-180 motion-reduce:transition-none"
+                />
+            </summary>
+            <div className="flex flex-col gap-3 border-t border-subtle p-3">
+                {children}
+            </div>
+        </details>
+    );
+};
 
 const Panel = ({
     id,
@@ -188,6 +231,13 @@ const EditProfilePopup: React.FC<EditProfilePopupProps> = ({
                 />
             )
         );
+
+    const rowsOf = (of: View, half: boolean) =>
+        ABOUT_ROWS.filter((row) => row.group === of && !!row.half === half);
+    const filledIn = (of: View, half = false) =>
+        rowsOf(of, half).filter((row) => about[row.field].trim() !== "").length;
+    const flaggedIn = (of: View, half = false) =>
+        rowsOf(of, half).some((row) => !!aboutErrors[row.field]);
 
     const sameLetters = username.toLowerCase() === user.username.toLowerCase();
     const fieldsDirty =
@@ -406,18 +456,31 @@ const EditProfilePopup: React.FC<EditProfilePopupProps> = ({
                     </Field>
                     <PrivacyNote />
                 </Panel>
+                {/* Folded in two: open together, the links and IDs made the
+                    popup taller than most screens. */}
                 <Panel id={panelId("socials")} shown={view === "socials"}>
-                    {inputsFor("socials")}
-                    <div className="flex flex-col gap-1">
-                        <p className="text-label text-content">Gamer IDs</p>
+                    <Fold
+                        label="Social links"
+                        filled={filledIn("socials")}
+                        flagged={flaggedIn("socials")}
+                        defaultOpen={false}
+                    >
+                        {inputsFor("socials")}
+                    </Fold>
+                    <Fold
+                        label="Gamer IDs"
+                        filled={filledIn("socials", true)}
+                        flagged={flaggedIn("socials", true)}
+                        defaultOpen={false}
+                    >
                         <p className="text-label-sm text-content-muted">
                             For friends to add you. Nobody else sees them unless
                             you change that in Settings.
                         </p>
-                    </div>
-                    <div className="grid gap-3 sm:grid-cols-2">
-                        {inputsFor("socials", true)}
-                    </div>
+                        <div className="grid gap-3 sm:grid-cols-2">
+                            {inputsFor("socials", true)}
+                        </div>
+                    </Fold>
                     <PrivacyNote />
                 </Panel>
                 <Panel id={panelId("look")} shown={view === "look"}>

@@ -1,21 +1,21 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { useQueryClient } from "@tanstack/react-query";
 import { MAX_CHEST_STEP, type DailyChest } from "@playrates/shared";
 import Button from "../ui/Button";
 import { TokenCoin } from "../progress/TokenAmount";
 import { useOpenChest } from "../../hooks/queries/useChest";
 import { cn } from "../../lib/cn";
-import { plural } from "../../lib/format";
+import { formatWait, plural } from "../../lib/format";
+import { queryKeys } from "../../api";
 import ChestArt from "./ChestArt";
 
 const COINS = ["22%", "44%", "64%"];
 
-const range = ({ min, max }: { min: number; max: number }) =>
-    `${min}–${max} tokens`;
-
 /**
  * The day's chest, behind the header's chest: a few tokens for coming back,
- * more for each day in a row, a step back for each day missed. What it
- * holds is shown before it's opened, and nothing counts down or nags.
+ * more for each day in a row, a step back for each day missed. Kept simple:
+ * what it holds, then what it gave; tomorrow's stays the API's business,
+ * and nothing nags.
  */
 const ChestPanel = ({
     chest,
@@ -25,8 +25,27 @@ const ChestPanel = ({
     titleId: string;
 }) => {
     const open = useOpenChest();
+    const client = useQueryClient();
     // Opened here and now, so the lid lifts once; not on a later look.
     const [fresh, setFresh] = useState(false);
+    // Ticks each half minute while there's a next chest to wait for.
+    const [now, setNow] = useState(() => Date.now());
+    const waitUntil = chest.opened ? chest.nextAt : undefined;
+    const left = waitUntil ? Date.parse(waitUntil) - now : null;
+    useEffect(() => {
+        if (!waitUntil) return;
+        const id = window.setInterval(() => setNow(Date.now()), 30_000);
+        return () => window.clearInterval(id);
+    }, [waitUntil]);
+    // The wait's over: ask again, and the new day's chest comes back shut.
+    const ready = left !== null && left <= 0;
+    useEffect(() => {
+        if (ready) {
+            void client.invalidateQueries({
+                queryKey: queryKeys.progress.chest,
+            });
+        }
+    }, [ready, client]);
 
     return (
         <div className="isolate">
@@ -63,65 +82,68 @@ const ChestPanel = ({
                     >
                         Daily chest
                     </h2>
+                    {/* One row, centred, so the coin and figure sit level
+                        with the words rather than on their baseline. */}
                     <p
                         role="status"
-                        className="mt-0.5 text-body-sm text-content-secondary"
+                        className="mt-1 flex items-center gap-1.5 text-body-sm text-content-secondary"
                     >
-                        {chest.opened ? (
-                            <>
-                                <span className="inline-flex items-center gap-1 font-mono font-semibold text-content tabular-nums">
-                                    <TokenCoin className="size-3.5" />+
-                                    {chest.tokens}
-                                </span>{" "}
-                                {plural(chest.tokens ?? 0, "token")} today.
-                                Tomorrow’s holds {range(chest.next.range)}.
-                            </>
-                        ) : (
-                            <>Holds {range(chest.range)} today.</>
-                        )}
+                        {/* What it holds before, what it gave after: the
+                            same line either way. */}
+                        <TokenCoin className="size-4 shrink-0" />
+                        <span className="font-mono font-semibold text-content tabular-nums">
+                            {chest.opened
+                                ? `+${chest.tokens}`
+                                : `+${chest.range.min}–${chest.range.max}`}
+                        </span>{" "}
+                        {chest.opened
+                            ? plural(chest.tokens ?? 0, "token")
+                            : "tokens"}
                     </p>
                 </div>
             </div>
             <Steps step={chest.step} />
-            {!chest.opened && (
+            {/* Still there once opened, shut until the next one, so it's
+                plain when to come back. */}
+            {(!chest.opened || left !== null) && (
                 <Button
                     onClick={() =>
                         open.mutate(undefined, {
                             onSuccess: () => setFresh(true),
                         })
                     }
-                    disabled={open.isPending}
+                    disabled={chest.opened || open.isPending}
                     className="mt-4 w-full"
                 >
-                    {open.isPending ? "Opening…" : "Open"}
+                    {chest.opened
+                        ? `Next chest in ${formatWait(left ?? 0)}`
+                        : open.isPending
+                          ? "Opening…"
+                          : "Open chest"}
                 </Button>
             )}
         </div>
     );
 };
 
-/** Five marks for the five steps, and the same in words. */
+/** Five bars across the panel, one lit for each day in a row: the bars
+ *  say it, the words are for a screen reader. */
 const Steps = ({ step }: { step: number }) => (
-    <div className="mt-3 flex flex-wrap items-center gap-x-2 gap-y-1">
-        <span aria-hidden className="flex gap-1">
-            {Array.from({ length: MAX_CHEST_STEP }, (_, i) => (
-                <span
-                    key={i}
-                    className={cn(
-                        "h-1.5 w-4 rounded-xs",
-                        i < step
-                            ? "bg-[linear-gradient(90deg,#fff1b8,#f2c94c,#c08a12)]"
-                            : "bg-surface-sunken"
-                    )}
-                />
-            ))}
-        </span>
-        <span className="text-label-sm text-content-muted">
-            {step === 1
-                ? "Grows a step for each day in a row"
-                : step >= MAX_CHEST_STEP
-                  ? `${step} days in a row: as big as it gets`
-                  : `${step} days in a row`}
+    <div className="mt-4 flex gap-1.5">
+        {Array.from({ length: MAX_CHEST_STEP }, (_, i) => (
+            <span
+                key={i}
+                aria-hidden
+                className={cn(
+                    "h-2 flex-1 rounded-xs",
+                    i < step
+                        ? "bg-[linear-gradient(90deg,#fff1b8,#f2c94c,#c08a12)]"
+                        : "bg-strong"
+                )}
+            />
+        ))}
+        <span className="sr-only">
+            {step} {plural(step, "day")} in a row
         </span>
     </div>
 );

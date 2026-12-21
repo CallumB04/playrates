@@ -125,9 +125,8 @@ describe("WrappedPage", () => {
         for (let i = 0; i < 12; i += 1)
             await userEvent.keyboard("{ArrowRight}");
         at("10 of 10");
-        expect(
-            screen.getByRole("button", { name: "Next slide" })
-        ).toHaveAttribute("aria-disabled", "true");
+        // Nothing to go on to: no Next at the end.
+        expect(screen.queryByRole("button", { name: "Next slide" })).toBeNull();
     });
 
     it("turns on with a tap on the right and back with one on the left", async () => {
@@ -218,7 +217,9 @@ describe("WrappedPage", () => {
             );
         }
         expect(
-            within(slide()).getByRole("heading", { name: "Rated lowest" })
+            within(slide()).getByRole("heading", {
+                name: "tester’s least favourite games of 2026",
+            })
         ).toBeInTheDocument();
         expect(within(slide()).getByText("Game 8")).toBeInTheDocument();
     });
@@ -246,7 +247,7 @@ describe("WrappedPage", () => {
         expect(await screen.findByText("Profile page")).toBeInTheDocument();
     });
 
-    it("ends on the picture, and shares it with the viewer's invite on the link", async () => {
+    it("ends on the year, and shares its picture with the viewer's invite on the link", async () => {
         auth.user = buildProfile({ username: "kai" });
         const wrapped = buildWrapped();
         serve(wrapped);
@@ -257,11 +258,14 @@ describe("WrappedPage", () => {
         });
         for (let i = 0; i < 9; i += 1) await userEvent.keyboard("{ArrowRight}");
 
-        const picture = within(slide()).getByRole("img", {
-            name: "tester’s PlayRates Wrapped 2026: 24 games",
-        });
         const src = `http://localhost:3000/api/v1/wrapped/tester/2026/image.png?layout=story&v=${encodeURIComponent(wrappedVersion(wrapped))}`;
-        expect(picture).toHaveAttribute("src", src);
+        // The year is drawn on the slide itself; the drawn picture, slow to
+        // make, is fetched for the share sheet alone.
+        expect(
+            [...slide().querySelectorAll("img")].map((img) =>
+                img.getAttribute("src")
+            )
+        ).not.toContain(src);
         expect(
             screen.getByRole("link", { name: "See your own 2026" })
         ).toHaveAttribute("href", "/user/kai/wrapped/2026");

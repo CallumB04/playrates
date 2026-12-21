@@ -33,6 +33,9 @@ import { isOnboardedLocally } from "../onboarding/onboardedLocally";
 
 // Each shows now and then, so none rides along with every page.
 const LaunchReveal = lazy(() => import("./LaunchReveal"));
+/** How long after a level's popup the next level is a toast instead. */
+const SECOND_POPUP_GAP_MS = 2 * 60_000;
+
 const LevelUpMoment = lazy(() => import("./LevelUpMoment"));
 const ShareSheet = lazy(() => import("../share/ShareSheet"));
 
@@ -60,9 +63,20 @@ const ProgressMoments = () => {
     const { data } = useProgress();
     const seen = useMarkSeen();
     const revealed = useMarkRevealed();
-    const quiet = useQuietCelebrations();
+    const quietChosen = useQuietCelebrations();
+    /* Once one level has had its popup, the next for a little while is a
+       toast: an import pays out in rounds, and stopping someone again for
+       each is a popup too many. */
+    const closedAt = useRef(0);
+    const quiet =
+        quietChosen || Date.now() - closedAt.current < SECOND_POPUP_GAP_MS;
     const handled = useRef(new Set<string>());
     // Levels gained together, or while waiting, are one moment: "3 to 5".
+    /* The highest level a popup has been shown for, this visit: kept the
+       moment it shows, not on closing, so XP still landing (a 400-game
+       import pays in several rounds) can't bring the same level back up
+       four times. */
+    const celebrated = useRef(0);
     const [level, setLevel] = useState<{ from: number; to: number } | null>(
         null
     );
@@ -72,6 +86,22 @@ const ProgressMoments = () => {
     // open: the welcome, a finished Gaming 25's share, the sign-up form.
     const paused = useAtAPause(level !== null && !revealing && !welcoming);
     const turn = useNoDialogOpen(paused);
+    /* Held open once it's up: it waits for a pause in clicking to appear,
+       and the press on "Nice" was itself a click, so it hid before the
+       press landed and came back at the next pause, again and again. */
+    const ready = !revealing && level !== null && turn && !welcoming;
+    const [held, setHeld] = useState(false);
+    useEffect(() => {
+        if (ready) setHeld(true);
+    }, [ready]);
+    const up = level !== null && !revealing && !welcoming && (ready || held);
+    // Celebrated as it shows: closing it, or not, can't bring it back.
+    const shownLevel = up ? level!.to : null;
+    useEffect(() => {
+        if (shownLevel === null || !user) return;
+        celebrated.current = Math.max(celebrated.current, shownLevel);
+        noteSeen(user.id, { level: shownLevel });
+    }, [shownLevel, user]);
 
     /* Kept here first, so a refused save can't replay the moment, then
        sent until it lands. */
@@ -222,7 +252,8 @@ const ProgressMoments = () => {
 
         const before = Math.max(
             levelFor(data.xp - gains.reduce((n, g) => n + g.xp, 0)).level,
-            here.level
+            here.level,
+            celebrated.current
         );
         const to = data.level.level;
         if (before < to) {
@@ -257,9 +288,11 @@ const ProgressMoments = () => {
         revealed.mutate();
     };
 
-    const showing = !revealing && level !== null && turn && !welcoming;
+    const showing = up;
     const done = () => {
         if (level) noteSeen(user.id, { level: level.to });
+        if (!quiet) closedAt.current = Date.now();
+        setHeld(false);
         setLevel(null);
     };
 
