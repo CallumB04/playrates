@@ -80,8 +80,8 @@ const DISALLOW = ["/admin", "/settings", "/community/new", "/api/"];
 
 /**
  * AI crawlers, named so a later change to the wildcard can't shut them out by
- * accident. The search and answer engines fetch a page to cite it; the
- * training crawlers read the site for their models. Both are welcome.
+ * accident. ChatGPT, Claude, Gemini and Perplexity fetch a page to cite it,
+ * and Claude and Gemini also learn from the site.
  */
 export const AI_CRAWLERS = [
   // search and answers
@@ -92,11 +92,25 @@ export const AI_CRAWLERS = [
   "Claude-SearchBot",
   "Claude-User",
   // training
-  "GPTBot",
   "ClaudeBot",
   "CCBot",
   "Google-Extended",
   "Applebot-Extended",
+];
+
+/**
+ * Shut out: each walked the whole catalogue many times a day and used up the
+ * Hobby plan's CPU. ChatGPT still finds the site through OAI-SearchBot. The
+ * Vercel firewall turns them away too, since a crawler rereads this slowly.
+ */
+export const BLOCKED_CRAWLERS = [
+  "GPTBot",
+  "meta-externalagent",
+  "meta-externalfetcher",
+  "meta-webindexer",
+  "FacebookBot",
+  "Bytespider",
+  "ShapBot",
 ];
 
 /* A crawler follows the group naming it and ignores "*", so the named group
@@ -112,6 +126,9 @@ export const robotsTxt = (production: boolean): string =>
         ...group(["*"]),
         "",
         ...group(AI_CRAWLERS),
+        "",
+        ...BLOCKED_CRAWLERS.map((agent) => `User-agent: ${agent}`),
+        "Disallow: /",
         "",
         `Sitemap: ${SITE_ORIGIN}/sitemap.xml`,
         "",
