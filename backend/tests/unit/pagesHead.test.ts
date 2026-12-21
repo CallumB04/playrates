@@ -21,6 +21,7 @@ import {
 import {
   gamePages,
   AI_CRAWLERS,
+  BLOCKED_CRAWLERS,
   robotsTxt,
   sitemapIndex,
   urlSet,
@@ -265,13 +266,30 @@ describe("sitemaps", () => {
     const rules = (lines: string[]) =>
       lines.filter((l) => l.startsWith("Disallow:"));
     const wildcard = groups.find((g) => g.includes("User-agent: *"))!;
-    const named = groups.find((g) => g.includes("User-agent: GPTBot"))!;
+    const named = groups.find((g) => g.includes("User-agent: ClaudeBot"))!;
 
     for (const agent of AI_CRAWLERS) {
       expect(named).toContain(`User-agent: ${agent}`);
     }
     expect(rules(named)).toEqual(rules(wildcard));
     expect(rules(named)).not.toContain("Disallow: /");
+  });
+
+  it("shuts the crawlers that ate the CPU out of everything, and only them", () => {
+    const groups = robotsTxt(true)
+      .split("\n\n")
+      .map((block) => block.split("\n").filter(Boolean));
+    const blocked = groups.find((g) => g.includes("User-agent: GPTBot"))!;
+
+    for (const agent of BLOCKED_CRAWLERS) {
+      expect(blocked).toContain(`User-agent: ${agent}`);
+    }
+    expect(blocked.filter((l) => l.startsWith("Disallow:"))).toEqual([
+      "Disallow: /",
+    ]);
+    for (const agent of [...AI_CRAWLERS, "*"]) {
+      expect(blocked).not.toContain(`User-agent: ${agent}`);
+    }
   });
 });
 
