@@ -105,15 +105,15 @@ export const needsYou = (
             to: "/admin/announcements?view=patch-notes",
         });
     }
-    // From 1 December until it's sent, every year.
+    // From 1 December until it's published, every year.
     if (attention.wrapped) {
         const { year, open } = attention.wrapped;
         items.push({
             key: "wrapped",
-            text: `PlayRates Wrapped ${year} hasn’t gone out`,
+            text: `PlayRates Wrapped ${year} isn’t out yet`,
             detail: open
-                ? "It’s open, but nobody has been told"
-                : "It opens on 10 December",
+                ? "Only admins can see it until it’s published"
+                : "It can be published from 10 December",
             to: "/admin/announcements?view=wrapped",
         });
     }

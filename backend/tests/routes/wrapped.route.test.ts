@@ -17,6 +17,7 @@ import {
   buildProfile,
 } from "../helpers/fixtures.js";
 import type { GameLogRow } from "../../src/types/database.types.js";
+import { wrappedPublishedKey } from "../../src/modules/wrapped/wrapped.ready.js";
 
 const OPEN = "2026-12-12T12:00:00.000Z";
 const URL_2026 = "/api/v1/users/devuser/wrapped/2026";
@@ -88,8 +89,11 @@ const logs: GameLogRow[] = [
   }),
 ];
 
+const PUBLISHED = { [wrappedPublishedKey(2026)]: "2026-12-10T09:00:00.000Z" };
+
 const seed = (overrides: object = {}) => ({
   ...baseSeed(),
+  settings: PUBLISHED,
   games,
   platformSystems: [
     buildPlatformSystem(),
@@ -533,6 +537,50 @@ describe("the Wrapped picture", () => {
     expect(
       (await request(app).get("/api/v1/wrapped/nobody/2026/image.png")).status,
     ).toBe(404);
+  });
+});
+
+describe("before it's published", () => {
+  const unpublished = (admin = false) =>
+    buildTestApp({
+      seed: seed({
+        settings: {},
+        profiles: [
+          buildProfile(),
+          buildProfile({ id: USER_B, username: "frienduser", is_admin: admin }),
+        ],
+      }),
+    }).app;
+
+  it("isn't there for anyone, the member themself included", async () => {
+    const app = unpublished();
+    expect((await request(app).get(URL_2026)).status).toBe(404);
+    expect(
+      (
+        await request(app)
+          .get(URL_2026)
+          .set("Authorization", authHeader(USER_A))
+      ).status,
+    ).toBe(404);
+  });
+
+  it("is there for an admin, to look it over", async () => {
+    const app = unpublished(true);
+    const res = await request(app)
+      .get(URL_2026)
+      .set("Authorization", authHeader(USER_B));
+    expect(res.status).toBe(200);
+    expect(res.body.eligible).toBe(true);
+  });
+
+  it("draws no picture and previews no link, an admin's own included", async () => {
+    const app = unpublished(true);
+    expect(
+      (await request(app).get("/api/v1/wrapped/devuser/2026/image.png")).status,
+    ).toBe(404);
+    expect((await request(app).get("/user/devuser/wrapped/2026")).status).toBe(
+      404,
+    );
   });
 });
 

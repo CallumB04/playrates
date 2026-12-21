@@ -17,13 +17,13 @@ const status = (over: Partial<AdminWrapped>): AdminWrapped => ({
     year: 2026,
     opensOn: "2026-12-10",
     open: true,
-    sentAt: null,
+    publishedAt: null,
     emailed: false,
     ...over,
 });
 
 describe("WrappedSection", () => {
-    it("can't be sent before Wrapped opens", async () => {
+    it("can't be published before Wrapped opens", async () => {
         server.use(
             http.get(`${API}/admin/wrapped`, () =>
                 HttpResponse.json(status({ open: false }))
@@ -32,26 +32,29 @@ describe("WrappedSection", () => {
         renderWithProviders(<WrappedSection />);
 
         expect(
-            await screen.findByRole("button", { name: "Send Wrapped 2026" })
+            await screen.findByRole("button", { name: "Publish Wrapped 2026" })
         ).toBeDisabled();
-        expect(screen.getByText(/opens to members on/)).toBeInTheDocument();
+        expect(screen.getByText(/can be published from/)).toBeInTheDocument();
         expect(
             screen.queryByRole("link", { name: /Look over yours/ })
         ).toBeNull();
     });
 
-    it("asks before sending, then sends and says it's out", async () => {
+    it("asks before publishing, then publishes and says it's out", async () => {
         let sent = false;
         server.use(
             http.get(`${API}/admin/wrapped`, () =>
                 HttpResponse.json(
-                    status(sent ? { sentAt: "2026-12-12T09:00:00Z" } : {})
+                    status(sent ? { publishedAt: "2026-12-12T09:00:00Z" } : {})
                 )
             ),
-            http.post(`${API}/admin/wrapped/send`, () => {
+            http.post(`${API}/admin/wrapped/publish`, () => {
                 sent = true;
                 return HttpResponse.json(
-                    status({ sentAt: "2026-12-12T09:00:00Z", emailed: true })
+                    status({
+                        publishedAt: "2026-12-12T09:00:00Z",
+                        emailed: true,
+                    })
                 );
             })
         );
@@ -62,17 +65,17 @@ describe("WrappedSection", () => {
             await screen.findByRole("link", { name: /Look over yours/ })
         ).toHaveAttribute("href", "/user/calbgyn/wrapped/2026");
         await user.click(
-            screen.getByRole("button", { name: "Send Wrapped 2026" })
+            screen.getByRole("button", { name: "Publish Wrapped 2026" })
         );
         expect(sent).toBe(false);
 
         const ask = await screen.findByRole("dialog", {
-            name: "Send PlayRates Wrapped 2026?",
+            name: "Publish PlayRates Wrapped 2026?",
         });
-        await user.click(within(ask).getByRole("button", { name: "Send" }));
+        await user.click(within(ask).getByRole("button", { name: "Publish" }));
 
         expect(
-            await screen.findByRole("button", { name: "Sent" })
+            await screen.findByRole("button", { name: "Published" })
         ).toBeDisabled();
         expect(sent).toBe(true);
         expect(

@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 import { FIXED_PAGES, WRAPPED_FIRST_YEAR } from "@playrates/shared";
 import { describe, expect, it } from "vitest";
 import request from "supertest";
+import { wrappedPublishedKey } from "../../src/modules/wrapped/wrapped.ready.js";
 import { buildTestApp, USER_A, USER_B } from "../helpers/buildTestApp.js";
 import {
   baseSeed,
@@ -43,7 +44,9 @@ describe("rendered pages", () => {
     expect(response.text).toMatch(
       /<meta property="og:image" content="https:\/\/playrates\.app\/api\/v1\/share\/game\/1\.jpg\?v=[0-9a-f]{12}" \/>/,
     );
-    expect(response.text).toContain('<meta property="og:image:width" content="1200" />');
+    expect(response.text).toContain(
+      '<meta property="og:image:width" content="1200" />',
+    );
     expect(response.text).toContain('"@type":"AggregateRating"');
     expect(response.text).toContain(
       '<div id="root"><article class="prerender"><h1>The Witcher 3: Wild Hunt</h1>',
@@ -530,6 +533,7 @@ describe("every other page", () => {
         reviews: [buildReview({ id: 1 })],
         events: [buildEvent()],
         awardShows: [buildAwardShow()],
+        settings: { [wrappedPublishedKey(WRAPPED_FIRST_YEAR)]: "2026-12-10" },
       },
     });
 

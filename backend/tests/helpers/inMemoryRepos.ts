@@ -158,6 +158,8 @@ export interface SeedData {
   showcaseEvents?: number[];
   showcaseReveals?: RevealRow[];
   showcaseHype?: { user_id: string; reveal_id: number }[];
+  /** Admin settings, by key: a published Wrapped, say. */
+  settings?: Record<string, unknown>;
 }
 
 export interface InMemoryState {
@@ -223,6 +225,7 @@ export interface InMemoryState {
   showcaseEvents: number[];
   showcaseReveals: RevealRow[];
   showcaseHype: { user_id: string; reveal_id: number }[];
+  settings: Map<string, unknown>;
   xpEvents: XpEventState[];
   tokenEvents: TokenEventState[];
   dailyChests: { user_id: string; day: string; step: number; tokens: number }[];
@@ -346,6 +349,7 @@ export const createInMemoryRepos = (
     showcaseEvents: [...(seed.showcaseEvents ?? [])],
     showcaseReveals: (seed.showcaseReveals ?? []).map((r) => ({ ...r })),
     showcaseHype: [...(seed.showcaseHype ?? [])],
+    settings: new Map(Object.entries(seed.settings ?? {})),
     xpEvents: [],
     tokenEvents: [],
     dailyChests: [],

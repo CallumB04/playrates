@@ -22,6 +22,11 @@ const NETWORK_ICONS: Record<ShareTarget, typeof SiX> = {
     facebook: SiFacebook,
 };
 
+const TILE =
+    "flex min-h-12 w-full cursor-pointer items-center gap-2.5 rounded-sm border border-subtle bg-surface-sunken px-3.5 text-body-sm font-medium text-content-secondary lift " +
+    "hover:border-strong hover:bg-surface-hover hover:text-content disabled:cursor-not-allowed disabled:opacity-60 " +
+    "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand";
+
 // 40px to the eye, 44px to a thumb: seven fit a phone's row with room
 // between them.
 const ICON =
@@ -102,6 +107,7 @@ export const ShareTargets = ({
     nativeLabel = "Share",
     busy = false,
     align = "center",
+    tiles = false,
     className,
 }: {
     url: string;
@@ -111,6 +117,9 @@ export const ShareTargets = ({
     busy?: boolean;
     /** Centred under a picture; from the left in a column of actions. */
     align?: "center" | "start";
+    /** Each network named on a tile of its own, two to a row: beside a tall
+     *  picture, a row of small round icons left the column mostly empty. */
+    tiles?: boolean;
     className?: string;
 }) => {
     const notify = useNotify();
@@ -130,22 +139,24 @@ export const ShareTargets = ({
         <ul
             aria-label="Share it to"
             className={cn(
-                "flex gap-2.5 sm:gap-3",
-                align === "start" ? "justify-start" : "justify-center",
+                tiles ? "grid grid-cols-2 gap-2" : "flex gap-2.5 sm:gap-3",
+                !tiles &&
+                    (align === "start" ? "justify-start" : "justify-center"),
                 className
             )}
         >
             {native && (
-                <li>
+                <li className={cn(tiles && "col-span-2")}>
                     <button
                         type="button"
                         onClick={onNative ?? (() => void shareLink())}
                         disabled={busy}
-                        aria-label={nativeLabel}
-                        title={nativeLabel}
-                        className={ICON}
+                        aria-label={tiles ? undefined : nativeLabel}
+                        title={tiles ? undefined : nativeLabel}
+                        className={tiles ? TILE : ICON}
                     >
-                        <Share2 size={18} aria-hidden />
+                        <Share2 size={tiles ? 16 : 18} aria-hidden />
+                        {tiles && nativeLabel}
                     </button>
                 </li>
             )}
@@ -157,11 +168,12 @@ export const ShareTargets = ({
                             href={link.href}
                             target="_blank"
                             rel="noopener noreferrer"
-                            aria-label={link.label}
-                            title={link.label}
-                            className={ICON}
+                            aria-label={tiles ? undefined : link.label}
+                            title={tiles ? undefined : link.label}
+                            className={tiles ? TILE : ICON}
                         >
-                            <Icon size={18} aria-hidden />
+                            <Icon size={tiles ? 16 : 18} aria-hidden />
+                            {tiles && link.label}
                         </a>
                     </li>
                 );

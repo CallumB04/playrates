@@ -84,7 +84,7 @@ const ChestPanel = ({
                     </h2>
                     {/* One row, centred, so the coin and figure sit level
                         with the words rather than on their baseline. Shut,
-                        it's what might be inside; open, what came out. */}
+                        it's what might be inside; open, what it gave. */}
                     <p
                         role="status"
                         className="mt-1 flex items-center gap-1.5 text-body-sm text-content-secondary"
@@ -105,11 +105,6 @@ const ChestPanel = ({
                                 tokens inside
                             </>
                         )}
-                    </p>
-                    <p className="mt-0.5 text-label-sm text-content-muted">
-                        {chest.opened
-                            ? `It could have held ${chest.range.min} to ${chest.range.max}.`
-                            : "Open it to see how many you get."}
                     </p>
                 </div>
             </div>

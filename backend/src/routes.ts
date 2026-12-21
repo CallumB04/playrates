@@ -295,6 +295,7 @@ export const buildRoutes = ({
     repos.profiles,
     profileGate,
     canSeeExplicit,
+    repos.admin,
   );
   const wrappedReady = createWrappedReady(
     repos.wrapped,

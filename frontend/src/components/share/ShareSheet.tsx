@@ -132,15 +132,16 @@ const ShareSheet = ({
             tone="plain"
         >
             {/* The thing being shared on the left, whole and at its own
-                shape, edged and nothing more; what to do with it on the
-                right, from the top, each part named. */}
-            <div className="grid grid-cols-[minmax(0,1fr)] gap-6 sm:grid-cols-[auto_minmax(0,1fr)] sm:items-start sm:gap-8">
+                shape, edged and nothing more. On the right, taking it
+                away at the top and the networks at the foot, level with
+                the picture's own top and bottom. */}
+            <div className="grid grid-cols-[minmax(0,1fr)] gap-6 sm:grid-cols-[auto_minmax(0,1fr)] sm:gap-8">
                 <div
                     className={cn(
-                        "relative justify-self-center overflow-hidden rounded-md bg-surface-sunken shadow-plate ring-1 ring-subtle",
+                        "relative self-start justify-self-center overflow-hidden rounded-md bg-surface-sunken shadow-plate ring-1 ring-subtle",
                         aspect,
                         aspect === "aspect-9/16"
-                            ? "h-[min(46dvh,420px)] sm:h-[440px]"
+                            ? "h-[min(46dvh,420px)] sm:h-[400px]"
                             : "w-[min(62vw,240px)] sm:w-64"
                     )}
                 >
@@ -178,7 +179,7 @@ const ShareSheet = ({
                         </Button>
                     )}
                     <CopyLink url={url} />
-                    <section className="mt-3 flex flex-col gap-2">
+                    <section className="mt-3 flex flex-col gap-2 sm:mt-auto sm:pt-3">
                         <h3 className={PART}>Share it to</h3>
                         <ShareTargets
                             url={url}
@@ -186,7 +187,7 @@ const ShareSheet = ({
                             onNative={() => void shareNative()}
                             nativeLabel={files ? "Share the picture" : "Share"}
                             busy={busy}
-                            align="start"
+                            tiles
                         />
                     </section>
                 </div>

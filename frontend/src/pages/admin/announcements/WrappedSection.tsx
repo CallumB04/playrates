@@ -15,20 +15,21 @@ import { useAuth } from "../../../contexts/AuthContext";
 import { useNotify } from "../../../contexts/NotificationContext";
 import {
     useAdminWrapped,
-    useSendWrapped,
+    usePublishWrapped,
 } from "../../../hooks/queries/useAdmin";
 import { cn } from "../../../lib/cn";
 import { formatDate } from "../../../lib/format";
 import { wrappedState } from "../lib/wrappedState";
 
 /**
- * The year's Wrapped, sent by hand: nobody is told until it's sent here,
- * so each year's can be changed and looked over first. Once sent, members
- * who qualify later are still told each evening until the window closes.
+ * The year's Wrapped, published by hand: until then only admins can see
+ * it, so each year's can be changed and looked over first. Publishing puts
+ * it on home pages and profiles and tells everyone at once; members who
+ * qualify later are still told each evening until the window closes.
  */
 const WrappedSection = () => {
     const { data: wrapped, isPending } = useAdminWrapped();
-    const send = useSendWrapped();
+    const publish = usePublishWrapped();
     const notify = useNotify();
     const { user } = useAuth();
     const [confirming, setConfirming] = useState(false);
@@ -65,26 +66,26 @@ const WrappedSection = () => {
                             aria-hidden
                             className={cn(
                                 "size-1.5 shrink-0 rounded-full",
-                                state === "sent" ? "bg-success" : "bg-warning"
+                                state === "published"
+                                    ? "bg-success"
+                                    : "bg-warning"
                             )}
                         />
-                        {state === "sent" ? (
+                        {state === "published" ? (
                             <span className="text-content-secondary">
-                                Sent {formatDate(wrapped.sentAt)}
+                                Published {formatDate(wrapped.publishedAt)}
                                 {wrapped.emailed
                                     ? ", with the news email."
                                     : ". The news email hasn’t gone yet, and is tried again each evening."}
                             </span>
                         ) : state === "ready" ? (
                             <span className="font-medium text-warning">
-                                Not sent yet. Members can open it, but nobody
-                                has been told.
+                                Not published yet. Only admins can see it.
                             </span>
                         ) : (
                             <span className="font-medium text-warning">
-                                Not sent yet. It opens to members on{" "}
-                                {formatDate(`${wrapped.opensOn}T12:00:00Z`)},
-                                and can be sent from then.
+                                Not published yet. It can be published from{" "}
+                                {formatDate(`${wrapped.opensOn}T12:00:00Z`)}.
                             </span>
                         )}
                     </p>
@@ -92,10 +93,12 @@ const WrappedSection = () => {
             </div>
 
             <p className="text-body-sm text-content-secondary">
-                Sending gives every member with at least {WRAPPED_MIN_GAMES}{" "}
-                games this year, seen in the last 90 days, a notification, and
-                emails everyone who gets news. Anyone who qualifies later is
-                told each evening until {WRAPPED_CLOSES_DAY} January.
+                Publishing puts it on everyone’s home page and profile, gives
+                every member with at least {WRAPPED_MIN_GAMES} games this year,
+                seen in the last 90 days, a notification, and emails everyone
+                who gets news. Anyone who qualifies later is told each evening.
+                It leaves home pages and profiles after {WRAPPED_CLOSES_DAY}{" "}
+                January.
             </p>
 
             <div className="flex flex-col gap-2 sm:flex-row">
@@ -104,7 +107,9 @@ const WrappedSection = () => {
                     disabled={state !== "ready"}
                     className="w-full sm:w-auto"
                 >
-                    {state === "sent" ? "Sent" : `Send Wrapped ${wrapped.year}`}
+                    {state === "published"
+                        ? "Published"
+                        : `Publish Wrapped ${wrapped.year}`}
                 </Button>
                 {user && wrapped.open && (
                     <Link
@@ -119,20 +124,20 @@ const WrappedSection = () => {
 
             {confirming && (
                 <ConfirmPopup
-                    title={`Send ${title}?`}
-                    body="Everyone with a Wrapped gets a notification now, and everyone who gets news gets the email. An email can’t be taken back."
-                    confirmLabel="Send"
+                    title={`Publish ${title}?`}
+                    body="It goes on everyone’s home page and profile now, everyone with a Wrapped gets a notification, and everyone who gets news gets the email. It can’t be taken back."
+                    confirmLabel="Publish"
                     tone="neutral"
-                    isPending={send.isPending}
+                    isPending={publish.isPending}
                     onConfirm={() =>
-                        send.mutate(undefined, {
+                        publish.mutate(undefined, {
                             onSuccess: () => {
                                 setConfirming(false);
                                 notify(`${title} is out`, "success");
                             },
                             onError: () => {
                                 setConfirming(false);
-                                notify("It didn’t send", "error");
+                                notify("It didn’t publish", "error");
                             },
                         })
                     }

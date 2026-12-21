@@ -20,7 +20,7 @@ import {
     fetchAdminActivityCounts,
     fetchAdminAttention,
     fetchAdminWrapped,
-    sendWrapped,
+    publishWrapped,
     fetchAdminGameEvents,
     fetchAdminEmailMessages,
     fetchAdminHealth,
@@ -312,10 +312,10 @@ export const useAdminWrapped = () =>
 
 /** Sends the year's Wrapped: every member's bell, then the news email. A
  *  failure reloads the state too, since the bells may have gone. */
-export const useSendWrapped = () => {
+export const usePublishWrapped = () => {
     const queryClient = useQueryClient();
     return useMutation({
-        mutationFn: sendWrapped,
+        mutationFn: publishWrapped,
         onSettled: () => {
             queryClient.invalidateQueries({
                 queryKey: queryKeys.admin.wrapped,

@@ -39,7 +39,7 @@ export const createInMemoryGameEvents = (
 
 export const createInMemoryAdmin = (state: InMemoryState): AdminRepository => {
   let nextAnnouncementId = 9000;
-  const settings = new Map<string, unknown>();
+  const settings = state.settings;
   let nextNotificationId = 9500;
 
   const directoryRow = (id: string): AdminUserDirectoryRow | null => {

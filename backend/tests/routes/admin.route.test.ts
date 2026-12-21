@@ -141,7 +141,7 @@ const ENDPOINTS: { method: "get" | "post" | "patch" | "put"; path: string; body?
   { method: "get", path: "/api/v1/admin/health" },
   { method: "get", path: "/api/v1/admin/attention" },
   { method: "get", path: "/api/v1/admin/wrapped" },
-  { method: "post", path: "/api/v1/admin/wrapped/send" },
+  { method: "post", path: "/api/v1/admin/wrapped/publish" },
   { method: "get", path: "/api/v1/admin/progress" },
   { method: "get", path: "/api/v1/admin/errors" },
   { method: "get", path: "/api/v1/admin/client-errors" },
@@ -874,7 +874,7 @@ describe("what needs the admin", () => {
         open: true,
       });
       const sent = await request(app)
-        .post("/api/v1/admin/wrapped/send")
+        .post("/api/v1/admin/wrapped/publish")
         .set("Authorization", authHeader(ADMIN));
       expect(sent.status).toBe(200);
       expect((await attention(app)).body.wrapped).toBeNull();
@@ -885,7 +885,7 @@ describe("what needs the admin", () => {
       expect(status.body).toMatchObject({
         year: 2026,
         open: true,
-        sentAt: "2026-12-10T12:00:00.000Z",
+        publishedAt: "2026-12-10T12:00:00.000Z",
       });
     } finally {
       vi.useRealTimers();

@@ -109,7 +109,7 @@ describe("needsYou", () => {
         });
     });
 
-    it("reminds the admin to send Wrapped from 1 December, before it opens and after", () => {
+    it("reminds the admin to publish Wrapped from 1 December, before it opens and after", () => {
         expect(
             needsYou(
                 { ...nothing, wrapped: { year: 2026, open: false } },
@@ -118,8 +118,8 @@ describe("needsYou", () => {
         ).toEqual([
             expect.objectContaining({
                 key: "wrapped",
-                text: "PlayRates Wrapped 2026 hasn’t gone out",
-                detail: "It opens on 10 December",
+                text: "PlayRates Wrapped 2026 isn’t out yet",
+                detail: "It can be published from 10 December",
                 to: "/admin/announcements?view=wrapped",
             }),
         ]);
@@ -128,7 +128,9 @@ describe("needsYou", () => {
                 { ...nothing, wrapped: { year: 2026, open: true } },
                 undefined
             )[0]
-        ).toMatchObject({ detail: "It’s open, but nobody has been told" });
+        ).toMatchObject({
+            detail: "Only admins can see it until it’s published",
+        });
         expect(
             attentionBySection({
                 ...nothing,

@@ -69,6 +69,7 @@ import type {
 } from "../share/cards.js";
 import { LIST_COVERS, quoteOf } from "../share/cards.js";
 import { cardVersion, shareImageUrl } from "../share/versions.js";
+import { isWrappedPublished } from "../wrapped/wrapped.ready.js";
 import {
   DEFAULT_IMAGE,
   WIDE_IMAGE_SIZE,
@@ -97,6 +98,7 @@ type Repos = Pick<
   | "friends"
   | "wrapped"
   | "gameLogs"
+  | "admin"
 >;
 
 /** What a hub page names in its HTML. */
@@ -904,6 +906,9 @@ export const createPagesService = (
      *  particular, so a link doesn't say what the profile keeps to itself. */
     async wrapped(username: string, year: number): Promise<HeadMeta | null> {
       if (!isWrappedYear(year, new Date())) return null;
+      // Unpublished, it's a 404 to a crawler too: the head can't know an
+      // admin is looking, and the page itself still loads for one.
+      if (!(await isWrappedPublished(repos.admin, year))) return null;
       const profile = await repos.profiles.findByUsername(username);
       if (!profile) return null;
       const path = wrappedPath(profile.username, year);

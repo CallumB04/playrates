@@ -26,7 +26,7 @@ import type {
   SendAnnouncementInput,
 } from "@playrates/shared";
 import { AppError } from "../../lib/AppError.js";
-import { wrappedSentKey } from "../wrapped/wrapped.ready.js";
+import { wrappedPublishedKey } from "../wrapped/wrapped.ready.js";
 import { paginate, toRange } from "../../lib/pagination.js";
 import type { GamesProvider } from "../../providers/games/GamesProvider.js";
 import type { GamesRepository } from "../games/games.repository.js";
@@ -465,7 +465,7 @@ export const createAdminService = (deps: {
           repo.standingPatchNoteAnnouncements(),
           season === null
             ? null
-            : repo.getSetting<string>(wrappedSentKey(season)),
+            : repo.getSetting<string>(wrappedPublishedKey(season)),
         ]);
       return {
         reports,

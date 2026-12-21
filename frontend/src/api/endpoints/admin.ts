@@ -224,8 +224,8 @@ export const retractAnnouncement = async (id: number): Promise<Announcement> =>
 export const fetchAdminWrapped = async (): Promise<AdminWrapped> =>
     (await api.get<AdminWrapped>("/admin/wrapped")).data;
 
-export const sendWrapped = async (): Promise<AdminWrapped> =>
-    (await api.post<AdminWrapped>("/admin/wrapped/send")).data;
+export const publishWrapped = async (): Promise<AdminWrapped> =>
+    (await api.post<AdminWrapped>("/admin/wrapped/publish")).data;
 
 export const fetchAdminAttention = async (): Promise<AdminAttention> =>
     (await api.get<AdminAttention>("/admin/attention")).data;

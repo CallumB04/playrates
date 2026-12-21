@@ -4,7 +4,7 @@ import {
   WRAPPED_READY_BATCH,
   wrappedBroadcastKey,
   wrappedReadyKey,
-  wrappedSentKey,
+  wrappedPublishedKey,
 } from "../../src/modules/wrapped/wrapped.ready.js";
 import { SAMPLE_SITE_YEAR } from "../helpers/emailSamples.js";
 import type { NotificationDraft } from "../../src/modules/notifications/notifications.repository.js";
@@ -13,7 +13,7 @@ const build = (members: string[], { emailed = true, sent = true } = {}) => {
   const asked: { year: number; since: string; minGames: number }[] = [];
   const batches: NotificationDraft[][] = [];
   const settings = new Map<string, unknown>(
-    sent ? [[wrappedSentKey(2026), "2026-12-10T09:00:00.000Z"]] : [],
+    sent ? [[wrappedPublishedKey(2026), "2026-12-10T09:00:00.000Z"]] : [],
   );
   const broadcasts: unknown[] = [];
   const ready = createWrappedReady(
@@ -129,25 +129,25 @@ describe("createWrappedReady", () => {
       sent: false,
     });
     const at = new Date("2026-12-12T09:30:00Z");
-    expect(await ready.send(at)).toEqual({
+    expect(await ready.publish(at)).toEqual({
       year: 2026,
       opensOn: "2026-12-10",
       open: true,
-      sentAt: "2026-12-12T09:30:00.000Z",
+      publishedAt: "2026-12-12T09:30:00.000Z",
       emailed: true,
     });
     expect(batches).toHaveLength(1);
     expect(broadcasts).toHaveLength(1);
 
-    await ready.send(new Date("2026-12-13T09:30:00Z"));
-    expect(settings.get(wrappedSentKey(2026))).toBe("2026-12-12T09:30:00.000Z");
+    await ready.publish(new Date("2026-12-13T09:30:00Z"));
+    expect(settings.get(wrappedPublishedKey(2026))).toBe("2026-12-12T09:30:00.000Z");
     expect(broadcasts).toHaveLength(1);
   });
 
   it("refuses to send before it opens, and remembers nothing", async () => {
     const { ready, settings } = build([], { sent: false });
     await expect(
-      ready.send(new Date("2026-12-05T09:00:00Z")),
+      ready.publish(new Date("2026-12-05T09:00:00Z")),
     ).rejects.toMatchObject({ status: 409 });
     expect(settings.size).toBe(0);
   });
@@ -158,7 +158,7 @@ describe("createWrappedReady", () => {
       year: 2026,
       opensOn: "2026-12-10",
       open: false,
-      sentAt: null,
+      publishedAt: null,
       emailed: false,
     });
     expect(await ready.status(new Date("2027-01-10T09:00:00Z"))).toMatchObject({

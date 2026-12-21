@@ -2,11 +2,11 @@ import { Router } from "express";
 import type { WrappedReady } from "./wrapped.ready.js";
 
 /** Mounted at /admin/wrapped, behind the admin gate: where the year's
- *  Wrapped stands, and the button that sends it. */
+ *  Wrapped stands, and the button that publishes it. */
 export const createAdminWrappedRouter = ({
   ready,
 }: {
-  ready: Pick<WrappedReady, "send" | "status">;
+  ready: Pick<WrappedReady, "publish" | "status">;
 }): Router => {
   const router = Router();
 
@@ -14,8 +14,8 @@ export const createAdminWrappedRouter = ({
     res.json(await ready.status());
   });
 
-  router.post("/send", async (_req, res) => {
-    res.json(await ready.send());
+  router.post("/publish", async (_req, res) => {
+    res.json(await ready.publish());
   });
 
   return router;

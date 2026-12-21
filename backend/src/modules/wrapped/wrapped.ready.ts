@@ -25,9 +25,18 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 /** One per member and year, so the daily run never tells anyone twice. */
 export const wrappedReadyKey = (year: number): string => `wrapped:${year}`;
 
-/** Where an admin's send is remembered. Until it's there, nobody is told:
- *  each year's Wrapped may change, and goes out when it's ready. */
-export const wrappedSentKey = (year: number): string => `wrapped_sent:${year}`;
+/** Where an admin's publishing is remembered. Until it's there, a year's
+ *  Wrapped is seen by admins alone and nobody is told: each year's may
+ *  change, and goes out when it's ready. */
+export const wrappedPublishedKey = (year: number): string =>
+  `wrapped_published:${year}`;
+
+/** Whether members may see this year's Wrapped. */
+export const isWrappedPublished = async (
+  settings: Pick<AdminRepository, "getSetting">,
+  year: number,
+): Promise<boolean> =>
+  (await settings.getSetting(wrappedPublishedKey(year))) !== null;
 
 /** Where the year's broadcast is remembered, so it goes once. */
 export const wrappedBroadcastKey = (year: number): string =>
@@ -41,7 +50,7 @@ export interface Announced {
 }
 
 /**
- * Tells members their Wrapped is ready, once an admin has sent it, and on
+ * Tells members their Wrapped is ready, once an admin has published it, and on
  * each day it's offered after: a bell for each one eligible, raised once
  * ever per key, and one news broadcast a year. The broadcast isn't per
  * member, so it's outside the daily email cap and reaches everyone with
@@ -55,14 +64,14 @@ export const createWrappedReady = (
   logger?: Pick<Logger, "error">,
 ): {
   announce(now?: Date): Promise<Announced>;
-  send(now?: Date): Promise<AdminWrapped>;
+  publish(now?: Date): Promise<AdminWrapped>;
   status(now?: Date): Promise<AdminWrapped>;
 } => {
   const ready = {
     async announce(now = new Date()): Promise<Announced> {
       const year = wrappedYearAt(now);
       if (year === null) return { year, members: 0, raised: 0, emailed: false };
-      if ((await settings.getSetting(wrappedSentKey(year))) === null) {
+      if ((await settings.getSetting(wrappedPublishedKey(year))) === null) {
         return { year, members: 0, raised: 0, emailed: false };
       }
 
@@ -103,26 +112,26 @@ export const createWrappedReady = (
       return { year, members: members.length, raised, emailed };
     },
 
-    /** The admin's send: remembered, then announced at once rather than at
-     *  the evening's run. Sending again changes nothing. */
-    async send(now = new Date()) {
+    /** The admin's publishing: remembered, then announced at once rather
+     *  than at the evening's run. Publishing again changes nothing. */
+    async publish(now = new Date()) {
       const year = wrappedYearAt(now);
       if (year === null) {
         throw AppError.conflict(
           "conflict",
-          "Wrapped can only be sent once it’s open.",
+          "Wrapped can only be published once it’s open.",
         );
       }
-      const key = wrappedSentKey(year);
+      const key = wrappedPublishedKey(year);
       if ((await settings.getSetting(key)) === null) {
         await settings.setSetting(key, now.toISOString());
       }
       // A failed email is logged, not thrown: the bells have gone and the
-      // send is kept, and the evening's run tries the email again.
+      // publishing is kept, and the evening's run tries the email again.
       try {
         await ready.announce(now);
       } catch (error) {
-        logger?.error({ err: error }, "wrapped: announcing on send failed");
+        logger?.error({ err: error }, "wrapped: announcing on publish failed");
       }
       return ready.status(now);
     },
@@ -130,15 +139,15 @@ export const createWrappedReady = (
     /** This season's Wrapped, or next December's between seasons. */
     async status(now = new Date()): Promise<AdminWrapped> {
       const year = wrappedSeasonAt(now) ?? now.getUTCFullYear();
-      const [sentAt, emailedAt] = await Promise.all([
-        settings.getSetting<string>(wrappedSentKey(year)),
+      const [publishedAt, emailedAt] = await Promise.all([
+        settings.getSetting<string>(wrappedPublishedKey(year)),
         settings.getSetting<string>(wrappedBroadcastKey(year)),
       ]);
       return {
         year,
         opensOn: `${year}-12-${String(WRAPPED_OPENS_DAY).padStart(2, "0")}`,
         open: wrappedYearAt(now) === year,
-        sentAt: sentAt ?? null,
+        publishedAt: publishedAt ?? null,
         emailed: emailedAt !== null,
       };
     },

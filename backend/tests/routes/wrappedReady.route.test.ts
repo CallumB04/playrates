@@ -102,7 +102,7 @@ const setup = () => {
     ).body;
   const send = async (app: Express = built.app) =>
     request(app)
-      .post("/api/v1/admin/wrapped/send")
+      .post("/api/v1/admin/wrapped/publish")
       .set("Authorization", authHeader(ADMIN));
   const told = () =>
     built.state.notifications
@@ -133,7 +133,7 @@ describe("telling members their Wrapped is ready", () => {
     expect(sent.body).toMatchObject({
       year: 2026,
       open: true,
-      sentAt: OPEN,
+      publishedAt: OPEN,
       emailed: true,
     });
     expect(told()).toEqual([USER_A, USER_B].sort());
@@ -152,9 +152,9 @@ describe("telling members their Wrapped is ready", () => {
     const { app, told } = setup();
     for (const call of [
       request(app).get("/api/v1/admin/wrapped"),
-      request(app).post("/api/v1/admin/wrapped/send"),
+      request(app).post("/api/v1/admin/wrapped/publish"),
       request(app)
-        .post("/api/v1/admin/wrapped/send")
+        .post("/api/v1/admin/wrapped/publish")
         .set("Authorization", authHeader(USER_A)),
     ]) {
       expect((await call).status).not.toBe(200);
@@ -241,7 +241,7 @@ describe("telling members their Wrapped is ready", () => {
     // The bells went and the send is kept; only the email is still to go.
     const sent = await send();
     expect(sent.status).toBe(200);
-    expect(sent.body).toMatchObject({ sentAt: OPEN, emailed: false });
+    expect(sent.body).toMatchObject({ publishedAt: OPEN, emailed: false });
     expect(email.broadcasts).toHaveLength(0);
 
     email.failSends = false;
