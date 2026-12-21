@@ -46,6 +46,7 @@ import { useSeeAll } from "../components/useSeeAll";
 import { composeAnnouncement } from "./composeAnnouncement";
 import { emailedTo, sentNotice, testNotice } from "../lib/broadcastCopy";
 import PatchNotesSection from "./PatchNotesSection";
+import WrappedSection from "./WrappedSection";
 
 /** Counts against the limit the bell was laid out for; it only takes colour
  *  as it gets close. */
@@ -159,13 +160,14 @@ const toneOr = (
         ? (value as AnnouncementTone)
         : fallback;
 
-type View = "write" | "patch-notes" | "sent";
+type View = "write" | "patch-notes" | "wrapped" | "sent";
+const VIEWS: readonly View[] = ["write", "patch-notes", "wrapped", "sent"];
 
 /** A draft handed over opens on the form; otherwise the view asked for. */
 const viewOf = (params: URLSearchParams): View => {
     const asked = params.get("view");
     if (params.has("title") || params.has("body")) return "write";
-    return asked === "patch-notes" || asked === "sent" ? asked : "write";
+    return VIEWS.find((v) => v === asked) ?? "write";
 };
 
 const TONE_OPTIONS = ANNOUNCEMENT_TONES.map((value) => ({
@@ -280,6 +282,7 @@ const AnnouncementsPage = () => {
                 actions={
                     <SegmentedChoice
                         label="Announcements"
+                        dense
                         value={view}
                         onChange={setView}
                         panelId={panelId}
@@ -289,6 +292,11 @@ const AnnouncementsPage = () => {
                                 value: "patch-notes",
                                 label: "Patch notes",
                                 flagged: (attention?.patchNotes ?? 0) > 0,
+                            },
+                            {
+                                value: "wrapped",
+                                label: "Wrapped",
+                                flagged: Boolean(attention?.wrapped),
                             },
                             { value: "sent", label: "Sent" },
                         ]}
@@ -463,6 +471,10 @@ const AnnouncementsPage = () => {
 
             <div {...panel("patch-notes")}>
                 <PatchNotesSection reach={reach} />
+            </div>
+
+            <div {...panel("wrapped")}>
+                {view === "wrapped" && <WrappedSection />}
             </div>
 
             <section {...panel("sent")}>

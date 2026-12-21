@@ -29,12 +29,8 @@ describe("attentionWords", () => {
         expect(attentionWords("reports", 4)).toBe("4 open reports");
         expect(attentionWords("health", 1)).toBe("1 error in the last day");
         expect(attentionWords("health", 12)).toBe("12 errors in the last day");
-        expect(attentionWords("announcements", 1)).toBe(
-            "1 patch notes entry to send"
-        );
-        expect(attentionWords("announcements", 2)).toBe(
-            "2 patch notes entries to send"
-        );
+        expect(attentionWords("announcements", 1)).toBe("1 thing to send");
+        expect(attentionWords("announcements", 2)).toBe("2 things to send");
     });
 });
 
@@ -111,6 +107,37 @@ describe("needsYou", () => {
             text: "patch notes entries to send",
             to: "/admin/announcements?view=patch-notes",
         });
+    });
+
+    it("reminds the admin to send Wrapped from 1 December, before it opens and after", () => {
+        expect(
+            needsYou(
+                { ...nothing, wrapped: { year: 2026, open: false } },
+                undefined
+            )
+        ).toEqual([
+            expect.objectContaining({
+                key: "wrapped",
+                text: "PlayRates Wrapped 2026 hasn’t gone out",
+                detail: "It opens on 10 December",
+                to: "/admin/announcements?view=wrapped",
+            }),
+        ]);
+        expect(
+            needsYou(
+                { ...nothing, wrapped: { year: 2026, open: true } },
+                undefined
+            )[0]
+        ).toMatchObject({ detail: "It’s open, but nobody has been told" });
+        expect(
+            attentionBySection({
+                ...nothing,
+                patchNotes: 2,
+                wrapped: { year: 2026, open: true },
+            }).announcements
+        ).toBe(3);
+        // An API from before the manual send says nothing about it.
+        expect(needsYou(nothing, undefined)).toEqual([]);
     });
 
     it("leaves failed requests to the errors row rather than the systems'", () => {

@@ -212,6 +212,7 @@ export const queryKeys = {
         emailMessages: (filters: Record<string, unknown>) =>
             ["admin", "email", "messages", filters] as const,
         attention: ["admin", "attention"] as const,
+        wrapped: ["admin", "wrapped"] as const,
         health: ["admin", "health"] as const,
         errors: ["admin", "errors"] as const,
         clientErrors: ["admin", "client-errors"] as const,

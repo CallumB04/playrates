@@ -27,6 +27,7 @@ import {
 } from "./modules/gaming25/gaming25.routes.js";
 import { createWrappedService } from "./modules/wrapped/wrapped.service.js";
 import { createWrappedReady } from "./modules/wrapped/wrapped.ready.js";
+import { createAdminWrappedRouter } from "./modules/wrapped/wrapped.admin.routes.js";
 import {
   createUserWrappedRouter,
   createWrappedRouter,
@@ -295,6 +296,13 @@ export const buildRoutes = ({
     profileGate,
     canSeeExplicit,
   );
+  const wrappedReady = createWrappedReady(
+    repos.wrapped,
+    repos.notifications,
+    repos.admin,
+    emails,
+    logger,
+  );
   const reviews = createReviewsService(
     repos.reviews,
     repos.profiles,
@@ -391,6 +399,7 @@ export const buildRoutes = ({
       createAdminAwardsRouter({ awards, events }),
       createAdminShowcaseRouter({ showcase, events }),
     ),
+    Router().use("/wrapped", createAdminWrappedRouter({ ready: wrappedReady })),
     createAdminRouter({ service: admin }),
   );
 
@@ -662,12 +671,7 @@ export const buildRoutes = ({
       provider,
       repo: repos.games,
       progress,
-      wrapped: createWrappedReady(
-        repos.wrapped,
-        repos.notifications,
-        repos.admin,
-        emails,
-      ),
+      wrapped: wrappedReady,
       emails,
       admin: repos.admin,
       alerts,

@@ -140,6 +140,8 @@ const ENDPOINTS: { method: "get" | "post" | "patch" | "put"; path: string; body?
   { method: "get", path: "/api/v1/admin/email/messages" },
   { method: "get", path: "/api/v1/admin/health" },
   { method: "get", path: "/api/v1/admin/attention" },
+  { method: "get", path: "/api/v1/admin/wrapped" },
+  { method: "post", path: "/api/v1/admin/wrapped/send" },
   { method: "get", path: "/api/v1/admin/progress" },
   { method: "get", path: "/api/v1/admin/errors" },
   { method: "get", path: "/api/v1/admin/client-errors" },
@@ -845,12 +847,49 @@ describe("what needs the admin", () => {
     await request(app)
       .post("/api/v1/admin/patch-notes/41/announce")
       .set("Authorization", authHeader(ADMIN));
-    expect((await attention(app)).body).toEqual({
+    expect((await attention(app)).body).toMatchObject({
       reports: 0,
       serverErrors: 0,
       clientErrors: 0,
       patchNotes: 0,
     });
+  });
+
+  it("flags Wrapped from 1 December until it's sent, and not before", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    try {
+      vi.setSystemTime(new Date("2026-11-30T12:00:00.000Z"));
+      const { app } = buildTestApp({ seed: seed() });
+      expect((await attention(app)).body.wrapped).toBeNull();
+
+      vi.setSystemTime(new Date("2026-12-01T12:00:00.000Z"));
+      expect((await attention(app)).body.wrapped).toEqual({
+        year: 2026,
+        open: false,
+      });
+
+      vi.setSystemTime(new Date("2026-12-10T12:00:00.000Z"));
+      expect((await attention(app)).body.wrapped).toEqual({
+        year: 2026,
+        open: true,
+      });
+      const sent = await request(app)
+        .post("/api/v1/admin/wrapped/send")
+        .set("Authorization", authHeader(ADMIN));
+      expect(sent.status).toBe(200);
+      expect((await attention(app)).body.wrapped).toBeNull();
+
+      const status = await request(app)
+        .get("/api/v1/admin/wrapped")
+        .set("Authorization", authHeader(ADMIN));
+      expect(status.body).toMatchObject({
+        year: 2026,
+        open: true,
+        sentAt: "2026-12-10T12:00:00.000Z",
+      });
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });
 

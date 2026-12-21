@@ -34,6 +34,44 @@ export const wrappedYearAt = (now: Date): number | null => {
   return at !== null && at >= WRAPPED_FIRST_YEAR ? at : null;
 };
 
+/** The day of December the admins are first reminded to send a year's
+ *  Wrapped, ahead of it opening. */
+export const WRAPPED_PROMPT_DAY = 1;
+
+/** The year whose Wrapped the admins are seeing to on this date: from the
+ *  reminder on 1 December to the window closing in January; null between. */
+export const wrappedSeasonAt = (now: Date): number | null => {
+  const month = now.getUTCMonth();
+  const year = now.getUTCFullYear();
+  const at =
+    month === 11 && now.getUTCDate() >= WRAPPED_PROMPT_DAY
+      ? year
+      : month === 0 && now.getUTCDate() <= WRAPPED_CLOSES_DAY
+        ? year - 1
+        : null;
+  return at !== null && at >= WRAPPED_FIRST_YEAR ? at : null;
+};
+
+/** A year's Wrapped as the admin panel shows it. The announcement (each
+ *  member's bell, then the news email) waits for an admin to send it. */
+export interface AdminWrapped {
+  year: number;
+  /** The day it opens to members, YYYY-MM-DD. */
+  opensOn: string;
+  /** Open to members today, so it can be sent. */
+  open: boolean;
+  /** When an admin sent it; null while it waits. */
+  sentAt: string | null;
+  /** Whether the news email has gone; it's tried again each evening. */
+  emailed: boolean;
+}
+
+/** A year's Wrapped waiting on an admin, for the overview. */
+export interface AdminWrappedWaiting {
+  year: number;
+  open: boolean;
+}
+
 /** A year whose Wrapped exists: opened already, and not before the first. */
 export const isWrappedYear = (year: number, now: Date): boolean => {
   if (!Number.isInteger(year) || year < WRAPPED_FIRST_YEAR) return false;

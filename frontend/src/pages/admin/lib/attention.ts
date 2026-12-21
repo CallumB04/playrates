@@ -14,7 +14,7 @@ export const attentionBySection = (
 ): Record<AttentionSection, number> => ({
     reports: attention?.reports ?? 0,
     health: (attention?.serverErrors ?? 0) + (attention?.clientErrors ?? 0),
-    announcements: attention?.patchNotes ?? 0,
+    announcements: (attention?.patchNotes ?? 0) + (attention?.wrapped ? 1 : 0),
 });
 
 /** What a section's count stands for, for whoever can't see the badge. */
@@ -27,15 +27,13 @@ export const attentionWords = (section: AttentionSection, n: number) => {
                 ? "1 error in the last day"
                 : `${n} errors in the last day`;
         case "announcements":
-            return n === 1
-                ? "1 patch notes entry to send"
-                : `${n} patch notes entries to send`;
+            return n === 1 ? "1 thing to send" : `${n} things to send`;
     }
 };
 
 /** One thing on the overview that wants the admin. */
 export interface NeedsYouItem {
-    key: AttentionSection | "systems";
+    key: AttentionSection | "systems" | "wrapped";
     /** How many, set beside the words; none for a system's state. */
     count?: number;
     text: string;
@@ -50,7 +48,7 @@ const plural = (n: number, one: string, many: string) => (n === 1 ? one : many);
 
 /**
  * What wants the admin, worst first: a system in trouble, errors, reports,
- * then patch notes to send. Empty when nothing does. Errors are left out
+ * then patch notes and the year's Wrapped to send. Empty when nothing does. Errors are left out
  * of the systems' state since they have a row of their own.
  */
 export const needsYou = (
@@ -105,6 +103,18 @@ export const needsYou = (
                 "patch notes entries to send"
             ),
             to: "/admin/announcements?view=patch-notes",
+        });
+    }
+    // From 1 December until it's sent, every year.
+    if (attention.wrapped) {
+        const { year, open } = attention.wrapped;
+        items.push({
+            key: "wrapped",
+            text: `PlayRates Wrapped ${year} hasn’t gone out`,
+            detail: open
+                ? "It’s open, but nobody has been told"
+                : "It opens on 10 December",
+            to: "/admin/announcements?view=wrapped",
         });
     }
     return items;

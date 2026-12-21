@@ -17,6 +17,7 @@ import {
 const AWAY = "33333333-3333-3333-3333-333333333333";
 const LIGHT = "44444444-4444-4444-4444-444444444444";
 const ADULT = "55555555-5555-5555-5555-555555555555";
+const ADMIN = "66666666-6666-6666-6666-666666666666";
 
 const OPEN = "2026-12-12T17:00:00.000Z";
 const NEXT_DAY = "2026-12-13T17:00:00.000Z";
@@ -76,6 +77,7 @@ const setup = () => {
           last_seen_at: RECENT,
           email_prefs: { news: true },
         }),
+        buildProfile({ id: ADMIN, username: "admin", is_admin: true }),
         buildProfile({
           id: ADULT,
           username: "adult",
@@ -98,26 +100,78 @@ const setup = () => {
         .get("/api/v1/cron/nudges")
         .set("Authorization", "Bearer test-cron-secret")
     ).body;
+  const send = async (app: Express = built.app) =>
+    request(app)
+      .post("/api/v1/admin/wrapped/send")
+      .set("Authorization", authHeader(ADMIN));
   const told = () =>
     built.state.notifications
       .filter((n) => n.kind === "wrapped_ready")
       .map((n) => n.user_id)
       .sort();
-  return { ...built, cron, told };
+  return { ...built, cron, send, told };
 };
 
 describe("telling members their Wrapped is ready", () => {
   afterEach(() => vi.useRealTimers());
 
+  it("tells nobody until an admin sends it, then each eligible member at once", async () => {
+    at(OPEN);
+    const { cron, send, told, email } = setup();
+
+    expect((await cron()).wrapped).toEqual({
+      year: 2026,
+      members: 0,
+      raised: 0,
+      emailed: false,
+    });
+    expect(told()).toEqual([]);
+    expect(email.broadcasts).toHaveLength(0);
+
+    const sent = await send();
+    expect(sent.status).toBe(200);
+    expect(sent.body).toMatchObject({
+      year: 2026,
+      open: true,
+      sentAt: OPEN,
+      emailed: true,
+    });
+    expect(told()).toEqual([USER_A, USER_B].sort());
+    expect(email.broadcasts).toHaveLength(1);
+  });
+
+  it("refuses to send before it opens", async () => {
+    at("2026-12-05T09:00:00.000Z");
+    const { send, told } = setup();
+    expect((await send()).status).toBe(409);
+    expect(told()).toEqual([]);
+  });
+
+  it("lets only an admin see or send it", async () => {
+    at(OPEN);
+    const { app, told } = setup();
+    for (const call of [
+      request(app).get("/api/v1/admin/wrapped"),
+      request(app).post("/api/v1/admin/wrapped/send"),
+      request(app)
+        .post("/api/v1/admin/wrapped/send")
+        .set("Authorization", authHeader(USER_A)),
+    ]) {
+      expect((await call).status).not.toBe(200);
+    }
+    expect(told()).toEqual([]);
+  });
+
   it("tells each eligible member seen lately once, and not again the next day", async () => {
     at(OPEN);
-    const { app, cron, told, state } = setup();
+    const { app, cron, send, told, state } = setup();
+    await send();
 
     expect((await cron()).wrapped).toEqual({
       year: 2026,
       members: 2,
-      raised: 2,
-      emailed: true,
+      raised: 0,
+      emailed: false,
     });
     expect(told()).toEqual([USER_A, USER_B].sort());
     expect(state.notifications.find((n) => n.user_id === USER_A)).toMatchObject(
@@ -151,14 +205,16 @@ describe("telling members their Wrapped is ready", () => {
 
   it("still tells members in January, about the year before, counting who was seen since", async () => {
     at("2027-01-15T17:00:00.000Z");
-    const { cron, state } = setup();
+    const { cron, send, state } = setup();
     for (const p of state.profiles) p.last_seen_at = "2027-01-10T00:00:00.000Z";
-    expect((await cron()).wrapped).toMatchObject({ year: 2026, raised: 3 });
+    await send();
+    expect((await cron()).wrapped).toMatchObject({ year: 2026, members: 3 });
   });
 
   it("broadcasts one news email for the year, and not again the next day", async () => {
     at(OPEN);
-    const { cron, email } = setup();
+    const { cron, send, email } = setup();
+    await send();
     await cron();
 
     expect(email.broadcasts).toHaveLength(1);
@@ -180,9 +236,12 @@ describe("telling members their Wrapped is ready", () => {
 
   it("tries the broadcast again the next day when it fails", async () => {
     at(OPEN);
-    const { cron, email } = setup();
+    const { send, cron, email } = setup();
     email.failSends = true;
-    await cron();
+    // The bells went and the send is kept; only the email is still to go.
+    const sent = await send();
+    expect(sent.status).toBe(200);
+    expect(sent.body).toMatchObject({ sentAt: OPEN, emailed: false });
     expect(email.broadcasts).toHaveLength(0);
 
     email.failSends = false;

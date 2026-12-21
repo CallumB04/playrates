@@ -4,14 +4,17 @@ import {
   WRAPPED_READY_BATCH,
   wrappedBroadcastKey,
   wrappedReadyKey,
+  wrappedSentKey,
 } from "../../src/modules/wrapped/wrapped.ready.js";
 import { SAMPLE_SITE_YEAR } from "../helpers/emailSamples.js";
 import type { NotificationDraft } from "../../src/modules/notifications/notifications.repository.js";
 
-const build = (members: string[], { emailed = true } = {}) => {
+const build = (members: string[], { emailed = true, sent = true } = {}) => {
   const asked: { year: number; since: string; minGames: number }[] = [];
   const batches: NotificationDraft[][] = [];
-  const settings = new Map<string, unknown>();
+  const settings = new Map<string, unknown>(
+    sent ? [[wrappedSentKey(2026), "2026-12-10T09:00:00.000Z"]] : [],
+  );
   const broadcasts: unknown[] = [];
   const ready = createWrappedReady(
     {
@@ -93,7 +96,7 @@ describe("createWrappedReady", () => {
     await quiet.ready.announce(new Date("2026-12-10T17:00:00Z"));
     await quiet.ready.announce(new Date("2026-12-11T17:00:00Z"));
     expect(quiet.broadcasts).toHaveLength(2);
-    expect(quiet.settings.size).toBe(0);
+    expect(quiet.settings.has(wrappedBroadcastKey(2026))).toBe(false);
 
     const { ready, broadcasts, settings } = build([]);
     await ready.announce(new Date("2026-12-10T17:00:00Z"));
@@ -104,5 +107,68 @@ describe("createWrappedReady", () => {
     expect(settings.get(wrappedBroadcastKey(2026))).toBe(
       "2026-12-10T17:00:00.000Z",
     );
+  });
+
+  it("tells nobody, by bell or email, until an admin has sent it", async () => {
+    const { ready, asked, batches, broadcasts } = build(["member-0"], {
+      sent: false,
+    });
+    expect(await ready.announce(new Date("2026-12-12T17:00:00Z"))).toEqual({
+      year: 2026,
+      members: 0,
+      raised: 0,
+      emailed: false,
+    });
+    expect(asked).toEqual([]);
+    expect(batches).toEqual([]);
+    expect(broadcasts).toEqual([]);
+  });
+
+  it("sends at once when asked, remembering when, and sending again changes nothing", async () => {
+    const { ready, batches, broadcasts, settings } = build(["member-0"], {
+      sent: false,
+    });
+    const at = new Date("2026-12-12T09:30:00Z");
+    expect(await ready.send(at)).toEqual({
+      year: 2026,
+      opensOn: "2026-12-10",
+      open: true,
+      sentAt: "2026-12-12T09:30:00.000Z",
+      emailed: true,
+    });
+    expect(batches).toHaveLength(1);
+    expect(broadcasts).toHaveLength(1);
+
+    await ready.send(new Date("2026-12-13T09:30:00Z"));
+    expect(settings.get(wrappedSentKey(2026))).toBe("2026-12-12T09:30:00.000Z");
+    expect(broadcasts).toHaveLength(1);
+  });
+
+  it("refuses to send before it opens, and remembers nothing", async () => {
+    const { ready, settings } = build([], { sent: false });
+    await expect(
+      ready.send(new Date("2026-12-05T09:00:00Z")),
+    ).rejects.toMatchObject({ status: 409 });
+    expect(settings.size).toBe(0);
+  });
+
+  it("says where this season's stands, or next December's between seasons", async () => {
+    const { ready } = build([], { sent: false });
+    expect(await ready.status(new Date("2026-12-02T09:00:00Z"))).toEqual({
+      year: 2026,
+      opensOn: "2026-12-10",
+      open: false,
+      sentAt: null,
+      emailed: false,
+    });
+    expect(await ready.status(new Date("2027-01-10T09:00:00Z"))).toMatchObject({
+      year: 2026,
+      open: true,
+    });
+    expect(await ready.status(new Date("2027-06-01T09:00:00Z"))).toMatchObject({
+      year: 2027,
+      opensOn: "2027-12-10",
+      open: false,
+    });
   });
 });

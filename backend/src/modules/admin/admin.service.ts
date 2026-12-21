@@ -2,6 +2,8 @@ import {
   ACTIVITY_KINDS,
   ACTIVITY_PERIODS,
   patchNoteAnnouncement,
+  wrappedSeasonAt,
+  wrappedYearAt,
   type RichTextDoc,
 } from "@playrates/shared";
 import type {
@@ -24,6 +26,7 @@ import type {
   SendAnnouncementInput,
 } from "@playrates/shared";
 import { AppError } from "../../lib/AppError.js";
+import { wrappedSentKey } from "../wrapped/wrapped.ready.js";
 import { paginate, toRange } from "../../lib/pagination.js";
 import type { GamesProvider } from "../../providers/games/GamesProvider.js";
 import type { GamesRepository } from "../games/games.repository.js";
@@ -450,14 +453,19 @@ export const createAdminService = (deps: {
     },
 
     async attention(): Promise<AdminAttention> {
-      const since = new Date(now().getTime() - DAY_MS).toISOString();
-      const [reports, serverErrors, clientErrors, entries, sent] =
+      const at = now();
+      const since = new Date(at.getTime() - DAY_MS).toISOString();
+      const season = wrappedSeasonAt(at);
+      const [reports, serverErrors, clientErrors, entries, sent, wrappedSent] =
         await Promise.all([
           repo.openReportCount(),
           repo.errorCount("server", since),
           repo.errorCount("client", since),
           repo.listPatchNoteEntries(),
           repo.standingPatchNoteAnnouncements(),
+          season === null
+            ? null
+            : repo.getSetting<string>(wrappedSentKey(season)),
         ]);
       return {
         reports,
@@ -467,6 +475,11 @@ export const createAdminService = (deps: {
           entries,
           new Set(sent.flatMap((a) => a.patch_note_message_id ?? [])),
         ),
+        // From 1 December until it's sent, so it isn't forgotten.
+        wrapped:
+          season !== null && wrappedSent === null
+            ? { year: season, open: wrappedYearAt(at) === season }
+            : null,
       };
     },
 

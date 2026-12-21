@@ -1,4 +1,12 @@
-import { WRAPPED_MIN_GAMES, wrappedYearAt } from "@playrates/shared";
+import {
+  WRAPPED_MIN_GAMES,
+  WRAPPED_OPENS_DAY,
+  wrappedSeasonAt,
+  wrappedYearAt,
+  type AdminWrapped,
+} from "@playrates/shared";
+import { AppError } from "../../lib/AppError.js";
+import type { Logger } from "../../lib/logger.js";
 import type {
   NotificationDraft,
   NotificationsRepository,
@@ -17,65 +25,125 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 /** One per member and year, so the daily run never tells anyone twice. */
 export const wrappedReadyKey = (year: number): string => `wrapped:${year}`;
 
+/** Where an admin's send is remembered. Until it's there, nobody is told:
+ *  each year's Wrapped may change, and goes out when it's ready. */
+export const wrappedSentKey = (year: number): string => `wrapped_sent:${year}`;
+
 /** Where the year's broadcast is remembered, so it goes once. */
 export const wrappedBroadcastKey = (year: number): string =>
   `wrapped_broadcast:${year}`;
 
+export interface Announced {
+  year: number | null;
+  members: number;
+  raised: number;
+  emailed: boolean;
+}
+
 /**
- * Tells members their Wrapped is ready, on each day it's offered: a bell
- * for each one eligible, raised once ever per key, and one news broadcast
- * a year. The broadcast isn't per member, so it's outside the daily email
- * cap and reaches everyone with news on.
+ * Tells members their Wrapped is ready, once an admin has sent it, and on
+ * each day it's offered after: a bell for each one eligible, raised once
+ * ever per key, and one news broadcast a year. The broadcast isn't per
+ * member, so it's outside the daily email cap and reaches everyone with
+ * news on.
  */
 export const createWrappedReady = (
   repo: Pick<WrappedRepository, "readyMembers" | "siteYear">,
   notifications: Pick<NotificationsRepository, "raiseOnce">,
   settings: Pick<AdminRepository, "getSetting" | "setSetting">,
   emails: Pick<EmailService, "broadcastNews">,
-) => ({
-  async announce(now = new Date()): Promise<{
-    year: number | null;
-    members: number;
-    raised: number;
-    emailed: boolean;
-  }> {
-    const year = wrappedYearAt(now);
-    if (year === null) return { year, members: 0, raised: 0, emailed: false };
+  logger?: Pick<Logger, "error">,
+): {
+  announce(now?: Date): Promise<Announced>;
+  send(now?: Date): Promise<AdminWrapped>;
+  status(now?: Date): Promise<AdminWrapped>;
+} => {
+  const ready = {
+    async announce(now = new Date()): Promise<Announced> {
+      const year = wrappedYearAt(now);
+      if (year === null) return { year, members: 0, raised: 0, emailed: false };
+      if ((await settings.getSetting(wrappedSentKey(year))) === null) {
+        return { year, members: 0, raised: 0, emailed: false };
+      }
 
-    const since = new Date(now.getTime() - WRAPPED_READY_ACTIVE_DAYS * DAY_MS);
-    const members = await repo.readyMembers(
-      year,
-      since.toISOString(),
-      WRAPPED_MIN_GAMES,
-    );
-    let raised = 0;
-    for (let i = 0; i < members.length; i += WRAPPED_READY_BATCH) {
-      const drafts: NotificationDraft[] = members
-        .slice(i, i + WRAPPED_READY_BATCH)
-        .map((userId) => ({
-          userId,
-          kind: "wrapped_ready",
-          data: { year },
-          dedupeKey: wrappedReadyKey(year),
-        }));
-      raised += (await notifications.raiseOnce(drafts)).length;
-    }
-
-    // After the bells, so anyone the email brings in finds theirs waiting.
-    let emailed = false;
-    const key = wrappedBroadcastKey(year);
-    if ((await settings.getSetting(key)) === null) {
-      // Remembered only once it went: without Resend it tries again tomorrow.
-      const site = await repo.siteYear(year);
-      ({ emailed } = await emails.broadcastNews({
-        kind: "wrapped",
+      const since = new Date(
+        now.getTime() - WRAPPED_READY_ACTIVE_DAYS * DAY_MS,
+      );
+      const members = await repo.readyMembers(
         year,
-        site,
-      }));
-      if (emailed) await settings.setSetting(key, now.toISOString());
-    }
-    return { year, members: members.length, raised, emailed };
-  },
-});
+        since.toISOString(),
+        WRAPPED_MIN_GAMES,
+      );
+      let raised = 0;
+      for (let i = 0; i < members.length; i += WRAPPED_READY_BATCH) {
+        const drafts: NotificationDraft[] = members
+          .slice(i, i + WRAPPED_READY_BATCH)
+          .map((userId) => ({
+            userId,
+            kind: "wrapped_ready",
+            data: { year },
+            dedupeKey: wrappedReadyKey(year),
+          }));
+        raised += (await notifications.raiseOnce(drafts)).length;
+      }
+
+      // After the bells, so anyone the email brings in finds theirs waiting.
+      let emailed = false;
+      const key = wrappedBroadcastKey(year);
+      if ((await settings.getSetting(key)) === null) {
+        // Remembered only once it went: without Resend it tries again tomorrow.
+        const site = await repo.siteYear(year);
+        ({ emailed } = await emails.broadcastNews({
+          kind: "wrapped",
+          year,
+          site,
+        }));
+        if (emailed) await settings.setSetting(key, now.toISOString());
+      }
+      return { year, members: members.length, raised, emailed };
+    },
+
+    /** The admin's send: remembered, then announced at once rather than at
+     *  the evening's run. Sending again changes nothing. */
+    async send(now = new Date()) {
+      const year = wrappedYearAt(now);
+      if (year === null) {
+        throw AppError.conflict(
+          "conflict",
+          "Wrapped can only be sent once it’s open.",
+        );
+      }
+      const key = wrappedSentKey(year);
+      if ((await settings.getSetting(key)) === null) {
+        await settings.setSetting(key, now.toISOString());
+      }
+      // A failed email is logged, not thrown: the bells have gone and the
+      // send is kept, and the evening's run tries the email again.
+      try {
+        await ready.announce(now);
+      } catch (error) {
+        logger?.error({ err: error }, "wrapped: announcing on send failed");
+      }
+      return ready.status(now);
+    },
+
+    /** This season's Wrapped, or next December's between seasons. */
+    async status(now = new Date()): Promise<AdminWrapped> {
+      const year = wrappedSeasonAt(now) ?? now.getUTCFullYear();
+      const [sentAt, emailedAt] = await Promise.all([
+        settings.getSetting<string>(wrappedSentKey(year)),
+        settings.getSetting<string>(wrappedBroadcastKey(year)),
+      ]);
+      return {
+        year,
+        opensOn: `${year}-12-${String(WRAPPED_OPENS_DAY).padStart(2, "0")}`,
+        open: wrappedYearAt(now) === year,
+        sentAt: sentAt ?? null,
+        emailed: emailedAt !== null,
+      };
+    },
+  };
+  return ready;
+};
 
 export type WrappedReady = ReturnType<typeof createWrappedReady>;
