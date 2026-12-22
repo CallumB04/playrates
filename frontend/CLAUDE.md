@@ -59,7 +59,10 @@ brand purple. Flames, warnings and "Playing" stay orange, as gold already
 means Mastered. `ui/BrandPattern` is the logo repeated, for where a page or
 card about PlayRates itself has no game's art to stand on (`BrandBackdrop`
 behind a page); never behind a member's or a game's own things. The full kit
-is in `marketing/brand`. Headings are `font-display` (Readex Pro), the rest is Geist.
+is in `marketing/brand`. The logo draws itself with `<Wordmark drawn>` and
+`logo-draw-once` (arriving) or `logo-draw-again` (already there): once, never
+looping, and behind `whenSettled` where the page is still loading. Headings
+are `font-display` (Readex Pro), the rest is Geist.
 
 Layers stack page, then popover, then overlay, then toast. A toast sits
 above every overlay, so an error raised inside a popup can be read rather

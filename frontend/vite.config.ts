@@ -106,8 +106,8 @@ const logoSymbols = (): Plugin => ({
                         },
                     ],
                 },
-                // As strokes, for the loading logo to draw itself
-                // (.logo-loading in styles/theme.css).
+                // As strokes, for where it draws itself (.logo-loading and
+                // .logo-draw-once in styles/theme.css).
                 {
                     tag: "g",
                     attrs: { id: "logo-draw" },

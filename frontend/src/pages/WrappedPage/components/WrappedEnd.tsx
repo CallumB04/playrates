@@ -190,7 +190,12 @@ const YearCard = ({
                 )}
                 <span className="flex items-center" style={{ gap: px(14) }}>
                     <span className="flex" style={{ width: px(282) }}>
-                        <Wordmark onMedia className="h-auto w-full" />
+                        <Wordmark
+                            onMedia
+                            drawn
+                            // Once the card has slid in.
+                            className="h-auto w-full logo-draw-once [--logo-draw-after:0.25s]"
+                        />
                     </span>
                     <span
                         className="relative font-medium text-(--ink-400)"

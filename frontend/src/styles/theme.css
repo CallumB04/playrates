@@ -853,22 +853,43 @@
 @utility logo-loading {
     width: auto;
     height: 3.5rem;
+    --logo-ring-draws: logo-draw-ring 1.8s cubic-bezier(0.6, 0, 0.3, 1) infinite;
+    --logo-dot-draws: logo-draw-dot 1.8s ease-in-out infinite;
     animation: logo-loading-in 0.3s 0.6s ease-out both;
 }
 
+/* The logo drawing itself in, one time, on a `drawn` Wordmark or anything
+   around one. --logo-draw-after holds it back. */
+@utility logo-draw-once {
+    --logo-ring-draws: logo-draw-ring-in 0.9s var(--logo-draw-after, 0s)
+        cubic-bezier(0.6, 0, 0.2, 1) both;
+    --logo-dot-draws: logo-draw-dot-in 0.35s
+        calc(var(--logo-draw-after, 0s) + 0.75s) cubic-bezier(0.3, 1.5, 0.6, 1)
+        both;
+}
+
+/* The same for a logo that's already there: a gap runs round the line, its
+   end drawing out as its start draws in, so the P never blinks away. */
+@utility logo-draw-again {
+    --logo-ring-draws: logo-draw-ring-again 1.5s cubic-bezier(0.5, 0, 0.3, 1);
+    --logo-dot-draws: logo-draw-dot-again 1.5s ease-in-out;
+}
+
+/* The parts of #logo-draw (vite.config.ts), still unless something around
+   them says how they draw. */
 @utility logo-draw-ring {
     fill: none;
     stroke: var(--logo-ring);
     stroke-width: 50;
     stroke-dasharray: 484;
-    animation: logo-draw-ring 1.8s cubic-bezier(0.6, 0, 0.3, 1) infinite;
+    animation: var(--logo-ring-draws, none);
 }
 
 @utility logo-draw-dot {
     fill: var(--logo-dot);
     transform-box: fill-box;
     transform-origin: center;
-    animation: logo-draw-dot 1.8s ease-in-out infinite;
+    animation: var(--logo-dot-draws, none);
 }
 
 @keyframes logo-loading-in {
@@ -887,6 +908,43 @@
     }
     to {
         stroke-dashoffset: -484;
+    }
+}
+
+@keyframes logo-draw-ring-in {
+    from {
+        stroke-dashoffset: 484;
+    }
+    to {
+        stroke-dashoffset: 0;
+    }
+}
+
+@keyframes logo-draw-ring-again {
+    from {
+        stroke-dasharray: 484 260;
+        stroke-dashoffset: 0;
+    }
+    /* A whole round, so it ends as it began. */
+    to {
+        stroke-dasharray: 484 260;
+        stroke-dashoffset: -744;
+    }
+}
+
+@keyframes logo-draw-dot-again {
+    30%,
+    55% {
+        transform: scale(0);
+    }
+    80% {
+        transform: scale(1.12);
+    }
+}
+
+@keyframes logo-draw-dot-in {
+    from {
+        transform: scale(0);
     }
 }
 

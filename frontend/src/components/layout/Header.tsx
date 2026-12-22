@@ -47,11 +47,11 @@ const Header = () => {
                     <div className="flex items-center gap-2 self-stretch sm:gap-4 lg:gap-6">
                         <Link
                             to="/"
-                            className="relative flex min-h-11 items-center text-content"
+                            className="relative flex min-h-11 items-center text-content hover:logo-draw-again"
                         >
                             {/* Down a touch: the y's tail is in the box, and
                                 centred by it the rest sat high. */}
-                            <Wordmark className="mt-1 h-6 sm:h-7" />
+                            <Wordmark drawn className="mt-1 h-6 sm:h-7" />
                         </Link>
                         <NavMenus />
                     </div>
