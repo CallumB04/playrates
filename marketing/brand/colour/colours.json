@@ -1,0 +1,213 @@
+{
+  "colours": {
+    "brand-purple": {
+      "name": "Purple",
+      "hex": "#6A44F0",
+      "rgb": [
+        106,
+        68,
+        240
+      ],
+      "hsl": [
+        253,
+        85,
+        60
+      ]
+    },
+    "brand-purple-on-dark": {
+      "name": "Purple on dark",
+      "hex": "#7C5CFF",
+      "rgb": [
+        124,
+        92,
+        255
+      ],
+      "hsl": [
+        252,
+        100,
+        68
+      ]
+    },
+    "brand-pattern-deep": {
+      "name": "Pattern purple, deep",
+      "hex": "#5A35DC",
+      "rgb": [
+        90,
+        53,
+        220
+      ],
+      "hsl": [
+        253,
+        70,
+        54
+      ]
+    },
+    "brand-pattern-light": {
+      "name": "Pattern purple, light",
+      "hex": "#8465F7",
+      "rgb": [
+        132,
+        101,
+        247
+      ],
+      "hsl": [
+        253,
+        90,
+        68
+      ]
+    },
+    "gold-300": {
+      "name": "Gold 300",
+      "hex": "#FFE08A",
+      "rgb": [
+        255,
+        224,
+        138
+      ],
+      "hsl": [
+        44,
+        100,
+        77
+      ]
+    },
+    "gold-400": {
+      "name": "Gold 400",
+      "hex": "#FFD35C",
+      "rgb": [
+        255,
+        211,
+        92
+      ],
+      "hsl": [
+        44,
+        100,
+        68
+      ]
+    },
+    "gold-500": {
+      "name": "Gold 500",
+      "hex": "#FFC933",
+      "rgb": [
+        255,
+        201,
+        51
+      ],
+      "hsl": [
+        44,
+        100,
+        60
+      ]
+    },
+    "gold-600": {
+      "name": "Gold 600",
+      "hex": "#F7AB00",
+      "rgb": [
+        247,
+        171,
+        0
+      ],
+      "hsl": [
+        42,
+        100,
+        48
+      ]
+    },
+    "gold-700": {
+      "name": "Gold 700",
+      "hex": "#B87400",
+      "rgb": [
+        184,
+        116,
+        0
+      ],
+      "hsl": [
+        38,
+        100,
+        36
+      ]
+    },
+    "gold-800": {
+      "name": "Gold 800",
+      "hex": "#8A5600",
+      "rgb": [
+        138,
+        86,
+        0
+      ],
+      "hsl": [
+        37,
+        100,
+        27
+      ]
+    },
+    "brand-ink": {
+      "name": "Ink",
+      "hex": "#0F0E12",
+      "rgb": [
+        15,
+        14,
+        18
+      ],
+      "hsl": [
+        255,
+        13,
+        6
+      ]
+    },
+    "brand-paper": {
+      "name": "Paper",
+      "hex": "#F4F2F8",
+      "rgb": [
+        244,
+        242,
+        248
+      ],
+      "hsl": [
+        260,
+        30,
+        96
+      ]
+    },
+    "brand-white": {
+      "name": "White",
+      "hex": "#FFFFFF",
+      "rgb": [
+        255,
+        255,
+        255
+      ],
+      "hsl": [
+        0,
+        0,
+        100
+      ]
+    },
+    "brand-black": {
+      "name": "Black",
+      "hex": "#000000",
+      "rgb": [
+        0,
+        0,
+        0
+      ],
+      "hsl": [
+        0,
+        0,
+        0
+      ]
+    }
+  },
+  "contrast": {
+    "White on purple": 5.68,
+    "Gold 500 on purple": 3.69,
+    "Ink on gold 500": 12.51,
+    "Purple on gold 500": 3.69,
+    "White on ink": 19.23,
+    "Gold 500 on ink": 12.51,
+    "Purple on dark, on ink": 4.43,
+    "Ink on paper": 17.31,
+    "Purple on paper": 5.11,
+    "Gold 800 on paper": 5.54,
+    "White on gold 500": 1.54
+  }
+}

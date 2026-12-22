@@ -112,7 +112,7 @@ post; copy the Stardew page and change everything.
 PlayRates") is the template, after three rounds with Callum:
 
 - **Cover**: the hook band with the PlayRates wordmark
-  (`marketing/brand/lockup-on-light.png`), over the signed-out home page
+  (`marketing/brand/logos/wordmark/purple-gold-on-light/playrates-wordmark-purple-gold-on-light.png`), over the signed-out home page
   pasted in as a desktop screenshot with the phone version beside it in a
   dark bezel (`.photo.phone`). Not a pile of game covers.
 - **Behind every slide, game art**, dimmed (`.bg.art { filter:

@@ -57,3 +57,6 @@ supabase/seed/
 /marketing/tiktok/out
 /marketing/tiktok/posts
 /marketing/tiktok/POSTS.md
+
+# The brand kit's working frames (marketing/brand/source/build.sh)
+/marketing/brand/source/frames

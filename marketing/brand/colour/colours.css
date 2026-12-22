@@ -1,0 +1,17 @@
+/* PlayRates brand colours. */
+:root {
+    --brand-purple: #6a44f0;
+    --brand-purple-on-dark: #7c5cff;
+    --brand-pattern-deep: #5a35dc;
+    --brand-pattern-light: #8465f7;
+    --gold-300: #ffe08a;
+    --gold-400: #ffd35c;
+    --gold-500: #ffc933;
+    --gold-600: #f7ab00;
+    --gold-700: #b87400;
+    --gold-800: #8a5600;
+    --brand-ink: #0f0e12;
+    --brand-paper: #f4f2f8;
+    --brand-white: #ffffff;
+    --brand-black: #000000;
+}

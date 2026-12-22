@@ -1,14 +1,14 @@
 /**
  * Draws every picture the site hands to other apps: the favicon, the
- * home-screen icons, the link-preview card, and the avatars and banners
- * uploaded by hand to TikTok, Discord and the rest. The logo itself lives in
+ * home-screen icons and the link-preview card. The logo itself lives in
  * shared/src/brand.ts. Run it (with shared built) after changing the logo,
- * the motto or the palette, and commit what it writes to public/ and
- * marketing/brand/.
+ * the motto or the palette, and commit what it writes to public/. What's
+ * uploaded by hand to TikTok, Discord and the rest is the brand kit,
+ * marketing/brand/, which has its own build (source/build.sh).
  *
  *   npm run brand-assets -w frontend
  */
-import { mkdir, readFile, writeFile } from "node:fs/promises";
+import { readFile, writeFile } from "node:fs/promises";
 import { createRequire } from "node:module";
 import { fileURLToPath } from "node:url";
 import path from "node:path";
@@ -28,13 +28,10 @@ import { woffToSfnt } from "../../backend/src/lib/woff.ts";
 const require = createRequire(import.meta.url);
 const here = path.dirname(fileURLToPath(import.meta.url));
 const publicDir = path.join(here, "../public");
-const brandDir = path.join(here, "../../marketing/brand");
 
 // The site's own values (src/styles/theme.css). A picture can't read tokens.
 const INK = "#0f0e12";
 const IRIS = "#6a44f0";
-// The rings behind a banner's words: the brand purple, a step down.
-const IRIS_SHADE = "#5a35dc";
 const TEXT = "#f4f2f8";
 // The shared pictures' softer greys, which read on art as well as on ink.
 const SOFT = "#cfc9da";
@@ -149,27 +146,6 @@ const ico = async (sizes) => {
         offset += image.length;
     });
     return Buffer.concat([header, ...images]);
-};
-
-/** The wordmark alone on nothing, for a page or a slide of someone else's. */
-const lockup = (ground) => {
-    const height = 176;
-    const width = (height * LOGO_WORDMARK.width) / LOGO_WORDMARK.height;
-    const inner = img(logoSvg("wordmark", ground), width, height);
-    return svgOf(
-        el(
-            "div",
-            {
-                width: 1100,
-                height: 200,
-                alignItems: "center",
-                justifyContent: "center",
-            },
-            [inner]
-        ),
-        1100,
-        200
-    );
 };
 
 /** The wordmark as a node, its ring this tall. */
@@ -369,121 +345,6 @@ const card = async () => {
 };
 const ogCard = await card();
 
-const ADDRESS = "playrates.app";
-
-/** A line of the address under a wordmark, its foot at `baseline`. */
-const address = (size, baseline, style) =>
-    el(
-        "div",
-        {
-            position: "absolute",
-            // Readex Pro's ascent in a line as tall as its type.
-            top: baseline - size * 0.875,
-            fontFamily: "Readex Pro",
-            fontWeight: 400,
-            fontSize: size,
-            lineHeight: 1,
-            color: "#ffffff",
-            ...style,
-        },
-        ADDRESS
-    );
-
-const banner = async (width, height, art, words) =>
-    png(
-        await svgOf(
-            el(
-                "div",
-                { width, height, position: "relative", backgroundColor: IRIS },
-                [
-                    img(svgDoc(width, height, art), width, height, {
-                        position: "absolute",
-                        left: 0,
-                        top: 0,
-                    }),
-                    ...words,
-                ]
-            ),
-            width,
-            height
-        ),
-        width
-    );
-
-const wordmarkWidth = (height) =>
-    (LOGO_WORDMARK.width * height) / LOGO_MARK.height;
-// How far down the wordmark's picture its letters stand, for a ring 1 tall.
-const WORDMARK_FOOT = (238 + 9) / LOGO_MARK.height;
-
-/**
- * A profile banner: the wordmark and the address in the middle, where every
- * app's crop keeps them, between two great rings running off the edges.
- * `size` is the ring's height in the wordmark, `foot` where it stands and
- * `clear` the space kept beside it.
- */
-const centred = (width, height, size, type, foot, clear = size * 0.48) => {
-    const name = wordmarkWidth(size);
-    const room = width / 2 - name / 2 - clear;
-    const big = Math.min(height * 2.3, room * 1.55);
-    const small = big * 0.62;
-    const top =
-        width / height > 5
-            ? height * 0.5 - big * 0.41
-            : Math.max(height * 0.1, height / 2 - big * 0.42);
-    return banner(
-        width,
-        height,
-        ring(width - ringWidth(big) * 0.8, top, big, IRIS_SHADE, GOLD) +
-            ring(
-                ringWidth(small) * -0.62,
-                height * 0.18,
-                small,
-                IRIS_SHADE,
-                null
-            ),
-        [
-            wordmark(size, "purple", {
-                position: "absolute",
-                left: (width - name) / 2,
-                top: foot - size * WORDMARK_FOOT,
-            }),
-            address(type, foot + size * 0.55 + type, {
-                left: 0,
-                width,
-                justifyContent: "center",
-            }),
-        ]
-    );
-};
-
-/** Discord's: the words to the left, the mark large on the right. */
-const discordBanner = () => {
-    const [width, height] = [960, 540];
-    const big = height * 1.02;
-    const size = 61;
-    const left = width * 0.07;
-    const foot = height * 0.52;
-    return banner(
-        width,
-        height,
-        ring(
-            width - ringWidth(big) * 0.97,
-            height * 0.14,
-            big,
-            "#ffffff",
-            GOLD
-        ),
-        [
-            wordmark(size, "purple", {
-                position: "absolute",
-                left,
-                top: foot - size * WORDMARK_FOOT,
-            }),
-            address(28, foot + size * 0.58 + 28, { left: left + 4 }),
-        ]
-    );
-};
-
 const site = {
     "favicon.svg": Buffer.from(favicon),
     "favicon.ico": await ico([16, 32, 48]),
@@ -508,27 +369,4 @@ const site = {
 for (const [name, data] of Object.entries(site)) {
     await writeFile(path.join(publicDir, name), data);
     console.log(`wrote public/${name} (${Math.round(data.length / 1024)} KB)`);
-}
-
-// Not served by the site; uploaded by hand. Every size is the platform's own.
-const kit = {
-    // TikTok, Discord, Instagram, YouTube and X all crop it to a circle.
-    "avatar.png": png(icon(1080, { scale: 0.54 }), 1080),
-    "logo.svg": Buffer.from(icon(1080)),
-    "logo-rounded.png": png(icon(1024, { radius: 0.23 }), 1024),
-    "lockup-on-dark.png": png(await lockup("dark"), 2200),
-    "lockup-on-light.png": png(await lockup("light"), 2200),
-    "discord-banner.png": await discordBanner(),
-    "x-header.png": await centred(1500, 500, 95, 38, 232),
-    // YouTube shows only the middle 1546x423 on every screen.
-    "youtube-banner.png": await centred(2560, 1440, 120, 46, 707, 136),
-    "portfolio-banner.png": await centred(2800, 400, 109, 40, 177),
-};
-
-await mkdir(brandDir, { recursive: true });
-for (const [name, data] of Object.entries(kit)) {
-    await writeFile(path.join(brandDir, name), data);
-    console.log(
-        `wrote marketing/brand/${name} (${Math.round(data.length / 1024)} KB)`
-    );
 }
