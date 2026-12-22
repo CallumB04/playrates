@@ -4,7 +4,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 set search_path = public, extensions;
-select plan(28);
+select plan(37);
 
 insert into auth.users (id, email, raw_user_meta_data) values
     ('c2100000-0000-4000-8000-000000000001', 'wr1@test.test', '{"username":"wr_one"}'),
@@ -140,6 +140,46 @@ select is((select (five->>'gamesFinished')::int from w), 1,
     'a finish the year after is not this year''s');
 select is((select five->'lastFinished'->>'title' from w), 'WR First',
     'nor its last finished game');
+
+-- Member six has nothing dated in the year: three undated games logged in
+-- it, and four that still don't count.
+insert into auth.users (id, email, raw_user_meta_data) values
+    ('c2600000-0000-4000-8000-000000000006', 'wr6@test.test', '{"username":"wr_six"}');
+insert into game_logs (user_id, game_id, status, played_status, hours_played, finish_date, created_at)
+values
+    ('c2600000-0000-4000-8000-000000000006', 990201, 'played', 'finished', 400, null, '2031-10-05'),
+    ('c2600000-0000-4000-8000-000000000006', 990202, 'playing', null, 100, null, '2031-10-06'),
+    ('c2600000-0000-4000-8000-000000000006', 990205, 'played', 'finished', 9, null, '2031-10-06'),
+    ('c2600000-0000-4000-8000-000000000006', 990203, 'played', 'finished', 7, '2019-01-01', '2031-10-06'),
+    ('c2600000-0000-4000-8000-000000000006', 990206, 'backlog', null, null, null, '2031-10-06'),
+    ('c2600000-0000-4000-8000-000000000006', 990207, 'wishlist', null, null, null, '2031-10-06'),
+    ('c2600000-0000-4000-8000-000000000006', 990208, 'played', null, 5, null, '2030-10-06');
+create temporary table six as
+select user_wrapped('c2600000-0000-4000-8000-000000000006', 2031, false) as j,
+       user_wrapped('c2600000-0000-4000-8000-000000000006', 2031, true) as adult,
+       user_wrapped('c2100000-0000-4000-8000-000000000001', 2031, false) as one;
+
+select is((select (j->>'gamesLogged')::int from six), 2,
+    'with nothing dated in the year, counts the undated played games logged in it');
+select is((select (adult->>'gamesLogged')::int from six), 3,
+    'and an adult one of those only when asked');
+select is((select (j->>'gamesFinished')::int from six), 1, 'counts their finishes');
+select is((select j->'months' from six), '[0,0,0,0,0,0,0,0,0,2,0,0]'::jsonb,
+    'by the month they were logged');
+select ok((select j->'hoursBeat' = 'null'::jsonb from six),
+    'compares no hours that may be a lifetime''s');
+select is((select (one->>'hoursCompared')::int from six), 4,
+    'nor puts them in anyone else''s comparison');
+select ok(
+    not has_function_privilege('authenticated', 'public.wrapped_by_logged(uuid, int, boolean)', 'execute')
+    and not has_function_privilege('anon', 'public.wrapped_by_logged(uuid, int, boolean)', 'execute'),
+    'the browser cannot ask which rule a member goes by');
+select ok(
+    not has_function_privilege('authenticated',
+        'public.wrapped_logged_on(text, date, date, timestamptz, int)', 'execute'),
+    'nor call the rule itself');
+select ok((select j->'firstStarted' = 'null'::jsonb and j->'lastFinished' = 'null'::jsonb from six),
+    'gives no start or finish it was never told');
 
 select ok(
     not has_function_privilege('authenticated',

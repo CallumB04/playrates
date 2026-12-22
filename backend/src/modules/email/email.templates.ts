@@ -658,6 +658,11 @@ const monthBars = (months: number[]) => {
 const nightStat = (value: string, label: string) =>
   `<td valign="top" style="padding:0 18px 0 0;"><p style="margin:0;font-family:${MONO};font-size:22px;line-height:28px;font-weight:600;letter-spacing:-0.02em;color:${NIGHT.ink};">${value}</p><p style="margin:2px 0 0;font-family:${SANS};font-size:12px;line-height:16px;color:${NIGHT.muted};">${label}</p></td>`;
 
+/** Dates are optional, so the year's figures can be a handful of people's.
+ *  Under half the members, they aren't the whole site's year. */
+const speaksForSite = (site: SiteWrapped) =>
+  site.gamesPlayed > 0 && site.members * 2 >= site.totalMembers;
+
 /** Everyone's year on one card: what's true for all who get the email. */
 const siteYearCard = (year: number, site: SiteWrapped, links: EmailLinks) => {
   const top = Math.max(...site.months);
@@ -672,7 +677,7 @@ const siteYearCard = (year: number, site: SiteWrapped, links: EmailLinks) => {
             : ""
         }<td valign="middle" style="padding:18px 0 0;"><p style="margin:0;font-family:${SANS};font-size:12px;line-height:16px;color:${NIGHT.muted};">The game most of you played</p><p style="margin:3px 0 0;font-family:${SANS};font-size:16px;line-height:22px;font-weight:600;"><a href="${escapeHtml(gameHref)}" target="_blank" style="color:${NIGHT.ink};text-decoration:none;">${escapeHtml(game.title)}</a></p><p style="margin:2px 0 0;font-family:${SANS};font-size:13px;line-height:18px;color:${NIGHT.soft};">${count(game.members)} of you played it</p></td></tr></table>`
       : "";
-  return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:6px 0 28px;"><tr><td bgcolor="${NIGHT.ground}" style="background-color:${NIGHT.ground};background-image:radial-gradient(ellipse at 50% 0%, rgba(106,68,240,0.55) 0%, rgba(106,68,240,0) 62%), radial-gradient(ellipse at 100% 100%, rgba(255,92,168,0.22) 0%, rgba(255,92,168,0) 50%);border-radius:16px;padding:28px 28px 24px;"><p style="margin:0;font-family:${SANS};font-size:15px;line-height:20px;font-weight:600;color:${NIGHT.peak};">PlayRates in ${year}</p><p style="margin:14px 0 0;font-family:${SANS};font-size:64px;line-height:64px;font-weight:800;letter-spacing:-0.04em;color:${NIGHT.ink};">${count(site.hoursPlayed)}</p><p style="margin:8px 0 0;font-family:${SANS};font-size:16px;line-height:22px;font-weight:500;color:${NIGHT.soft};">hours played, between all of you</p><table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:22px 0 0;"><tr>${nightStat(count(site.members), "members")}${nightStat(count(site.gamesPlayed), "games played")}${nightStat(count(site.gamesFinished), "finished")}</tr></table>${monthBars(site.months)}${
+  return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:6px 0 28px;"><tr><td bgcolor="${NIGHT.ground}" style="background-color:${NIGHT.ground};background-image:radial-gradient(ellipse at 50% 0%, rgba(106,68,240,0.55) 0%, rgba(106,68,240,0) 62%), radial-gradient(ellipse at 100% 100%, rgba(255,92,168,0.22) 0%, rgba(255,92,168,0) 50%);border-radius:16px;padding:28px 28px 24px;"><p style="margin:0;font-family:${SANS};font-size:15px;line-height:20px;font-weight:600;color:${NIGHT.peak};">PlayRates in ${year}</p><p style="margin:14px 0 0;font-family:${SANS};font-size:64px;line-height:64px;font-weight:800;letter-spacing:-0.04em;color:${NIGHT.ink};">${count(site.hoursPlayed)}</p><p style="margin:8px 0 0;font-family:${SANS};font-size:16px;line-height:22px;font-weight:500;color:${NIGHT.soft};">hours played, between all of you</p><table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:22px 0 0;"><tr>${nightStat(count(site.totalMembers), "members")}${nightStat(count(site.gamesPlayed), "games played")}${nightStat(count(site.gamesFinished), "finished")}</tr></table>${monthBars(site.months)}${
     busiest
       ? `<p style="margin:10px 0 0;font-family:${SANS};font-size:13px;line-height:18px;color:${NIGHT.soft};">Busiest month: ${busiest}</p>`
       : ""
@@ -702,8 +707,8 @@ export const wrappedNewsEmail = (
   data: { year: number; site: SiteWrapped },
   links: EmailLinks,
 ): RenderedEmail => {
-  const intro =
-    "See everything you played on PlayRates this year, and share it with your friends. Here’s how the whole of PlayRates did too.";
+  const withSite = speaksForSite(data.site);
+  const intro = `See everything you played on PlayRates this year, and share it with your friends.${withSite ? " Here’s how the whole of PlayRates did too." : ""}`;
   const fewer = `Fewer than ${WRAPPED_MIN_GAMES} games started or finished this year? Add those dates to your logs before ${WRAPPED_CLOSES_DAY} January and yours will fill in too.`;
   const href = url(links, "/");
   const { site } = data;
@@ -716,7 +721,7 @@ export const wrappedNewsEmail = (
     title: `PlayRates Wrapped ${data.year} is ready`,
     body: [
       emailParagraph(escapeHtml(intro)),
-      site.gamesPlayed > 0 ? siteYearCard(data.year, site, links) : "",
+      withSite ? siteYearCard(data.year, site, links) : "",
       first ? thankYou(THANK_YOU, "Callum") : "",
       emailButton(escapeHtml(href), "See your PlayRates Wrapped"),
       emailNote(escapeHtml(fewer)),
@@ -727,9 +732,9 @@ export const wrappedNewsEmail = (
     lines: [
       intro,
       "",
-      ...(site.gamesPlayed > 0
+      ...(withSite
         ? [
-            `PlayRates in ${data.year}: ${count(site.hoursPlayed)} hours played between ${count(site.members)} members, ${count(site.gamesPlayed)} games played and ${count(site.gamesFinished)} finished.`,
+            `PlayRates in ${data.year}: ${count(site.hoursPlayed)} hours played between ${count(site.totalMembers)} members, ${count(site.gamesPlayed)} games played and ${count(site.gamesFinished)} finished.`,
             ...(site.topGame && site.topGame.members > 1
               ? [`The game most of you played: ${site.topGame.title}.`]
               : []),

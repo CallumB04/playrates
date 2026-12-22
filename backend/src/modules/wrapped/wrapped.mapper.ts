@@ -178,6 +178,7 @@ export const formatRating = (rating: number): string =>
 /** public.site_wrapped's answer. */
 export interface SiteWrappedRow {
   members: number;
+  totalMembers: number;
   gamesPlayed: number;
   gamesFinished: number;
   hoursPlayed: number | string | null;
@@ -187,7 +188,10 @@ export interface SiteWrappedRow {
 
 /** The whole site's year, for the email everyone gets. */
 export interface SiteWrapped {
+  /** Those with a game dated in the year: whose figures these are. */
   members: number;
+  /** Everyone with an account. */
+  totalMembers: number;
   gamesPlayed: number;
   gamesFinished: number;
   hoursPlayed: number;
@@ -197,6 +201,7 @@ export interface SiteWrapped {
 
 export const toSiteWrapped = (row: SiteWrappedRow): SiteWrapped => ({
   members: Number(row.members),
+  totalMembers: Number(row.totalMembers),
   gamesPlayed: Number(row.gamesPlayed),
   gamesFinished: Number(row.gamesFinished),
   hoursPlayed: Math.round(Number(row.hoursPlayed ?? 0)),
