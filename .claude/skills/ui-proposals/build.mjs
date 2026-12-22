@@ -73,8 +73,8 @@ const pictures = async (block, title) => {
   for (const size of block.sizes ?? ["d", "m"]) {
     const sides = [];
     for (const [when, label] of [
-      ["before", BEFORE],
-      ["after", AFTER],
+      ["before", block.labels?.[0] ?? BEFORE],
+      ["after", block.labels?.[1] ?? AFTER],
     ]) {
       const name = `${block.pair}-${when}-${size}${block.light ? "-light" : ""}`;
       const crop = block[size]?.[when] ?? block[size] ?? {};
