@@ -1,0 +1,123 @@
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { screen, waitFor } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { http, HttpResponse } from "msw";
+import { fromPlainText, type RichTextDoc } from "@playrates/shared";
+import { server } from "../test/msw/server";
+import { buildGameLog, buildProfile } from "../test/msw/handlers";
+import { renderWithProviders } from "../test/renderWithProviders";
+import ToastStack from "./feedback/ToastStack";
+import CreateOrEditGameLogPopup from "./CreateOrEditGameLogPopup";
+
+vi.mock("../contexts/AuthContext", () => ({
+    useAuth: () => ({ user: buildProfile() }),
+}));
+// The editor itself is its own tests; here it only has to be typed in.
+vi.mock("./gamelog/ReviewEditor", () => ({
+    default: ({
+        initial,
+        onChange,
+    }: {
+        initial: RichTextDoc | null;
+        onChange: (doc: RichTextDoc) => void;
+    }) => (
+        <textarea
+            aria-label="Review"
+            defaultValue={initial ? "kept" : ""}
+            onChange={(e) => onChange(fromPlainText(e.target.value)!)}
+        />
+    ),
+}));
+
+const API = "http://localhost:3000/api/v1";
+const nothingLogged = { logs: [], rollup: null };
+
+let writes: string[];
+
+beforeEach(() => {
+    writes = [];
+    server.use(
+        http.get(`${API}/me/logs`, () => HttpResponse.json(nothingLogged)),
+        http.post(`${API}/me/logs`, () => {
+            writes.push("create");
+            return HttpResponse.json(buildGameLog({ id: 31 }));
+        }),
+        http.put(`${API}/me/logs/:id`, ({ params }) => {
+            writes.push(`update ${String(params.id)}`);
+            return HttpResponse.json(buildGameLog({ id: 31 }));
+        })
+    );
+});
+
+const open = () => {
+    const onClose = vi.fn();
+    renderWithProviders(
+        <>
+            <CreateOrEditGameLogPopup gameId={1} onClose={onClose} />
+            <ToastStack />
+        </>
+    );
+    return onClose;
+};
+
+const save = () => screen.getByRole("button", { name: "Save entry" });
+
+describe("CreateOrEditGameLogPopup", () => {
+    it("can't be saved when your logs didn't load, and asks for them again", async () => {
+        let broken = true;
+        server.use(
+            http.get(`${API}/me/logs`, () =>
+                broken
+                    ? new HttpResponse(null, { status: 500 })
+                    : HttpResponse.json(nothingLogged)
+            )
+        );
+        const onClose = open();
+
+        expect(
+            await screen.findByText("Your log didn’t load")
+        ).toBeInTheDocument();
+        expect(save()).toBeDisabled();
+        expect(onClose).not.toHaveBeenCalled();
+
+        broken = false;
+        await userEvent.click(
+            screen.getByRole("button", { name: "Try again" })
+        );
+        await waitFor(() => expect(save()).toBeEnabled());
+        expect(screen.queryByText("Your log didn’t load")).toBeNull();
+    });
+
+    it("keeps a review that didn't send, and sends it again without a second log", async () => {
+        let broken = true;
+        server.use(
+            http.put(`${API}/me/logs/:id/review`, ({ params }) => {
+                writes.push(`review ${String(params.id)}`);
+                return broken
+                    ? new HttpResponse(null, { status: 500 })
+                    : HttpResponse.json({});
+            })
+        );
+        const onClose = open();
+        await waitFor(() => expect(save()).toBeEnabled());
+        await userEvent.type(screen.getByLabelText("Review"), "Loved it");
+        await userEvent.click(save());
+
+        expect(
+            await screen.findByText("Entry saved, but your note didn’t send")
+        ).toBeInTheDocument();
+        expect(onClose).not.toHaveBeenCalled();
+        expect(screen.getByLabelText("Review")).toHaveValue("kept");
+
+        broken = false;
+        await waitFor(() => expect(save()).toBeEnabled());
+        await userEvent.click(save());
+        await waitFor(() => expect(onClose).toHaveBeenCalled());
+        expect(writes).toEqual([
+            "create",
+            "review 31",
+            "update 31",
+            "review 31",
+        ]);
+    });
+});

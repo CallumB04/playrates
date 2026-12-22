@@ -11,6 +11,7 @@ import { buttonClass } from "../../../components/ui/buttonClass";
 import ImportGamesButton from "../../../components/import/ImportGamesButton";
 import { TileSkeleton } from "../../../components/ui/Skeleton";
 import EmptyPlate from "../../../components/ui/EmptyPlate";
+import LoadFailed from "../../../components/ui/LoadFailed";
 import PickNextBand from "../../../components/pickNext/PickNextBand";
 import PickNextButton from "../../../components/pickNext/PickNextButton";
 import { useMyShelf } from "../../../hooks/queries/useGameLogs";
@@ -26,6 +27,8 @@ interface ShelfPanelProps {
     entries: ShelfEntry[];
     platforms: Platform[];
     isLoading: boolean;
+    /** Asks again, for a shelf that didn't load: given, it says so. */
+    onRetry?: () => void;
     pagination: PaginationState;
     perPage: number;
     buildTileActions: (entry: ShelfEntry) => TileAction[];
@@ -96,6 +99,7 @@ const ShelfPanel = ({
     entries,
     platforms,
     isLoading,
+    onRetry,
     pagination,
     perPage,
     buildTileActions,
@@ -143,6 +147,11 @@ const ShelfPanel = ({
                             )
                         )}
                     </div>
+                ) : onRetry ? (
+                    <LoadFailed
+                        title="These games didn’t load"
+                        onRetry={onRetry}
+                    />
                 ) : entries.length === 0 && (filtered || search) ? (
                     <EmptyPlate
                         title="Nothing matches"

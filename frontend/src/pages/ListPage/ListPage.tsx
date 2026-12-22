@@ -39,6 +39,7 @@ import { buttonClass } from "../../components/ui/buttonClass";
 import ConfirmPopup from "../../components/ui/ConfirmPopup";
 import LoveButton from "../../components/ui/LoveButton";
 import EmptyPlate from "../../components/ui/EmptyPlate";
+import LoadFailed from "../../components/ui/LoadFailed";
 import { Skeleton } from "../../components/ui/Skeleton";
 import { cardClass } from "../../components/ui/cardClass";
 import CoverGrid from "../../components/game/CoverGrid";
@@ -105,7 +106,7 @@ const PinList = ({ listId }: { listId: number }) => {
 const ListPage = () => {
     const { username = "", listId: rawId = "" } = useParams();
     const listId = Number(rawId);
-    const { data: list, isLoading, error } = useList(listId);
+    const { data: list, isLoading, error, refetch } = useList(listId);
 
     usePageMeta({
         title: list ? `${list.name}, a list by ${list.owner.username}` : "List",
@@ -129,6 +130,13 @@ const ListPage = () => {
                         {username}’s lists
                     </Link>
                 }
+            />
+        );
+    if (error && !list)
+        return (
+            <LoadFailed
+                title="This list didn’t load"
+                onRetry={() => void refetch()}
             />
         );
     if (isLoading || !list) return <ListSkeleton />;

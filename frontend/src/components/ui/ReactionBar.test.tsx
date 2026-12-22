@@ -33,11 +33,11 @@ describe("ReactionBar", () => {
     it("shows an upvote the moment it is pressed, before the server answers", async () => {
         const { onReact, user } = bar();
         await user.click(
-            screen.getByRole("button", { name: "Upvote this review" })
+            screen.getByRole("button", { name: "Upvote this review, 3 so far" })
         );
 
         const upvote = screen.getByRole("button", {
-            name: "Remove your upvote",
+            name: "Remove your upvote from this review",
         });
         expect(upvote).toHaveAttribute("aria-pressed", "true");
         expect(upvote).toHaveTextContent("4");
@@ -60,10 +60,12 @@ describe("ReactionBar", () => {
             </>
         );
         await user.click(
-            screen.getByRole("button", { name: "Upvote this review" })
+            screen.getByRole("button", { name: "Upvote this review, 3 so far" })
         );
         expect(
-            await screen.findByRole("button", { name: "Upvote this review" })
+            await screen.findByRole("button", {
+                name: "Upvote this review, 3 so far",
+            })
         ).toHaveTextContent("3");
         expect(
             await screen.findByText(RATE_LIMITED_MESSAGE)
@@ -78,14 +80,18 @@ describe("ReactionBar", () => {
             ],
         });
         expect(
-            screen.getByRole("button", { name: "React Fire, 5 so far" })
+            screen.getByRole("button", {
+                name: "React Fire to this review, 5 so far",
+            })
         ).toBeInTheDocument();
     });
 
     it("opens the everyday reactions to everyone, and names each one", async () => {
         const { user } = bar();
         await user.click(
-            screen.getByRole("button", { name: "Add a reaction" })
+            screen.getByRole("button", {
+                name: "Add a reaction to this review",
+            })
         );
         const picker = within(
             screen.getByRole("dialog", { name: "Reactions" })
@@ -102,7 +108,9 @@ describe("ReactionBar", () => {
 
     it("moves focus into the picker, along it by arrows, and back on Escape", async () => {
         const { onReact, user } = bar();
-        const plus = screen.getByRole("button", { name: "Add a reaction" });
+        const plus = screen.getByRole("button", {
+            name: "Add a reaction to this review",
+        });
         await user.click(plus);
         const picker = within(
             screen.getByRole("dialog", { name: "Reactions" })
@@ -130,7 +138,9 @@ describe("ReactionBar", () => {
 
     it("starts on your reaction, and hands focus back once one is picked", async () => {
         const { onReact, user } = bar({ myReaction: "upvote" });
-        const plus = screen.getByRole("button", { name: "Add a reaction" });
+        const plus = screen.getByRole("button", {
+            name: "Add a reaction to this review",
+        });
         await user.click(plus);
         await user.keyboard("{End}");
         await user.keyboard("{Home}{ArrowRight}");
@@ -143,7 +153,9 @@ describe("ReactionBar", () => {
 
     it("closes and returns to the plus when Tab leaves the picker", async () => {
         const { user } = bar();
-        const plus = screen.getByRole("button", { name: "Add a reaction" });
+        const plus = screen.getByRole("button", {
+            name: "Add a reaction to this review",
+        });
         await user.click(plus);
         await waitFor(() =>
             expect(screen.getByRole("button", { name: "Upvote" })).toHaveFocus()
@@ -161,10 +173,12 @@ describe("ReactionBar", () => {
     it("floats the picker over the page, outside the bar's card", async () => {
         const { onReact, user } = bar();
         const card = screen
-            .getByRole("button", { name: "Add a reaction" })
+            .getByRole("button", { name: "Add a reaction to this review" })
             .closest("div")!;
         await user.click(
-            screen.getByRole("button", { name: "Add a reaction" })
+            screen.getByRole("button", {
+                name: "Add a reaction to this review",
+            })
         );
         const picker = screen.getByRole("dialog", { name: "Reactions" });
         expect(card.contains(picker)).toBe(false);
@@ -221,7 +235,9 @@ describe("ReactionBar", () => {
         );
         const { onReact, user } = bar();
         await user.click(
-            screen.getByRole("button", { name: "Add a reaction" })
+            screen.getByRole("button", {
+                name: "Add a reaction to this review",
+            })
         );
         await user.click(screen.getByRole("button", { name: "Get GOAT" }));
 
@@ -237,12 +253,16 @@ describe("ReactionBar", () => {
         expect(screen.queryByRole("button", { name: /Upvote/ })).toBeNull();
 
         await user.click(
-            screen.getByRole("button", { name: "Add a reaction" })
+            screen.getByRole("button", {
+                name: "Add a reaction to this review",
+            })
         );
         await user.click(screen.getByRole("button", { name: "Upvote" }));
         expect(onReact).toHaveBeenCalledWith("upvote");
         expect(
-            screen.getByRole("button", { name: "Remove your upvote" })
+            screen.getByRole("button", {
+                name: "Remove your upvote from this review",
+            })
         ).toHaveTextContent("1");
     });
 
@@ -262,10 +282,45 @@ describe("ReactionBar", () => {
     it("lets nobody react while saying why, and still shows the count", () => {
         bar({ disabledReason: "Join to react" });
         expect(
-            screen.getByRole("button", { name: "3 upvotes. Join to react" })
+            screen.getByRole("button", {
+                name: "3 upvotes on this review. Join to react",
+            })
         ).toBeDisabled();
         expect(
-            screen.queryByRole("button", { name: "Add a reaction" })
+            screen.queryByRole("button", {
+                name: "Add a reaction to this review",
+            })
         ).toBeNull();
+    });
+
+    it("says whose review it is, and how many upvotes, in its buttons", () => {
+        bar({
+            by: "sable",
+            voteCount: 1,
+            reactions: [{ reaction: "upvote", count: 1 }],
+        });
+        expect(
+            screen.getByRole("button", {
+                name: "Upvote sable’s review, 1 so far",
+            })
+        ).toBeInTheDocument();
+        expect(
+            screen.getByRole("button", {
+                name: "Add a reaction to sable’s review",
+            })
+        ).toBeInTheDocument();
+    });
+
+    it("counts one upvote as one", () => {
+        bar({
+            voteCount: 1,
+            reactions: [{ reaction: "upvote", count: 1 }],
+            disabledReason: "Join to react",
+        });
+        expect(
+            screen.getByRole("button", {
+                name: "1 upvote on this review. Join to react",
+            })
+        ).toBeInTheDocument();
     });
 });

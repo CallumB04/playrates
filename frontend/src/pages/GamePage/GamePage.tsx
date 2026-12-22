@@ -1,6 +1,7 @@
 import { useMemo, useRef, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import type { ReviewSort } from "@playrates/shared";
+import { isNotFound } from "../../api";
 import { useAuth } from "../../contexts/AuthContext";
 import { useAccountForm } from "../../contexts/AccountFormContext";
 import {
@@ -22,6 +23,7 @@ import { useGameReviews } from "../../hooks/queries/useReviews";
 import { usePageMeta } from "../../hooks/usePageMeta";
 import { gameDescription, gamePageName } from "@playrates/shared";
 import EmptyPlate from "../../components/ui/EmptyPlate";
+import LoadFailed from "../../components/ui/LoadFailed";
 import { TextSkeleton } from "../../components/ui/Skeleton";
 import GameCoverPlate from "./components/GameCoverPlate";
 import { useReviewVote } from "../../hooks/queries/useReviews";
@@ -61,7 +63,7 @@ const GamePage = () => {
     const [sort, setSort] = useState<ReviewSort>("recent");
     const vote = useReviewVote();
 
-    const { data: game, isLoading, isError } = useGame(gameId);
+    const { data: game, isLoading, error, refetch } = useGame(gameId);
     const { data: stats } = useGameStats(gameId);
     const { data: gameEvents } = useGameEvents(gameId);
     const { ahead, past } = splitEntries(gameEvents ?? []);
@@ -163,7 +165,17 @@ const GamePage = () => {
         );
     }
 
-    if (isError || !game) {
+    // Only the API saying so makes it gone: anything else is a blip.
+    if (error && !game && !isNotFound(error)) {
+        return (
+            <LoadFailed
+                title="This game didn’t load"
+                onRetry={() => void refetch()}
+            />
+        );
+    }
+
+    if (!game || isNotFound(error)) {
         return (
             <EmptyPlate
                 title="Game not found"

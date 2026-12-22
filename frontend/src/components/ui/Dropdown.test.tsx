@@ -120,7 +120,7 @@ describe("Dropdown", () => {
             expect(screen.getAllByRole("option")).toHaveLength(3);
 
             await userEvent.type(
-                screen.getByRole("textbox", { name: "Filter options" }),
+                screen.getByRole("combobox", { name: "Filter options" }),
                 "lond"
             );
 
@@ -133,7 +133,7 @@ describe("Dropdown", () => {
             searchable();
             await open();
             await userEvent.type(
-                screen.getByRole("textbox", { name: "Filter options" }),
+                screen.getByRole("combobox", { name: "Filter options" }),
                 "tokyo"
             );
             expect(screen.getAllByRole("option")).toHaveLength(1);
@@ -143,7 +143,7 @@ describe("Dropdown", () => {
             searchable();
             await open();
             await userEvent.type(
-                screen.getByRole("textbox", { name: "Filter options" }),
+                screen.getByRole("combobox", { name: "Filter options" }),
                 "zzz"
             );
 
@@ -155,7 +155,7 @@ describe("Dropdown", () => {
             const onChange = searchable();
             await open();
             await userEvent.type(
-                screen.getByRole("textbox", { name: "Filter options" }),
+                screen.getByRole("combobox", { name: "Filter options" }),
                 "lisb{Enter}"
             );
             expect(onChange).toHaveBeenCalledWith("Europe/Lisbon");
@@ -165,13 +165,13 @@ describe("Dropdown", () => {
             const onChange = searchable();
             await open();
             await userEvent.type(
-                screen.getByRole("textbox", { name: "Filter options" }),
+                screen.getByRole("combobox", { name: "Filter options" }),
                 "europe "
             );
 
             expect(onChange).not.toHaveBeenCalled();
             expect(
-                screen.getByRole("textbox", { name: "Filter options" })
+                screen.getByRole("combobox", { name: "Filter options" })
             ).toHaveValue("europe ");
         });
 
@@ -179,7 +179,7 @@ describe("Dropdown", () => {
             searchable();
             await open();
             await userEvent.type(
-                screen.getByRole("textbox", { name: "Filter options" }),
+                screen.getByRole("combobox", { name: "Filter options" }),
                 "lond"
             );
             await userEvent.keyboard("{Escape}");
@@ -298,5 +298,54 @@ describe("Dropdown with several values", () => {
         await open("Platform");
         expect(option("All")).toHaveAttribute("aria-selected", "true");
         expect(option(/Switch/)).toHaveAttribute("aria-selected", "false");
+    });
+
+    it("has focus in the menu, saying which option is highlighted", async () => {
+        const onChange = vi.fn();
+        render(
+            <Dropdown
+                options={OPTIONS}
+                value="Europe/London"
+                onChange={onChange}
+                aria-label="Time zone"
+            />
+        );
+        const trigger = screen.getByRole("button", { name: "Time zone" });
+        await open();
+
+        const menu = screen.getByRole("listbox", { name: "Time zone" });
+        const highlighted = () =>
+            document.getElementById(
+                menu.getAttribute("aria-activedescendant") ?? ""
+            );
+        expect(menu).toHaveFocus();
+        await userEvent.keyboard("{ArrowDown}");
+        expect(highlighted()).toBe(
+            screen.getByRole("option", { name: "Europe/Lisbon" })
+        );
+
+        await userEvent.keyboard("{Enter}");
+        expect(onChange).toHaveBeenCalledWith("Europe/Lisbon");
+        expect(trigger).toHaveFocus();
+    });
+
+    it("says the highlighted option from the filter, where focus is", async () => {
+        render(
+            <Dropdown
+                searchable
+                options={OPTIONS}
+                value="Europe/London"
+                onChange={vi.fn()}
+                aria-label="Time zone"
+            />
+        );
+        await open();
+        const filter = screen.getByRole("combobox", { name: "Filter options" });
+        expect(filter).toHaveFocus();
+        await userEvent.type(filter, "tokyo");
+        expect(filter).toHaveAttribute(
+            "aria-activedescendant",
+            screen.getByRole("option", { name: "Asia/Tokyo" }).id
+        );
     });
 });

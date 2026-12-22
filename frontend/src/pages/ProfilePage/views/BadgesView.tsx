@@ -10,7 +10,7 @@ import {
     type BadgeKey,
     type Metal,
 } from "@playrates/shared";
-import { ApiError } from "../../../api";
+import { memberMessage } from "../../../lib/errorMessage";
 import Button from "../../../components/ui/Button";
 import { cardClass } from "../../../components/ui/cardClass";
 import { Skeleton } from "../../../components/ui/Skeleton";
@@ -120,9 +120,7 @@ const BadgesView = ({ username, isOwner }: BadgesViewProps) => {
                 },
                 onError: (error) =>
                     notify(
-                        error instanceof ApiError
-                            ? error.message
-                            : "Couldn’t save your pins",
+                        memberMessage(error, "Couldn’t save your pins"),
                         "error"
                     ),
             }

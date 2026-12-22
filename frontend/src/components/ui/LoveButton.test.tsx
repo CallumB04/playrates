@@ -64,4 +64,18 @@ describe("LoveButton", () => {
         expect(onToggle).not.toHaveBeenCalled();
         expect(screen.getByRole("button")).toHaveTextContent("7");
     });
+
+    it("counts one love as one", () => {
+        render(
+            <LoveButton
+                count={1}
+                loved={false}
+                onToggle={vi.fn()}
+                disabledReason="Sign in to love it"
+            />
+        );
+        expect(
+            screen.getByRole("button", { name: "1 love. Sign in to love it" })
+        ).toBeInTheDocument();
+    });
 });

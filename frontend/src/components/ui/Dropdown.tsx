@@ -127,7 +127,13 @@ const Dropdown = ({
     const wrapRef = useRef<HTMLDivElement>(null);
     const listRef = useRef<HTMLUListElement>(null);
     const { leaving, leave } = useExit(listRef);
-    const close = () => leave(() => setOpen(false));
+    const close = () => {
+        // Back to the control, or it's lost with the menu it was in.
+        if (listRef.current?.contains(document.activeElement)) {
+            triggerRef.current?.focus({ preventScroll: true });
+        }
+        leave(() => setOpen(false));
+    };
     const searchRef = useRef<HTMLInputElement>(null);
     const focused = useRef(false);
     const listId = useId();
@@ -181,11 +187,15 @@ const Dropdown = ({
 
     /* The menu is portalled and waits on the trigger's box, so the field does
        not exist on the render that opened it. Once per opening: `rect` is
-       replaced on every scroll, which would otherwise steal focus back. */
+       replaced on every scroll, which would otherwise steal focus back.
+       Focus has to be in the menu for the highlighted option to be read
+       out: on the field when there is one, else the list itself. */
     useEffect(() => {
         if (!open || !rect || focused.current) return;
         focused.current = true;
-        searchRef.current?.focus();
+        (searchRef.current ?? listRef.current)?.focus({
+            preventScroll: true,
+        });
     }, [open, rect]);
 
     // A narrowing filter can leave the highlight past the end of the list.
@@ -293,6 +303,7 @@ const Dropdown = ({
         }
     };
 
+    const activeId = shown.length > 0 ? `${listId}-${active}` : undefined;
     const SelectedIcon = selected?.icon;
     const across = rect
         ? menuAcross(rect, window.innerWidth, !!menuClassName)
@@ -387,8 +398,13 @@ const Dropdown = ({
                         data-leaving={leaving || undefined}
                         id={listId}
                         role="listbox"
+                        tabIndex={-1}
+                        {...aria}
                         aria-multiselectable={multi || undefined}
-                        aria-activedescendant={`${listId}-${active}`}
+                        aria-activedescendant={
+                            searchable ? undefined : activeId
+                        }
+                        onKeyDown={searchable ? undefined : onKeyDown}
                         /* Fixed and portalled to the body, or a modal clips the
                            menu and counts it toward its scroll height. */
                         style={{
@@ -407,7 +423,10 @@ const Dropdown = ({
                             }`,
                         }}
                         className={cn(
-                            popoverClass("z-[60] max-h-72 overflow-y-auto p-1"),
+                            popoverClass(
+                                // Its highlighted option shows where focus is.
+                                "z-[60] max-h-72 overflow-y-auto p-1 outline-none"
+                            ),
                             menuClassName
                         )}
                     >
@@ -426,6 +445,11 @@ const Dropdown = ({
                                         setActive(0);
                                     }}
                                     onKeyDown={onKeyDown}
+                                    role="combobox"
+                                    aria-expanded
+                                    aria-controls={listId}
+                                    aria-autocomplete="list"
+                                    aria-activedescendant={activeId}
                                     placeholder="Search"
                                     aria-label="Filter options"
                                     className="min-w-0 flex-1 bg-transparent text-body-sm text-content placeholder:text-content-muted focus:outline-none"
@@ -465,11 +489,9 @@ const Dropdown = ({
                             const tickable = multi && option.value !== "";
 
                             return (
-                                <li
-                                    key={option.value}
-                                    id={`${listId}-${index}`}
-                                >
+                                <li key={option.value} role="none">
                                     <button
+                                        id={`${listId}-${index}`}
                                         type="button"
                                         role="option"
                                         aria-selected={on}

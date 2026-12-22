@@ -14,6 +14,7 @@ import {
     queryKeys,
 } from "../../api";
 import { useNotify } from "../../contexts/NotificationContext";
+import { saveErrorMessage } from "../../lib/saveErrors";
 
 /* Apart from useNotifications, which the bell needs on every page: these
    only once it's opened, so they load with the panel. */
@@ -111,7 +112,17 @@ export const useClearNotifications = () => {
                                     read,
                                 })
                             )
-                    ).then(invalidate),
+                    )
+                        .catch((error: unknown) =>
+                            notify(
+                                saveErrorMessage(
+                                    error,
+                                    "That didn’t come back. Try again."
+                                ),
+                                "error"
+                            )
+                        )
+                        .then(invalidate),
             });
         },
         onSettled: invalidate,

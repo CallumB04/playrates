@@ -3,6 +3,8 @@ import { Check, Plus } from "lucide-react";
 import { ItemSheetFor } from "../../../components/shop/ItemSheet";
 import Button from "../../../components/ui/Button";
 import Popup from "../../../components/ui/Popup";
+import DiscardPopup from "../../../components/ui/DiscardPopup";
+import { useDiscardGuard } from "../../../components/ui/useDiscardGuard";
 import { Skeleton } from "../../../components/ui/Skeleton";
 import { cn } from "../../../lib/cn";
 
@@ -49,9 +51,12 @@ const ChoosePins = ({
                   : p
         );
 
+    const guard = useDiscardGuard(picked.join() !== pinned.join(), onClose);
+
     return (
         <Popup
-            onClose={onClose}
+            onClose={guard.requestClose}
+            canClose={guard.canClose}
             titleId={titleId}
             width="w-full sm:max-w-lg"
             title={title}
@@ -75,7 +80,7 @@ const ChoosePins = ({
                     )}
                     <Button
                         variant="secondary"
-                        onClick={onClose}
+                        onClick={guard.requestClose}
                         className="w-full sm:w-auto"
                     >
                         Cancel
@@ -143,6 +148,7 @@ const ChoosePins = ({
                     onClose={() => setBuying(false)}
                 />
             )}
+            <DiscardPopup guard={guard} />
         </Popup>
     );
 };

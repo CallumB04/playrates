@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import {
     headlineOf,
     REVIEW_MAX_CHARS,
+    type GameLog,
     type RichTextDoc,
 } from "@playrates/shared";
 import { ApiError } from "../api";
@@ -18,7 +19,9 @@ import { finishedMoment, shelfMoment } from "./share/shareText";
 import { readLastSystem, writeLastSystem } from "../lib/drafts";
 import { useNotify } from "../contexts/NotificationContext";
 import { OFFER_DWELL_MS } from "../contexts/notificationQueue";
+import LoadFailed from "./ui/LoadFailed";
 import Popup from "./ui/Popup";
+import { TextSkeleton } from "./ui/Skeleton";
 import ConfirmPopup from "./ui/ConfirmPopup";
 import Button from "./ui/Button";
 import Toggle from "./ui/Toggle";
@@ -58,6 +61,7 @@ import {
     justFinished,
     needsConsole,
     newTab,
+    savedTab,
     startingTab,
     tabForLog,
     takenBy,
@@ -104,7 +108,9 @@ const CreateOrEditGameLogPopup = ({
     /* Fetched rather than handed in: opened from a rail or a tile there is
        only a game id to hand, and hydrating from nothing put every existing
        log back to "played" on save. */
-    const { data: bundle } = useMyLogBundle(gameId);
+    const { data: bundle, isError, refetch } = useMyLogBundle(gameId);
+    // Nothing to fill in or save until what's logged is known.
+    const failed = isError && !bundle;
 
     const [tabs, setTabs] = useState<LogTab[]>([]);
     const [active, setActive] = useState<string>(NEW_TAB);
@@ -284,7 +290,7 @@ const CreateOrEditGameLogPopup = ({
         let created = false;
         for (const t of pending) {
             const input = toGameLogInput(t.draft);
-            let saved;
+            let saved: GameLog;
             try {
                 saved =
                     t.logId !== null
@@ -334,13 +340,14 @@ const CreateOrEditGameLogPopup = ({
                     "error",
                     "critical"
                 );
-                onClose();
+                // Open still, with the review as written, to send again.
+                const kept = savedTab(t, saved.id, false);
+                setTabs(next.map((x) => (x.key === t.key ? kept : x)));
+                setActive(kept.key);
                 return;
             }
             next = next.map((x) =>
-                x.key === t.key
-                    ? { ...x, logId: saved.id, original: x.draft }
-                    : x
+                x.key === t.key ? savedTab(x, saved.id, true) : x
             );
         }
 
@@ -579,7 +586,7 @@ const CreateOrEditGameLogPopup = ({
                         </Button>
                         <Button
                             onClick={() => void handleSave()}
-                            disabled={busy}
+                            disabled={busy || !hydrated}
                             className="flex-1 sm:flex-none"
                         >
                             {busy
@@ -592,7 +599,19 @@ const CreateOrEditGameLogPopup = ({
                 </div>
             }
         >
-            <div className="flex flex-col gap-5">
+            {failed ? (
+                <LoadFailed
+                    title="Your log didn’t load"
+                    onRetry={() => void refetch()}
+                />
+            ) : (
+                !bundle && (
+                    <div aria-busy>
+                        <TextSkeleton lines={6} />
+                    </div>
+                )
+            )}
+            <div className={cn("flex flex-col gap-5", !bundle && "hidden")}>
                 {tab?.logId === null && savedCount > 0 && consoleError && (
                     <p role="alert" className="text-body-sm text-danger">
                         {consoleError}

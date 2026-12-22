@@ -250,4 +250,19 @@ describe("SteamImportModal", () => {
             "set Game details to Public"
         );
     });
+
+    it("asks before dropping choices made, and not before any are", async () => {
+        steamApi();
+        const { user, onClose } = await open();
+        await user.click(screen.getAllByRole("switch")[0]!);
+        await user.click(screen.getByRole("button", { name: "Cancel" }));
+        await user.click(
+            await screen.findByRole("button", { name: "Keep editing" })
+        );
+        expect(onClose).not.toHaveBeenCalled();
+
+        await user.click(screen.getAllByRole("switch")[0]!);
+        await user.click(screen.getByRole("button", { name: "Cancel" }));
+        expect(onClose).toHaveBeenCalled();
+    });
 });

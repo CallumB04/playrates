@@ -7,7 +7,7 @@ import {
     backgroundPrice,
     type Profile,
 } from "@playrates/shared";
-import { ApiError } from "../../../api";
+import { memberMessage } from "../../../lib/errorMessage";
 import Popup from "../../../components/ui/Popup";
 import Button from "../../../components/ui/Button";
 import { buttonClass } from "../../../components/ui/buttonClass";
@@ -129,12 +129,7 @@ const BackgroundPicker = ({ profile, onClose }: BackgroundPickerProps) => {
         try {
             await buy.mutateAsync({ gameId: game.id, url: chosen });
         } catch (error) {
-            notify(
-                error instanceof ApiError
-                    ? error.message
-                    : "Couldn’t buy that picture",
-                "error"
-            );
+            notify(memberMessage(error, "Couldn’t buy that picture"), "error");
             return;
         }
         await onSave();

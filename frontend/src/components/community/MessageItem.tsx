@@ -273,6 +273,7 @@ const MessageItem = ({
                             myReaction={message.myReaction}
                             reactions={message.reactions}
                             noun="message"
+                            by={author?.username}
                             disabledReason={whyCannotVote(
                                 viewerId,
                                 author?.id,

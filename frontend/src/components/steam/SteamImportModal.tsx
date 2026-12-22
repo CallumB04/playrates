@@ -4,7 +4,9 @@ import type { SteamPreview } from "@playrates/shared";
 import { ApiError, previewSteamLibrary } from "../../api";
 import Button from "../ui/Button";
 import { Input } from "../ui/Input";
+import DiscardPopup from "../ui/DiscardPopup";
 import Popup from "../ui/Popup";
+import { useDiscardGuard } from "../ui/useDiscardGuard";
 import SteamReview from "./SteamReview";
 
 const failure = (error: unknown): string => {
@@ -42,6 +44,8 @@ const SteamImportModal = ({
     const formId = useId();
     const [profile, setProfile] = useState(initialProfile);
     const [preview, setPreview] = useState<SteamPreview | null>(null);
+    const [changed, setChanged] = useState(false);
+    const guard = useDiscardGuard(changed, onClose);
 
     const find = useMutation({
         mutationFn: () => previewSteamLibrary(profile),
@@ -88,7 +92,8 @@ const SteamImportModal = ({
 
     return (
         <Popup
-            onClose={onClose}
+            onClose={guard.requestClose}
+            canClose={guard.canClose}
             titleId={titleId}
             width="w-full sm:max-w-2xl"
             title="Import from Steam"
@@ -155,8 +160,19 @@ const SteamImportModal = ({
                     )}
                 </form>
             ) : (
-                <SteamReview preview={preview} onClose={onClose} />
+                <SteamReview
+                    preview={preview}
+                    onClose={guard.requestClose}
+                    onDone={onClose}
+                    onDirty={setChanged}
+                />
             )}
+            <DiscardPopup
+                guard={guard}
+                title="Stop importing?"
+                body="Nothing’s been added yet, and what you’ve chosen here will be lost."
+                confirmLabel="Stop"
+            />
         </Popup>
     );
 };

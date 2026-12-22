@@ -25,7 +25,7 @@ import {
     type QuestState,
     type ShopEntry,
 } from "@playrates/shared";
-import { ApiError } from "../../api";
+import { memberMessage } from "../../lib/errorMessage";
 import Panel from "../../components/ui/Panel";
 import { cardClass } from "../../components/ui/cardClass";
 import AsideCard from "../../components/ui/AsideCard";
@@ -424,9 +424,10 @@ const TaskRow = ({
                         swap.mutate(q.slot, {
                             onError: (error) =>
                                 notify(
-                                    error instanceof ApiError
-                                        ? error.message
-                                        : "Couldn’t swap that task",
+                                    memberMessage(
+                                        error,
+                                        "Couldn’t swap that task"
+                                    ),
                                     "error"
                                 ),
                         })
@@ -807,10 +808,7 @@ const Look = ({ data }: { data: Progress }) => {
 
     const entry = (item: string) => shop?.items.find((i) => i.item === item);
     const failed = (error: unknown) =>
-        notify(
-            error instanceof ApiError ? error.message : "Couldn’t change that",
-            "error"
-        );
+        notify(memberMessage(error, "Couldn’t change that"), "error");
     /** Wear it if it's yours; open it in the shop's popup if it's for sale. */
     const choose = (
         item: string | undefined,

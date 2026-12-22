@@ -8,6 +8,7 @@ import { formatCount, plural } from "../../lib/format";
 import Button from "../ui/Button";
 import Progress from "../ui/Progress";
 import Toggle from "../ui/Toggle";
+import { useTellDirty } from "../ui/useDiscardGuard";
 import SteamGameRow from "./SteamGameRow";
 import {
     achievementsToAsk,
@@ -37,9 +38,15 @@ const games = (n: number) => `${formatCount(n)} ${plural(n, "game")}`;
 const SteamReview = ({
     preview,
     onClose,
+    onDone,
+    onDirty,
 }: {
     preview: SteamPreview;
+    /** The way out without adding anything, which may ask first. */
     onClose: () => void;
+    /** Added: closes it. */
+    onDone: () => void;
+    onDirty: (dirty: boolean) => void;
 }) => {
     const notify = useNotify();
     const queryClient = useQueryClient();
@@ -76,10 +83,22 @@ const SteamReview = ({
             // Shelves, stats, progress and the home page all moved.
             void queryClient.invalidateQueries();
             notify(importedMessage(result), "success");
-            onClose();
+            onDone();
         },
         onError: () => notify("Those didn’t go in. Try again.", "error"),
     });
+
+    const changed = useMemo(() => {
+        const start = startingDrafts(items);
+        return (
+            !fillOn ||
+            [...drafts].some(
+                ([id, draft]) =>
+                    JSON.stringify(draft) !== JSON.stringify(start.get(id))
+            )
+        );
+    }, [items, drafts, fillOn]);
+    useTellDirty(changed, onDirty);
 
     const setDraft = (id: number, draft: SteamDraft) =>
         setDrafts((current) => new Map(current).set(id, draft));

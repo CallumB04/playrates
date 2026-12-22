@@ -7,6 +7,7 @@ import Button from "../../components/ui/Button";
 import { cardClass } from "../../components/ui/cardClass";
 import { EmptyNote } from "../../components/ui/EmptyPlate";
 import { Input } from "../../components/ui/Input";
+import LoadFailed from "../../components/ui/LoadFailed";
 import PageHeader from "../../components/ui/PageHeader";
 import { TextSkeleton } from "../../components/ui/Skeleton";
 import { useAccountForm } from "../../contexts/AccountFormContext";
@@ -30,11 +31,18 @@ const asFriendUser = (profile: Profile): FriendUser => ({
 });
 
 const Results = ({ term }: { term: string }) => {
-    const { data, isPending } = useQuery({
+    const { data, isPending, isError, refetch } = useQuery({
         queryKey: queryKeys.profiles.search(term),
         queryFn: () => searchProfiles(term),
     });
     if (isPending) return <TextSkeleton lines={3} />;
+    if (isError && !data)
+        return (
+            <LoadFailed
+                title="This didn’t load"
+                onRetry={() => void refetch()}
+            />
+        );
     if (!data || data.data.length === 0) {
         return <EmptyNote>Nobody by that name yet.</EmptyNote>;
     }
@@ -80,8 +88,15 @@ const People = ({
 );
 
 const SharedPlayers = () => {
-    const { data, isPending } = useSharedPlayers();
+    const { data, isPending, isError, refetch } = useSharedPlayers();
     if (isPending) return <TextSkeleton lines={3} />;
+    if (isError && !data)
+        return (
+            <LoadFailed
+                title="This didn’t load"
+                onRetry={() => void refetch()}
+            />
+        );
     if (!data || data.length === 0) {
         return (
             <EmptyNote>
@@ -101,8 +116,15 @@ const SharedPlayers = () => {
 };
 
 const NewMembers = () => {
-    const { data, isPending } = useNewMembers();
+    const { data, isPending, isError, refetch } = useNewMembers();
     if (isPending) return <TextSkeleton lines={3} />;
+    if (isError && !data)
+        return (
+            <LoadFailed
+                title="This didn’t load"
+                onRetry={() => void refetch()}
+            />
+        );
     if (!data || data.length === 0) {
         return <EmptyNote>Nobody new this week yet.</EmptyNote>;
     }
@@ -135,8 +157,15 @@ const Section = ({
 );
 
 const Matches = () => {
-    const { data, isPending } = useTasteMatches();
+    const { data, isPending, isError, refetch } = useTasteMatches();
     if (isPending) return <TextSkeleton lines={4} />;
+    if (isError && !data)
+        return (
+            <LoadFailed
+                title="This didn’t load"
+                onRetry={() => void refetch()}
+            />
+        );
     if (!data || data.length === 0) {
         return (
             <EmptyNote>

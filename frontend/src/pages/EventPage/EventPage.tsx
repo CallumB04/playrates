@@ -2,8 +2,7 @@ import { useParams } from "react-router-dom";
 import { eventWords } from "@playrates/shared";
 import { isNotFound } from "../../api";
 import { useEvent } from "../../hooks/queries/useEvents";
-import EmptyPlate from "../../components/ui/EmptyPlate";
-import Button from "../../components/ui/Button";
+import LoadFailed from "../../components/ui/LoadFailed";
 import { usePageMeta } from "../../hooks/usePageMeta";
 import PageBackdrop, {
     TALL_BACKDROP_OFFSET,
@@ -31,16 +30,11 @@ const EventPage = () => {
 
     if (isNotFound(error)) return <NotFoundPage />;
     // Any other failure is a blip, not a missing page.
-    if (error) {
+    if (error && !event) {
         return (
-            <EmptyPlate
+            <LoadFailed
                 title="This event didn’t load"
-                body="Something went wrong on our side. Try again in a moment."
-                action={
-                    <Button variant="secondary" onClick={() => void refetch()}>
-                        Try again
-                    </Button>
-                }
+                onRetry={() => void refetch()}
             />
         );
     }

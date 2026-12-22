@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { screen, waitFor } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { Route, Routes } from "react-router-dom";
 import { http, HttpResponse } from "msw";
 import { renderWithProviders } from "../../test/renderWithProviders";
@@ -71,5 +72,47 @@ describe("HubPage", () => {
         expect(
             await screen.findByRole("heading", { level: 1 })
         ).not.toHaveTextContent("1900");
+    });
+
+    it("says when its games didn't load, rather than that there are none", async () => {
+        server.use(
+            http.get(
+                "http://localhost:3000/api/v1/games",
+                () => new HttpResponse(null, { status: 500 })
+            )
+        );
+        at("/games/best/2019");
+        expect(
+            await screen.findByText("These games didn’t load")
+        ).toBeInTheDocument();
+        expect(screen.queryByText("Nothing here yet")).toBeNull();
+    });
+
+    it("says so when the genres it needs didn't load, and isn't a missing page", async () => {
+        let broken = true;
+        server.use(
+            http.get("http://localhost:3000/api/v1/genres", () =>
+                broken
+                    ? new HttpResponse(null, { status: 500 })
+                    : HttpResponse.json({
+                          data: [{ slug: "puzzle", name: "Puzzle" }],
+                      })
+            )
+        );
+        renderWithProviders(
+            <Routes>
+                <Route
+                    path="/games/genre/:slug"
+                    element={<HubPage kind="genre" />}
+                />
+            </Routes>,
+            { route: "/games/genre/puzzle" }
+        );
+        const again = await screen.findByRole("button", { name: "Try again" });
+        broken = false;
+        await userEvent.click(again);
+        expect(
+            await screen.findByRole("heading", { level: 1, name: /puzzle/i })
+        ).toBeInTheDocument();
     });
 });

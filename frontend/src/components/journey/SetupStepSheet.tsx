@@ -1,6 +1,8 @@
-import { useId } from "react";
+import { useId, useState } from "react";
 import type { SetupStepKey } from "@playrates/shared";
+import DiscardPopup from "../ui/DiscardPopup";
 import Popup from "../ui/Popup";
+import { useDiscardGuard } from "../ui/useDiscardGuard";
 import { useXpRules } from "../../hooks/queries/useProgress";
 import { useSetupSteps } from "../../hooks/useSetupSteps";
 import { ONBOARDING_POPUP } from "./popupWidth";
@@ -28,9 +30,13 @@ const SetupStepSheet = ({
         </span>
     );
 
+    const [dirty, setDirty] = useState(false);
+    const guard = useDiscardGuard(dirty, onClose);
+
     return (
         <Popup
-            onClose={onClose}
+            onClose={guard.requestClose}
+            canClose={guard.canClose}
             titleId={titleId}
             width={ONBOARDING_POPUP}
             title={title}
@@ -48,7 +54,13 @@ const SetupStepSheet = ({
                 </span>
             }
         >
-            <SetupStepContent step={step} onDone={onClose} onSkip={onClose} />
+            <SetupStepContent
+                step={step}
+                onDone={onClose}
+                onSkip={guard.requestClose}
+                onDirty={setDirty}
+            />
+            <DiscardPopup guard={guard} />
         </Popup>
     );
 };

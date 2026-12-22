@@ -440,3 +440,18 @@ describe("WrappedPage", () => {
         ).toBeInTheDocument();
     });
 });
+
+describe("WrappedPage when it doesn't load", () => {
+    it("says so, with a way to try again", async () => {
+        server.use(
+            http.get(
+                `${API}/users/:username/wrapped/:year`,
+                () => new HttpResponse(null, { status: 500 })
+            )
+        );
+        open();
+        expect(
+            await screen.findByText("This Wrapped didn’t load")
+        ).toBeInTheDocument();
+    });
+});

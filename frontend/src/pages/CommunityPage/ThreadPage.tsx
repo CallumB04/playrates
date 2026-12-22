@@ -6,6 +6,8 @@ import type {
     RichTextDoc,
     ThreadDetail,
 } from "@playrates/shared";
+import { isNotFound } from "../../api/client";
+import { memberMessage } from "../../lib/errorMessage";
 import { useAuth } from "../../contexts/AuthContext";
 import { useAccountForm } from "../../contexts/AccountFormContext";
 import { useNotify } from "../../contexts/NotificationContext";
@@ -22,6 +24,7 @@ import Button from "../../components/ui/Button";
 import { cardClass } from "../../components/ui/cardClass";
 import ConfirmPopup from "../../components/ui/ConfirmPopup";
 import ReportDialog from "../../components/ReportDialog";
+import LoadFailed from "../../components/ui/LoadFailed";
 import EmptyPlate, { EmptyNote } from "../../components/ui/EmptyPlate";
 import { TextSkeleton } from "../../components/ui/Skeleton";
 import GameCover from "../../components/game/GameCover";
@@ -89,7 +92,7 @@ const ThreadPage = () => {
     const { openSignup } = useAccountForm();
     const mutations = useCommunityMutations();
 
-    const { data, isLoading, isError } = useThread(id);
+    const { data, isLoading, isFetching, error, refetch } = useThread(id);
     const opening = data?.messages.find((m) => m.isOpening)?.body;
     usePageMeta({
         title: data?.thread.title,
@@ -113,13 +116,16 @@ const ThreadPage = () => {
 
     /* A link to one message lands before the thread has loaded, so the
        browser has nothing to scroll to; this does it once it has. */
-    const { hash } = useLocation();
+    const { hash, key } = useLocation();
+    // Once per visit: new data later (a reaction, a reply) leaves the page be.
+    const landedAt = useRef<string | null>(null);
     const [landedOn, setLandedOn] = useState<number | null>(null);
     useEffect(() => {
         const match = /^#message-(\d+)$/.exec(hash);
-        if (!match || !data) return;
+        if (!match || !data || landedAt.current === key) return;
         const target = document.getElementById(`message-${match[1]}`);
         if (!target) return;
+        landedAt.current = key;
         // Centred, a patch-notes entry taller than the screen lands halfway
         // down; a long one is brought to its start instead.
         const tall = target.offsetHeight > window.innerHeight * 0.6;
@@ -128,10 +134,19 @@ const ThreadPage = () => {
             behavior: "smooth",
         });
         setLandedOn(Number(match[1]));
-    }, [hash, data]);
+    }, [hash, key, data]);
 
     if (isLoading) return <TextSkeleton lines={8} />;
-    if (isError || !data) {
+    if (!data && error && !isNotFound(error)) {
+        return (
+            <LoadFailed
+                title="This thread didn’t load"
+                onRetry={() => void refetch()}
+                retrying={isFetching}
+            />
+        );
+    }
+    if (!data || isNotFound(error)) {
         return (
             <EmptyPlate
                 title="Thread not found"
@@ -221,10 +236,7 @@ const ThreadPage = () => {
             }
             setPending(null);
         } catch (error) {
-            notify(
-                error instanceof Error ? error.message : "That didn’t delete",
-                "error"
-            );
+            notify(memberMessage(error, "That didn’t delete"), "error");
         }
     };
 
@@ -404,7 +416,10 @@ const ThreadPage = () => {
                                         : undefined
                                 }
                                 submitLabel="Post reply"
-                                onSubmit={(body) => post(body)}
+                                onSubmit={async (body) => {
+                                    await post(body);
+                                    setAnswering(null);
+                                }}
                             />
                         ) : (
                             <div className="flex flex-col items-center gap-3 py-2 text-center sm:flex-row sm:justify-between sm:text-left">

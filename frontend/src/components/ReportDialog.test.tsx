@@ -113,4 +113,17 @@ describe("ReportDialog", () => {
         ).toBeInTheDocument();
         expect(onClose).not.toHaveBeenCalled();
     });
+
+    it("asks before dropping a report half written", async () => {
+        const onClose = vi.fn();
+        renderWithProviders(
+            <ReportDialog targetType="review" targetId={7} onClose={onClose} />
+        );
+        await userEvent.click(screen.getByLabelText("Spam or advertising"));
+        await userEvent.click(screen.getByRole("button", { name: "Cancel" }));
+        expect(
+            await screen.findByRole("dialog", { name: "Discard your report?" })
+        ).toBeInTheDocument();
+        expect(onClose).not.toHaveBeenCalled();
+    });
 });

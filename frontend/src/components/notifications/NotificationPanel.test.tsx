@@ -125,6 +125,33 @@ describe("NotificationPanel", () => {
         );
     });
 
+    it("says so when Undo fails, and asks for the bell again", async () => {
+        server.use(
+            http.patch(`${API}/me/notifications`, async ({ request }) => {
+                const { archived } = (await request.json()) as {
+                    archived: boolean;
+                };
+                return new HttpResponse(null, { status: archived ? 204 : 500 });
+            })
+        );
+        inbox([welcome({ readAt: READ })]);
+        renderWithProviders(
+            <>
+                <NotificationPanel onNavigate={() => {}} titleId="t" />
+                <ToastStack />
+            </>
+        );
+        await userEvent.click(
+            await screen.findByRole("button", { name: "Clear all" })
+        );
+        await userEvent.click(
+            await screen.findByRole("button", { name: "Undo" })
+        );
+        expect(
+            await screen.findByText("That didn’t come back. Try again.")
+        ).toBeInTheDocument();
+    });
+
     /* A request waiting on an answer stays unread whatever is pressed, so
        counting it would leave "Mark all read" there for good. */
     it("does not count a waiting friend request as something to read", async () => {
@@ -301,5 +328,19 @@ describe("NotificationPanel", () => {
         panel();
         await screen.findByText("Welcome to PlayRates");
         expect(screen.queryByRole("radio", { name: "Archive" })).toBeNull();
+    });
+
+    it("says when it didn't load, rather than that you're up to date", async () => {
+        server.use(
+            http.get(
+                `${API}/me/notifications`,
+                () => new HttpResponse(null, { status: 500 })
+            )
+        );
+        panel();
+        expect(
+            await screen.findByText("Your notifications didn’t load")
+        ).toBeInTheDocument();
+        expect(screen.queryByText("You’re up to date.")).toBeNull();
     });
 });

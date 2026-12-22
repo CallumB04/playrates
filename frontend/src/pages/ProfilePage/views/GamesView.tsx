@@ -119,12 +119,13 @@ const GamesView = ({
         genre: genres,
     };
     // Each tab pages independently.
-    const { data: logsPage, isLoading } = useUserShelf(
+    const shelf = useUserShelf(
         username,
         activeSection,
         { page, limit: perPage, sort, direction, ...narrowing, common },
         canSee && !isWishlist
     );
+    const logsPage = shelf.data;
     // How many the in-common switch would leave: one row, for the total.
     const { data: commonPage } = useUserShelf(
         username,
@@ -134,11 +135,10 @@ const GamesView = ({
     );
     /* The wishlist comes whole and filters here: a move made while it is
        filtered still has to save the order of all of it. */
-    const { data: wishlistPage, isLoading: wishlistLoading } = useUserWishlist(
-        username,
-        {},
-        canSee && isWishlist
-    );
+    const wished = useUserWishlist(username, {}, canSee && isWishlist);
+    const wishlistPage = wished.data;
+    const shown = isWishlist ? wished : shelf;
+    const failed = shown.isError && !shown.data;
     const { data: shelfConsoles } = useShelfConsoles(
         username,
         activeSection,
@@ -289,7 +289,7 @@ const GamesView = ({
                 // Until either arrives, no counts at all rather than zeros.
                 counts={
                     stats?.byStatus ??
-                    ((isWishlist ? wishlistLoading : isLoading)
+                    (shown.isLoading || failed
                         ? {}
                         : {
                               [activeSection]: isWishlist
@@ -300,9 +300,8 @@ const GamesView = ({
                 onSelect={setSection}
                 entries={entries}
                 platforms={platforms ?? []}
-                isLoading={
-                    (isWishlist ? wishlistLoading : isLoading) || !canSee
-                }
+                isLoading={shown.isLoading || !canSee}
+                onRetry={failed ? () => void shown.refetch() : undefined}
                 pagination={pagination}
                 perPage={perPage}
                 buildTileActions={buildTileActions}

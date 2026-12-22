@@ -11,6 +11,7 @@ import {
 import PageHeader from "../../components/ui/PageHeader";
 import SegmentedChoice from "../../components/ui/SegmentedChoice";
 import { cardClass } from "../../components/ui/cardClass";
+import LoadFailed from "../../components/ui/LoadFailed";
 import { Skeleton } from "../../components/ui/Skeleton";
 import { TokenCoin } from "../../components/progress/TokenAmount";
 import ItemSheet from "../../components/shop/ItemSheet";
@@ -31,7 +32,7 @@ const kindIn = (hash: string) => SHOP_KINDS.find((k) => hash === `#${k}`);
 /** Where tokens are spent: looks, room on your profile, and the rest. */
 const ShopPage = () => {
     const { user, isLoading } = useAuth();
-    const { data: shop } = useShop();
+    const { data: shop, isError, refetch } = useShop();
     const { hash } = useLocation();
     const [kind, setKind] = useState<ShopKind>(
         () => kindIn(hash) ?? "cosmetic"
@@ -53,6 +54,14 @@ const ShopPage = () => {
             <SignUpPlate
                 title="Sign up to use the shop"
                 body="Spend the tokens you earn on frames, themes, reactions and more."
+            />
+        );
+    }
+    if (user && !shop && isError) {
+        return (
+            <LoadFailed
+                title="The shop didn’t load"
+                onRetry={() => void refetch()}
             />
         );
     }

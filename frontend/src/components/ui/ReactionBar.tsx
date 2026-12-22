@@ -27,6 +27,7 @@ import {
     type ReactionView,
 } from "../../lib/reactions";
 import { cn } from "../../lib/cn";
+import { formatCountOf } from "../../lib/format";
 import { saveErrorMessage } from "../../lib/saveErrors";
 import { useNotify } from "../../contexts/NotificationContext";
 import { floatBeside, popoverClass } from "./popover";
@@ -44,6 +45,9 @@ interface ReactionBarProps {
     disabledReason?: string | null;
     /** What is being reacted to, for the labels. */
     noun?: string;
+    /** Whose it is, so a page of them doesn't read as the same button over
+     *  and over. */
+    by?: string;
     /** Which edge the picker hangs from: the bar's right, where the bar
      *  sits at the right of its row, so it opens over the page. */
     align?: "start" | "end";
@@ -112,10 +116,12 @@ const ReactionBar = ({
     onReact,
     disabledReason,
     noun = "review",
+    by,
     align = "start",
     className,
 }: ReactionBarProps) => {
     const disabled = !!disabledReason;
+    const target = by ? `${by}’s ${noun}` : `this ${noun}`;
     const { data: progress } = useProgressQuery(!disabled);
     const unlocked = new Set<string>(progress?.look.reactions ?? EVERYDAY);
 
@@ -256,14 +262,14 @@ const ReactionBar = ({
                         aria-pressed={mine}
                         aria-label={
                             disabled
-                                ? `${count} ${upvote ? "upvotes" : def.label}. ${disabledReason}`
+                                ? `${upvote ? formatCountOf(count, "upvote") : `${count} ${def.label}`} on ${target}. ${disabledReason}`
                                 : mine
-                                  ? `Remove your ${upvote ? "upvote" : def.label}`
+                                  ? `Remove your ${upvote ? "upvote" : def.label} from ${target}`
                                   : upvote
-                                    ? `Upvote this ${noun}`
+                                    ? `Upvote ${target}, ${count} so far`
                                     : buyable
                                       ? `Get ${def.label}, ${count} so far`
-                                      : `React ${def.label}, ${count} so far`
+                                      : `React ${def.label} to ${target}, ${count} so far`
                         }
                         title={
                             disabledReason ??
@@ -300,7 +306,7 @@ const ReactionBar = ({
                 <button
                     type="button"
                     onClick={() => setUnfolded(true)}
-                    aria-label="Show all reactions"
+                    aria-label={`Show all reactions to ${target}`}
                     className={cn(
                         CHIP,
                         "inline-flex cursor-pointer border-subtle font-mono text-content-muted tabular-nums hover:border-strong hover:text-content",
@@ -318,7 +324,7 @@ const ReactionBar = ({
                     type="button"
                     onClick={() => (picking ? setPicking(false) : open())}
                     aria-expanded={picking}
-                    aria-label="Add a reaction"
+                    aria-label={`Add a reaction to ${target}`}
                     className={cn(
                         CHIP,
                         "inline-flex min-w-11 cursor-pointer justify-center border-subtle text-content-muted hover:border-strong hover:text-content sm:min-w-0"

@@ -236,6 +236,7 @@ const ReviewPage = () => {
 
                         <div className="flex flex-wrap items-center justify-between gap-3 border-t border-subtle pt-4">
                             <ReactionBar
+                                by={author?.username}
                                 voteCount={review.voteCount}
                                 myReaction={review.myReaction}
                                 reactions={review.reactions}

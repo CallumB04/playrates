@@ -53,6 +53,29 @@ export const newTab = (system?: {
     };
 };
 
+/** A tab once its log has saved. With its review still to send, only the
+ *  review counts as changed, so saving again updates this log rather than
+ *  adding the game a second time. */
+export const savedTab = (
+    tab: LogTab,
+    logId: number,
+    reviewSaved: boolean
+): LogTab => {
+    const review = reviewSaved ? tab.draft : (tab.original ?? emptyDraft);
+    return {
+        ...tab,
+        key: `log-${logId}`,
+        logId,
+        original: {
+            ...tab.draft,
+            reviewDoc: review.reviewDoc,
+            reviewIsPublic: review.reviewIsPublic,
+            reviewSpoilers: review.reviewSpoilers,
+        },
+        hadReview: reviewSaved ? tab.draft.reviewDoc !== null : tab.hadReview,
+    };
+};
+
 /** Whether Save has anything to write for this tab. */
 export const isDirty = (tab: LogTab): boolean =>
     tab.original === null ||

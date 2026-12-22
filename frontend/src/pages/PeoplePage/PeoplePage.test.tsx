@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { screen } from "@testing-library/react";
+import { screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
 import type { NewMember, SharedPlayer, TasteMatch } from "@playrates/shared";
@@ -121,6 +121,26 @@ describe("PeoplePage", () => {
         await userEvent.type(screen.getByRole("searchbox"), "c");
         expect(screen.getByRole("searchbox")).toHaveAccessibleDescription(
             "Type two letters or more to search."
+        );
+    });
+
+    it("says when people didn't load, rather than that there's nobody", async () => {
+        const down = () => new HttpResponse(null, { status: 500 });
+        server.use(
+            http.get(`${API}/me/friends/shared`, down),
+            http.get(`${API}/me/friends/new`, down),
+            http.get(`${API}/me/friends/matches`, down),
+            http.get(`${API}/profiles`, down)
+        );
+        renderWithProviders(<PeoplePage />, { route: "/people" });
+        await waitFor(() =>
+            expect(screen.getAllByText("This didn’t load")).toHaveLength(3)
+        );
+        expect(screen.queryByText(/Nobody/)).toBeNull();
+
+        await userEvent.type(screen.getByRole("searchbox"), "cy");
+        await waitFor(() =>
+            expect(screen.getAllByText("This didn’t load")).toHaveLength(1)
         );
     });
 });

@@ -79,7 +79,7 @@ const ShelfSort = ({
                 options={options}
                 value={sort}
                 onChange={(value) => onChange({ sort: value as GameLogSort })}
-                aria-label="Sort by"
+                aria-label={`Sort by: ${options.find((o) => o.value === sort)?.label}`}
                 lead="Sort by"
                 className="min-w-0 flex-1 sm:w-56 sm:flex-none"
             />

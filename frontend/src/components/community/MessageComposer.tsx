@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { isEmptyDoc, type RichTextDoc } from "@playrates/shared";
 import { useNotify } from "../../contexts/NotificationContext";
+import { memberMessage } from "../../lib/errorMessage";
 import Button from "../ui/Button";
 import RichTextEditor from "./LazyRichTextEditor";
 import SubmitHint from "./SubmitHint";
@@ -48,10 +49,7 @@ const MessageComposer = ({
             setDoc(initial);
             setRound((n) => n + 1);
         } catch (error) {
-            notify(
-                error instanceof Error ? error.message : "That didn’t send",
-                "error"
-            );
+            notify(memberMessage(error, "That didn’t send"), "error");
         } finally {
             setPending(false);
         }

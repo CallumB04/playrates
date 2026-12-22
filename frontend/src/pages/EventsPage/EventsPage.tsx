@@ -3,6 +3,7 @@ import { useEvents } from "../../hooks/queries/useEvents";
 import { usePageMeta } from "../../hooks/usePageMeta";
 import PageHeader from "../../components/ui/PageHeader";
 import EmptyPlate from "../../components/ui/EmptyPlate";
+import LoadFailed from "../../components/ui/LoadFailed";
 import { TextSkeleton } from "../../components/ui/Skeleton";
 import EventCredit from "../../components/events/EventCredit";
 import FeaturedEvent from "./components/FeaturedEvent";
@@ -13,7 +14,7 @@ const GRID = "grid gap-3";
 /** What's on: the event on now or next leads, then the rest to come, then
  *  the ones gone. */
 const EventsPage = () => {
-    const { data: events, isLoading } = useEvents();
+    const { data: events, isLoading, isError, refetch } = useEvents();
     usePageMeta({
         title: EVENTS_WORDS.title,
         description: EVENTS_WORDS.description,
@@ -35,6 +36,11 @@ const EventsPage = () => {
             <PageHeader title={EVENTS_WORDS.title} />
             {isLoading ? (
                 <TextSkeleton lines={4} />
+            ) : isError && !events ? (
+                <LoadFailed
+                    title="These events didn’t load"
+                    onRetry={() => void refetch()}
+                />
             ) : (events ?? []).length === 0 ? (
                 <EmptyPlate
                     title="Nothing on right now"

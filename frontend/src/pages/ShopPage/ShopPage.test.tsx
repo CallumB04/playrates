@@ -98,4 +98,22 @@ describe("ShopPage", () => {
         ).toBeInTheDocument();
         auth.user = user;
     });
+
+    it("says when it didn't load, and tries again", async () => {
+        let broken = true;
+        server.use(
+            http.get(`${API}/shop`, () =>
+                broken
+                    ? new HttpResponse(null, { status: 500 })
+                    : HttpResponse.json(shop)
+            )
+        );
+        renderWithProviders(<ShopPage />, { route: "/shop" });
+        const again = await screen.findByRole("button", { name: "Try again" });
+        broken = false;
+        await userEvent.click(again);
+        expect(
+            await screen.findByRole("heading", { name: "Shop" })
+        ).toBeInTheDocument();
+    });
 });

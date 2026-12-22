@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { ApiError } from "../../../api";
+import { memberMessage } from "../../../lib/errorMessage";
 import { useAuth } from "../../../contexts/AuthContext";
 import { useNotify } from "../../../contexts/NotificationContext";
 import {
@@ -38,9 +38,7 @@ export const usePins = (field: keyof typeof PINS) => {
                 onError: (error) => {
                     setPinned(was);
                     notify(
-                        error instanceof ApiError
-                            ? error.message
-                            : "Couldn’t save your pins",
+                        memberMessage(error, "Couldn’t save your pins"),
                         "error"
                     );
                 },
