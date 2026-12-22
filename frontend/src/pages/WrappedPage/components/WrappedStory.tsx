@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { wrappedPath, type Profile, type Wrapped } from "@playrates/shared";
-import { wrappedImageUrl } from "../../../api/endpoints/wrapped";
+import { useWrappedPicture } from "../../../hooks/useWrappedPicture";
 import { useAuth } from "../../../contexts/AuthContext";
 import ShareSheet from "../../../components/share/ShareSheet";
 import { cn } from "../../../lib/cn";
@@ -63,14 +63,8 @@ const WrappedStory = ({ wrapped, profile, isOwner }: WrappedStoryProps) => {
         return () => window.removeEventListener("keydown", onKey);
     }, [go, sharing]);
 
-    // The picture on the last slide, fetched as the story opens: drawn on
-    // demand, it took seconds to arrive when asked for at the end.
     const isPublic = profile?.profileVisibility === "everyone";
-    useEffect(() => {
-        if (!isPublic) return;
-        const picture = new Image();
-        picture.src = wrappedImageUrl(wrapped, "story");
-    }, [isPublic, wrapped]);
+    const picture = useWrappedPicture(wrapped, isPublic, !!user?.isAdmin);
 
     const pressed = useRef<{ x: number; y: number } | null>(null);
     const swiped = useRef(false);
@@ -202,10 +196,15 @@ const WrappedStory = ({ wrapped, profile, isOwner }: WrappedStoryProps) => {
                             ? `Here’s my PlayRates Wrapped ${wrapped.year}`
                             : `${wrapped.username}’s PlayRates Wrapped ${wrapped.year}`
                     }
-                    imageUrl={wrappedImageUrl(wrapped, "story")}
+                    imageUrl={picture.url}
+                    picture={picture.blob}
                     aspect="aspect-9/16"
                     fileName={`${wrapped.username}-wrapped-${wrapped.year}.png`}
-                    noImage="Only public profiles get a picture."
+                    noImage={
+                        isPublic
+                            ? undefined
+                            : "Only public profiles get a picture."
+                    }
                     onClose={() => setSharing(false)}
                 />
             )}

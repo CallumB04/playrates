@@ -42,7 +42,10 @@ export const createUserWrappedRouter = ({
 };
 
 /** Mounted at /wrapped: the picture to post. */
-export const createWrappedRouter = ({ service }: Deps): Router => {
+export const createWrappedRouter = ({
+  service,
+  optionalAuth,
+}: Deps): Router => {
   const router = Router();
 
   // The PNG to keep and post; the JPEG beside it is the link's preview.
@@ -50,6 +53,7 @@ export const createWrappedRouter = ({ service }: Deps): Router => {
     router.get(
       `/:username/:year/image.${format}`,
       perMinute("wrapped-image", 30),
+      optionalAuth,
       validate({ params: WrappedParamsSchema, query: WrappedImageQuerySchema }),
       async (req, res) => {
         const { username, year } = req.valid!.params as Params;
@@ -57,9 +61,18 @@ export const createWrappedRouter = ({ service }: Deps): Router => {
           layout: WrappedLayout;
           v?: string;
         };
-        const shown = await service.publicWrapped(username, year);
+        const shown = await service.publicWrapped(
+          username,
+          year,
+          req.auth?.userId,
+        );
         if (!shown) throw AppError.notFound("Wrapped");
-        if (redirectToVersion(req, res, wrappedVersion(shown.wrapped))) return;
+        if (
+          !shown.preview &&
+          redirectToVersion(req, res, wrappedVersion(shown.wrapped))
+        ) {
+          return;
+        }
         const { picture, complete } = await drawn(() =>
           renderWrapped(shown, layout, fetch, format),
         );
@@ -67,11 +80,13 @@ export const createWrappedRouter = ({ service }: Deps): Router => {
           .type(format === "png" ? "png" : "jpeg")
           .setHeader(
             "Cache-Control",
-            !complete
-              ? PICTURE_CACHE.incomplete
-              : v
-                ? PICTURE_CACHE.versioned
-                : PICTURE_CACHE.unversioned,
+            shown.preview
+              ? PICTURE_CACHE.preview
+              : !complete
+                ? PICTURE_CACHE.incomplete
+                : v
+                  ? PICTURE_CACHE.versioned
+                  : PICTURE_CACHE.unversioned,
           )
           // Made to be shown anywhere, not only on the site's own origin.
           .setHeader("Cross-Origin-Resource-Policy", "cross-origin")

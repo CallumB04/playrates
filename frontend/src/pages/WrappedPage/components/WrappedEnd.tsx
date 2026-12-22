@@ -6,6 +6,7 @@ import { useAccountForm } from "../../../contexts/AccountFormContext";
 import Button from "../../../components/ui/Button";
 import { buttonClass } from "../../../components/ui/buttonClass";
 import GameCover from "../../../components/game/GameCover";
+import { cn } from "../../../lib/cn";
 import { formatCount, formatRating } from "../../../lib/format";
 import { profilePath } from "../../../lib/profilePaths";
 import { wholeHours } from "../lib/slides";
@@ -96,18 +97,21 @@ const YearCard = ({
                         {w.year}
                     </span>
                 </div>
-                <dl className="flex flex-wrap" style={{ gap: px(20) }}>
+                {/* A grid, not a row that wraps: two tiles and their gap
+                    fill the width exactly, and a browser rounding up a
+                    fraction of a pixel stacked them one to a row. */}
+                <dl className="grid grid-cols-2" style={{ gap: px(20) }}>
                     {stats.map((s, i) => (
                         <div
                             key={s.key}
-                            className="flex flex-col-reverse border border-white/8 bg-[rgb(15_14_18/0.62)]"
-                            style={{
+                            className={cn(
+                                "flex flex-col-reverse border border-white/8 bg-[rgb(15_14_18/0.62)]",
                                 // An odd one out takes a row of its own.
-                                width:
-                                    i === stats.length - 1 &&
-                                    stats.length % 2 === 1
-                                        ? "100%"
-                                        : px(450),
+                                i === stats.length - 1 &&
+                                    stats.length % 2 === 1 &&
+                                    "col-span-2"
+                            )}
+                            style={{
                                 gap: px(6),
                                 padding: `${px(28)} ${px(32)}`,
                                 borderRadius: px(18),

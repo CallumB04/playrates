@@ -17,6 +17,19 @@ export const fetchWrapped = async (
     return data;
 };
 
+/** The same picture, asked for as the member signed in: until a year is
+ *  published only an admin may have it, and an <img> can't say who's asking. */
+export const fetchWrappedPicture = async (
+    wrapped: Wrapped,
+    signal?: AbortSignal
+): Promise<Blob> => {
+    const { data } = await api.get<Blob>(
+        `/wrapped/${encodeURIComponent(wrapped.username)}/${wrapped.year}/image.png`,
+        { params: { layout: "story" }, responseType: "blob", signal }
+    );
+    return data;
+};
+
 /** The year drawn as a picture, for public profiles only. The version makes
  *  each state of it its own URL, so a cached one is never stale. */
 export const wrappedImageUrl = (

@@ -18,6 +18,9 @@ interface ShareSheetProps {
     /** The picture to post, which the sheet shows and hands over. Undefined
      *  while its address is still being worked out: grey until then. */
     imageUrl: string | undefined;
+    /** The picture itself, when it's already here: `imageUrl` is then a
+     *  blob's, which the site's CSP doesn't let a fetch read. */
+    picture?: Blob;
     fileName: string;
     /** Said in the picture's place when there isn't one to be had. */
     noImage?: string;
@@ -29,7 +32,12 @@ interface ShareSheetProps {
 /** A part of the actions' name, small, over it. */
 const PART = "text-label font-medium text-content-muted";
 
-const imageFile = async (imageUrl: string, fileName: string) => {
+const imageFile = async (
+    imageUrl: string,
+    fileName: string,
+    picture?: Blob
+) => {
+    if (picture) return new File([picture], fileName, { type: "image/png" });
     const res = await fetch(imageUrl);
     if (!res.ok) throw new Error(`Image ${res.status}`);
     return new File([await res.blob()], fileName, { type: "image/png" });
@@ -61,6 +69,7 @@ const ShareSheet = ({
     url,
     text,
     imageUrl,
+    picture,
     fileName,
     noImage = "The picture couldn’t be made just now.",
     aspect = "aspect-4/5",
@@ -87,7 +96,9 @@ const ShareSheet = ({
             await navigator.share(
                 files
                     ? {
-                          files: [await imageFile(imageUrl!, fileName)],
+                          files: [
+                              await imageFile(imageUrl!, fileName, picture),
+                          ],
                           text: `${text} ${url}`,
                       }
                     : { title: text, text, url }
@@ -108,7 +119,7 @@ const ShareSheet = ({
         try {
             /* Fetched first: a download attribute on another origin's link
                is ignored, and the picture comes from the API's. */
-            const file = await imageFile(imageUrl, fileName);
+            const file = await imageFile(imageUrl, fileName, picture);
             const href = URL.createObjectURL(file);
             const a = document.createElement("a");
             a.href = href;

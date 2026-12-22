@@ -9,4 +9,6 @@ export const PICTURE_CACHE = {
   /** One drawn without a cover that was slow to come: long enough to spare
    *  a rush of redraws, then drawn again. */
   incomplete: "public, max-age=60, s-maxage=60",
+  /** One only an admin may see yet: no shared cache may keep it. */
+  preview: "private, no-store",
 } as const;

@@ -596,14 +596,55 @@ describe("before it's published", () => {
     expect(res.body.eligible).toBe(true);
   });
 
-  it("draws no picture and previews no link, an admin's own included", async () => {
+  it("draws no picture for a member or a visitor, and previews no link", async () => {
+    vi.stubGlobal("fetch", vi.fn());
     const app = unpublished(true);
+    const picture = "/api/v1/wrapped/devuser/2026/image.png";
+    expect((await request(app).get(picture)).status).toBe(404);
     expect(
-      (await request(app).get("/api/v1/wrapped/devuser/2026/image.png")).status,
+      (await request(app).get(picture).set("Authorization", authHeader(USER_A)))
+        .status,
     ).toBe(404);
     expect((await request(app).get("/user/devuser/wrapped/2026")).status).toBe(
       404,
     );
+  });
+});
+
+describe("an admin's picture before it's published", () => {
+  const drawFor = (visibility: "everyone" | "friends") =>
+    request(
+      buildTestApp({
+        seed: seed({
+          settings: {},
+          profiles: [
+            buildProfile({ profile_visibility: visibility }),
+            buildProfile({
+              id: USER_B,
+              username: "frienduser",
+              is_admin: true,
+            }),
+          ],
+        }),
+      }).app,
+    )
+      .get("/api/v1/wrapped/devuser/2026/image.png?v=1")
+      .set("Authorization", authHeader(USER_B))
+      .buffer(true);
+
+  it("is drawn, and kept by no cache", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => new Response("", { status: 404 })),
+    );
+    const res = await drawFor("everyone");
+    expect(res.status).toBe(200);
+    expect((res.body as Buffer).subarray(0, 4)).toEqual(PNG);
+    expect(res.headers["cache-control"]).toBe("private, no-store");
+  }, 20_000);
+
+  it("is still not drawn for a profile that isn't public", async () => {
+    expect((await drawFor("friends")).status).toBe(404);
   });
 });
 

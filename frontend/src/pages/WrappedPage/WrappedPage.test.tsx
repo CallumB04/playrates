@@ -284,6 +284,64 @@ describe("WrappedPage", () => {
         ).toBeInTheDocument();
     });
 
+    it("asks for an admin's picture with their sign-in, and shares that one", async () => {
+        const createUrl = vi
+            .spyOn(URL, "createObjectURL")
+            .mockReturnValue("blob:picture");
+        vi.spyOn(URL, "revokeObjectURL").mockImplementation(() => {});
+        server.use(
+            http.get(
+                `${API}/wrapped/tester/2026/image.png`,
+                () =>
+                    new HttpResponse(new Uint8Array([1]), {
+                        headers: { "content-type": "image/png" },
+                    })
+            )
+        );
+        auth.user = buildProfile({ username: "tester", isAdmin: true });
+        serve();
+        open();
+        await screen.findByRole("region", { name: /^1 of/ });
+        for (let i = 0; i < 9; i += 1) await userEvent.keyboard("{ArrowRight}");
+        await userEvent.click(screen.getByRole("button", { name: "Share" }));
+        const sheet = await screen.findByRole("dialog");
+        await vi.waitFor(() =>
+            expect(sheet.querySelector("img")).toHaveAttribute(
+                "src",
+                "blob:picture"
+            )
+        );
+        await userEvent.click(
+            within(sheet).getByRole("button", { name: "Download image" })
+        );
+        await vi.waitFor(() => expect(createUrl).toHaveBeenCalledTimes(2));
+        expect(createUrl.mock.lastCall![0]).toBeInstanceOf(File);
+        vi.restoreAllMocks();
+    });
+
+    it("doesn't blame a public profile when its picture fails", async () => {
+        server.use(
+            http.get(
+                `${API}/wrapped/tester/2026/image.png`,
+                () => new HttpResponse(null, { status: 500 })
+            )
+        );
+        auth.user = buildProfile({ username: "tester", isAdmin: true });
+        serve();
+        open();
+        await screen.findByRole("region", { name: /^1 of/ });
+        for (let i = 0; i < 9; i += 1) await userEvent.keyboard("{ArrowRight}");
+        await userEvent.click(screen.getByRole("button", { name: "Share" }));
+        const sheet = await screen.findByRole("dialog");
+        await vi.waitFor(() =>
+            expect(sheet.querySelector("img")).toBeInTheDocument()
+        );
+        fireEvent.error(sheet.querySelector("img")!);
+        expect(
+            within(sheet).getByText("The picture couldn’t be made just now.")
+        ).toBeInTheDocument();
+    });
+
     it("sums the year up in words for a profile that isn't public", async () => {
         server.use(
             http.get(`${API}/profiles/:username`, () =>
