@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import * as Lucide from "lucide-react";
+import { logoSvg } from "@playrates/shared";
 
 const { ArrowRight, ArrowUpRight, CircleCheck, Flag, Heart, Layers, Play } =
   Lucide;
@@ -22,8 +23,7 @@ const STATUS = {
   finished: { label: "Finished", Icon: Flag, hue: "var(--status-finished)" },
 };
 
-// An image rather than inline SVG: the logo's gradients are found by id, and
-// a page of slides repeats it.
+/** The logo as a tile, for where it stands alone. */
 export const logo = `<img class="logo" alt="" src="data:image/svg+xml;base64,${readFileSync(
   new URL("../../frontend/public/favicon.svg", import.meta.url),
 ).toString("base64")}">`;
@@ -42,11 +42,15 @@ export const headline = (text) =>
     .replace(/\*(.+?)\*/g, "<em>$1</em>")
     .replaceAll("\n", "<br>");
 
-export const brand = `<div class="brand">${logo}PlayRates</div>`;
+const wordmark = `<img class="wordmark" alt="PlayRates" src="data:image/svg+xml;base64,${Buffer.from(
+  logoSvg("wordmark", "dark"),
+).toString("base64")}">`;
+
+export const brand = `<div class="brand">${wordmark}</div>`;
 
 /** The brand line with a figure at the far end, like "3/6" on a pair. */
 export const brandWith = (aside) =>
-  `<div class="brand">${logo}PlayRates<span class="brand-aside mono">${aside}</span></div>`;
+  `<div class="brand">${wordmark}<span class="brand-aside mono">${aside}</span></div>`;
 
 /** StatusBadge's `plain` form: mark and word in the status hue, no pill.
  *  A row of outlined pills read as stickers, not as the product. */
@@ -145,7 +149,7 @@ export const ctaSlide = (cta, kicker = cta.kicker ?? "Before the top 3") => `
 export const appPlate = (cta) =>
   `<div class="app">${(cta.library ?? []).map(libraryRow).join("")}</div>`;
 
-/** The address, as words. Ember marks it, the way it marks the logo. */
+/** The address, as words. The gold dot is the logo's. */
 export const signoff = (text) =>
   `<div class="signoff">${headline(text)}<i></i></div>`;
 

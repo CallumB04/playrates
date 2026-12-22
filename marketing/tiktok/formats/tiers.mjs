@@ -11,7 +11,7 @@ import {
 
 // Status hues from the site, so a tier reads in the same colours as a log.
 const TIER_HUE = {
-  S: "var(--ember-500)",
+  S: "var(--gold-500)",
   A: "var(--iris-400)",
   B: "var(--status-backlog)",
   C: "var(--status-wishlist)",

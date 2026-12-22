@@ -55,7 +55,7 @@ pictures in `posts/<post>/img/`, on the classes in `handmade.css`:
   (`.px` keeps pixel art crisp; `.bg.soft` blurs it behind a `.photo` of
   the same shot that's too small or wide to fill the slide);
 - `.band.hook` with `.lead`, `img.logo` or `.big`; `.band.item` with
-  `.num` (`.num.ember` on alternate slides), `h2` and `p`; `.band.outro`
+  `.num` (`.num.gold` on alternate slides; older posts say `.num.ember`), `h2` and `p`; `.band.outro`
   with `.push` and `.url`;
 - `.aside` (`.aside.inline` sits in the copy, right after the words it
   reacts to), `.cap`, `.sticker`, `.arrow` (an inline SVG path), `.spark`,
@@ -277,11 +277,11 @@ that didn't. The `list` format goes further and drops the brand entirely:
   hue (`statusMark`, like the site's `StatusBadge`). A row of pills reads as
   stickers.
 - **No buttons.** Nothing on a photo post can be tapped, so the address is a
-  line of text with the logo's ember full stop after it (`signoff`).
+  line of text with the logo's gold dot after it (`signoff`).
 - **No boxed labels, and no rule or quote mark dressing one.** A label is a
-  word in ember ("Hot take"); a dash before it looked templated.
-- **Ember in small doses, iris everywhere else.** Ember marks a label, the
-  dot in a caption line and the sign-off, as it marks the logo's full stop.
+  word in gold ("Hot take"); a dash before it looked templated.
+- **Gold in small doses, iris everywhere else.** Gold marks a label, the
+  dot in a caption line and the sign-off, as it marks the logo's dot.
 - **Fill the frame.** Art goes edge to edge behind the words; a cover of
   many games is mostly covers. A video's stage is the picture itself, never
   a card in a dark field.

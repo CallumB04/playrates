@@ -66,7 +66,7 @@ post; copy the Stardew page and change everything.
   `background-size` with `background-position: x 0%` drops the subject
   below the band (Callum, 2026-11-05).
 - **Each item**: the band at the top with a big number alternating iris and
-  ember (`.num`, `.num.ember`), the title, and one grey line. Behind it a
+  gold (`.num`, `.num.gold`), the title, and one grey line. Behind it a
   picture of **what the tip is about** (the horse for "get your horse", the
   smithing stones for "upgrade your weapon"), never a generic screenshot.
 - **Full-bleed pictures by default.** Fill the slide with the picture, and
@@ -102,8 +102,8 @@ post; copy the Stardew page and change everything.
   across six tips. A sticker that shows the item a tip names (the Quill,
   the markers) is a picture, not a joke.
 - **Last slide**: "Now you're ready for [logo]", then the purple push with
-  the address set as `<span class="url">playrates.app</span>`, an ember
-  aside inside the band ("(pretty please!!!)"), and the mark with two
+  the address set as `<span class="url">playrates.app</span>`, a gold
+  aside (`.aside.gold`) inside the band ("(pretty please!!!)"), and the mark with two
   sparks under the band.
 
 ### A post about PlayRates itself
@@ -111,7 +111,7 @@ post; copy the Stardew page and change everything.
 `posts/playrates-why` (2026-11-23, "5 reasons to track your games on
 PlayRates") is the template, after three rounds with Callum:
 
-- **Cover**: the hook band with the PlayRates lockup
+- **Cover**: the hook band with the PlayRates wordmark
   (`marketing/brand/lockup-on-light.png`), over the signed-out home page
   pasted in as a desktop screenshot with the phone version beside it in a
   dark bezel (`.photo.phone`). Not a pile of game covers.

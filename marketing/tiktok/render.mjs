@@ -224,6 +224,10 @@ await copyFile(
   path.join(outDir, "fonts/geist.woff2"),
 );
 await copyFile(
+  require.resolve("@fontsource-variable/readex-pro/files/readex-pro-latin-wght-normal.woff2"),
+  path.join(outDir, "fonts/readex-pro.woff2"),
+);
+await copyFile(
   require.resolve("@fontsource-variable/geist-mono/files/geist-mono-latin-wght-normal.woff2"),
   path.join(outDir, "fonts/geist-mono.woff2"),
 );
