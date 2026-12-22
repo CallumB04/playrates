@@ -44,14 +44,19 @@ const WrappedCard = ({
         <Link
             to={wrappedPath(username, year)}
             className={cardClass(
-                "group relative isolate flex items-center gap-4 overflow-hidden px-4 py-3 lift hover:-translate-y-px focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand sm:gap-6 sm:py-3 sm:pr-3 sm:pl-5",
+                "group relative isolate flex items-center gap-3.5 overflow-hidden px-4 py-4 lift hover:-translate-y-px focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand sm:gap-5 sm:px-5",
                 { padding: "none" }
             )}
         >
             {/* The year's games behind it, one fading into the next, as
                 the story itself is lit. */}
             <ArtBackdrop url={arts[at]} fade="banner" slow />
-            <span className="min-w-0 flex-1 font-display text-lg leading-tight font-semibold tracking-[-0.02em] text-content sm:text-xl">
+            <img
+                src="/favicon.svg"
+                alt=""
+                className="size-12 shrink-0 rounded-sm shadow-plate sm:size-14"
+            />
+            <span className="min-w-0 flex-1 font-display text-lg leading-tight font-semibold tracking-[-0.02em] text-balance text-content sm:text-xl">
                 {isOwner ? "Your" : `${username}’s`} PlayRates Wrapped {year}
             </span>
             {feature ? (
