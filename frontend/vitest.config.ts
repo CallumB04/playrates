@@ -38,7 +38,6 @@ export default defineConfig({
                 "**/*.test.{ts,tsx}",
                 "src/lib/supabase.ts",
                 "src/lib/env.ts",
-                "src/lib/assets.ts",
                 "src/hooks/queries/**",
             ],
             thresholds: {

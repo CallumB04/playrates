@@ -1,7 +1,6 @@
 import { act, renderHook } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { useDebouncedValue } from "./useDebouncedValue";
-import { useScrollY } from "./useScrollY";
 import { useWindowSize } from "./useWindowSize";
 import { usePageTitle } from "./usePageTitle";
 import { MemoryRouter } from "react-router-dom";
@@ -60,68 +59,13 @@ describe("useDebouncedValue", () => {
     });
 });
 
-/* jsdom fires neither of these on its own, so the events are dispatched by
-   hand and rAF is driven by the fake clock. */
-describe("useScrollY", () => {
-    beforeEach(() => vi.useFakeTimers());
-    afterEach(() => {
-        vi.useRealTimers();
-        window.scrollY = 0;
-    });
-
-    it("starts at the current offset", () => {
-        window.scrollY = 120;
-        const { result } = renderHook(() => useScrollY());
-        expect(result.current).toBe(120);
-    });
-
-    it("follows a scroll once the frame runs", () => {
-        const { result } = renderHook(() => useScrollY());
-
-        act(() => {
-            window.scrollY = 480;
-            window.dispatchEvent(new Event("scroll"));
-            vi.advanceTimersByTime(32);
-        });
-        expect(result.current).toBe(480);
-    });
-
-    it("collapses a burst of events into one update", () => {
-        const { result } = renderHook(() => useScrollY());
-
-        act(() => {
-            for (const y of [100, 200, 300]) {
-                window.scrollY = y;
-                window.dispatchEvent(new Event("scroll"));
-            }
-            vi.advanceTimersByTime(32);
-        });
-        expect(result.current).toBe(300);
-    });
-
-    it("stops listening once unmounted", () => {
-        const { result, unmount } = renderHook(() => useScrollY());
-        unmount();
-
-        act(() => {
-            window.scrollY = 900;
-            window.dispatchEvent(new Event("scroll"));
-            vi.advanceTimersByTime(32);
-        });
-        expect(result.current).toBe(0);
-    });
-});
-
 describe("useWindowSize", () => {
     beforeEach(() => vi.useFakeTimers());
     afterEach(() => vi.useRealTimers());
 
     it("starts at the current viewport", () => {
         const { result } = renderHook(() => useWindowSize());
-        expect(result.current).toEqual({
-            width: window.innerWidth,
-            height: window.innerHeight,
-        });
+        expect(result.current).toEqual({ width: window.innerWidth });
     });
 
     it("follows a resize once the frame runs", () => {
@@ -133,7 +77,23 @@ describe("useWindowSize", () => {
             window.dispatchEvent(new Event("resize"));
             vi.advanceTimersByTime(32);
         });
-        expect(result.current).toEqual({ width: 390, height: 844 });
+        expect(result.current).toEqual({ width: 390 });
+    });
+
+    it("doesn’t redraw when only the height changes", () => {
+        const renders = vi.fn();
+        renderHook(() => {
+            renders();
+            return useWindowSize();
+        });
+        renders.mockClear();
+
+        act(() => {
+            window.innerHeight = 700;
+            window.dispatchEvent(new Event("resize"));
+            vi.advanceTimersByTime(32);
+        });
+        expect(renders).not.toHaveBeenCalled();
     });
 });
 

@@ -93,7 +93,8 @@ export const setListGames = async (
 ): Promise<GameListDetail> => {
     const { data } = await api.put<GameListDetail>(
         `/me/lists/${listId}/games`,
-        { gameIds }
+        { gameIds },
+        { keepalive: true }
     );
     return data;
 };
@@ -105,7 +106,8 @@ export const setListTiers = async (
 ): Promise<GameListDetail> => {
     const { data } = await api.put<GameListDetail>(
         `/me/lists/${listId}/tiers`,
-        { games }
+        { games },
+        { keepalive: true }
     );
     return data;
 };

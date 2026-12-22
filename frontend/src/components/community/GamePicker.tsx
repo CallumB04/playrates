@@ -147,8 +147,14 @@ const GamePicker = ({
         );
     }
 
+    const showList = open && hasTerm && !disabled;
+
     const onKeyDown = (event: KeyboardEvent) => {
-        if (event.key === "Escape") return setOpen(false);
+        if (event.key === "Escape") {
+            // Spent on the list, so the popup around it stays open.
+            if (showList) event.preventDefault();
+            return setOpen(false);
+        }
         if (results.length === 0) return;
         if (event.key === "ArrowDown") {
             event.preventDefault();
@@ -164,8 +170,6 @@ const GamePicker = ({
             if (game) choose(game);
         }
     };
-
-    const showList = open && hasTerm && !disabled;
 
     return (
         <div ref={wrapRef} className="relative">

@@ -461,6 +461,28 @@ describe("every other page", () => {
     expect(response.headers["cache-control"]).toContain("s-maxage");
   });
 
+  it("never lets the CDN go on showing a member's page once it's stale", async () => {
+    const { app } = buildTestApp({
+      seed: {
+        ...baseSeed(),
+        gameLogs: [buildGameLog()],
+        reviews: [buildReview()],
+      },
+    });
+
+    for (const path of [
+      "/user/devuser",
+      "/user/devuser/reviews",
+      "/review/1",
+    ]) {
+      const response = await request(app).get(path);
+      expect(response.status, path).toBe(200);
+      expect(response.headers["cache-control"], path).toBe(
+        "public, max-age=0, s-maxage=60",
+      );
+    }
+  });
+
   it("asks search engines to leave out someone's own pages", async () => {
     const { app } = buildTestApp({ seed: baseSeed() });
 

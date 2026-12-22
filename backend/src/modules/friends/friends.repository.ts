@@ -18,12 +18,14 @@ export interface FriendProfileRow {
   accent: string | null;
   bio: string;
   last_seen_at: string;
+  /** Missing from the database functions' rows; see `hidingOnline`. */
+  hide_online?: boolean;
 }
 
 const SELECT_WITH_USERS = `
     *,
-    user_a:profiles!friendships_user_a_id_fkey(id, username, avatar_url, accent, bio, last_seen_at),
-    user_b:profiles!friendships_user_b_id_fkey(id, username, avatar_url, accent, bio, last_seen_at)
+    user_a:profiles!friendships_user_a_id_fkey(id, username, avatar_url, accent, bio, last_seen_at, hide_online),
+    user_b:profiles!friendships_user_b_id_fkey(id, username, avatar_url, accent, bio, last_seen_at, hide_online)
 `;
 
 /** A row of the friend_activity view: one friend's log, flattened. */

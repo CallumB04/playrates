@@ -67,7 +67,10 @@ export const fetchLatestReplies = async (limit = 4): Promise<LatestReply[]> => {
 };
 
 export const fetchPatchNotes = async (): Promise<PatchNotesSummary> => {
-    const { data } = await api.get<PatchNotesSummary>("/community/patch-notes");
+    const { data } = await api.get<PatchNotesSummary>(
+        "/community/patch-notes",
+        { anonymous: true }
+    );
     return data;
 };
 

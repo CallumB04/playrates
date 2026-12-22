@@ -27,6 +27,12 @@ export interface NotificationContextValue {
 export const NotificationContext =
     createContext<NotificationContextValue | null>(null);
 
+/** Notify alone, which never changes, so raising a toast doesn't redraw
+ *  everything that could raise one. */
+export const NotifyContext = createContext<
+    NotificationContextValue["notify"] | null
+>(null);
+
 export const useNotificationState = (): NotificationContextValue => {
     const context = useContext(NotificationContext);
     if (!context) {
@@ -38,4 +44,10 @@ export const useNotificationState = (): NotificationContextValue => {
 };
 
 /** What most components want; the full state is only needed by the stack. */
-export const useNotify = () => useNotificationState().notify;
+export const useNotify = () => {
+    const notify = useContext(NotifyContext);
+    if (!notify) {
+        throw new Error("useNotify must be used within a NotificationProvider");
+    }
+    return notify;
+};

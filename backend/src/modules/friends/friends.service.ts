@@ -31,6 +31,7 @@ import type { GamesRepository } from "../games/games.repository.js";
 import type { ProfileGate } from "../profiles/profileGate.js";
 import type { ProfileRow } from "../../types/database.types.js";
 import type {
+  FriendProfileRow,
   FriendshipWithUsers,
   FriendsRepository,
 } from "./friends.repository.js";
@@ -93,6 +94,15 @@ export const createFriendsService = (
       );
     }
   };
+  /** The database functions these rows come from don't say who hides being
+   *  online, so it's asked for the page at once. */
+  const withPresence = async <T extends FriendProfileRow>(
+    rows: T[],
+  ): Promise<T[]> => {
+    const hiding = await profiles.hidingOnline(rows.map((r) => r.id));
+    return rows.map((r) => ({ ...r, hide_online: hiding.has(r.id) }));
+  };
+
   /** Opt-in, so signed out and unknown both mean no. */
   const canSeeExplicit = async (viewerId?: string): Promise<boolean> =>
     viewerId
@@ -118,10 +128,13 @@ export const createFriendsService = (
       status?: FriendRelation,
     ): Promise<FriendEdge[]> {
       const profile = await gate(username, viewerId);
-      return this.listForUser(profile.id, status);
+      const edges = await this.listForUser(profile.id, status);
+      // Who asked whom is between the two of them.
+      return viewerId === profile.id
+        ? edges
+        : edges.filter((e) => e.status === "friend");
     },
 
-    /** The requester is always the authenticated caller, never a supplied id. */
     /** What the people you follow have been logging, newest first. */
     async activityFor(
       viewerId: string,
@@ -134,7 +147,10 @@ export const createFriendsService = (
         to,
         await canSeeExplicit(viewerId),
       );
-      const art = await artworkFor(rows.map((row) => row.game_id));
+      const [art, hiding] = await Promise.all([
+        artworkFor(rows.map((row) => row.game_id)),
+        profiles.hidingOnline(rows.map((row) => row.user_id)),
+      ]);
 
       return paginate(
         rows.map((row) => ({
@@ -145,7 +161,8 @@ export const createFriendsService = (
             avatarUrl: row.actor_avatar_url,
             accent: toAccent(row.actor_accent),
             bio: "",
-            online: isOnline(row.actor_last_seen_at),
+            online:
+              !hiding.has(row.user_id) && isOnline(row.actor_last_seen_at),
           },
           game: {
             id: row.game_id,
@@ -171,7 +188,7 @@ export const createFriendsService = (
         repo.tasteMatches(callerId, TASTE_MATCHES_SHOWN),
         blocks.hiddenFrom(callerId),
       ]);
-      return rows
+      return (await withPresence(rows))
         .filter((row) => !hidden.has(row.id))
         .map((row) => ({
           user: toFriendUser(row),
@@ -183,7 +200,9 @@ export const createFriendsService = (
     async sharedPlayers(callerId: string): Promise<SharedPlayer[]> {
       const hidden = await blocks.hiddenFrom(callerId);
       const rows = (
-        await repo.sharedPlayers(callerId, SHARED_PLAYERS_SHOWN)
+        await withPresence(
+          await repo.sharedPlayers(callerId, SHARED_PLAYERS_SHOWN),
+        )
       ).filter((row) => !hidden.has(row.id));
       const byId = new Map(
         (
@@ -230,22 +249,22 @@ export const createFriendsService = (
         )
         .slice(0, NEW_MEMBERS_SHOWN)
         .map((row) => ({
-          user: {
-            ...toFriendUser(row),
-            online: !row.hide_online && isOnline(row.last_seen_at),
-          },
+          user: toFriendUser(row),
           joinedAt: row.created_at,
         }));
     },
 
     async gameFans(gameId: number): Promise<GameFan[]> {
-      const rows = await repo.gameFans(gameId, GAME_FANS_SHOWN);
+      const rows = await withPresence(
+        await repo.gameFans(gameId, GAME_FANS_SHOWN),
+      );
       return rows.map((row) => ({
         user: toFriendUser(row),
         rating: Number(row.rating),
       }));
     },
 
+    /** The requester is always the authenticated caller, never a supplied id. */
     async sendRequest(callerId: string, targetId: string): Promise<FriendEdge> {
       if (callerId === targetId) {
         throw new AppError(

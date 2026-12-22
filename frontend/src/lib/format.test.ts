@@ -1,11 +1,9 @@
 import { afterEach, describe, expect, it } from "vitest";
 import {
-    capitalise,
     formatCount,
     formatOrdinal,
     formatMessageCount,
     formatDate,
-    formatFraction,
     formatHours,
     formatCountOf,
     formatLogCount,
@@ -61,20 +59,6 @@ describe("the display time zone", () => {
         const zones = timeZones();
         expect(zones.length).toBeGreaterThan(0);
         expect(zones).toContain("Europe/London");
-    });
-});
-
-describe("capitalise", () => {
-    it("uppercases the first character", () => {
-        expect(capitalise("finished")).toBe("Finished");
-    });
-
-    it("leaves an already-capitalised word alone", () => {
-        expect(capitalise("Steam")).toBe("Steam");
-    });
-
-    it("handles an empty string", () => {
-        expect(capitalise("")).toBe("");
     });
 });
 
@@ -174,19 +158,6 @@ describe("formatHours", () => {
 
     it("renders an em dash when unknown", () => {
         expect(formatHours(null)).toBe("–");
-    });
-});
-
-describe("formatFraction", () => {
-    it("renders completed over total", () => {
-        expect(formatFraction(46, 52)).toBe("46/52");
-        expect(formatFraction(0, 52)).toBe("0/52");
-    });
-
-    it("renders an em dash when there is no total to be a fraction of", () => {
-        expect(formatFraction(46, null)).toBe("–");
-        expect(formatFraction(46, 0)).toBe("–");
-        expect(formatFraction(null, 52)).toBe("–");
     });
 });
 

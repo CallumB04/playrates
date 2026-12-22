@@ -3,6 +3,7 @@ import type {
   ThreadSort,
   ThreadTopic,
 } from "@playrates/shared";
+import { allPages } from "../../lib/allPages.js";
 import type { Db } from "../../config/supabase.js";
 import type {
   CommunityMessageRow,
@@ -110,6 +111,8 @@ export interface CommunityRepository {
   findThread(id: number): Promise<ThreadCardRow | null>;
   findPatchNotes(): Promise<ThreadCardRow | null>;
   listMessages(threadId: number): Promise<MessageCardRow[]>;
+  /** The newest standing message that isn't a reply. */
+  latestTopLevel(threadId: number): Promise<MessageCardRow | null>;
   findMessage(id: number): Promise<MessageCardRow | null>;
   /** The thread and its opening message, together. Returns the thread id. */
   createThread(input: {
@@ -354,15 +357,32 @@ export const createCommunityRepository = (db: Db): CommunityRepository => ({
   },
 
   async listMessages(threadId) {
+    return allPages(async (from, to) => {
+      const { data, error } = await db
+        .from(MESSAGES)
+        .select("*")
+        .eq("thread_id", threadId)
+        .order("created_at")
+        .order("id")
+        .range(from, to);
+      if (error) throw error;
+      return (data ?? []) as MessageCardRow[];
+    });
+  },
+
+  async latestTopLevel(threadId) {
     const { data, error } = await db
       .from(MESSAGES)
       .select("*")
       .eq("thread_id", threadId)
-      .order("created_at")
-      .order("id")
-      .limit(1000);
+      .is("parent_id", null)
+      .is("deleted_at", null)
+      .order("created_at", { ascending: false })
+      .order("id", { ascending: false })
+      .limit(1)
+      .maybeSingle();
     if (error) throw error;
-    return (data ?? []) as MessageCardRow[];
+    return (data as MessageCardRow | null) ?? null;
   },
 
   async findMessage(id) {

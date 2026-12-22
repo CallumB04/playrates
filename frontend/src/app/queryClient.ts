@@ -91,6 +91,9 @@ export const queryClient = new QueryClient({
                 return failureCount < 2;
             },
         },
-        mutations: { retry: 0 },
+        /* Always tried, so a change made offline is refused by the API
+           client there and then. Left to its default, the library holds it
+           and sends it, unannounced, once the connection is back. */
+        mutations: { retry: 0, networkMode: "always" },
     },
 });

@@ -1,5 +1,3 @@
-import { z } from "zod";
-
 /**
  * The colour a profile wears: the generated avatar behind a username's
  * initial.
@@ -40,8 +38,6 @@ export const PROFILE_ACCENT_SLUGS = PROFILE_ACCENTS.map((a) => a.slug) as [
   ProfileAccent,
   ...ProfileAccent[],
 ];
-
-export const ProfileAccentSchema = z.enum(PROFILE_ACCENT_SLUGS);
 
 /** The hue to draw a profile in. Anything unrecognised falls back, so a
  *  profile is never colourless. */

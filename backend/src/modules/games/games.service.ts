@@ -82,18 +82,21 @@ export const createGamesService = (
   const canSeeExplicit = async (callerId?: string): Promise<boolean> =>
     callerId ? (await viewerPrefs(callerId)).showSexualContent : false;
 
+  /* A page is a surface like any other: hiding a game from every listing
+     and then serving it to anyone with the link is not hiding it. Not
+     found rather than forbidden — that a game exists is the thing being
+     withheld. */
+  const requireVisible = async (id: number, callerId?: string) => {
+    const row = await repo.findById(id);
+    if (!row || (row.has_sexual_content && !(await canSeeExplicit(callerId)))) {
+      throw AppError.notFound("Game");
+    }
+    return row;
+  };
+
   return {
     async getById(id: number, callerId?: string): Promise<Game> {
-      const row = await repo.findById(id);
-      if (!row) throw AppError.notFound("Game");
-
-      /* A page is a surface like any other: hiding a game from every listing
-       and then serving it to anyone with the link is not hiding it. Not
-       found rather than forbidden — that a game exists is the thing being
-       withheld. */
-      if (row.has_sexual_content && !(await canSeeExplicit(callerId))) {
-        throw AppError.notFound("Game");
-      }
+      const row = await requireVisible(id, callerId);
 
       // A game the daily job hasn't given times gets them the first time
       // it's opened, as its pictures do. Without IGDB, or with it down,
@@ -110,10 +113,6 @@ export const createGamesService = (
       return toGame(row);
     },
 
-    /**
-     * Fetches a game from IGDB again and writes it over the row. Failures
-     * are recorded and reported, not thrown: the row keeps what it had.
-     */
     /**
      * The pictures a profile can take from this game. IGDB is asked the
      * first time and the answer kept, so it is asked once a game. An adult
@@ -275,11 +274,11 @@ export const createGamesService = (
       };
     },
 
-    async getStats(gameId: number): Promise<GameStats> {
+    async getStats(gameId: number, callerId?: string): Promise<GameStats> {
       // Alongside the counts, not before them: a bad id still rejects the
       // lot with a 404, one round trip sooner for a good one.
       const [, counts, rating, own] = await Promise.all([
-        this.getById(gameId),
+        requireVisible(gameId, callerId),
         repo.statusCounts(gameId),
         repo.ratingSummary(gameId),
         repo.playratesStats(gameId),

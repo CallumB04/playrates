@@ -64,6 +64,8 @@ export interface RequestOptions {
     /** Sent without the token, for a read whose answer is the same for
      *  everyone, so the CDN can serve it. */
     anonymous?: boolean;
+    /** Sees the request through if the page closes under it. */
+    keepalive?: boolean;
 }
 
 export interface ApiResponse<T> {
@@ -156,6 +158,7 @@ const request = async <T>(
             headers,
             body: bodyFor(body, headers),
             signal,
+            keepalive: options.keepalive,
         });
     } catch (error) {
         throw new ApiError(

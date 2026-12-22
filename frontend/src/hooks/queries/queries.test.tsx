@@ -194,6 +194,29 @@ describe("quick add", () => {
 
         expect(client.getQueryData(["gamelogs", "me", "ids"])).toEqual([]);
     });
+
+    it("takes back only the game that failed, not one added since", async () => {
+        server.use(
+            http.post(`${API}/me/logs`, async ({ request }) => {
+                const { gameId } = (await request.json()) as { gameId: number };
+                if (gameId === 8) return new Promise<never>(() => {});
+                await new Promise((resolve) => setTimeout(resolve, 20));
+                return HttpResponse.json(
+                    { error: { message: "no" } },
+                    { status: 500 }
+                );
+            })
+        );
+        const { client, quickAdd } = setup();
+
+        const failing = quickAdd(7, "Lanternfall", "backlog");
+        void quickAdd(8, "Tidewake", "backlog");
+
+        await expect(failing).rejects.toThrow();
+        expect(client.getQueryData(["gamelogs", "me", "ids"])).toEqual([
+            expect.objectContaining({ gameId: 8 }),
+        ]);
+    });
 });
 
 describe("query hooks", () => {
@@ -317,5 +340,41 @@ describe("query hooks", () => {
         expect(review?.author?.username).toBe("devuser");
         // The game rides along, so a review can link back to it from a feed.
         expect(review?.game.title).toBe("The Witcher 3: Wild Hunt");
+    });
+
+    it("leaves trending and new releases be, but not the library without your logs", async () => {
+        const client = createTestQueryClient();
+        const Wrapper = ({ children }: { children: ReactNode }) => (
+            <QueryClientProvider client={client}>
+                {children}
+            </QueryClientProvider>
+        );
+        server.use(
+            http.post(`${API}/me/logs`, () => HttpResponse.json(buildGameLog()))
+        );
+        const list = queryKeys.games.list;
+        const kept = [
+            list({ trending: true, limit: 8 }),
+            list({ sort: "released" }),
+        ];
+        const refreshed = [
+            list({ sort: "released", excludeLogged: true }),
+            list({ sort: "rating" }),
+            queryKeys.games.stats(1),
+        ];
+        for (const key of [...kept, ...refreshed]) client.setQueryData(key, {});
+
+        const { result } = renderHook(() => useLogMutations(), {
+            wrapper: Wrapper,
+        });
+        await result.current.create.mutateAsync({
+            gameId: 1,
+            status: "backlog",
+        });
+
+        const stale = (key: readonly unknown[]) =>
+            client.getQueryState(key)?.isInvalidated;
+        expect(kept.map(stale)).toEqual([false, false]);
+        expect(refreshed.map(stale)).toEqual([true, true, true]);
     });
 });

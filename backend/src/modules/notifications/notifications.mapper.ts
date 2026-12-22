@@ -16,10 +16,6 @@ export const friendRequestKey = (actorId: string): string =>
 export const friendAcceptedKey = (actorId: string): string =>
   `friend_accepted:${actorId}`;
 
-/** One activity notification per thread per person. */
-export const communityThreadKey = (threadId: number): string =>
-  `community_thread:${threadId}`;
-
 /** One per reply, so deleting the reply can take its notification too. */
 export const communityReplyKey = (messageId: number): string =>
   `community_reply:${messageId}`;

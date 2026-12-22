@@ -13,6 +13,8 @@ import {
     setMyWishlistOrder,
 } from "../../api";
 import { useAuth } from "../../contexts/AuthContext";
+import { WISHLIST_ORDER } from "../../lib/orderSaves";
+import { asMutation, useSettledOrder } from "../useSettledOrder";
 
 export const useUserWishlist = (
     username: string,
@@ -33,16 +35,23 @@ export const useUserWishlist = (
 /**
  * Saves a new order, showing it straight away: the whole list moves on the
  * page at once, and goes back if the save fails. Every cached view of the
- * wishlist, filtered or cut to five, is put in the new order too.
+ * wishlist, filtered or cut to five, is put in the new order too. Only the
+ * last of a run of moves is sent.
  */
 export const useReorderWishlist = () => {
     const client = useQueryClient();
     const { user } = useAuth();
-    const all = queryKeys.gameLogs.wishlistAll(user?.username ?? "");
-
-    return useMutation({
+    const username = user?.username ?? "";
+    const all = queryKeys.gameLogs.wishlistAll(username);
+    const save = useMutation({
         mutationFn: (gameIds: number[]) => setMyWishlistOrder(gameIds),
-        onMutate: async (gameIds) => {
+        scope: { id: WISHLIST_ORDER },
+    });
+    // The top five on the profile may now hold different games.
+    const refresh = () => client.invalidateQueries({ queryKey: all });
+
+    const move = useSettledOrder(WISHLIST_ORDER, {
+        show: async (gameIds: number[]) => {
             await client.cancelQueries({ queryKey: all });
             const before = client.getQueriesData<WishlistPage>({
                 queryKey: all,
@@ -61,16 +70,17 @@ export const useReorderWishlist = () => {
                             .sort((a, b) => a.rank - b.rank),
                     }
             );
-            return { before };
+            return () => {
+                for (const [key, page] of before) {
+                    client.setQueryData(key, page);
+                }
+            };
         },
-        onError: (_error, _ids, context) => {
-            for (const [key, page] of context?.before ?? []) {
-                client.setQueryData(key, page);
-            }
-        },
-        // The top five on the profile may now hold different games.
-        onSettled: () => client.invalidateQueries({ queryKey: all }),
+        save: save.mutateAsync,
+        onSaved: refresh,
+        onFailed: refresh,
     });
+    return asMutation(move);
 };
 
 export const useShelfConsoles = (

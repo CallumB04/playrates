@@ -1279,7 +1279,10 @@ export const createProgressService = (
       });
       /* The two know each other, so the one who invited asks: the new
          member gets a request to accept, not one to remember to send. */
-      if (!(await friends.find(referrer.id, userId))) {
+      if (
+        !(await friends.find(referrer.id, userId)) &&
+        !(await blocks.between(referrer.id, userId))
+      ) {
         try {
           await friends.create(referrer.id, userId);
         } catch (error) {

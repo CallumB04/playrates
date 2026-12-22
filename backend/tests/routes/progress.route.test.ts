@@ -879,6 +879,24 @@ describe("invites", () => {
     ).toBe(false);
   });
 
+  it("sends no request across a block", async () => {
+    const { app, state } = setup({
+      blocks: [
+        {
+          blocker_id: NEWBIE,
+          blocked_id: USER_A,
+          created_at: "2026-01-01T00:00:00Z",
+        },
+      ],
+    });
+    expect((await refer(app, NEWBIE, "devuser")).status).toBe(204);
+    expect(
+      state.friendships.some((f) =>
+        [f.user_a_id, f.user_b_id].includes(NEWBIE),
+      ),
+    ).toBe(false);
+  });
+
   it("shows who an invite is from, to anyone", async () => {
     const { app } = setup({
       profiles: [buildProfile({ profile_visibility: "private" })],

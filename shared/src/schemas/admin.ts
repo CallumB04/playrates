@@ -470,7 +470,6 @@ export interface IgdbUsage {
   lastError: string | null;
 }
 
-export const PULL_WINDOWS = [7, 30, 90] as const;
 export const PULL_MAX_PAGES = 5;
 /** IGDB's page size ceiling, and what each pull page asks for. */
 export const PULL_PAGE_SIZE = 500;

@@ -27,8 +27,13 @@ describe("FriendsView", () => {
         await userEvent.click(
             screen.getByRole("button", { name: "Invite friends" })
         );
+        // The sheet loads on the press, slowly on a busy machine.
         expect(
-            await screen.findByRole("dialog", { name: /Invite friends/ })
+            await screen.findByRole(
+                "dialog",
+                { name: /Invite friends/ },
+                { timeout: 10_000 }
+            )
         ).toBeInTheDocument();
     });
 

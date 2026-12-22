@@ -396,16 +396,25 @@ export const createGameLogsRepository = (db: Db): GameLogsRepository => ({
   },
 
   async listByUserAndGames(userId, gameIds) {
-    if (gameIds.length === 0) return [];
-    const { data, error } = await db
-      .from("game_logs")
-      .select(SELECT_WITH_GAME)
-      .eq("user_id", userId)
-      .in("game_id", gameIds)
-      .order("created_at")
-      .order("id");
-    if (error) throw error;
-    return (data ?? []) as GameLogRowWithGame[];
+    const rows: GameLogRowWithGame[] = [];
+    // In slices, so the list of ids stays well inside a URL.
+    for (let i = 0; i < gameIds.length; i += 200) {
+      const { data, error } = await db
+        .from("game_logs")
+        .select(SELECT_WITH_GAME)
+        .eq("user_id", userId)
+        .in("game_id", gameIds.slice(i, i + 200))
+        .order("created_at")
+        .order("id");
+      if (error) throw error;
+      rows.push(...((data ?? []) as GameLogRowWithGame[]));
+    }
+    // Each slice comes sorted; more than one has to be put in order again.
+    return gameIds.length <= 200
+      ? rows
+      : rows.sort(
+          (a, b) => a.created_at.localeCompare(b.created_at) || a.id - b.id,
+        );
   },
 
   async create(userId, gameId, patch) {

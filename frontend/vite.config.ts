@@ -31,7 +31,9 @@ const assetManifest = (): Plugin => ({
     generateBundle(_options, bundle) {
         const files = Object.keys(bundle)
             .filter(
-                (file) => file.startsWith("assets/") && !file.endsWith(".map")
+                // .woff is for browsers too old to have a service worker.
+                (file) =>
+                    file.startsWith("assets/") && !/\.(map|woff)$/.test(file)
             )
             .sort()
             .map((file) => `/${file}`);

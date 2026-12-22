@@ -377,6 +377,12 @@ describe("tierNames", () => {
                 false
             )
         ).toBe("3 players");
+        expect(
+            tierNames(
+                { called: 2, players: 1, people: [{ hidden: true }] },
+                false
+            )
+        ).toBe("1 player");
     });
 });
 

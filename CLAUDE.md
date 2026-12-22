@@ -40,7 +40,7 @@ A change is finished when all of these pass, not after someone asks:
   lines, 90% branches, in both workspaces. New code in a covered folder
   brings its tests or the run fails.
 - `npm run build` and `npm run size -w frontend`. The first-load budget is
-  212,000 bytes gzipped, which `size` prints as 207.0 KB; lower it freely, raise it only on purpose.
+  182,000 bytes gzipped, which `size` prints as 177.7 KB; lower it freely, raise it only on purpose.
 - CI also runs `npm audit --omit=dev --audit-level=high`, applies every
   migration to a clean database, runs the pgTAP tests and fails if
   `backend/src/types/database.generated.ts` has drifted from the schema.

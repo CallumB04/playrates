@@ -682,6 +682,31 @@ describe("exporting an account", () => {
     expect(response.body.reviews).toHaveLength(1);
   });
 
+  it("includes bought backgrounds, shields used and swapped tasks", async () => {
+    const { app, state } = buildTestApp({ seed: seed() });
+    for (const user_id of [USER_A, USER_B]) {
+      state.userBackgrounds.push({
+        user_id,
+        game_id: 1,
+        url: "https://images.igdb.com/a.jpg",
+        price: 50,
+      });
+      state.shieldsUsed.push({ user_id, week: "2026-11-02" });
+      state.taskSwaps.push({ user_id, period: "w", slot: 0, quest: "rate" });
+    }
+
+    const { body } = await request(app)
+      .get("/api/v1/profiles/me/export")
+      .set("Authorization", authHeader(USER_A));
+
+    for (const rows of [
+      body.backgrounds,
+      body.streakShieldsUsed,
+      body.taskSwaps,
+    ])
+      expect(rows.map((r: { user_id: string }) => r.user_id)).toEqual([USER_A]);
+  });
+
   it("includes the caller's push devices and the emails sent to them", async () => {
     const { app, state } = buildTestApp({ seed: seed() });
     state.pushSubscriptions.push(

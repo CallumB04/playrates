@@ -2,7 +2,14 @@ import type { Session } from "@supabase/auth-js";
 import { useNavigate } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { effectiveTimeZone, setDisplayTimeZone } from "../lib/format";
-import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import {
+    useEffect,
+    useLayoutEffect,
+    useMemo,
+    useRef,
+    useState,
+    type ReactNode,
+} from "react";
 import type { MyProfile } from "@playrates/shared";
 import { fetchMyProfile, queryKeys, sendHeartbeat } from "../api";
 import { isOffline } from "../lib/offline";
@@ -80,11 +87,27 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
         };
     }, [notify]);
 
+    /* A session can end or change hands without the button: expired, or
+       logged out in another tab. Whatever was kept is the last member's. */
+    const userId = session?.user?.id;
+    const lastUserId = useRef<string | undefined>(undefined);
+    useLayoutEffect(() => {
+        // Offline, a sign-in can read as gone when it only can't refresh.
+        if (isRestoring || isOffline()) return;
+        if (lastUserId.current && lastUserId.current !== userId) {
+            if (userId) {
+                queryClient.removeQueries({ type: "inactive" });
+                void queryClient.resetQueries();
+            } else queryClient.clear();
+        }
+        lastUserId.current = userId;
+    }, [userId, isRestoring, queryClient]);
+
     /* The server marks you online for five minutes after the last beat, so
        beat well inside that window. The first one clears the profile caches,
        which still say offline. */
     useEffect(() => {
-        if (!session) return;
+        if (!userId) return;
         let active = true;
 
         const beat = (first = false) =>
@@ -106,7 +129,8 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
             active = false;
             clearInterval(id);
         };
-    }, [session, queryClient]);
+        // By member, not session: coming back to the tab makes a new session.
+    }, [userId, queryClient]);
 
     const { data: user, isLoading: isProfileLoading } = useQuery<MyProfile>({
         queryKey: queryKeys.profiles.me,

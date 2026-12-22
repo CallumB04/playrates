@@ -350,18 +350,20 @@ export const createProgressRepository = (db: Db): ProgressRepository => {
     },
 
     async countSources(userId, from, to) {
-      const { data, error } = await db
-        .from("xp_events")
-        .select("source, revoked:data->revoked")
-        .eq("user_id", userId)
-        .gte("created_at", from)
-        .lt("created_at", to);
-      if (error) throw error;
+      const events = await allPages(async (first, last) => {
+        const { data, error } = await db
+          .from("xp_events")
+          .select("source, revoked:data->revoked")
+          .eq("user_id", userId)
+          .gte("created_at", from)
+          .lt("created_at", to)
+          .order("id")
+          .range(first, last);
+        if (error) throw error;
+        return (data ?? []) as { source: string; revoked: unknown }[];
+      });
       const counts: Record<string, number> = {};
-      for (const { source, revoked } of (data ?? []) as {
-        source: string;
-        revoked: unknown;
-      }[]) {
+      for (const { source, revoked } of events) {
         if (revoked) continue;
         counts[source] = (counts[source] ?? 0) + 1;
       }
@@ -369,15 +371,18 @@ export const createProgressRepository = (db: Db): ProgressRepository => {
     },
 
     async unseenXp(userId, afterId) {
-      const { data, error } = await db
-        .from("xp_events")
-        .select("id, source, xp")
-        .eq("user_id", userId)
-        .gt("id", afterId)
-        .gt("xp", 0)
-        .order("id");
-      if (error) throw error;
-      return (data ?? []) as XpGainRow[];
+      return allPages(async (first, last) => {
+        const { data, error } = await db
+          .from("xp_events")
+          .select("id, source, xp")
+          .eq("user_id", userId)
+          .gt("id", afterId)
+          .gt("xp", 0)
+          .order("id")
+          .range(first, last);
+        if (error) throw error;
+        return (data ?? []) as XpGainRow[];
+      });
     },
 
     async setSeenXp(userId, upToId) {

@@ -20,10 +20,6 @@ export const THREADS_HASH = "#threads";
 export const categoryPath = (category?: ThreadCategory) =>
     category ? `/community?topic=${category}${THREADS_HASH}` : "/community";
 
-/** The community list narrowed to threads someone started or replied to. */
-export const participantThreadsPath = (username: string) =>
-    `/community?user=${encodeURIComponent(username)}`;
-
 /** What a thread is about, in a word or a title. */
 export const subjectLabel = (subject: ThreadSubject): string =>
     subject.kind === "game"

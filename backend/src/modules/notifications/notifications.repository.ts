@@ -10,7 +10,7 @@ export interface NotificationRowWithActor extends NotificationRow {
 
 const SELECT_WITH_ACTOR = `
     *,
-    actor:profiles!notifications_actor_id_fkey(id, username, avatar_url, accent, bio, last_seen_at)
+    actor:profiles!notifications_actor_id_fkey(id, username, avatar_url, accent, bio, last_seen_at, hide_online)
 `;
 
 /** What a kind supplies when it raises one. The row's own bookkeeping —
@@ -89,13 +89,6 @@ export interface NotificationsRepository {
   archiveAllRead(userId: string, keepRequestsFrom: string[]): Promise<void>;
   /** No-op when the user has no notification under that key. */
   markReadByKey(userId: string, dedupeKey: string): Promise<void>;
-  /** Counts a thread's activity notification up while it is unread, or
-   *  starts it again at one. `data` is everything but the count. */
-  bumpThreadActivity(
-    userId: string,
-    dedupeKey: string,
-    data: Record<string, unknown>,
-  ): Promise<void>;
   /** A followed thread's row: counts up while unread, or starts again at
    *  one. Returns the count, so the first of a batch can email. `actorId`
    *  is who posted, for the blocks around it; the row keeps no actor. */
@@ -374,15 +367,6 @@ export const createNotificationsRepository = (
     return ((data ?? []) as { actor_id: string | null }[])
       .map((row) => row.actor_id)
       .filter((id): id is string => id !== null);
-  },
-
-  async bumpThreadActivity(userId, dedupeKey, data) {
-    const { error } = await db.rpc("bump_community_thread_activity", {
-      p_user_id: userId,
-      p_dedupe_key: dedupeKey,
-      p_data: data,
-    });
-    if (error) throw error;
   },
 
   async bumpFollowedThread(userId, dedupeKey, data) {

@@ -39,10 +39,14 @@ const SLOW_FADE_MS = 1800;
 const Layer = ({
     url,
     ms,
+    row,
     onShown,
 }: {
     url: string;
     ms: number;
+    /** A row in a list, which can run to hundreds: a smaller picture, and
+     *  only once it's near the screen. */
+    row: boolean;
     onShown?: () => void;
 }) => {
     const [loaded, setLoaded] = useState(false);
@@ -61,7 +65,8 @@ const Layer = ({
     return (
         <img
             ref={img}
-            src={igdbSized(url, "screenshot_big")}
+            src={igdbSized(url, row ? "screenshot_med" : "screenshot_big")}
+            loading={row ? "lazy" : undefined}
             alt=""
             decoding="async"
             onLoad={() => setLoaded(true)}
@@ -113,9 +118,20 @@ const ArtBackdrop = ({
             {/* Keyed by picture, so the one underneath keeps its state
                 as it moves down and never fades in again. */}
             {settled && settled !== url && (
-                <Layer key={settled} url={settled} ms={ms} />
+                <Layer
+                    key={settled}
+                    url={settled}
+                    ms={ms}
+                    row={fade === "row"}
+                />
             )}
-            <Layer key={url} url={url} ms={ms} onShown={settle} />
+            <Layer
+                key={url}
+                url={url}
+                ms={ms}
+                row={fade === "row"}
+                onShown={settle}
+            />
         </span>
     ) : null;
 };

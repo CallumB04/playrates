@@ -1,5 +1,3 @@
-import { z } from "zod";
-
 /**
  * What people can leave on a review, a list or a community post. The
  * everyday ones are everyone's from level 1; the novelty ones come one at a
@@ -57,13 +55,6 @@ export interface ReactionState {
   /** Each reaction left, most first. */
   reactions: ReactionCount[];
 }
-
-/** Leaving a reaction: the same one again takes it back. */
-export const ReactBodySchema = z
-  .object({ reaction: z.enum(REACTION_KEYS).default(DEFAULT_REACTION) })
-  .strict()
-  // An empty POST, as the vote button sent, is an upvote.
-  .default({ reaction: DEFAULT_REACTION });
 
 /** Counts per reaction, most first, ties in the catalogue's order. */
 export const tallyReactions = (reactions: string[]): ReactionCount[] => {

@@ -7,6 +7,7 @@ import {
   USER_A,
   USER_B,
 } from "../helpers/buildTestApp.js";
+import { createInMemoryRepos } from "../helpers/inMemoryRepos.js";
 import {
   baseSeed,
   buildMessage,
@@ -131,6 +132,27 @@ describe("following a thread", () => {
     await post(app, USER_B);
     await post(app, USER_D);
     expect(followRow(state, USER_B)).toBeUndefined();
+  });
+
+  it("posts the reply though telling some people fails, and tells the rest", async () => {
+    const { repos, state } = createInMemoryRepos(seed());
+    const bump = repos.notifications.bumpFollowedThread;
+    repos.notifications.bumpFollowedThread = async (user, ...rest) => {
+      if (user === USER_B) throw new Error("database blinked");
+      return bump.call(repos.notifications, user, ...rest);
+    };
+    const raise = repos.notifications.raise;
+    repos.notifications.raise = async (draft) => {
+      if (draft.userId === USER_A) throw new Error("database blinked");
+      return raise.call(repos.notifications, draft);
+    };
+    const { app, email } = buildTestApp({ repos });
+
+    expect((await post(app, USER_D)).status).toBe(201);
+    await email.flush();
+
+    expect(followRow(state, USER_B)).toBeUndefined();
+    expect(followRow(state, USER_C)).toBeDefined();
   });
 
   it("needs a sign-in to follow", async () => {

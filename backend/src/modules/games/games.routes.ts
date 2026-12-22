@@ -83,10 +83,11 @@ export const createGamesRouter = ({
 
   router.get(
     "/:gameId/stats",
+    optionalAuth,
     validate({ params: GameIdParamSchema }),
     async (req, res) => {
       const { gameId } = req.valid!.params as { gameId: number };
-      res.json(await service.getStats(gameId));
+      res.json(await service.getStats(gameId, req.auth?.userId));
     },
   );
 

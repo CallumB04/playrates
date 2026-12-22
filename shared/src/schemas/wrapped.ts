@@ -13,8 +13,6 @@ export const WRAPPED_OPENS_DAY = 10;
 export const WRAPPED_CLOSES_DAY = 15;
 /** Fewer games than this in a year makes too thin a story to tell. */
 export const WRAPPED_MIN_GAMES = 3;
-/** How many top-rated games the story shows. */
-export const WRAPPED_TOP_RATED = 5;
 /** "More hours than 82% of members" is only said from here up: lower, it
  *  reads as a telling-off. */
 export const WRAPPED_COMPARE_FROM = 50;

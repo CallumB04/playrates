@@ -276,7 +276,7 @@ export const tierNames = (tier: AwardBoardTier, yours: boolean): string => {
     );
     const listed = yours ? ["You", ...names] : names;
     if (listed.length === 0) {
-        return tier.players === 1 ? "1 player" : `${tier.players} players`;
+        return `${tier.players} ${plural(tier.players, "player")}`;
     }
     if (listed.length === tier.players && listed.length <= 3) {
         return listed.length === 1

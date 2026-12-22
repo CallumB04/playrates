@@ -400,6 +400,7 @@ export const createInMemoryRepos = (
     accent: p.accent,
     bio: p.bio,
     last_seen_at: p.last_seen_at,
+    hide_online: p.hide_online,
   });
 
   const withActor = (n: NotificationRow): NotificationRowWithActor => {
@@ -780,6 +781,13 @@ export const createInMemoryRepos = (
           dailyChests: state.dailyChests.filter((c) => c.user_id === userId),
           badges: state.userBadges.filter((b) => b.user_id === userId),
           items: state.userItems.filter((i) => i.user_id === userId),
+          backgrounds: state.userBackgrounds.filter(
+            (b) => b.user_id === userId,
+          ),
+          streakShieldsUsed: state.shieldsUsed.filter(
+            (s) => s.user_id === userId,
+          ),
+          taskSwaps: state.taskSwaps.filter((s) => s.user_id === userId),
           pushDevices: state.pushSubscriptions
             .filter((p) => p.userId === userId)
             .map((p) =>
@@ -841,6 +849,13 @@ export const createInMemoryRepos = (
           .filter((p) => p.created_at >= since && p.onboarded_at !== null)
           .sort((a, b) => b.created_at.localeCompare(a.created_at))
           .slice(0, limit);
+      },
+      async hidingOnline(ids) {
+        return new Set(
+          state.profiles
+            .filter((p) => ids.includes(p.id) && p.hide_online)
+            .map((p) => p.id),
+        );
       },
       async search(query, from, to) {
         const matched = state.profiles.filter((p) =>
@@ -2247,7 +2262,7 @@ export const createInMemoryRepos = (
         }
         return added;
       },
-      async bumpThreadActivity(userId, dedupeKey, data) {
+      async bumpFollowedThread(userId, dedupeKey, data) {
         const existing = state.notifications.find(
           (n) => n.user_id === userId && n.dedupe_key === dedupeKey,
         );
@@ -2263,7 +2278,7 @@ export const createInMemoryRepos = (
             archived_at: null,
             created_at: new Date().toISOString(),
           });
-          return;
+          return 1;
         }
         const unread = !existing.read_at && !existing.archived_at;
         Object.assign(existing, {
@@ -2275,13 +2290,7 @@ export const createInMemoryRepos = (
           archived_at: null,
           created_at: new Date().toISOString(),
         });
-      },
-      async bumpFollowedThread(userId, dedupeKey, data) {
-        await this.bumpThreadActivity(userId, dedupeKey, data);
-        const row = state.notifications.find(
-          (n) => n.user_id === userId && n.dedupe_key === dedupeKey,
-        );
-        return Number(row?.data.count ?? 1);
+        return Number(existing.data.count);
       },
       async raiseMilestone(userId, kind, dedupeKey, milestone, data) {
         const existing = state.notifications.find(

@@ -7,6 +7,7 @@ import {
 import type {
     CreateListInput,
     GameListDetail,
+    GameListEntry,
     ListSort,
     MyListOption,
     SetListTiersInput,
@@ -28,6 +29,12 @@ import {
     toggleListVote,
     updateList,
 } from "../../api";
+import { orderSaved } from "../../lib/orderSaves";
+import { asMutation, useSettledOrder } from "../useSettledOrder";
+
+/* One at a time and in the order made, a list's games and its tiers alike:
+   either one is saved whole, so the later has to land later. */
+const listScope = (listId: number) => `list-order-${listId}`;
 
 export const useUserLists = (
     username: string,
@@ -97,9 +104,13 @@ export const useCreateList = () => {
 };
 
 export const useUpdateList = (listId: number) => {
+    const client = useQueryClient();
     const settle = useSettle();
     return useMutation({
-        mutationFn: (input: UpdateListInput) => updateList(listId, input),
+        mutationFn: async (input: UpdateListInput) => {
+            await orderSaved(client, listScope(listId));
+            return updateList(listId, input);
+        },
         onSuccess: (list) => settle(list),
     });
 };
@@ -107,7 +118,10 @@ export const useUpdateList = (listId: number) => {
 export const useDeleteList = () => {
     const client = useQueryClient();
     return useMutation({
-        mutationFn: (listId: number) => deleteList(listId),
+        mutationFn: async (listId: number) => {
+            await orderSaved(client, listScope(listId));
+            return deleteList(listId);
+        },
         onSuccess: (_, listId) => {
             client.removeQueries({ queryKey: queryKeys.lists.detail(listId) });
             return client.invalidateQueries({ queryKey: queryKeys.lists.all });
@@ -115,69 +129,86 @@ export const useDeleteList = () => {
     });
 };
 
+/** Puts a changed list on screen, and answers with how to put it back. */
+const useShowList = (listId: number) => {
+    const client = useQueryClient();
+    const key = queryKeys.lists.detail(listId);
+    return async (change: (list: GameListDetail) => GameListEntry[]) => {
+        await client.cancelQueries({ queryKey: key });
+        const before = client.getQueryData<GameListDetail>(key);
+        if (before) {
+            const games = change(before);
+            client.setQueryData<GameListDetail>(key, {
+                ...before,
+                gameCount: games.length,
+                games: games.map((entry, i) => ({ ...entry, rank: i + 1 })),
+            });
+        }
+        return () => {
+            if (before) client.setQueryData(key, before);
+        };
+    };
+};
+
 /**
  * A new order, or a game taken out, shown before it saves: the page moves
- * at once and moves back if the save fails.
+ * at once and moves back if the save fails. Only the last of a run of moves
+ * is sent.
  */
 export const useSetListGames = (listId: number) => {
     const client = useQueryClient();
     const settle = useSettle();
-    const key = queryKeys.lists.detail(listId);
-    return useMutation({
+    const show = useShowList(listId);
+    const scope = listScope(listId);
+    const save = useMutation({
         mutationFn: (gameIds: number[]) => setListGames(listId, gameIds),
-        onMutate: async (gameIds) => {
-            await client.cancelQueries({ queryKey: key });
-            const before = client.getQueryData<GameListDetail>(key);
-            if (before) {
-                const byId = new Map(before.games.map((e) => [e.game.id, e]));
-                client.setQueryData<GameListDetail>(key, {
-                    ...before,
-                    gameCount: gameIds.length,
-                    games: gameIds.flatMap((id, i) => {
-                        const entry = byId.get(id);
-                        return entry ? [{ ...entry, rank: i + 1 }] : [];
-                    }),
-                });
-            }
-            return { before };
-        },
-        onError: (_error, _ids, context) => {
-            if (context?.before) client.setQueryData(key, context.before);
-        },
-        onSuccess: (list) => settle(list),
+        scope: { id: scope },
     });
+    const move = useSettledOrder(scope, {
+        show: (gameIds: number[]) =>
+            show((list) => {
+                const byId = new Map(list.games.map((e) => [e.game.id, e]));
+                return gameIds.flatMap((id) => byId.get(id) ?? []);
+            }),
+        save: save.mutateAsync,
+        onSaved: settle,
+        onFailed: () =>
+            client.invalidateQueries({
+                queryKey: queryKeys.lists.detail(listId),
+            }),
+    });
+    return asMutation(move);
 };
 
 /** A tier list's games in their tiers, shown at once and put back if the
- *  save fails. */
+ *  save fails. Only the last of a run of moves is sent. */
 export const useSetListTiers = (listId: number) => {
     const client = useQueryClient();
     const settle = useSettle();
-    const key = queryKeys.lists.detail(listId);
-    return useMutation({
+    const show = useShowList(listId);
+    const scope = listScope(listId);
+    const save = useMutation({
         mutationFn: (games: SetListTiersInput["games"]) =>
             setListTiers(listId, games),
-        onMutate: async (games) => {
-            await client.cancelQueries({ queryKey: key });
-            const before = client.getQueryData<GameListDetail>(key);
-            if (before) {
-                const byId = new Map(before.games.map((e) => [e.game.id, e]));
-                client.setQueryData<GameListDetail>(key, {
-                    ...before,
-                    gameCount: games.length,
-                    games: games.flatMap(({ gameId, tier }, i) => {
-                        const entry = byId.get(gameId);
-                        return entry ? [{ ...entry, tier, rank: i + 1 }] : [];
-                    }),
-                });
-            }
-            return { before };
-        },
-        onError: (_error, _games, context) => {
-            if (context?.before) client.setQueryData(key, context.before);
-        },
-        onSuccess: (list) => settle(list),
+        scope: { id: scope },
     });
+    const move = useSettledOrder(scope, {
+        show: (games: SetListTiersInput["games"]) =>
+            show((list) => {
+                const byId = new Map(list.games.map((e) => [e.game.id, e]));
+                return games.flatMap(({ gameId, tier }) => {
+                    const entry = byId.get(gameId);
+                    return entry ? [{ ...entry, tier }] : [];
+                });
+            }),
+        save: save.mutateAsync,
+        onSaved: settle,
+        onFailed: () =>
+            client.invalidateQueries({
+                queryKey: queryKeys.lists.detail(listId),
+            }),
+    });
+    return asMutation(move);
 };
 
 /** In or out of one of your lists, ticked at once in the picker. */
@@ -186,8 +217,18 @@ export const useToggleListGame = (gameId: number) => {
     const settle = useSettle();
     const key = queryKeys.lists.mine(gameId);
     return useMutation({
-        mutationFn: ({ listId, add }: { listId: number; add: boolean }) =>
-            add ? addListGame(listId, gameId) : removeListGame(listId, gameId),
+        mutationFn: async ({
+            listId,
+            add,
+        }: {
+            listId: number;
+            add: boolean;
+        }) => {
+            await orderSaved(client, listScope(listId));
+            return add
+                ? addListGame(listId, gameId)
+                : removeListGame(listId, gameId);
+        },
         onMutate: async ({ listId, add }) => {
             await client.cancelQueries({ queryKey: key });
             const before = client.getQueryData<MyListOption[]>(key);
@@ -232,7 +273,10 @@ export const useListVote = (listId: number) => {
 export const useAddToList = (listId: number) => {
     const client = useQueryClient();
     return useMutation({
-        mutationFn: (gameId: number) => addListGame(listId, gameId),
+        mutationFn: async (gameId: number) => {
+            await orderSaved(client, listScope(listId));
+            return addListGame(listId, gameId);
+        },
         onSuccess: () =>
             client.invalidateQueries({ queryKey: queryKeys.lists.all }),
     });

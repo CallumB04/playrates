@@ -33,6 +33,7 @@ import type { GameLogsRepository } from "../game-logs/gameLogs.repository.js";
 import { pickLegacyLog } from "../game-logs/legacyLog.js";
 import { toReview } from "./reviews.mapper.js";
 import type { ProfileGate } from "../profiles/profileGate.js";
+import type { BlocksRepository } from "../friends/blocks.repository.js";
 import type { FriendsRepository } from "../friends/friends.repository.js";
 import type {
   ReviewRowJoined,
@@ -54,6 +55,7 @@ export const createReviewsService = (
   gate: ProfileGate,
   friends: FriendsRepository,
   reactionsFor: ReactionsFor,
+  blocks: Pick<BlocksRepository, "between">,
 ) => {
   /** Opt-in, so signed out and unknown both mean no. */
   const canSeeExplicit = async (viewerId?: string): Promise<boolean> =>
@@ -103,6 +105,7 @@ export const createReviewsService = (
     rows: ReviewRowJoined[],
     stateOf: (id: number, voteCount: number) => ReactionState,
     visible: Set<string>,
+    hidingOnline: Set<string>,
   ): ReviewWithAuthor[] =>
     rows.map((row) => {
       const shown = visible.has(row.user_id);
@@ -114,9 +117,10 @@ export const createReviewsService = (
               username: row.author_username ?? "Unknown user",
               avatarUrl: row.author_avatar_url ?? null,
               accent: toAccent(row.author_accent),
-              online: row.author_last_seen_at
-                ? isOnline(row.author_last_seen_at)
-                : false,
+              online:
+                !!row.author_last_seen_at &&
+                !hidingOnline.has(row.user_id) &&
+                isOnline(row.author_last_seen_at),
             }
           : null,
         // The verdict stays with the review; the log behind it is profile.
@@ -143,7 +147,7 @@ export const createReviewsService = (
     viewerId: string | undefined,
     rows: ReviewRowJoined[],
   ): Promise<ReviewWithAuthor[]> => {
-    const [stateOf, visible, art] = await Promise.all([
+    const [stateOf, visible, art, hidingOnline] = await Promise.all([
       reactionStates(
         repo.reactions,
         viewerId,
@@ -151,8 +155,9 @@ export const createReviewsService = (
       ),
       visibleAuthors(viewerId, rows),
       artworkFor(rows.map((r) => r.game_id)),
+      profiles.hidingOnline(rows.map((r) => r.user_id)),
     ]);
-    return withAuthors(rows, stateOf, visible).map((review) => ({
+    return withAuthors(rows, stateOf, visible, hidingOnline).map((review) => ({
       ...review,
       game: { ...review.game, artworkUrl: art.get(review.game.id) ?? null },
     }));
@@ -269,7 +274,9 @@ export const createReviewsService = (
       // As missing to vote on as it is to read.
       if (
         !review ||
-        (review.game_has_sexual_content && !(await canSeeExplicit(userId)))
+        (!review.is_public && review.user_id !== userId) ||
+        (review.game_has_sexual_content && !(await canSeeExplicit(userId))) ||
+        (await blocks.between(userId, review.user_id))
       ) {
         throw AppError.notFound("Review");
       }

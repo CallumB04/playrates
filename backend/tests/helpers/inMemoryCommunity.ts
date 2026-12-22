@@ -287,6 +287,14 @@ export const createInMemoryCommunity = (
         .map(messageCard);
     },
 
+    async latestTopLevel(threadId) {
+      return (
+        (await this.listMessages(threadId))
+          .filter((m) => m.parent_id === null && !m.deleted_at)
+          .at(-1) ?? null
+      );
+    },
+
     async findMessage(id) {
       const m = state.communityMessages.find((x) => x.id === id);
       return m ? messageCard(m) : null;

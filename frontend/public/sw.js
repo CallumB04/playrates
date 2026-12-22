@@ -51,7 +51,8 @@ const syncAssets = async () => {
         for (const file of files) {
             if (kept.has(file)) continue;
             try {
-                await cache.add(new Request(file, { cache: "reload" }));
+                // The page may have just fetched it, and it never changes.
+                await cache.add(file);
             } catch {
                 // Missed this time; the next sync tries again.
             }

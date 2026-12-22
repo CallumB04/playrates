@@ -94,8 +94,6 @@ export const useFollowThread = (threadId: number) => {
     });
 };
 
-/** Most recently posted in first, which the full list cannot do: it sorts
- *  by the threads' own activity. */
 /** Refetch rather than patch, as reviews do: one message moves a thread's
  *  tallies, its place in the list, trending and a profile at once. */
 export const useCommunityMutations = () => {

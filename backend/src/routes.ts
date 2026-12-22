@@ -321,6 +321,7 @@ export const buildRoutes = ({
     profileGate,
     repos.friends,
     reactionsFor,
+    repos.blocks,
   );
   const friends = createFriendsService(
     repos.friends,
@@ -360,6 +361,7 @@ export const buildRoutes = ({
     profileGate,
     reactionsFor,
     repos.blocks,
+    email.defer,
   );
 
   const reports = createReportsService({

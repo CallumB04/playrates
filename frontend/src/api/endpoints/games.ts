@@ -67,7 +67,9 @@ export const fetchGameStats = async (id: number): Promise<GameStats> => {
 export const fetchGameBackdrops = async (
     id: number
 ): Promise<GameBackdrop[]> => {
-    const { data } = await api.get<GameBackdrop[]>(`/games/${id}/backdrops`);
+    const { data } = await api.get<GameBackdrop[]>(`/games/${id}/backdrops`, {
+        anonymous: true,
+    });
     return data;
 };
 

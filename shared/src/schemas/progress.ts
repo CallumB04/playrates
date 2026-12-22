@@ -1,4 +1,3 @@
-import { z } from "zod";
 import type { ReactionKey } from "./reactions.js";
 
 /* ---------------------------------------------------------------- levels */
@@ -71,7 +70,6 @@ export const FRAME_KEYS = FRAMES.map((f) => f.key) as [FrameKey, ...FrameKey[]];
 /** Stored when a member chooses to wear no frame at all; no frame stored
  *  means the best their level has earned. */
 export const NO_FRAME = "none";
-export const FrameChoiceSchema = z.enum([...FRAME_KEYS, NO_FRAME]);
 
 /** The best frame a level has earned, if any. */
 export const levelFrame = (level: number): FrameKey | null => {
@@ -629,7 +627,6 @@ export const BASE_PINNED_REVIEWS = 0;
 
 /** Profile backgrounds open at this level, with the first one free. */
 export const BACKGROUND_LEVEL = 3;
-export const BACKGROUND_CREDIT_ITEM = "background_credit";
 
 /** A game's next picture costs a little more for each one already owned
  *  from that game, so a favourite can be collected without it being cheap. */
@@ -650,13 +647,6 @@ export interface Backgrounds {
   tokens: number;
   games: OwnedBackgroundGame[];
 }
-
-export const BuyBackgroundSchema = z
-  .object({
-    gameId: z.number().int().positive(),
-    url: z.string().url().max(500),
-  })
-  .strict();
 
 /* ----------------------------------------------------------------- setup */
 
@@ -1243,46 +1233,10 @@ export interface XpRule {
   dailyCap: number | null;
 }
 
-/* --------------------------------------------------------------- inputs */
+/* ---------------------------------------------------------- leaderboard */
 
 export const LEADERBOARD_PERIODS = ["week", "month", "all"] as const;
 export type LeaderboardPeriod = (typeof LEADERBOARD_PERIODS)[number];
-
-export const LeaderboardQuerySchema = z.object({
-  period: z.enum(LEADERBOARD_PERIODS).default("week"),
-});
-
-export const SeenSchema = z
-  .object({
-    xpEventId: z.number().int().nonnegative().optional(),
-    badges: z
-      .array(
-        z.object({
-          badge: z.string().max(40),
-          metal: z.number().int().min(1).max(4),
-        }),
-      )
-      .max(100)
-      .optional(),
-  })
-  .strict();
-
-export const StyleSchema = z
-  .object({
-    frame: FrameChoiceSchema.nullable().optional(),
-    cardTheme: z.enum(CARD_THEME_KEYS).optional(),
-    nameFont: z.enum(NAME_FONT_KEYS).optional(),
-    nameColour: z.enum(NAME_COLOUR_KEYS).optional(),
-    showcase: z.array(z.enum(BADGE_KEYS)).max(8).optional(),
-    pinnedLists: z.array(z.number().int().positive()).max(3).optional(),
-    pinnedReviews: z.array(z.number().int().positive()).max(3).optional(),
-  })
-  .strict();
-export type StyleInput = z.infer<typeof StyleSchema>;
-
-export const ReferralSchema = z
-  .object({ username: z.string().trim().min(1).max(40) })
-  .strict();
 
 /** Who sent an invite link, for the page it lands on: only what their
  *  profile card shows anyone. */
@@ -1296,21 +1250,10 @@ export interface ReferralInvite {
   reward: { xp: number; tokens: number };
 }
 
-export const SwapQuestSchema = z
-  .object({ slot: z.number().int().min(0).max(2) })
-  .strict();
-
 export interface QuestSwapResult {
   week: QuestState[];
   swapsLeft: number;
 }
-
-export const ShopItemParamSchema = z.object({ item: z.enum(SHOP_ITEM_KEYS) });
-
-/** Buying an item for a friend. */
-export const GiftSchema = z
-  .object({ username: z.string().trim().min(1).max(40) })
-  .strict();
 
 /** A friend as a gift's recipient: `full` when they can't hold another,
  *  and the price theirs would cost, as a slot's goes up with each held. */
