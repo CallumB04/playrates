@@ -154,7 +154,7 @@ describe("a member's Wrapped", () => {
     expect(res.body).toMatchObject({
       eligible: true,
       gamesLogged: 3,
-      busiestMonth: 10,
+      busiestMonth: null,
       hoursBeat: null,
     });
   });

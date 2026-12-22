@@ -4,7 +4,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 set search_path = public, extensions;
-select plan(37);
+select plan(38);
 
 insert into auth.users (id, email, raw_user_meta_data) values
     ('c2100000-0000-4000-8000-000000000001', 'wr1@test.test', '{"username":"wr_one"}'),
@@ -166,6 +166,8 @@ select is((select (adult->>'gamesLogged')::int from six), 3,
 select is((select (j->>'gamesFinished')::int from six), 1, 'counts their finishes');
 select is((select j->'months' from six), '[0,0,0,0,0,0,0,0,0,2,0,0]'::jsonb,
     'by the month they were logged');
+select ok((select j->'busiestMonth' = 'null'::jsonb from six),
+    'but calls none the busiest, as that''s when they filled in their shelf');
 select ok((select j->'hoursBeat' = 'null'::jsonb from six),
     'compares no hours that may be a lifetime''s');
 select is((select (one->>'hoursCompared')::int from six), 4,
