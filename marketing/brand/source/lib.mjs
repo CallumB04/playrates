@@ -32,7 +32,8 @@ export const cell=(x,y,c,z,b,d,turn)=>{const H=c*z,R=H*98/238;const o=[[0,-1],[1
 export const pattern=(t,w,h,c,{ox=0,oy=0,z=.8,hero=true,r0=0,heroOk=()=>true,keep=()=>true}={})=>{let o="";for(let r=0;r*c+oy<h;r++)for(let i=0;i*c+ox<w;i++){const x=ox+i*c,y=oy+r*c;if(!keep(x,y,x+c,y+c))continue;const q=r+r0,up=hero&&heroOk(y,y+c,x,x+c)&&((i%4==1&&q%4==3)||(i%4==3&&q%4==1));o+=cell(x,y,c,z,up?t.ring:(i+q)%2?t.b:t.a,up?t.dot:null,(i+q)%4)}return o};
 const U=sig(k,0,0,100,INK,P,S).w/100;export const wmW=s=>U*s,wmFor=w=>w/U;
 // Wordmark by its left edge or centre, y = baseline. Capitals are .7 of the size.
-export const wm=(x,y,s,[i,b,d],anchor=0)=>`<g transform="translate(${n(x-U*s*anchor)} ${n(y)})">${sig(k,0,0,s,i,b,d).s}</g>`;
+// The P is the letters' colour whatever the ring's is: purple is for the ring by itself.
+export const wm=(x,y,s,[i,,d],anchor=0)=>`<g transform="translate(${n(x-U*s*anchor)} ${n(y)})">${sig(k,0,0,s,i,i,d).s}</g>`;
 export const lines=(a,x,y,s,f,o,lh=1.1)=>a.map((t,i)=>text(k,t,x,y+i*s*lh,s,f,o)).join("");
 export const body=(t,x,y,s,f,a=0)=>text(k,t,x,y,s,f,{body:1,anchor:a});
 export const lum=h=>{const c=[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)/255).map(v=>v<=.03928?v/12.92:((v+.055)/1.055)**2.4);return .2126*c[0]+.7152*c[1]+.0722*c[2]};
@@ -50,3 +51,12 @@ export const WAYS={
  "black":{n:"All black",c:[BLACK,BLACK,BLACK],on:[["White",WHITE],["Gold",S]],main:1},
  "greyscale-on-light":{n:"Greyscale, for light",c:["#1d1d1d","#1d1d1d","#8a8a8a"],on:[["White",WHITE]]},
  "greyscale-on-dark":{n:"Greyscale, for dark",c:[WHITE,WHITE,"#c4c4c4"],on:[["Black",BLACK]]}};
+// The name's own colourways: one colour all through, and the dot.
+const one=(w,o={})=>({...WAYS[w],...o});
+export const NAMES={
+ "ink-gold-on-light":{n:"Ink and gold, for light",c:[INK,INK,SL],on:[["White",WHITE],["Paper",PAPER]],main:1},
+ "white-gold":one("white-gold",{on:[["Ink",INK],["Purple",P],["Black",BLACK]]}),
+ "ink-white-on-gold":{n:"Ink and white, for gold",c:[INK,INK,WHITE],on:[["Gold",S]],main:1},
+ "ink":one("ink"),"gold":one("gold"),"white":one("white"),"black":one("black"),
+ "greyscale-on-light":one("greyscale-on-light"),"greyscale-on-dark":one("greyscale-on-dark")};
+export const waysOf=l=>l=="wordmark"?NAMES:WAYS;

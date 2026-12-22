@@ -11,8 +11,9 @@ interface WordmarkProps {
     drawn?: boolean;
 }
 
-/** The name with the logo as its P. The letters take the text colour around
- *  them, and the name is there in words for readers and copying. */
+/** The name with the logo as its P, all in the text colour around it but for
+ *  the dot: a purple P beside white letters read as "layRates" when small.
+ *  The name is there in words for readers and copying. */
 const Wordmark = ({
     className,
     onMedia = false,
@@ -23,7 +24,7 @@ const Wordmark = ({
             viewBox="0 -9 1523 318"
             aria-hidden
             className={cn(
-                "w-auto shrink-0",
+                "w-auto shrink-0 logo-in-name",
                 onMedia && "logo-on-media",
                 className
             )}

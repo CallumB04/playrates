@@ -51,7 +51,9 @@ default even when the system asks for light: it's what the site is built
 for (decided in December 2026; don't propose following the system).
 
 The logo is `ui/Wordmark` (the name with the ring as its P) or `/favicon.svg`
-as a tile; never type the name beside the mark. Its shape lives once, in
+as a tile; never type the name beside the mark. In the name the P takes the
+letters' colour with a gold dot, never purple, which reads as "layRates" when
+small; purple is for the mark by itself. Its shape lives once, in
 `shared/src/brand.ts`, and `npm run brand-assets -w frontend` draws the
 pictures from it. Gold (`accent`) is for what's earned and for PlayRates' own
 news, with `accent-ink` on an `accent-fill`; ordinary highlights are the

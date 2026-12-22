@@ -4,7 +4,7 @@ The Ring, in purple and gold. `overview.png` shows the lot on one page, and `gui
 
 | Folder | What’s in it |
 |---|---|
-| `logos` | Wordmark, symbol, horizontal and stacked, each in 12 colourways. SVG and PNG with clear backgrounds, and PDF for the main ones |
+| `logos` | Wordmark in 9 colourways; symbol, horizontal and stacked in 12. SVG and PNG with clear backgrounds, and PDF for the main ones |
 | `icons` | App icons in seven colourways and three shapes, plus iOS, Android, Windows and browser tab files |
 | `social` | Avatars, and banners at each site’s own size |
 | `posts` | Blank templates, samples with words, picture frames, end cards and corner marks |
@@ -18,14 +18,16 @@ The Ring, in purple and gold. `overview.png` shows the lot on one page, and `gui
 
 ## Which logo
 
-| Background | Use |
-|---|---|
-| White or paper | `purple-gold-on-light` |
-| Ink or black | `purple-gold-on-dark` |
-| Purple | `white-gold` |
-| Gold | `purple-white-on-gold` |
-| A photo or screenshot | `white` or `black`, whichever stands out |
-| One-colour printing, stamps, stitching | `black`, `white` or `ink` |
+| Background | The name (`wordmark`) | The symbol, and the two with it beside the name |
+|---|---|---|
+| White or paper | `ink-gold-on-light` | `purple-gold-on-light` |
+| Ink or black | `white-gold` | `purple-gold-on-dark` |
+| Purple | `white-gold` | `white-gold` |
+| Gold | `ink-white-on-gold` | `purple-white-on-gold` |
+| A photo or screenshot | `white-gold`, `white` or `black`, whichever stands out | `white` or `black` |
+| One-colour printing, stamps, stitching | `black`, `white` or `ink` | `black`, `white` or `ink` |
+
+In the name, the P is always the same colour as the other letters. A purple P gets lost at small sizes, and the name reads as “layRates”. Purple is for the symbol by itself.
 
 The other colourways are for one-offs. There’s no gold logo for white or paper, and no `#6A44F0` logo for ink: they’re too faint to read. On ink, use `purple-on-dark`.
 

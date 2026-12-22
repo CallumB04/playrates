@@ -842,9 +842,14 @@
     );
 }
 
-/* The logo's night colours, over art whatever the theme. */
+/* The logo as the P of the name: a letter like the rest. Purple is for the
+   mark by itself. */
+@utility logo-in-name {
+    --logo-ring: currentColor;
+}
+
+/* The logo's night dot, over art whatever the theme. */
 @utility logo-on-media {
-    --logo-ring: var(--iris-500);
     --logo-dot: var(--gold-500);
 }
 

@@ -12,3 +12,10 @@ it("reads as the site's name, though it is drawn", () => {
         screen.getByRole("heading", { name: "PlayRates" })
     ).toBeInTheDocument();
 });
+
+it("gives the P the letters’ colour, so the name never reads as layRates", () => {
+    const { container, rerender } = render(<Wordmark />);
+    expect(container.querySelector("svg")).toHaveClass("logo-in-name");
+    rerender(<Wordmark onMedia drawn />);
+    expect(container.querySelector("svg")).toHaveClass("logo-in-name");
+});
