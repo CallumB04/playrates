@@ -1,6 +1,8 @@
+import type { ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { igdbSized, isIgdbImage } from "@playrates/shared";
 import { cn } from "../../lib/cn";
+import BrandPattern from "../ui/BrandPattern";
 
 /**
  * A wide picture across the top of a page, under the translucent header,
@@ -27,13 +29,11 @@ const HEIGHT: Record<BackdropSize, string> = {
  * shaded at the sides.
  */
 const BackdropArt = ({
-    url,
-    position,
-    className,
+    size,
+    children,
 }: {
-    url: string;
-    position: number;
-    className?: string;
+    size: BackdropSize;
+    children: ReactNode;
 }) => (
     <div
         aria-hidden
@@ -44,24 +44,11 @@ const BackdropArt = ({
             // day it eases off sooner through the name and stats. Either way
             // the grey text over it steps up a shade (on-backdrop).
             "overflow-hidden [mask-image:linear-gradient(to_bottom,black_0%,black_30%,rgb(0_0_0/0.66)_40%,rgb(0_0_0/0.44)_50%,rgb(0_0_0/0.28)_60%,rgb(0_0_0/0.15)_71%,rgb(0_0_0/0.06)_84%,transparent)] dark:[mask-image:linear-gradient(to_bottom,black_0%,black_32%,rgb(0_0_0/0.78)_44%,rgb(0_0_0/0.55)_56%,rgb(0_0_0/0.35)_68%,rgb(0_0_0/0.18)_80%,rgb(0_0_0/0.07)_90%,transparent)]",
-            className
+            "pointer-events-none absolute inset-x-0 top-0 -z-10",
+            HEIGHT[size]
         )}
     >
-        <img
-            src={url}
-            // A phone needs nothing like the 1080p the wide screen does.
-            srcSet={
-                isIgdbImage(url)
-                    ? `${igdbSized(url, "720p")} 1280w, ${igdbSized(url, "1080p")} 1920w`
-                    : undefined
-            }
-            sizes="100vw"
-            alt=""
-            decoding="async"
-            draggable={false}
-            style={{ objectPosition: `center ${position}%` }}
-            className="size-full object-cover"
-        />
+        {children}
         {/* Dims it enough for the title over it, and fades the sides so a
             wide window has no hard edge where the picture stops. Not on a
             phone: there the two sides met in the middle and, with the
@@ -84,17 +71,36 @@ const PageBackdrop = ({
 }) => {
     if (!url) return null;
     return createPortal(
-        <BackdropArt
-            url={url}
-            position={position}
-            className={cn(
-                "pointer-events-none absolute inset-x-0 top-0 -z-10",
-                HEIGHT[size]
-            )}
-        />,
+        <BackdropArt size={size}>
+            <img
+                src={url}
+                // A phone needs nothing like the 1080p the wide screen does.
+                srcSet={
+                    isIgdbImage(url)
+                        ? `${igdbSized(url, "720p")} 1280w, ${igdbSized(url, "1080p")} 1920w`
+                        : undefined
+                }
+                sizes="100vw"
+                alt=""
+                decoding="async"
+                draggable={false}
+                style={{ objectPosition: `center ${position}%` }}
+                className="size-full object-cover"
+            />
+        </BackdropArt>,
         document.body
     );
 };
+
+/** The brand's pattern where a game's art would be, for a page about
+ *  PlayRates itself. */
+export const BrandBackdrop = ({ size = "tall" }: { size?: BackdropSize }) =>
+    createPortal(
+        <BackdropArt size={size}>
+            <BrandPattern lit="top" />
+        </BackdropArt>,
+        document.body
+    );
 
 /** Room above a page for its backdrop to be seen before the page starts. */
 export const TALL_BACKDROP_OFFSET = "pt-16 sm:pt-28 lg:pt-32";

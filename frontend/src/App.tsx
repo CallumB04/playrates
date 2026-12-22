@@ -70,7 +70,13 @@ const LibraryRedirect = () => {
 
 /* A page's chunk is small and usually cached, so this is seldom seen for
    long. Empty, and tall enough that the footer doesn't flash up into view. */
-const PageLoading = () => <div aria-busy className="min-h-[60dvh]" />;
+const PageLoading = () => (
+    <div aria-busy className="grid min-h-[60dvh] place-items-center">
+        <svg aria-hidden viewBox="0 0 244 286" className="logo-loading">
+            <use href="#logo-draw" />
+        </svg>
+    </div>
+);
 
 /** The frame a standalone page has in place of the shell: none. */
 const Bare = ({ children }: { children: ReactNode }) => <>{children}</>;

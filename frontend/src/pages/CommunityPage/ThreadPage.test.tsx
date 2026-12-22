@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { screen, waitFor } from "@testing-library/react";
+import { cleanup, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { Route, Routes } from "react-router-dom";
 import { http, HttpResponse } from "msw";
@@ -72,6 +72,25 @@ describe("ThreadPage", () => {
         land();
         await screen.findByRole("heading", { name: "Best boss?" });
         expect(art()).not.toBeNull();
+    });
+
+    it("puts the logo's pattern behind the patch notes, and only those", async () => {
+        const pattern = () => document.body.querySelector(".brand-ground");
+        land();
+        await screen.findByRole("heading", { name: "Best boss?" });
+        expect(pattern()).toBeNull();
+        cleanup();
+
+        land({
+            ...detail,
+            thread: {
+                ...detail.thread,
+                title: "PlayRates patch notes",
+                subject: { kind: "patch_notes" },
+            },
+        });
+        await screen.findByRole("heading", { name: "PlayRates patch notes" });
+        expect(pattern()).not.toBeNull();
     });
 
     it("offers no following to someone signed out", async () => {

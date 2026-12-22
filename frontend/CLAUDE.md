@@ -56,7 +56,10 @@ as a tile; never type the name beside the mark. Its shape lives once, in
 pictures from it. Gold (`accent`) is for what's earned and for PlayRates' own
 news, with `accent-ink` on an `accent-fill`; ordinary highlights are the
 brand purple. Flames, warnings and "Playing" stay orange, as gold already
-means Mastered. Headings are `font-display` (Readex Pro), the rest is Geist.
+means Mastered. `ui/BrandPattern` is the logo repeated, for where a page or
+card about PlayRates itself has no game's art to stand on (`BrandBackdrop`
+behind a page); never behind a member's or a game's own things. The full kit
+is in `marketing/brand`. Headings are `font-display` (Readex Pro), the rest is Geist.
 
 Layers stack page, then popover, then overlay, then toast. A toast sits
 above every overlay, so an error raised inside a popup can be read rather

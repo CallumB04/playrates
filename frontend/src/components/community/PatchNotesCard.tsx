@@ -3,6 +3,7 @@ import { ChevronRight, Megaphone } from "lucide-react";
 import type { PatchNotesSummary } from "@playrates/shared";
 import { relativeTime } from "../../lib/format";
 import { cn } from "../../lib/cn";
+import BrandPattern from "../ui/BrandPattern";
 import { threadPath } from "./paths";
 
 interface PatchNotesCardProps {
@@ -14,8 +15,8 @@ interface PatchNotesCardProps {
 
 /**
  * The way into the official patch notes. Gold rather than the brand’s iris,
- * with a megaphone and a rule across the top, so it never reads as one more
- * thread in the list.
+ * with a megaphone and the logo's pattern across the top, so it never reads
+ * as one more thread in the list.
  */
 const PatchNotesCard = ({
     summary,
@@ -67,11 +68,14 @@ const PatchNotesCard = ({
                 className
             )}
         >
-            <span
-                aria-hidden
-                className="absolute inset-x-0 top-0 h-1 bg-accent-fill"
-            />
-            <span className="flex flex-col gap-3 p-4 pt-5">
+            <span aria-hidden className="relative block h-14 overflow-hidden">
+                <BrandPattern
+                    lit="none"
+                    cell={40}
+                    className="brand-ground-gold"
+                />
+            </span>
+            <span className="flex flex-col gap-3 p-4">
                 <span className="flex items-center gap-3">
                     <span className="grid size-10 shrink-0 place-items-center rounded-full bg-accent-fill text-accent-ink">
                         <Megaphone size={18} aria-hidden />

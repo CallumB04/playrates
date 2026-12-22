@@ -106,6 +106,30 @@ const logoSymbols = (): Plugin => ({
                         },
                     ],
                 },
+                // As strokes, for the loading logo to draw itself
+                // (.logo-loading in styles/theme.css).
+                {
+                    tag: "g",
+                    attrs: { id: "logo-draw" },
+                    children: [
+                        {
+                            tag: "path",
+                            attrs: {
+                                class: "logo-draw-ring",
+                                d: "M49 262V122A73 73 0 1 1 122 195",
+                            },
+                        },
+                        {
+                            tag: "circle",
+                            attrs: {
+                                class: "logo-draw-dot",
+                                cx: "122",
+                                cy: "122",
+                                r: "25",
+                            },
+                        },
+                    ],
+                },
                 {
                     tag: "path",
                     attrs: { id: "logo-letters", d: LOGO_WORDMARK.letters },

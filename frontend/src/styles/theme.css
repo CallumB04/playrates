@@ -848,6 +848,99 @@
     --logo-dot: var(--gold-500);
 }
 
+/* The logo drawing itself while a page loads. Held back, so a page that's
+   quick never flashes it. */
+@utility logo-loading {
+    width: auto;
+    height: 3.5rem;
+    animation: logo-loading-in 0.3s 0.6s ease-out both;
+}
+
+@utility logo-draw-ring {
+    fill: none;
+    stroke: var(--logo-ring);
+    stroke-width: 50;
+    stroke-dasharray: 484;
+    animation: logo-draw-ring 1.8s cubic-bezier(0.6, 0, 0.3, 1) infinite;
+}
+
+@utility logo-draw-dot {
+    fill: var(--logo-dot);
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: logo-draw-dot 1.8s ease-in-out infinite;
+}
+
+@keyframes logo-loading-in {
+    from {
+        opacity: 0;
+    }
+}
+
+@keyframes logo-draw-ring {
+    0% {
+        stroke-dashoffset: 484;
+    }
+    45%,
+    65% {
+        stroke-dashoffset: 0;
+    }
+    to {
+        stroke-dashoffset: -484;
+    }
+}
+
+@keyframes logo-draw-dot {
+    0%,
+    30% {
+        transform: scale(0);
+    }
+    50%,
+    65% {
+        transform: scale(1);
+    }
+    90%,
+    to {
+        transform: scale(0);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .logo-draw-ring,
+    .logo-draw-dot {
+        animation: none;
+    }
+}
+
+/* What ui/BrandPattern is drawn on, and the tones its logos take. The same
+   by day and night: it's a picture, and fades into the page as art does. */
+@utility brand-ground {
+    background-color: var(--iris-600);
+    --mark-deep: #5a35dc;
+    --mark-light: #8465f7;
+}
+
+@utility brand-ground-gold {
+    background-color: var(--gold-500);
+    --mark-deep: var(--gold-600);
+    --mark-light: var(--gold-400);
+}
+
+@utility brand-mark-deep {
+    --logo-ring: var(--mark-deep);
+    --logo-dot: var(--mark-deep);
+}
+
+@utility brand-mark-light {
+    --logo-ring: var(--mark-light);
+    --logo-dot: var(--mark-light);
+}
+
+@utility brand-mark-lit {
+    --logo-ring: #ffffff;
+    --logo-dot: var(--gold-500);
+}
+
 /* Struck in one colour: the text's own. */
 @utility logo-one-colour {
     --logo-ring: currentColor;

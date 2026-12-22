@@ -26,6 +26,7 @@ import EmptyPlate, { EmptyNote } from "../../components/ui/EmptyPlate";
 import { TextSkeleton } from "../../components/ui/Skeleton";
 import GameCover from "../../components/game/GameCover";
 import PageBackdrop, {
+    BrandBackdrop,
     TALL_BACKDROP_OFFSET,
 } from "../../components/layout/PageBackdrop";
 import MessageItem, {
@@ -236,7 +237,7 @@ const ThreadPage = () => {
                 "mx-auto flex w-full max-w-3xl flex-col gap-5",
                 // Room for the patch notes' rail of releases beside them.
                 isPatchNotes && "lg:max-w-5xl",
-                art && TALL_BACKDROP_OFFSET
+                (art || isPatchNotes) && TALL_BACKDROP_OFFSET
             )}
         >
             <Breadcrumbs
@@ -247,6 +248,7 @@ const ThreadPage = () => {
                 className="on-backdrop"
             />
 
+            {isPatchNotes && <BrandBackdrop />}
             {isPatchNotes ? (
                 <PatchNotesThread
                     detail={data}
