@@ -11,7 +11,7 @@ describe("community paths", () => {
     });
 
     it("narrows the community to a category, or to all of it", () => {
-        expect(categoryPath("games")).toBe("/community?topic=games");
+        expect(categoryPath("games")).toBe("/community?topic=games#threads");
         expect(categoryPath()).toBe("/community");
     });
 

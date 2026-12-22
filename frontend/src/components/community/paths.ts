@@ -13,9 +13,12 @@ export const newThreadPath = (gameId?: number, topic?: string) =>
           ? `/community/new?topic=${topic}`
           : "/community/new";
 
-/** The community list narrowed to one category, or all of it. */
+/** Where the community's list of threads starts, below trending. */
+export const THREADS_HASH = "#threads";
+
+/** The community's list narrowed to one category, or all of the community. */
 export const categoryPath = (category?: ThreadCategory) =>
-    category ? `/community?topic=${category}` : "/community";
+    category ? `/community?topic=${category}${THREADS_HASH}` : "/community";
 
 /** The community list narrowed to threads someone started or replied to. */
 export const participantThreadsPath = (username: string) =>

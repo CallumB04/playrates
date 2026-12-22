@@ -46,7 +46,7 @@ describe("NewThreadPage", () => {
         }
         expect(screen.getByRole("link", { name: "Cancel" })).toHaveAttribute(
             "href",
-            "/community?topic=retro"
+            "/community?topic=retro#threads"
         );
     });
 
