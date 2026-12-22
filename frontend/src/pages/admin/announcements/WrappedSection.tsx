@@ -24,8 +24,7 @@ import { wrappedState } from "../lib/wrappedState";
 /**
  * The year's Wrapped, published by hand: until then only admins can see
  * it, so each year's can be changed and looked over first. Publishing puts
- * it on home pages and profiles and tells everyone at once; members who
- * qualify later are still told each evening until the window closes.
+ * it on home pages and profiles and tells everyone at once, and only then.
  */
 const WrappedSection = () => {
     const { data: wrapped, isPending } = useAdminWrapped();
@@ -96,9 +95,8 @@ const WrappedSection = () => {
                 Publishing puts it on everyone’s home page and profile, gives
                 every member with at least {WRAPPED_MIN_GAMES} games this year,
                 seen in the last 90 days, a notification, and emails everyone
-                who gets news. Anyone who qualifies later is told each evening.
-                It leaves home pages and profiles after {WRAPPED_CLOSES_DAY}{" "}
-                January.
+                who gets news. It leaves home pages and profiles after{" "}
+                {WRAPPED_CLOSES_DAY} January.
             </p>
 
             <div className="flex flex-col gap-2 sm:flex-row">
