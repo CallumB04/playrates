@@ -1,14 +1,24 @@
-import { THREAD_TOPICS, type ThreadTopic } from "./schemas/community.js";
+import {
+  THREAD_CATEGORIES,
+  THREAD_TOPICS,
+  type ThreadCategory,
+  type ThreadTopic,
+} from "./schemas/community.js";
 
 export interface TopicWords {
-  /** The page's heading and the label on a thread about it. */
+  /** The filter's option, the page's title and the label on its threads. */
   name: string;
-  /** Under the heading, and the line under a search result. */
+  /** The line under a search result. */
   description: string;
 }
 
 /** Shared so the page the server sends and the one the app draws agree. */
-export const TOPIC_WORDS: Record<ThreadTopic, TopicWords> = {
+export const TOPIC_WORDS: Record<ThreadCategory, TopicWords> = {
+  games: {
+    name: "Games",
+    description:
+      "Threads about games on PlayRates: what to play next, what people thought of the ending, and everything in between.",
+  },
   general: {
     name: "General",
     description:
@@ -24,16 +34,15 @@ export const TOPIC_WORDS: Record<ThreadTopic, TopicWords> = {
     description:
       "Find people to play with, for ranked, co-op, raids or a regular night in.",
   },
-  parents: {
-    name: "Parents",
-    description:
-      "Questions from parents about games: what suits which age, playing together and keeping it fun.",
-  },
 };
 
 export const isThreadTopic = (value: unknown): value is ThreadTopic =>
   typeof value === "string" &&
   (THREAD_TOPICS as readonly string[]).includes(value);
 
-export const topicPath = (topic: ThreadTopic): string =>
+export const isThreadCategory = (value: unknown): value is ThreadCategory =>
+  typeof value === "string" &&
+  (THREAD_CATEGORIES as readonly string[]).includes(value);
+
+export const topicPath = (topic: ThreadCategory): string =>
   `/community/topic/${topic}`;

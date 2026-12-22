@@ -1,4 +1,8 @@
-import type { ThreadSort, ThreadTopic } from "@playrates/shared";
+import type {
+  ThreadCategory,
+  ThreadSort,
+  ThreadTopic,
+} from "@playrates/shared";
 import type { Db } from "../../config/supabase.js";
 import type {
   CommunityMessageRow,
@@ -61,7 +65,8 @@ export interface LatestReplyRow {
 
 export interface ListThreadsOptions {
   gameId?: number;
-  topic?: ThreadTopic;
+  /** Threads about any one game, or about this topic. */
+  topic?: ThreadCategory;
   /** Only threads this user has a standing message in. */
   participantId?: string;
   /** Only threads whose title, game or a standing message contains this. */
@@ -242,7 +247,8 @@ export const createCommunityRepository = (db: Db): CommunityRepository => ({
       .neq("subject_kind", "patch_notes");
 
     if (gameId !== undefined) builder = builder.eq("game_id", gameId);
-    if (topic !== undefined) builder = builder.eq("topic", topic);
+    if (topic === "games") builder = builder.eq("subject_kind", "game");
+    else if (topic) builder = builder.eq("topic", topic);
     if (threadIds) builder = builder.in("id", threadIds);
     if (!showSexualContent) {
       builder = builder.eq("game_has_sexual_content", false);

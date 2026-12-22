@@ -8,14 +8,15 @@ import { cn } from "../../lib/cn";
 import ActivitySparkline from "./ActivitySparkline";
 import ArtBackdrop from "../game/ArtBackdrop";
 import ContributorStack from "./ContributorStack";
-import { PeopleCount, TopicTile } from "./ThreadStats";
+import { PeopleCount } from "./ThreadStats";
 import { subjectLabel, threadPath } from "./paths";
+import { subjectArt } from "./subjectArt";
 
 /** The busiest thread of the fortnight on its game's own art, with the
  *  fortnight drawn on a frosted panel the art shows through. */
 const TrendingHero = ({ thread }: { thread: TrendingThread }) => {
-    const game = thread.subject.kind === "game" ? thread.subject.game : null;
-    const topic = thread.subject.kind === "topic" ? thread.subject.topic : null;
+    const hasSubject = thread.subject.kind !== "patch_notes";
+    const art = subjectArt(thread);
 
     return (
         <Link
@@ -29,21 +30,15 @@ const TrendingHero = ({ thread }: { thread: TrendingThread }) => {
                 { padding: "none" }
             )}
         >
-            <ArtBackdrop url={game?.artworkUrl} />
+            <ArtBackdrop url={art.backdrop} />
 
             <span className="relative flex flex-col gap-4 p-4 sm:flex-row sm:items-center sm:gap-6 sm:p-5">
                 <span className="flex min-w-0 flex-1 items-start gap-4 sm:gap-5">
-                    {game && (
+                    {hasSubject && (
                         <GameCover
-                            coverUrl={game.coverUrl}
-                            title={game.title}
+                            coverUrl={art.cover}
+                            title={subjectLabel(thread.subject)}
                             className="aspect-3/4 w-16 shrink-0 overflow-hidden rounded-sm shadow-cover sm:w-22"
-                        />
-                    )}
-                    {topic && (
-                        <TopicTile
-                            topic={topic}
-                            className="w-16 shrink-0 sm:w-22"
                         />
                     )}
                     <span className="flex min-w-0 flex-col gap-1">
@@ -58,7 +53,7 @@ const TrendingHero = ({ thread }: { thread: TrendingThread }) => {
                             </span>
                             Trending
                         </span>
-                        {(game || topic) && (
+                        {hasSubject && (
                             <span className="truncate text-label-sm text-content-secondary">
                                 {subjectLabel(thread.subject)}
                             </span>

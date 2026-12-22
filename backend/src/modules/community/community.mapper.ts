@@ -1,5 +1,5 @@
 import type { PatchNote, ReactionState } from "@playrates/shared";
-import { toExcerpt } from "@playrates/shared";
+import { isThreadTopic, toExcerpt } from "@playrates/shared";
 import type {
   CommunityAuthor,
   CommunityMessage,
@@ -37,7 +37,8 @@ const toAuthor = (
 
 const toSubject = (row: ThreadCardRow): ThreadSubject =>
   row.subject_kind === "topic" && row.topic
-    ? { kind: "topic", topic: row.topic }
+    ? // One stored under a topic since retired is a general thread.
+      { kind: "topic", topic: isThreadTopic(row.topic) ? row.topic : "general" }
     : row.subject_kind === "game" && row.game_id !== null
       ? {
           kind: "game",

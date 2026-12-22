@@ -5,7 +5,7 @@
  */
 import { hubPath, hubWords, type Hub } from "./hubs.js";
 import { TOPIC_WORDS, topicPath } from "./communityTopics.js";
-import type { ThreadTopic } from "./schemas/community.js";
+import type { ThreadCategory } from "./schemas/community.js";
 
 export interface Crumb {
   name: string;
@@ -45,30 +45,24 @@ export const wrappedTrail = (username: string, year: number): Crumb[] => [
   { name: `Wrapped ${year}`, path: `/user/${username}/wrapped/${year}` },
 ];
 
-const topicCrumb = (topic: ThreadTopic): Crumb => ({
+const topicCrumb = (topic: ThreadCategory): Crumb => ({
   name: TOPIC_WORDS[topic].name,
   path: topicPath(topic),
 });
 
-export const topicTrail = (topic: ThreadTopic): Crumb[] => [
+export const topicTrail = (topic: ThreadCategory): Crumb[] => [
   COMMUNITY,
   topicCrumb(topic),
 ];
 
-/** A thread about a topic sits under that topic's page. */
-export const threadTrail = (thread: {
-  id: number;
-  title: string;
-  topic?: ThreadTopic | null;
-}): Crumb[] => [
+export const threadTrail = (thread: { id: number; title: string }): Crumb[] => [
   COMMUNITY,
-  ...(thread.topic ? [topicCrumb(thread.topic)] : []),
   { name: thread.title, path: `/community/thread/${thread.id}` },
 ];
 
 /** Started from a game's or a topic's page, the way back is to it. */
 export const newThreadTrail = (
-  from?: { id: number; title: string } | ThreadTopic,
+  from?: { id: number; title: string } | ThreadCategory,
 ): Crumb[] => [
   from === undefined
     ? COMMUNITY

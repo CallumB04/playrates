@@ -306,7 +306,7 @@ describe("a thread's subject", () => {
 
   it("is a game or one of the topics", () => {
     expect(thread({ kind: "game", gameId: 1 })).toBe(true);
-    expect(thread({ kind: "topic", topic: "parents" })).toBe(true);
+    expect(thread({ kind: "topic", topic: "retro" })).toBe(true);
   });
 
   it("is never the patch notes, an unknown topic or both at once", () => {

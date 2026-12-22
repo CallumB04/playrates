@@ -15,12 +15,27 @@ export type ThreadSubjectKind = (typeof THREAD_SUBJECT_KINDS)[number];
 
 /** For threads that aren't about one game. A fixed list, each with a page of
  *  its own; the words for them are in communityTopics.ts. */
-export const THREAD_TOPICS = ["general", "retro", "lfg", "parents"] as const;
+export const THREAD_TOPICS = ["general", "retro", "lfg"] as const;
 export type ThreadTopic = (typeof THREAD_TOPICS)[number];
+
+/** What the community's list can be narrowed to: threads about a game, or
+ *  one of the topics. */
+export const THREAD_CATEGORIES = ["games", ...THREAD_TOPICS] as const;
+export type ThreadCategory = (typeof THREAD_CATEGORIES)[number];
+
+/* Parents was a topic for a few days in December 2026, and a tab open since
+   then can still send it. */
+const fromRetired = (topic: unknown) =>
+  topic === "parents" ? "general" : topic;
 
 export const ThreadSubjectInputSchema = z.discriminatedUnion("kind", [
   z.object({ kind: z.literal("game"), gameId: z.number().int().positive() }),
-  z.object({ kind: z.literal("topic"), topic: z.enum(THREAD_TOPICS) }).strict(),
+  z
+    .object({
+      kind: z.literal("topic"),
+      topic: z.preprocess(fromRetired, z.enum(THREAD_TOPICS)),
+    })
+    .strict(),
 ]);
 
 export const ThreadTitleSchema = z
@@ -58,7 +73,7 @@ export type ThreadSort = (typeof THREAD_SORTS)[number];
 
 export const ThreadListQuerySchema = PaginationSchema.extend({
   gameId: z.coerce.number().int().positive().optional(),
-  topic: z.enum(THREAD_TOPICS).optional(),
+  topic: z.preprocess(fromRetired, z.enum(THREAD_CATEGORIES).optional()),
   /** A username: only threads they have started or replied to. */
   participant: z.string().trim().min(1).max(24).optional(),
   /** Matched against titles, the game, and every standing message. */

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { newThreadPath, subjectLabel } from "./paths";
+import { categoryPath, newThreadPath, subjectLabel } from "./paths";
 
 describe("community paths", () => {
     it("starts a thread from a game, a topic or neither", () => {
@@ -8,6 +8,11 @@ describe("community paths", () => {
             "/community/new?topic=lfg"
         );
         expect(newThreadPath()).toBe("/community/new");
+    });
+
+    it("narrows the community to a category, or to all of it", () => {
+        expect(categoryPath("games")).toBe("/community?topic=games");
+        expect(categoryPath()).toBe("/community");
     });
 
     it("names a thread's subject by its game, its topic or the patch notes", () => {

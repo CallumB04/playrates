@@ -11,9 +11,9 @@ import { DISCORD_INVITE_URL } from "../../constants/brand";
 import { hasContent, readThreadDraft } from "../../lib/drafts";
 import {
     FIXED_PAGES,
+    THREAD_CATEGORIES,
     TOPIC_WORDS,
-    isThreadTopic,
-    topicTrail,
+    isThreadCategory,
     type ThreadSort,
 } from "@playrates/shared";
 import { useAuth } from "../../contexts/AuthContext";
@@ -36,6 +36,7 @@ import { buttonClass } from "../../components/ui/buttonClass";
 import { cardClass } from "../../components/ui/cardClass";
 import EmptyPlate from "../../components/ui/EmptyPlate";
 import Pagination from "../../components/ui/Pagination";
+import Dropdown from "../../components/ui/Dropdown";
 import SegmentedChoice from "../../components/ui/SegmentedChoice";
 import Skeleton, { TextSkeleton } from "../../components/ui/Skeleton";
 import ThreadCard from "../../components/community/ThreadCard";
@@ -51,7 +52,6 @@ import GameCover from "../../components/game/GameCover";
 import ProfilePicture from "../../components/ProfilePicture";
 import { useProfile } from "../../hooks/queries/useProfiles";
 import { newThreadPath } from "../../components/community/paths";
-import TopicNav from "../../components/community/TopicNav";
 import NotFoundPage from "../NotFoundPage";
 
 const PER_PAGE = 20;
@@ -61,12 +61,24 @@ const SORTS: { value: ThreadSort; label: string }[] = [
     { value: "new", label: "New" },
 ];
 
-/** The community, or one topic's corner of it at /community/topic/:topic. */
+const CATEGORIES = [
+    { value: "", label: "All" },
+    ...THREAD_CATEGORIES.map((value) => ({
+        value,
+        label: TOPIC_WORDS[value].name,
+    })),
+];
+
+/**
+ * Every thread in one place, narrowed by a filter. Each category also has an
+ * address of its own, /community/topic/:topic, for search engines and links
+ * from outside: the same page with the filter already set.
+ */
 const CommunityPage = () => {
     const { topic: topicParam } = useParams();
-    const topic = isThreadTopic(topicParam) ? topicParam : undefined;
-    const topicWords = topic && TOPIC_WORDS[topic];
-    const unknownTopic = !!topicParam && !topic;
+    const ownPage = isThreadCategory(topicParam) ? topicParam : undefined;
+    const topicWords = ownPage && TOPIC_WORDS[ownPage];
+    const unknownTopic = !!topicParam && !ownPage;
     // Its effect runs after the not-found page's, so it says the same.
     usePageMeta(
         unknownTopic
@@ -86,6 +98,11 @@ const CommunityPage = () => {
     const [params, setParams] = useSearchParams();
     const gameId = Number(params.get("game")) || undefined;
     const participant = params.get("user") || undefined;
+    const filter = params.get("topic");
+    const category =
+        ownPage ??
+        (isThreadCategory(filter) ? filter : gameId ? "games" : undefined);
+    const categoryName = category && TOPIC_WORDS[category].name;
     const sort: ThreadSort = params.get("sort") === "new" ? "new" : "active";
     const page = Math.max(1, Number(params.get("page")) || 1);
 
@@ -102,6 +119,15 @@ const CommunityPage = () => {
             { replace: true }
         );
 
+    /* Always on /community, even from a category's own address, so All is
+       never a different page. A step in history, so Back undoes it. */
+    const showCategory = (next: string) => {
+        const merged = new URLSearchParams(params);
+        for (const key of ["topic", "game", "page"]) merged.delete(key);
+        if (next) merged.set("topic", next);
+        navigate({ pathname: "/community", search: merged.toString() });
+    };
+
     const {
         term,
         setTerm,
@@ -110,7 +136,7 @@ const CommunityPage = () => {
 
     const { data: threads, isLoading } = useThreads({
         gameId,
-        topic,
+        topic: category,
         participant,
         q,
         sort,
@@ -135,13 +161,20 @@ const CommunityPage = () => {
     });
 
     const startThread = () =>
-        user ? navigate(newThreadPath(gameId, topic)) : openSignup();
+        user
+            ? navigate(
+                  newThreadPath(
+                      gameId,
+                      category === "games" ? undefined : category
+                  )
+              )
+            : openSignup();
 
     const [kept] = useState(readThreadDraft);
     const draft = user && kept && hasContent(kept) ? kept : null;
 
     // Trending is site-wide, so it steps aside while the list is filtered.
-    const filtered = !!gameId || !!topic || !!participant || !!q;
+    const filtered = !!category || !!participant || !!q;
     const [top, ...runnersUp] = !filtered ? (trending ?? []) : [];
     const rows = threads?.data ?? [];
 
@@ -150,9 +183,7 @@ const CommunityPage = () => {
     return (
         <div className="flex flex-col gap-6">
             <PageHeader
-                title={topicWords ? topicWords.name : "Community"}
-                trail={topic && topicTrail(topic)}
-                note={topicWords?.description}
+                title="Community"
                 actions={
                     <>
                         <div className="flex flex-col gap-2 sm:flex-row-reverse">
@@ -218,6 +249,34 @@ const CommunityPage = () => {
                 its widest child's width and ran 10px past a 375px screen. */}
             <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(0,1fr)_280px]">
                 <div className="flex min-w-0 flex-col gap-6">
+                    {/* Above what it changes, so it stays put as trending
+                        steps aside. */}
+                    <div className="flex flex-col gap-2 sm:flex-row">
+                        <div className="relative min-w-0 flex-1">
+                            <Search
+                                size={15}
+                                aria-hidden
+                                className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-content-muted"
+                            />
+                            <SearchInput
+                                aria-label="Search threads"
+                                placeholder="Search threads and messages"
+                                value={term}
+                                onChange={(event) =>
+                                    setTerm(event.target.value)
+                                }
+                            />
+                        </div>
+                        <Dropdown
+                            lead="Category"
+                            aria-label={`Category: ${categoryName ?? "All"}`}
+                            options={CATEGORIES}
+                            value={category ?? ""}
+                            onChange={showCategory}
+                            className="shrink-0 sm:w-68"
+                        />
+                    </div>
+
                     {/* Its outline while it loads, so the threads below
                         don't start where it's about to be. */}
                     {!filtered && trendingLoading && (
@@ -309,24 +368,6 @@ const CommunityPage = () => {
                             />
                         </div>
 
-                        <TopicNav current={topic} />
-
-                        <div className="relative">
-                            <Search
-                                size={15}
-                                aria-hidden
-                                className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-content-muted"
-                            />
-                            <SearchInput
-                                aria-label="Search threads"
-                                placeholder="Search threads and messages"
-                                value={term}
-                                onChange={(event) =>
-                                    setTerm(event.target.value)
-                                }
-                            />
-                        </div>
-
                         {isLoading ? (
                             <TextSkeleton lines={8} />
                         ) : rows.length === 0 ? (
@@ -339,7 +380,7 @@ const CommunityPage = () => {
                                           ? "No threads from them yet."
                                           : gameId
                                             ? "No threads about this game yet."
-                                            : topic
+                                            : category
                                               ? "No threads here yet. Start the first one."
                                               : "No threads yet. Pick a game and start one."
                                 }
@@ -364,7 +405,9 @@ const CommunityPage = () => {
                                     <ThreadCard
                                         key={thread.id}
                                         thread={thread}
-                                        showSubject={!topic}
+                                        nameSubject={
+                                            !category || category === "games"
+                                        }
                                     />
                                 ))}
                             </div>
