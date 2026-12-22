@@ -50,9 +50,10 @@ export interface Announced {
 }
 
 /**
- * Tells members their Wrapped is ready, once an admin has published it, and on
- * each day it's offered after: a bell for each one eligible, raised once
- * ever per key, and one news broadcast a year. The broadcast isn't per
+ * Tells members their Wrapped is ready, once, when an admin publishes it: a
+ * bell for each one eligible, and one news broadcast. The evening's run only
+ * finishes a publish whose email didn't go; after that it tells nobody,
+ * those who become eligible later included. The broadcast isn't per
  * member, so it's outside the daily email cap and reaches everyone with
  * news on.
  */
@@ -72,6 +73,10 @@ export const createWrappedReady = (
       const year = wrappedYearAt(now);
       if (year === null) return { year, members: 0, raised: 0, emailed: false };
       if ((await settings.getSetting(wrappedPublishedKey(year))) === null) {
+        return { year, members: 0, raised: 0, emailed: false };
+      }
+      const key = wrappedBroadcastKey(year);
+      if ((await settings.getSetting(key)) !== null) {
         return { year, members: 0, raised: 0, emailed: false };
       }
 
@@ -97,18 +102,14 @@ export const createWrappedReady = (
       }
 
       // After the bells, so anyone the email brings in finds theirs waiting.
-      let emailed = false;
-      const key = wrappedBroadcastKey(year);
-      if ((await settings.getSetting(key)) === null) {
-        // Remembered only once it went: without Resend it tries again tomorrow.
-        const site = await repo.siteYear(year);
-        ({ emailed } = await emails.broadcastNews({
-          kind: "wrapped",
-          year,
-          site,
-        }));
-        if (emailed) await settings.setSetting(key, now.toISOString());
-      }
+      // Remembered only once it went: without Resend it tries again tomorrow.
+      const site = await repo.siteYear(year);
+      const { emailed } = await emails.broadcastNews({
+        kind: "wrapped",
+        year,
+        site,
+      });
+      if (emailed) await settings.setSetting(key, now.toISOString());
       return { year, members: members.length, raised, emailed };
     },
 

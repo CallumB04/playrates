@@ -169,7 +169,7 @@ describe("telling members their Wrapped is ready", () => {
 
     expect((await cron()).wrapped).toEqual({
       year: 2026,
-      members: 2,
+      members: 0,
       raised: 0,
       emailed: false,
     });
@@ -180,7 +180,7 @@ describe("telling members their Wrapped is ready", () => {
 
     expect((await cron()).wrapped.raised).toBe(0);
     vi.setSystemTime(new Date(NEXT_DAY));
-    expect((await cron()).wrapped).toMatchObject({ members: 2, raised: 0 });
+    expect((await cron()).wrapped).toMatchObject({ members: 0, raised: 0 });
     expect(told()).toHaveLength(2);
 
     const bell = await request(app)
@@ -205,10 +205,10 @@ describe("telling members their Wrapped is ready", () => {
 
   it("still tells members in January, about the year before, counting who was seen since", async () => {
     at("2027-01-15T17:00:00.000Z");
-    const { cron, send, state } = setup();
+    const { send, told, state } = setup();
     for (const p of state.profiles) p.last_seen_at = "2027-01-10T00:00:00.000Z";
     await send();
-    expect((await cron()).wrapped).toMatchObject({ year: 2026, members: 3 });
+    expect(told()).toEqual([USER_A, USER_B, AWAY].sort());
   });
 
   it("broadcasts one news email for the year, and not again the next day", async () => {

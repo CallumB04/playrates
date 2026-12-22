@@ -109,6 +109,23 @@ describe("createWrappedReady", () => {
     );
   });
 
+  it("tells nobody else once the year's email has gone", async () => {
+    const members = ["member-0"];
+    const { ready, asked, batches, broadcasts } = build(members);
+    await ready.announce(new Date("2026-12-22T09:19:00Z"));
+    members.push("member-1");
+
+    expect(await ready.announce(new Date("2026-12-22T17:00:00Z"))).toEqual({
+      year: 2026,
+      members: 0,
+      raised: 0,
+      emailed: false,
+    });
+    expect(asked).toHaveLength(1);
+    expect(batches).toHaveLength(1);
+    expect(broadcasts).toHaveLength(1);
+  });
+
   it("tells nobody, by bell or email, until an admin has sent it", async () => {
     const { ready, asked, batches, broadcasts } = build(["member-0"], {
       sent: false,
