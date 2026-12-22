@@ -25,6 +25,7 @@ import type {
   PatchNote,
   SendAnnouncementInput,
 } from "@playrates/shared";
+import { errorText } from "../../lib/errorText.js";
 import { AppError } from "../../lib/AppError.js";
 import { wrappedPublishedKey } from "../wrapped/wrapped.ready.js";
 import { paginate, toRange } from "../../lib/pagination.js";
@@ -416,7 +417,7 @@ export const createAdminService = (deps: {
         database = {
           ok: false,
           latencyMs: null,
-          error: error instanceof Error ? error.message : String(error),
+          error: errorText(error),
         };
       }
 

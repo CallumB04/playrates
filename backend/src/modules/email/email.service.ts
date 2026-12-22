@@ -10,6 +10,7 @@ import {
   type EmailStats,
   type UnsubscribeStatus,
 } from "@playrates/shared";
+import { errorText } from "../../lib/errorText.js";
 import { AppError } from "../../lib/AppError.js";
 import type { Defer } from "../../lib/afterResponse.js";
 import type { Logger } from "../../lib/logger.js";
@@ -112,9 +113,6 @@ interface Queued extends Outgoing {
 
 /** What a log row can say beyond who, what and how it went. */
 type LogExtra = Pick<NewEmailMessage, "resendId" | "broadcastId" | "detail">;
-
-const errorText = (error: unknown) =>
-  error instanceof Error ? error.message : String(error);
 
 const byRef = (items: Queued[]): Map<string, Queued[]> => {
   const groups = new Map<string, Queued[]>();

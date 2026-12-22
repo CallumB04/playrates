@@ -1,3 +1,4 @@
+import { errorText } from "../../../lib/errorText.js";
 import { AppError } from "../../../lib/AppError.js";
 import type {
   ExternalGame,
@@ -259,7 +260,7 @@ export const createIgdbProvider = (
         } catch (error) {
           await report({
             failed: true,
-            error: error instanceof Error ? error.message : String(error),
+            error: errorText(error),
           });
           // A dropped connection or a timeout is as passing as a 429.
           if (attempt === attempts - 1) throw error;

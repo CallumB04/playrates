@@ -11,6 +11,7 @@ import {
   type Paginated,
   type Pagination,
 } from "@playrates/shared";
+import { errorText } from "../../lib/errorText.js";
 import { AppError } from "../../lib/AppError.js";
 import { paginate, toRange } from "../../lib/pagination.js";
 import type { GamesProvider } from "../../providers/games/GamesProvider.js";
@@ -63,9 +64,6 @@ export const createGamesService = (
       // the log is best-effort
     }
   };
-
-  const errorText = (error: unknown): string =>
-    error instanceof Error ? error.message : String(error);
 
   /** Upserts, and says how many of those were new to the catalogue. */
   const upsertCounting = async (

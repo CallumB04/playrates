@@ -147,6 +147,22 @@ describe("job alerts", () => {
     ]);
   });
 
+  it("says what a database error was, which isn't an Error", async () => {
+    const { alerts, recorded, sent } = setup();
+    await alerts.jobFailed("trending", [
+      {
+        part: "Upcoming release dates",
+        error: {
+          code: "57014",
+          message: "canceling statement due to statement timeout",
+        },
+      },
+    ]);
+    const said = "canceling statement due to statement timeout (57014)";
+    expect(recorded[0]!.message).toContain(said);
+    expect(sent[0]!.text).toContain(said);
+  });
+
   it("sends and keeps nothing when every part ran", async () => {
     const { alerts, sent, recorded } = setup();
     await alerts.jobFailed("nudges", []);
