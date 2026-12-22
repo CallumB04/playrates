@@ -34,6 +34,7 @@ const build = (members: string[], { emailed = true, sent = true } = {}) => {
         batches.push(drafts);
         return drafts.slice(1);
       },
+      holdersOf: async () => [],
     },
     {
       async getSetting<T>(key: string) {
@@ -48,6 +49,8 @@ const build = (members: string[], { emailed = true, sent = true } = {}) => {
         broadcasts.push(content);
         return { emailed, broadcastId: null };
       },
+      newsAudience: async () => [],
+      sentTo: async () => [],
     },
     { findById: async () => null },
   );

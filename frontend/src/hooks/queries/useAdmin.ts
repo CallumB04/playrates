@@ -20,6 +20,7 @@ import {
     fetchAdminActivityCounts,
     fetchAdminAttention,
     fetchAdminWrapped,
+    fetchAdminWrappedAudience,
     publishWrapped,
     fetchAdminGameEvents,
     fetchAdminEmailMessages,
@@ -310,6 +311,14 @@ export const useAdminWrapped = () =>
         queryFn: fetchAdminWrapped,
     });
 
+/** Who publishing tells, or told. Its key sits under the state's, so
+ *  publishing refreshes both. */
+export const useAdminWrappedAudience = () =>
+    useQuery({
+        queryKey: queryKeys.admin.wrappedAudience,
+        queryFn: fetchAdminWrappedAudience,
+    });
+
 /** Sends the year's Wrapped: every member's bell, then the news email. A
  *  failure reloads the state too, since the bells may have gone. */
 export const usePublishWrapped = () => {
@@ -388,4 +397,3 @@ export const useResolveReport = () => {
         },
     });
 };
-

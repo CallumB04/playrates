@@ -141,6 +141,7 @@ const ENDPOINTS: { method: "get" | "post" | "patch" | "put"; path: string; body?
   { method: "get", path: "/api/v1/admin/health" },
   { method: "get", path: "/api/v1/admin/attention" },
   { method: "get", path: "/api/v1/admin/wrapped" },
+  { method: "get", path: "/api/v1/admin/wrapped/audience" },
   { method: "post", path: "/api/v1/admin/wrapped/publish" },
   { method: "get", path: "/api/v1/admin/progress" },
   { method: "get", path: "/api/v1/admin/errors" },

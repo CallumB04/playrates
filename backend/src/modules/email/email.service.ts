@@ -585,6 +585,20 @@ export const createEmailService = ({
       return done;
     },
 
+    /** Every member with a confirmed address, and whether they get news. */
+    async newsAudience(): Promise<
+      { id: string; username: string; news: boolean }[]
+    > {
+      return (await repo.memberEmails(null)).map((m) => ({
+        id: m.id,
+        username: m.username,
+        news: emailAllowed(resolveEmailPrefs(m.email_prefs), "news"),
+      }));
+    },
+
+    /** The members sent an email of this kind since then. */
+    sentTo: (kind: string, since: string) => repo.sentTo(kind, since),
+
     /** How many a news email would reach now. */
     async newsRecipientCount(): Promise<number> {
       return (await newsRecipients()).length;

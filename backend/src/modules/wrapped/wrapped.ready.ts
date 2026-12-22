@@ -4,6 +4,7 @@ import {
   wrappedSeasonAt,
   wrappedYearAt,
   type AdminWrapped,
+  type AdminWrappedAudience,
 } from "@playrates/shared";
 import { AppError } from "../../lib/AppError.js";
 import type { Logger } from "../../lib/logger.js";
@@ -60,9 +61,9 @@ export interface Announced {
  */
 export const createWrappedReady = (
   repo: Pick<WrappedRepository, "readyMembers" | "siteYear" | "forYear">,
-  notifications: Pick<NotificationsRepository, "raiseOnce">,
+  notifications: Pick<NotificationsRepository, "raiseOnce" | "holdersOf">,
   settings: Pick<AdminRepository, "getSetting" | "setSetting">,
-  emails: Pick<EmailService, "broadcastNews">,
+  emails: Pick<EmailService, "broadcastNews" | "newsAudience" | "sentTo">,
   profiles: Pick<ProfilesRepository, "findById">,
   logger?: Pick<Logger, "error">,
 ): {
@@ -70,7 +71,18 @@ export const createWrappedReady = (
   tellIfReady(userId: string, now?: Date): Promise<void>;
   publish(now?: Date): Promise<AdminWrapped>;
   status(now?: Date): Promise<AdminWrapped>;
+  audience(now?: Date): Promise<AdminWrappedAudience>;
 } => {
+  /** Members with a Wrapped to be told of: enough games, and seen lately. */
+  const eligible = (year: number, now: Date) =>
+    repo.readyMembers(
+      year,
+      new Date(
+        now.getTime() - WRAPPED_READY_ACTIVE_DAYS * DAY_MS,
+      ).toISOString(),
+      WRAPPED_MIN_GAMES,
+    );
+
   const ready = {
     async announce(now = new Date()): Promise<Announced> {
       const year = wrappedYearAt(now);
@@ -83,14 +95,7 @@ export const createWrappedReady = (
         return { year, members: 0, raised: 0, emailed: false };
       }
 
-      const since = new Date(
-        now.getTime() - WRAPPED_READY_ACTIVE_DAYS * DAY_MS,
-      );
-      const members = await repo.readyMembers(
-        year,
-        since.toISOString(),
-        WRAPPED_MIN_GAMES,
-      );
+      const members = await eligible(year, now);
       let raised = 0;
       for (let i = 0; i < members.length; i += WRAPPED_READY_BATCH) {
         const drafts: NotificationDraft[] = members
@@ -176,6 +181,31 @@ export const createWrappedReady = (
         open: wrappedYearAt(now) === year,
         publishedAt: publishedAt ?? null,
         emailed: emailedAt !== null,
+      };
+    },
+
+    /** Who publishing tells: by the same rules it uses while the year
+     *  waits, and from what was really sent once each part has gone. */
+    async audience(now = new Date()): Promise<AdminWrappedAudience> {
+      const { year, publishedAt, emailed } = await ready.status(now);
+      const [members, told, sent] = await Promise.all([
+        emails.newsAudience(),
+        publishedAt
+          ? notifications.holdersOf(wrappedReadyKey(year))
+          : eligible(year, now),
+        publishedAt && emailed ? emails.sentTo("wrapped", publishedAt) : null,
+      ]);
+      const named = (ids: Set<string>) =>
+        members
+          .filter((m) => ids.has(m.id))
+          .map((m) => m.username)
+          .sort((a, b) => a.localeCompare(b));
+      return {
+        members: members.length,
+        notified: named(new Set(told)),
+        emailed: named(
+          new Set(sent ?? members.filter((m) => m.news).map((m) => m.id)),
+        ),
       };
     },
   };

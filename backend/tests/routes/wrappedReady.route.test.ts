@@ -162,6 +162,31 @@ describe("telling members their Wrapped is ready", () => {
     expect(told()).toEqual([]);
   });
 
+  it("names who publishing would tell, then who it told", async () => {
+    at(OPEN);
+    const { app, send, state } = setup();
+    const audience = async () =>
+      (
+        await request(app)
+          .get("/api/v1/admin/wrapped/audience")
+          .set("Authorization", authHeader(ADMIN))
+      ).body;
+    const before = await audience();
+    expect(before).toEqual({
+      members: 6,
+      notified: ["devuser", "frienduser"],
+      emailed: expect.arrayContaining(["away", "devuser", "light"]),
+    });
+    expect(before.emailed).not.toContain("frienduser");
+
+    await send();
+    expect(await audience()).toEqual(before);
+
+    // Who it reached stays as it was, whatever they switch on after.
+    for (const p of state.profiles) p.email_prefs = { news: true };
+    expect(await audience()).toEqual(before);
+  });
+
   it("tells each eligible member seen lately once, and not again the next day", async () => {
     at(OPEN);
     const { app, cron, send, told, state } = setup();

@@ -208,6 +208,15 @@ export const createInMemoryEmailRepo = (
       }
       return moved;
     },
+    async sentTo(kind, since) {
+      return [
+        ...new Set(
+          state.emailMessages
+            .filter((m) => m.kind === kind && m.sent_at >= since)
+            .flatMap((m) => (m.user_id ? [m.user_id] : [])),
+        ),
+      ];
+    },
     async messages({ before, limit, group, userId }) {
       const statuses: readonly string[] | null = group
         ? EMAIL_MESSAGE_GROUPS[group]

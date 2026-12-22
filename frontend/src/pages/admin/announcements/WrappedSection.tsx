@@ -1,11 +1,7 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { ArrowUpRight, Gift } from "lucide-react";
-import {
-    WRAPPED_CLOSES_DAY,
-    WRAPPED_MIN_GAMES,
-    wrappedPath,
-} from "@playrates/shared";
+import { wrappedPath } from "@playrates/shared";
 import { cardClass } from "../../../components/ui/cardClass";
 import { buttonClass } from "../../../components/ui/buttonClass";
 import Button from "../../../components/ui/Button";
@@ -15,19 +11,22 @@ import { useAuth } from "../../../contexts/AuthContext";
 import { useNotify } from "../../../contexts/NotificationContext";
 import {
     useAdminWrapped,
+    useAdminWrappedAudience,
     usePublishWrapped,
 } from "../../../hooks/queries/useAdmin";
 import { cn } from "../../../lib/cn";
-import { formatDate } from "../../../lib/format";
+import { formatCountOf, formatDate } from "../../../lib/format";
 import { wrappedState } from "../lib/wrappedState";
+import WrappedReach from "./WrappedReach";
 
 /**
  * The year's Wrapped, published by hand: until then only admins can see
  * it, so each year's can be changed and looked over first. Publishing puts
- * it on home pages and profiles and tells everyone at once, and only then.
+ * it on home pages and profiles and tells people at once, and only then.
  */
 const WrappedSection = () => {
     const { data: wrapped, isPending } = useAdminWrapped();
+    const { data: reach } = useAdminWrappedAudience();
     const publish = usePublishWrapped();
     const notify = useNotify();
     const { user } = useAuth();
@@ -91,13 +90,7 @@ const WrappedSection = () => {
                 </div>
             </div>
 
-            <p className="text-body-sm text-content-secondary">
-                Publishing puts it on everyone’s home page and profile, gives
-                every member with at least {WRAPPED_MIN_GAMES} games this year,
-                seen in the last 90 days, a notification, and emails everyone
-                who gets news. It leaves home pages and profiles after{" "}
-                {WRAPPED_CLOSES_DAY} January.
-            </p>
+            <WrappedReach wrapped={wrapped} />
 
             <div className="flex flex-col gap-2 sm:flex-row">
                 <Button
@@ -114,7 +107,9 @@ const WrappedSection = () => {
                         to={wrappedPath(user.username, wrapped.year)}
                         className={buttonClass("secondary", "w-full sm:w-auto")}
                     >
-                        Look over yours first
+                        {state === "published"
+                            ? "Look at yours"
+                            : "Look over yours first"}
                         <ArrowUpRight size={16} aria-hidden />
                     </Link>
                 )}
@@ -123,7 +118,11 @@ const WrappedSection = () => {
             {confirming && (
                 <ConfirmPopup
                     title={`Publish ${title}?`}
-                    body="It goes on everyone’s home page and profile now, everyone with a Wrapped gets a notification, and everyone who gets news gets the email. It can’t be taken back."
+                    body={`${
+                        reach
+                            ? `${formatCountOf(reach.notified.length, "member gets", "members get")} a notification and ${formatCountOf(reach.emailed.length, "member gets", "members get")} the email, right away.`
+                            : "Everyone with a Wrapped gets a notification and everyone with news emails on gets the email, right away."
+                    } It can’t be taken back.`}
                     confirmLabel="Publish"
                     tone="neutral"
                     isPending={publish.isPending}
