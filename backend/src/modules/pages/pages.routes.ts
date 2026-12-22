@@ -211,6 +211,11 @@ export const createPagesRouter = ({
     }),
   );
 
+  // A topic for a few days in December 2026, long enough to be in the
+  // sitemap.
+  router.get("/community/topic/parents", (_req, res) =>
+    res.redirect(301, "/community"),
+  );
   router.get(
     "/community/topic/:topic",
     render((req) => service.topic(String(req.params.topic))),

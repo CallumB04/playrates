@@ -1,4 +1,8 @@
-import { TOPIC_WORDS, type ThreadSubject } from "@playrates/shared";
+import {
+    TOPIC_WORDS,
+    type ThreadCategory,
+    type ThreadSubject,
+} from "@playrates/shared";
 
 export const threadPath = (threadId: number) => `/community/thread/${threadId}`;
 
@@ -8,6 +12,10 @@ export const newThreadPath = (gameId?: number, topic?: string) =>
         : topic
           ? `/community/new?topic=${topic}`
           : "/community/new";
+
+/** The community list narrowed to one category, or all of it. */
+export const categoryPath = (category?: ThreadCategory) =>
+    category ? `/community?topic=${category}` : "/community";
 
 /** The community list narrowed to threads someone started or replied to. */
 export const participantThreadsPath = (username: string) =>

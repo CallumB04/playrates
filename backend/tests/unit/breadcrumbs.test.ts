@@ -59,14 +59,11 @@ describe("breadcrumb trails", () => {
     });
   });
 
-  it("puts a topic under the community, and its threads and new ones under it", () => {
+  it("puts topics and every thread under the community, and new ones under their topic", () => {
     expect(topicTrail("retro")).toEqual([
       { name: "Community", path: "/community" },
       { name: "Retro and collecting", path: "/community/topic/retro" },
     ]);
-    expect(
-      names(threadTrail({ id: 4, title: "Shelves", topic: "retro" })),
-    ).toEqual(["Community", "Retro and collecting", "Shelves"]);
     expect(names(threadTrail({ id: 4, title: "Shelves" }))).toEqual([
       "Community",
       "Shelves",

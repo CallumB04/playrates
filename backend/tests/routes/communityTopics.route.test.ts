@@ -16,7 +16,7 @@ import {
 
 const as = (user: string) => ({ Authorization: authHeader(user) });
 
-/** A game thread, a retro thread by USER_B and a parents thread by USER_A. */
+/** A game thread, a retro thread by USER_B and a general thread by USER_A. */
 const topicSeed = () => ({
   ...baseSeed(),
   communityThreads: [
@@ -33,7 +33,7 @@ const topicSeed = () => ({
       id: 3,
       subject_kind: "topic",
       game_id: null,
-      topic: "parents",
+      topic: "general",
       title: "Good first games for a seven year old",
     }),
   ],
@@ -140,6 +140,52 @@ describe("threads about a topic", () => {
     expect(response.body.meta.total).toBe(1);
   });
 
+  it("narrows the list to threads about games", async () => {
+    const { app } = buildTestApp({ seed: topicSeed() });
+
+    const response = await request(app).get(
+      "/api/v1/community/threads?topic=games",
+    );
+
+    expect(response.body.data.map((t: { id: number }) => t.id)).toEqual([1]);
+    expect(response.body.meta.total).toBe(1);
+  });
+
+  it("takes Parents, a retired topic, as General from a tab still open", async () => {
+    const { app } = buildTestApp({ seed: topicSeed() });
+
+    const list = await request(app).get(
+      "/api/v1/community/threads?topic=parents",
+    );
+    expect(list.body.data.map((t: { id: number }) => t.id)).toEqual([3]);
+
+    const created = await request(app)
+      .post("/api/v1/community/threads")
+      .set(as(USER_A))
+      .send({
+        subject: { kind: "topic", topic: "parents" },
+        title: "Playing together",
+        body: doc("Any ideas?"),
+      });
+    expect(created.status).toBe(201);
+    expect(created.body.thread.subject.topic).toBe("general");
+  });
+
+  it("refuses to start a thread in Games without a game", async () => {
+    const { app } = buildTestApp({ seed: baseSeed() });
+
+    const response = await request(app)
+      .post("/api/v1/community/threads")
+      .set(as(USER_A))
+      .send({
+        subject: { kind: "topic", topic: "games" },
+        title: "Hello there",
+        body: doc("Hello"),
+      });
+
+    expect(response.status).toBe(422);
+  });
+
   it("refuses to narrow by a topic that isn't on the list", async () => {
     const { app } = buildTestApp({ seed: topicSeed() });
 
@@ -182,9 +228,9 @@ describe("threads about a topic", () => {
         .status,
     ).toBe(404);
 
-    // USER_B was blocked, and doesn't see USER_A's parents thread either.
+    // USER_B was blocked, and doesn't see USER_A's general thread either.
     const blocked = await request(app)
-      .get("/api/v1/community/threads?topic=parents")
+      .get("/api/v1/community/threads?topic=general")
       .set(as(USER_B));
     expect(blocked.body.data).toEqual([]);
     expect(
@@ -257,6 +303,25 @@ describe("a topic's page for search engines", () => {
     expect(response.text).not.toContain("noindex");
   });
 
+  it("has one for the threads about games", async () => {
+    const { app } = buildTestApp({ seed: topicSeed() });
+
+    const response = await request(app).get("/community/topic/games");
+
+    expect(response.text).toContain("<title>Games / PlayRates</title>");
+    expect(response.text).toContain("Best side quest?");
+    expect(response.text).not.toContain("Cleaning cartridge contacts");
+  });
+
+  it("sends the retired Parents page to the community", async () => {
+    const { app } = buildTestApp({ seed: topicSeed() });
+
+    const response = await request(app).get("/community/topic/parents");
+
+    expect(response.status).toBe(301);
+    expect(response.headers.location).toBe("/community");
+  });
+
   it("is a 404 for a topic that isn't on the list", async () => {
     const { app } = buildTestApp({ seed: topicSeed() });
 
@@ -279,7 +344,7 @@ describe("a topic's page for search engines", () => {
 
     const response = await request(app).get("/sitemaps/pages.xml");
 
-    for (const topic of ["general", "retro", "lfg", "parents"]) {
+    for (const topic of ["games", "general", "retro", "lfg"]) {
       expect(response.text).toContain(
         `https://playrates.app/community/topic/${topic}`,
       );

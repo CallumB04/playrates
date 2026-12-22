@@ -1,3 +1,4 @@
+import { WRAPPED_MIN_GAMES } from "@playrates/shared";
 import type { WrappedRepository } from "../../src/modules/wrapped/wrapped.repository.js";
 import {
   toSiteWrapped,
@@ -57,14 +58,17 @@ export const createInMemoryWrapped = (
   const inYear = (year: number, includeSexual: boolean) =>
     visible(includeSexual).filter((log) => playedOn(log, year) !== null);
 
-  /** A member's year: by dates, or by when they logged with none dated. */
+  /** A member's year: by dates or, with too few dated for a Wrapped, the
+   *  undated games they logged in it as well. */
   const yearOf = (userId: string, year: number, includeSexual: boolean) => {
     const mine = visible(includeSexual).filter((l) => l.user_id === userId);
     const dated = mine.filter((l) => playedOn(l, year) !== null);
-    return dated.length > 0
+    return new Set(dated.map((l) => l.game_id)).size >= WRAPPED_MIN_GAMES
       ? { logs: dated, byLogged: false }
       : {
-          logs: mine.filter((l) => loggedOn(l, year) !== null),
+          logs: mine.filter(
+            (l) => (playedOn(l, year) ?? loggedOn(l, year)) !== null,
+          ),
           byLogged: true,
         };
   };

@@ -29,6 +29,8 @@ import PageBackdrop, {
     BrandBackdrop,
     TALL_BACKDROP_OFFSET,
 } from "../../components/layout/PageBackdrop";
+import { categoryPath, subjectLabel } from "../../components/community/paths";
+import { subjectArt } from "../../components/community/subjectArt";
 import MessageItem, {
     type MessageActions,
 } from "../../components/community/MessageItem";
@@ -241,10 +243,7 @@ const ThreadPage = () => {
             )}
         >
             <Breadcrumbs
-                trail={threadTrail({
-                    ...data.thread,
-                    topic: subject.kind === "topic" ? subject.topic : null,
-                })}
+                trail={threadTrail(data.thread)}
                 className="on-backdrop"
             />
 
@@ -465,22 +464,28 @@ const replyCount = (detail: ThreadDetail): number =>
 
 const ThreadHeader = ({ detail }: { detail: ThreadDetail }) => {
     const { thread } = detail;
-    const game = thread.subject.kind === "game" ? thread.subject.game : null;
+    const { subject } = thread;
+    const about =
+        subject.kind === "game"
+            ? `/game/${subject.game.id}`
+            : subject.kind === "topic"
+              ? categoryPath(subject.topic)
+              : null;
 
     return (
         <header className="flex flex-col gap-3 on-backdrop">
-            {game && (
+            {about && (
                 <Link
-                    to={`/game/${game.id}`}
+                    to={about}
                     className="group inline-flex min-h-11 w-max max-w-full items-center gap-2.5 sm:min-h-0"
                 >
                     <GameCover
-                        coverUrl={game.coverUrl}
-                        title={game.title}
+                        coverUrl={subjectArt(thread).cover}
+                        title=""
                         className="aspect-3/4 w-8 shrink-0 overflow-hidden rounded-xs shadow-cover"
                     />
                     <span className="truncate text-label font-medium text-content-secondary group-hover:text-brand-text">
-                        {game.title}
+                        {subjectLabel(subject)}
                     </span>
                 </Link>
             )}

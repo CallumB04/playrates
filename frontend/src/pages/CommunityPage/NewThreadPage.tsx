@@ -7,7 +7,6 @@ import {
     isEmptyDoc,
     isThreadTopic,
     newThreadTrail,
-    topicPath,
     type RichTextDoc,
     type ThreadTopic,
 } from "@playrates/shared";
@@ -35,10 +34,10 @@ import {
     readThreadDraft,
     writeThreadDraft,
 } from "../../lib/drafts";
-import { threadPath } from "../../components/community/paths";
+import { categoryPath, threadPath } from "../../components/community/paths";
 import SubmitHint from "../../components/community/SubmitHint";
 import HouseRules from "../../components/community/HouseRules";
-import { TopicIcon } from "../../components/community/ThreadStats";
+import { topicCover } from "../../components/community/subjectArt";
 import { cn } from "../../lib/cn";
 import SegmentedChoice from "../../components/ui/SegmentedChoice";
 
@@ -86,7 +85,8 @@ const NewThreadPage = () => {
             (draft.game || (draft.topic && draft.topic !== presetTopic))
         )
             return null;
-        return draft;
+        // One kept from when there was a topic there no longer is.
+        return isThreadTopic(draft.topic) ? draft : { ...draft, topic: null };
     });
     const [kind, setKind] = useState<SubjectKind>(
         restored?.topic || (!restored?.game && presetTopic) ? "topic" : "game"
@@ -199,11 +199,7 @@ const NewThreadPage = () => {
         }
     };
 
-    const backTo = presetId
-        ? `/game/${presetId}`
-        : presetTopic
-          ? topicPath(presetTopic)
-          : "/community";
+    const backTo = presetId ? `/game/${presetId}` : categoryPath(presetTopic);
 
     return (
         <div className="mx-auto flex w-full max-w-3xl flex-col gap-5">
@@ -269,7 +265,7 @@ const NewThreadPage = () => {
                             <legend className="mb-2 text-label-sm text-content-muted">
                                 Topic
                             </legend>
-                            <div className="grid gap-2 sm:grid-cols-2">
+                            <div className="grid gap-2 sm:grid-cols-3">
                                 {THREAD_TOPICS.map((value) => (
                                     <label
                                         key={value}
@@ -288,10 +284,10 @@ const NewThreadPage = () => {
                                             onChange={() => setTopic(value)}
                                             className="accent-brand"
                                         />
-                                        <TopicIcon
-                                            topic={value}
-                                            size={16}
-                                            className="shrink-0 text-brand-text"
+                                        <img
+                                            src={topicCover(value, 0)}
+                                            alt=""
+                                            className="aspect-3/4 w-8 shrink-0 rounded-xs object-cover"
                                         />
                                         {TOPIC_WORDS[value].name}
                                     </label>

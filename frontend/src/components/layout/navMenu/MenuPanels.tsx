@@ -30,6 +30,7 @@ import { useEvents } from "../../../hooks/queries/useEvents";
 import { useGames } from "../../../hooks/queries/useGames";
 import { popularOfYear } from "../../../lib/popularOfYear";
 import { newThreadPath, subjectLabel, threadPath } from "../../community/paths";
+import { subjectArt } from "../../community/subjectArt";
 import EventDate from "../../events/EventDate";
 import EventLogo from "../../events/EventLogo";
 import Skeleton from "../../ui/Skeleton";
@@ -290,7 +291,7 @@ const CommunityPanel = ({ onNavigate }: PanelProps) => {
     const { data: trending, isPending } = useTrendingThreads(3);
     const { data: patchNotes } = usePatchNotes();
     const [top, ...rest] = trending ?? [];
-    const topGame = top?.subject.kind === "game" ? top.subject.game : null;
+    const topArt = top && subjectArt(top);
     return (
         <>
             <div className="flex gap-3">
@@ -303,34 +304,28 @@ const CommunityPanel = ({ onNavigate }: PanelProps) => {
                             onNavigate={onNavigate}
                             media={
                                 <>
-                                    <Art
-                                        url={
-                                            topGame?.artworkUrl ??
-                                            topGame?.coverUrl
-                                        }
-                                    />
-                                    {/* The game it's about, on its art. */}
-                                    {topGame?.coverUrl && (
-                                        <img
-                                            src={igdbSized(
-                                                topGame.coverUrl,
-                                                "cover_big"
-                                            )}
-                                            alt=""
-                                            decoding="async"
-                                            className="absolute bottom-2 left-2 aspect-3/4 w-11 rounded-xs object-cover shadow-lifted ring-1 ring-strong"
-                                        />
-                                    )}
+                                    <Art url={topArt?.backdrop} />
+                                    {/* What it's about, on its art. */}
+                                    {topArt?.cover &&
+                                        topArt.cover !== topArt.backdrop && (
+                                            <img
+                                                src={igdbSized(
+                                                    topArt.cover,
+                                                    "cover_big"
+                                                )}
+                                                alt=""
+                                                decoding="async"
+                                                className="absolute bottom-2 left-2 aspect-3/4 w-11 rounded-xs object-cover shadow-lifted ring-1 ring-strong"
+                                            />
+                                        )}
                                 </>
                             }
                         >
                             <TrendRank rank={top.rank} />
                             <FeatureTitle>{top.title}</FeatureTitle>
-                            {topGame && (
-                                <p className="truncate text-label-sm text-content-muted">
-                                    {topGame.title}
-                                </p>
-                            )}
+                            <p className="truncate text-label-sm text-content-muted">
+                                {subjectLabel(top.subject)}
+                            </p>
                         </Feature>
                     )
                 )}

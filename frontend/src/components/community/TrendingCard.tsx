@@ -5,8 +5,9 @@ import GameCover from "../game/GameCover";
 import { cn } from "../../lib/cn";
 import ActivitySparkline from "./ActivitySparkline";
 import ArtBackdrop from "../game/ArtBackdrop";
-import { MessageCount, PeopleCount, TopicTile } from "./ThreadStats";
+import { MessageCount, PeopleCount } from "./ThreadStats";
 import { subjectLabel, threadPath } from "./paths";
+import { subjectArt } from "./subjectArt";
 
 /* A colour for each place: the brand's for the leader, and #2 and #3 a
    colour of their own, so the leader still stands out. */
@@ -39,8 +40,8 @@ interface TrendingCardProps {
 /** A trending thread on its game's art: the community page's runners-up,
  *  and the home page's three. */
 const TrendingCard = ({ thread, tone }: TrendingCardProps) => {
-    const game = thread.subject.kind === "game" ? thread.subject.game : null;
-    const topic = thread.subject.kind === "topic" ? thread.subject.topic : null;
+    const hasSubject = thread.subject.kind !== "patch_notes";
+    const art = subjectArt(thread);
     const colours = TONES[tone];
     const Mark = colours.icon;
 
@@ -54,21 +55,15 @@ const TrendingCard = ({ thread, tone }: TrendingCardProps) => {
                 colours.border
             )}
         >
-            <ArtBackdrop url={game?.artworkUrl} fade="down" />
+            <ArtBackdrop url={art.backdrop} fade="down" />
 
             <span className="relative flex min-w-0 flex-1 gap-3.5 p-3.5">
-                {game && (
+                {hasSubject && (
                     <GameCover
                         sizes="48px"
-                        coverUrl={game.coverUrl}
-                        title={game.title}
+                        coverUrl={art.cover}
+                        title={subjectLabel(thread.subject)}
                         className="aspect-3/4 w-12 shrink-0 self-start overflow-hidden rounded-xs shadow-cover"
-                    />
-                )}
-                {topic && (
-                    <TopicTile
-                        topic={topic}
-                        className="w-12 shrink-0 self-start"
                     />
                 )}
                 <span className="flex min-w-0 flex-1 flex-col gap-1">
@@ -86,7 +81,7 @@ const TrendingCard = ({ thread, tone }: TrendingCardProps) => {
                         >
                             #{thread.rank}
                         </span>
-                        {(game || topic) && (
+                        {hasSubject && (
                             <span className="truncate text-content-secondary">
                                 {subjectLabel(thread.subject)}
                             </span>

@@ -33,19 +33,46 @@ const open = (route: string) =>
 
 describe("NewThreadPage", () => {
     it("starts on the topic it was opened from, with the way back to it", async () => {
-        open("/community/new?topic=parents");
+        open("/community/new?topic=retro");
 
         expect(
-            await screen.findByRole("radio", { name: "Parents" })
+            await screen.findByRole("radio", { name: "Retro and collecting" })
         ).toBeChecked();
         // The trail, drawn twice for the two widths.
-        for (const link of screen.getAllByRole("link", { name: "Parents" })) {
-            expect(link).toHaveAttribute("href", "/community/topic/parents");
+        for (const link of screen.getAllByRole("link", {
+            name: "Retro and collecting",
+        })) {
+            expect(link).toHaveAttribute("href", "/community/topic/retro");
         }
         expect(screen.getByRole("link", { name: "Cancel" })).toHaveAttribute(
             "href",
-            "/community/topic/parents"
+            "/community?topic=retro"
         );
+    });
+
+    it("leaves a draft's topic unpicked where there no longer is one", async () => {
+        memory.set(
+            "playrates-draft:thread",
+            JSON.stringify({
+                game: null,
+                topic: "parents",
+                title: "Good co-op games?",
+                body: null,
+            })
+        );
+        open("/community/new");
+
+        expect(await screen.findByLabelText(/Title/)).toHaveValue(
+            "Good co-op games?"
+        );
+        await userEvent
+            .setup()
+            .click(screen.getByRole("radio", { name: "A topic" }));
+        for (const topic of ["General", "Looking for group"]) {
+            expect(
+                screen.getByRole("radio", { name: topic })
+            ).not.toBeChecked();
+        }
     });
 
     it("asks for a topic once it's switched to one", async () => {

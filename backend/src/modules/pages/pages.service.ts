@@ -30,8 +30,8 @@ import {
   threadTrail,
   topicTrail,
   topicPath,
-  isThreadTopic,
-  THREAD_TOPICS,
+  isThreadCategory,
+  THREAD_CATEGORIES,
   TOPIC_WORDS,
   EVENTS_CRUMB,
   EVENTS_WORDS,
@@ -479,7 +479,7 @@ export const createPagesService = (
   };
 
   const topicLinks = () =>
-    THREAD_TOPICS.map((topic) => ({
+    THREAD_CATEGORIES.map((topic) => ({
       href: topicPath(topic),
       label: TOPIC_WORDS[topic].name,
     }));
@@ -999,9 +999,9 @@ export const createPagesService = (
       };
     },
 
-    /** A topic's threads, the busiest first. Only the topics there are. */
+    /** One category's threads, the busiest first. Only the ones there are. */
     async topic(slug: string): Promise<HeadMeta | null> {
-      if (!isThreadTopic(slug)) return null;
+      if (!isThreadCategory(slug)) return null;
       const words = TOPIC_WORDS[slug];
       const path = topicPath(slug);
       const { rows } = await repos.community.listThreads({

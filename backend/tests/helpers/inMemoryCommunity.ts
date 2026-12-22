@@ -152,7 +152,11 @@ export const createInMemoryCommunity = (
       const rows = cards()
         .filter((c) => c.subject_kind !== "patch_notes")
         .filter((c) => gameId === undefined || c.game_id === gameId)
-        .filter((c) => topic === undefined || c.topic === topic)
+        .filter(
+          (c) =>
+            !topic ||
+            (topic === "games" ? c.subject_kind === "game" : c.topic === topic),
+        )
         .filter((c) => !participantId || joined.has(c.id))
         .filter((c) => !search || matches(c, search))
         .filter((c) => showSexualContent || !c.game_has_sexual_content)
