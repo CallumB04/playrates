@@ -26,9 +26,11 @@ select is(
 
 insert into games (slug, title) values
     ('cd-alpha', 'CD Alpha 100%'), ('cd-beta', 'CD Beta'), ('cd-gamma', 'CD Gamma');
+-- Its own genres: a clean database has none.
+insert into genres (slug, name) values ('cd-one', 'CD One'), ('cd-two', 'CD Two');
 insert into game_genres (game_id, genre_slug)
 select g.id, x.slug
-from games g cross join (select slug from genres order by slug limit 2) x
+from games g cross join (values ('cd-one'), ('cd-two')) x (slug)
 where g.slug = 'cd-alpha';
 
 -- Alpha is played on one console and wished for on another.
@@ -59,7 +61,7 @@ select is(pg_temp.shelf(p_title => '%bEt%'), 'cd-beta', 'by title, whatever the 
 select is(pg_temp.shelf(p_title => '%100\%%'), 'cd-alpha', 'an escaped % is only a %');
 select is(pg_temp.shelf('played', p_systems => array['atari-2600']), 'cd-beta',
     'by console, counting only logs on that shelf');
-select is(pg_temp.shelf(p_genres => (select array_agg(slug) from genres)), 'cd-alpha',
+select is(pg_temp.shelf(p_genres => array['cd-one', 'cd-two']), 'cd-alpha',
     'by genre, once though it has two of them');
 select is(pg_temp.shelf(p_common => 'ba200000-0000-4000-8000-000000000002'), 'cd-beta',
     'by what someone else has logged, wishlist included');
