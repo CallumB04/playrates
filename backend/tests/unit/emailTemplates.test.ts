@@ -619,6 +619,7 @@ describe("the top of every email", () => {
 describe("the Wrapped email", () => {
   const empty = {
     members: 0,
+    totalMembers: 0,
     gamesPlayed: 0,
     gamesFinished: 0,
     hoursPlayed: 0,
@@ -645,8 +646,14 @@ describe("the Wrapped email", () => {
   });
 
   it("thanks everyone in the first year only", () => {
-    const first = wrappedNewsEmail({ year: 2026, site: SAMPLE_SITE_YEAR }, links);
-    const later = wrappedNewsEmail({ year: 2027, site: SAMPLE_SITE_YEAR }, links);
+    const first = wrappedNewsEmail(
+      { year: 2026, site: SAMPLE_SITE_YEAR },
+      links,
+    );
+    const later = wrappedNewsEmail(
+      { year: 2027, site: SAMPLE_SITE_YEAR },
+      links,
+    );
     expect(first.text).toContain("first couple of months of PlayRates");
     expect(later.text).not.toContain("Merry Christmas");
     expect(later.text).not.toContain("Callum");
@@ -667,6 +674,36 @@ describe("the Wrapped email", () => {
       links,
     );
     expect(lone.html).not.toContain("The game most of you played");
+  });
+
+  it("counts every member, not only those with a dated game", () => {
+    const { html, text } = wrappedNewsEmail(
+      {
+        year: 2026,
+        site: { ...SAMPLE_SITE_YEAR, members: 50, totalMembers: 75 },
+      },
+      links,
+    );
+    expect(html).toContain(">75</p>");
+    expect(html).not.toContain(">50</p>");
+    expect(text).toContain("between 75 members");
+  });
+
+  it("leaves the card out when under half the members have a dated game", () => {
+    const site = { ...SAMPLE_SITE_YEAR, totalMembers: 75 };
+    const few = wrappedNewsEmail(
+      { year: 2026, site: { ...site, members: 6 } },
+      links,
+    );
+    expect(few.html).not.toContain("PlayRates in 2026");
+    expect(few.text).not.toContain("PlayRates in 2026");
+    expect(few.text).not.toContain("how the whole of PlayRates did");
+    expect(few.html).toContain("See your PlayRates Wrapped");
+    const half = wrappedNewsEmail(
+      { year: 2026, site: { ...site, members: 38 } },
+      links,
+    );
+    expect(half.html).toContain("PlayRates in 2026");
   });
 
   it("draws a top game without a cover as a title alone", () => {

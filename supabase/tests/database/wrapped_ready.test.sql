@@ -4,7 +4,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 set search_path = public, extensions;
-select plan(7);
+select plan(8);
 
 insert into auth.users (id, email, raw_user_meta_data) values
     ('c3100000-0000-4000-8000-000000000001', 'wrr1@test.test', '{"username":"wrr_one"}'),
@@ -12,12 +12,13 @@ insert into auth.users (id, email, raw_user_meta_data) values
     ('c3300000-0000-4000-8000-000000000003', 'wrr3@test.test', '{"username":"wrr_three"}'),
     ('c3400000-0000-4000-8000-000000000004', 'wrr4@test.test', '{"username":"wrr_four"}'),
     ('c3500000-0000-4000-8000-000000000005', 'wrr5@test.test', '{"username":"wrr_five"}'),
-    ('c3600000-0000-4000-8000-000000000006', 'wrr6@test.test', '{"username":"wrr_six"}');
+    ('c3600000-0000-4000-8000-000000000006', 'wrr6@test.test', '{"username":"wrr_six"}'),
+    ('c3700000-0000-4000-8000-000000000007', 'wrr7@test.test', '{"username":"wrr_seven"}');
 
 update public.profiles set last_seen_at = '2033-06-01'
 where id in ('c3100000-0000-4000-8000-000000000001', 'c3200000-0000-4000-8000-000000000002',
              'c3400000-0000-4000-8000-000000000004', 'c3500000-0000-4000-8000-000000000005',
-             'c3600000-0000-4000-8000-000000000006');
+             'c3600000-0000-4000-8000-000000000006', 'c3700000-0000-4000-8000-000000000007');
 update public.profiles set last_seen_at = '2033-01-01'
 where id = 'c3300000-0000-4000-8000-000000000003';
 update public.profiles set show_sexual_content = true
@@ -51,6 +52,10 @@ values
     ('c3600000-0000-4000-8000-000000000006', 990301, 'played', null, null, '2033-04-01', null),
     ('c3600000-0000-4000-8000-000000000006', 990302, 'played', null, null, '2033-04-01', null),
     ('c3600000-0000-4000-8000-000000000006', 990303, 'played', null, null, '2033-04-01', null),
+    -- Seven: the same, but for one game dated in the year.
+    ('c3700000-0000-4000-8000-000000000007', 990301, 'played', null, null, '2033-04-01', null),
+    ('c3700000-0000-4000-8000-000000000007', 990302, 'played', null, null, '2033-04-01', null),
+    ('c3700000-0000-4000-8000-000000000007', 990303, 'played', null, '2033-04-01', '2033-04-01', null),
     -- Three: enough games, but not seen lately.
     ('c3300000-0000-4000-8000-000000000003', 990301, 'played', null, '2033-02-01', '2030-01-01', null),
     ('c3300000-0000-4000-8000-000000000003', 990302, 'played', null, '2033-02-01', '2030-01-01', null),
@@ -68,8 +73,10 @@ select user_id from wrapped_ready_members(2033, '2033-03-01', 3);
 
 select ok(exists (select 1 from ready where user_id = 'c3100000-0000-4000-8000-000000000001'),
     'tells a member with enough games in the year, by a start or a finish');
-select ok(not exists (select 1 from ready where user_id = 'c3600000-0000-4000-8000-000000000006'),
-    'leaves out a member whose games were only logged in the year');
+select ok(exists (select 1 from ready where user_id = 'c3600000-0000-4000-8000-000000000006'),
+    'tells a member with nothing dated in the year, by what they logged in it');
+select ok(not exists (select 1 from ready where user_id = 'c3700000-0000-4000-8000-000000000007'),
+    'goes by dates alone once one game is dated in the year');
 select ok(not exists (select 1 from ready where user_id = 'c3200000-0000-4000-8000-000000000002'),
     'counts a game once, and not one finished in 2019 and made this year');
 select ok(not exists (select 1 from ready where user_id = 'c3300000-0000-4000-8000-000000000003'),

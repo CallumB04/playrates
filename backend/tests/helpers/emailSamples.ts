@@ -24,7 +24,8 @@ const box = (id: string) =>
 
 /** The whole site's year, as public.site_wrapped might find it. */
 export const SAMPLE_SITE_YEAR: SiteWrapped = {
-  members: 1284,
+  members: 903,
+  totalMembers: 1284,
   gamesPlayed: 15032,
   gamesFinished: 6120,
   hoursPlayed: 402118,

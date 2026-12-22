@@ -4,7 +4,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 set search_path = public, extensions;
-select plan(8);
+select plan(9);
 
 insert into auth.users (id, email, raw_user_meta_data) values
     ('c4100000-0000-4000-8000-000000000001', 'sw1@test.test', '{"username":"sw_one"}'),
@@ -30,6 +30,8 @@ values
     ('c4200000-0000-4000-8000-000000000002', 990403, 'played', 'finished', 99, null, '2034-03-01', '2030-01-01');
 
 select is((site_wrapped(2034)->>'members')::int, 2, 'counts the members who played a game in the year');
+select is((site_wrapped(2034)->>'totalMembers')::int, (select count(*)::int from profiles),
+    'counts everyone with an account, whatever they logged');
 select is((site_wrapped(2034)->>'gamesPlayed')::int, 2, 'counts each member''s games once, played ones only');
 select is((site_wrapped(2034)->>'gamesFinished')::int, 1, 'counts the finishes');
 select is((site_wrapped(2034)->>'hoursPlayed')::numeric, 14::numeric, 'adds the hours, rounded, leaving out adult games');

@@ -20,12 +20,22 @@ const playedOn = (log: GameLogRow, year: number) =>
       ? log.start_date
       : null;
 
+/** public.wrapped_logged_on: the day an undated, played log was made, or
+ *  null when that wasn't in the year. */
+const loggedOn = (log: GameLogRow, year: number) =>
+  (log.status === "played" || log.status === "playing") &&
+  log.start_date === null &&
+  log.finish_date === null &&
+  isIn(year, log.created_at)
+    ? log.created_at.slice(0, 10)
+    : null;
+
 const isFinished = (log: GameLogRow, year: number) =>
   (log.played_status === "finished" || log.played_status === "mastered") &&
   (log.finish_date === null || isIn(year, log.finish_date));
 
 const monthOf = (log: GameLogRow, year: number) =>
-  Number(playedOn(log, year)!.slice(5, 7));
+  Number((playedOn(log, year) ?? loggedOn(log, year))!.slice(5, 7));
 
 /** Ties go the way the SQL sends them. */
 const byTitle = (a: { title: string }, b: { title: string }) =>
@@ -38,15 +48,26 @@ const byTitle = (a: { title: string }, b: { title: string }) =>
 export const createInMemoryWrapped = (
   state: InMemoryState,
 ): WrappedRepository => {
-  const inYear = (year: number, includeSexual: boolean) =>
+  const visible = (includeSexual: boolean) =>
     state.gameLogs.filter((log) => {
       const game = state.games.find((g) => g.id === log.game_id);
-      return (
-        game !== undefined &&
-        (includeSexual || !game.has_sexual_content) &&
-        playedOn(log, year) !== null
-      );
+      return game !== undefined && (includeSexual || !game.has_sexual_content);
     });
+
+  const inYear = (year: number, includeSexual: boolean) =>
+    visible(includeSexual).filter((log) => playedOn(log, year) !== null);
+
+  /** A member's year: by dates, or by when they logged with none dated. */
+  const yearOf = (userId: string, year: number, includeSexual: boolean) => {
+    const mine = visible(includeSexual).filter((l) => l.user_id === userId);
+    const dated = mine.filter((l) => playedOn(l, year) !== null);
+    return dated.length > 0
+      ? { logs: dated, byLogged: false }
+      : {
+          logs: mine.filter((l) => loggedOn(l, year) !== null),
+          byLogged: true,
+        };
+  };
 
   const gameRow = (id: number): WrappedGameRow => {
     const g = state.games.find((row) => row.id === id)!;
@@ -61,7 +82,7 @@ export const createInMemoryWrapped = (
   return {
     async forYear(userId, year, includeSexual) {
       const everyoneLogs = inYear(year, includeSexual);
-      const logs = everyoneLogs.filter((l) => l.user_id === userId);
+      const { logs, byLogged } = yearOf(userId, year, includeSexual);
 
       const perGame = [...new Set(logs.map((l) => l.game_id))].map((id) => {
         const mine = logs.filter((l) => l.game_id === id);
@@ -236,7 +257,7 @@ export const createInMemoryWrapped = (
           : null,
         lastStarted: lastStarted ? { ...lastStarted, finished_on: null } : null,
         hoursBeat:
-          hours > 0
+          hours > 0 && !byLogged
             ? Math.floor(
                 (100 * compared.filter((h) => h < hours).length) /
                   compared.length,
@@ -283,9 +304,9 @@ export const createInMemoryWrapped = (
           (p) =>
             p.last_seen_at >= since &&
             new Set(
-              inYear(year, p.show_sexual_content)
-                .filter((l) => l.user_id === p.id)
-                .map((l) => l.game_id),
+              yearOf(p.id, year, p.show_sexual_content).logs.map(
+                (l) => l.game_id,
+              ),
             ).size >= minGames,
         )
         .map((p) => p.id)
@@ -310,6 +331,7 @@ export const createInMemoryWrapped = (
         .sort((a, b) => b.members - a.members || byTitle(a, b));
       return toSiteWrapped({
         members: new Set(logs.map((l) => l.user_id)).size,
+        totalMembers: state.profiles.length,
         gamesPlayed: pairs(logs),
         gamesFinished: pairs(logs.filter((l) => isFinished(l, year))),
         hoursPlayed: logs.reduce((sum, l) => sum + (l.hours_played ?? 0), 0),

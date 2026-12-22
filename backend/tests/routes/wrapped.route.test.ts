@@ -125,6 +125,40 @@ afterEach(() => {
 });
 
 describe("a member's Wrapped", () => {
+  it("goes by the games logged this year for a member with none dated in it", async () => {
+    const undated = [1, 2, 3].map((id) =>
+      buildGameLog({
+        id,
+        game_id: id,
+        hours_played: 100,
+        start_date: null,
+        finish_date: null,
+        created_at: "2026-10-05T00:00:00.000Z",
+      }),
+    );
+    const { app } = buildTestApp({
+      seed: seed({
+        gameLogs: [
+          ...undated,
+          buildGameLog({
+            id: 4,
+            game_id: 4,
+            finish_date: "2019-01-01",
+            created_at: "2026-10-05T00:00:00.000Z",
+          }),
+        ],
+      }),
+    });
+    const res = await request(app).get(URL_2026);
+    expect(res.status).toBe(200);
+    expect(res.body).toMatchObject({
+      eligible: true,
+      gamesLogged: 3,
+      busiestMonth: 10,
+      hoursBeat: null,
+    });
+  });
+
   it("leaves out games logged this year but neither started nor finished in it", async () => {
     const { app } = buildTestApp({
       seed: seed({

@@ -223,9 +223,10 @@ describe("telling members their Wrapped is ready", () => {
     );
     expect(email.broadcasts[0]!.text).toContain("https://playrates.test/");
     expect(email.broadcasts[0]!.text).not.toContain("devuser");
-    // Three, three, three, two, and two once the adult game is left out.
+    // Three, three, three, two, and two once the adult game is left out;
+    // the admin has none, but is a member.
     expect(email.broadcasts[0]!.text).toContain(
-      "between 5 members, 13 games played",
+      "between 6 members, 13 games played",
     );
     expect(email.sent).toHaveLength(0);
 

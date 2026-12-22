@@ -2268,6 +2268,12 @@ isOneToOne: false
               "cover_url": string,"game_id": number,"slug": string,"title": string,"user_id": string
             }[]
                            },
+"wrapped_by_logged":
+{ Args: { "p_include_sexual": boolean,"p_user": string,"p_year": number }; Returns: boolean
+                           },
+"wrapped_logged_on":
+{ Args: { "p_created": string,"p_finish": string,"p_start": string,"p_status": string,"p_year": number }; Returns: string
+                           },
 "wrapped_played_on":
 { Args: { "p_finish": string,"p_start": string,"p_year": number }; Returns: string
                            },
