@@ -59,7 +59,7 @@ export const reelOf = <T extends Pickable>(
         const start = out.length;
         while (out.length - start < length) {
             const recent = new Set(
-                out.slice(out.length - gap).map((c) => c.game.id)
+                out.slice(Math.max(0, out.length - gap)).map((c) => c.game.id)
             );
             const free = others.filter((c) => !recent.has(c.game.id));
             const from = free.length > 0 ? free : others;
