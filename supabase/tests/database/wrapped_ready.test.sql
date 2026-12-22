@@ -30,6 +30,7 @@ values
     (990301, 'wrr-a', 'WRR A', false),
     (990302, 'wrr-b', 'WRR B', false),
     (990303, 'wrr-c', 'WRR C', false),
+    (990305, 'wrr-d', 'WRR D', false),
     (990304, 'wrr-adult', 'WRR Adult', true);
 
 insert into platforms (slug, display_name, sort_order)
@@ -39,7 +40,9 @@ values ('wrr-a', 'wrrfam', 'Wrapped ready A', 1) on conflict do nothing;
 
 insert into game_logs (user_id, game_id, status, start_date, finish_date, created_at, system_slug)
 values
-    -- One: a finish, a start, and a start finished the year after.
+    -- One: a finish, a start, and a start finished the year after, with
+    -- an undated one that makes no fourth.
+    ('c3100000-0000-4000-8000-000000000001', 990305, 'played', null, null, '2033-04-01', null),
     ('c3100000-0000-4000-8000-000000000001', 990301, 'played', null, '2033-02-01', '2030-01-01', null),
     ('c3100000-0000-4000-8000-000000000001', 990302, 'playing', '2033-03-01', null, '2030-01-01', null),
     ('c3100000-0000-4000-8000-000000000001', 990303, 'played', '2033-12-20', '2034-01-02', '2030-01-01', null),
@@ -75,8 +78,8 @@ select ok(exists (select 1 from ready where user_id = 'c3100000-0000-4000-8000-0
     'tells a member with enough games in the year, by a start or a finish');
 select ok(exists (select 1 from ready where user_id = 'c3600000-0000-4000-8000-000000000006'),
     'tells a member with nothing dated in the year, by what they logged in it');
-select ok(not exists (select 1 from ready where user_id = 'c3700000-0000-4000-8000-000000000007'),
-    'goes by dates alone once one game is dated in the year');
+select ok(exists (select 1 from ready where user_id = 'c3700000-0000-4000-8000-000000000007'),
+    'tells one with too few dated, by those and the undated together');
 select ok(not exists (select 1 from ready where user_id = 'c3200000-0000-4000-8000-000000000002'),
     'counts a game once, and not one finished in 2019 and made this year');
 select ok(not exists (select 1 from ready where user_id = 'c3300000-0000-4000-8000-000000000003'),
@@ -88,7 +91,7 @@ select is(
     'counts an adult game only for a member who chose to see them');
 select is(
     (select count(*)::int from wrapped_ready_members(2033, '2033-03-01', 4)),
-    0, 'asks for as many games as it is told');
+    0, 'asks for as many as it is told, by dates alone once enough are dated');
 
 select ok(
     not has_function_privilege('authenticated',

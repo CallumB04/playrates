@@ -10,9 +10,9 @@ import {
 } from "./wrapped.mapper.js";
 
 export interface WrappedRepository {
-  /** A member's year: the games started or finished in it or, with none
-   *  dated in it, the undated ones logged in it; adult games only when
-   *  asked. */
+  /** A member's year: the games started or finished in it and, with too few
+   *  of those for a Wrapped, the undated ones logged in it; adult games only
+   *  when asked. */
   forYear(
     userId: string,
     year: number,

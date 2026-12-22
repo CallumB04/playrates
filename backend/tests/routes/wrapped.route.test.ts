@@ -159,6 +159,38 @@ describe("a member's Wrapped", () => {
     });
   });
 
+  it("counts the undated beside the dated when too few are dated for one", async () => {
+    const undated = { start_date: null, finish_date: null };
+    const { app } = buildTestApp({
+      seed: seed({
+        gameLogs: [
+          buildGameLog({
+            id: 1,
+            game_id: 1,
+            status: "playing",
+            start_date: "2026-12-14",
+            finish_date: null,
+          }),
+          ...[2, 3, 4].map((id) =>
+            buildGameLog({
+              id,
+              game_id: id,
+              ...undated,
+              created_at: "2026-10-05T00:00:00.000Z",
+            }),
+          ),
+        ],
+      }),
+    });
+    const res = await request(app).get(URL_2026);
+    expect(res.body).toMatchObject({
+      eligible: true,
+      gamesLogged: 4,
+      busiestMonth: null,
+      firstStarted: { startedOn: "2026-12-14" },
+    });
+  });
+
   it("leaves out games logged this year but neither started nor finished in it", async () => {
     const { app } = buildTestApp({
       seed: seed({

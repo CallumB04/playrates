@@ -4,7 +4,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 set search_path = public, extensions;
-select plan(38);
+select plan(42);
 
 insert into auth.users (id, email, raw_user_meta_data) values
     ('c2100000-0000-4000-8000-000000000001', 'wr1@test.test', '{"username":"wr_one"}'),
@@ -53,20 +53,25 @@ values
      null, '2031-05-01', 'wr-b', '2030-01-01'),
     ('c2100000-0000-4000-8000-000000000001', 990206, 'backlog', null, null, null,
      null, null, null, '2031-07-01'),
-    -- Member two: a February and an August, tied.
+    -- Member two: a February, a May and an August, tied.
     ('c2200000-0000-4000-8000-000000000002', 990207, 'playing', null, null, 5,
      '2031-08-01', null, null, '2030-01-01'),
     ('c2200000-0000-4000-8000-000000000002', 990208, 'playing', null, null, null,
      '2031-02-01', null, null, '2030-01-01'),
+    ('c2200000-0000-4000-8000-000000000002', 990203, 'playing', null, null, null,
+     '2031-05-01', null, null, '2030-01-01'),
     -- Member three: more hours than member one without the adult game.
     ('c2300000-0000-4000-8000-000000000003', 990201, 'playing', null, null, 50,
      '2031-04-01', null, null, '2030-01-01'),
     -- Member five: begun the year before and finished in it, begun in it and
-    -- finished the year after, and hundreds of hours only logged in it.
+    -- finished the year after, one still going, and hundreds of hours
+    -- only logged in it.
     ('c2500000-0000-4000-8000-000000000005', 990201, 'played', 'finished', null, 2,
      '2030-12-20', '2031-01-04', null, '2030-01-01'),
     ('c2500000-0000-4000-8000-000000000005', 990202, 'played', 'finished', null, 3,
      '2031-12-20', '2032-01-04', null, '2030-01-01'),
+    ('c2500000-0000-4000-8000-000000000005', 990207, 'playing', null, null, null,
+     '2031-01-05', null, null, '2030-01-01'),
     ('c2500000-0000-4000-8000-000000000005', 990203, 'playing', null, null, 900,
      null, null, null, '2031-06-01');
 -- Member four started a game and has no hours, so isn't compared.
@@ -133,8 +138,8 @@ select is((select (j->'played'->0) - 'cover_url' - 'box_art_url' from w),
     'lists them most hours first, with their months, consoles and genres');
 
 select is((select five->'longest'->>'title' from w), 'WR Second',
-    'a game with no dates is never the most played, whatever its hours');
-select is((select five->'months' from w), '[1,0,0,0,0,0,0,0,0,0,0,1]'::jsonb,
+    'with enough games dated, one with no dates never counts, whatever its hours');
+select is((select five->'months' from w), '[2,0,0,0,0,0,0,0,0,0,0,1]'::jsonb,
     'counts a game by whichever date falls in the year');
 select is((select (five->>'gamesFinished')::int from w), 1,
     'a finish the year after is not this year''s');
@@ -182,6 +187,26 @@ select ok(
     'nor call the rule itself');
 select ok((select j->'firstStarted' = 'null'::jsonb and j->'lastFinished' = 'null'::jsonb from six),
     'gives no start or finish it was never told');
+
+-- Two dated in the year is one short of a Wrapped, so the undated join them.
+insert into game_logs (user_id, game_id, status, played_status, start_date, finish_date, created_at, system_slug)
+values
+    ('c2600000-0000-4000-8000-000000000006', 990204, 'played', 'finished', '2031-02-01', '2031-03-01', '2031-10-06', null),
+    ('c2600000-0000-4000-8000-000000000006', 990208, 'playing', null, '2031-04-01', null, '2031-10-06', 'wr-a');
+create temporary table few as
+select user_wrapped('c2600000-0000-4000-8000-000000000006', 2031, false) as j;
+select is((select (j->>'gamesLogged')::int from few), 4,
+    'with too few dated for a Wrapped, counts the undated beside them');
+select is((select j->'months' from few), '[0,0,1,1,0,0,0,0,0,2,0,0]'::jsonb,
+    'the dated by their own dates');
+select is((select j->'firstFinished'->>'finished_on' from few), '2031-03-01',
+    'and names the finish it was told of');
+
+insert into game_logs (user_id, game_id, status, start_date, created_at, system_slug)
+values ('c2600000-0000-4000-8000-000000000006', 990203, 'playing', '2031-05-01', '2031-10-06', 'wr-a');
+select is(
+    (select (user_wrapped('c2600000-0000-4000-8000-000000000006', 2031, false)->>'gamesLogged')::int),
+    3, 'a third dated is enough to go by dates alone');
 
 select ok(
     not has_function_privilege('authenticated',
