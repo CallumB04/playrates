@@ -158,3 +158,7 @@ With the stack running, `npm run smoke` walks the app in a real browser at
 phone width: home, the library, a game page, signing in as `tester`, and
 opening the log editor. It saves nothing. Point it elsewhere with
 `npm run smoke -- <url>`.
+
+`npm run shots -- /community` takes pictures of a page into `shots/`, on
+desktop and phone in both themes, signed in as `tester` (`--signed-out` for a
+visitor).

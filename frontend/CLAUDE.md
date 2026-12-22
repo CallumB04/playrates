@@ -167,7 +167,7 @@ variant or tone instead of overriding it at the call site.
 - Pictures members upload get a description (the editor asks for one);
   covers use the game's title.
 - New animations are `--animate-*` tokens added to the reduced-motion list in
-  `theme.css`; motion driven from JS checks `usePrefersReducedMotion`.
+  `theme.css` (the logo's `logo-draw-*` utilities have a rule of their own); motion driven from JS checks `usePrefersReducedMotion`.
 - The app moves focus to `<main>` on navigation and has a skip link; a new
   layout keeps both.
 

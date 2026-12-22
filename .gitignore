@@ -58,5 +58,8 @@ supabase/seed/
 /marketing/tiktok/posts
 /marketing/tiktok/POSTS.md
 
+# Pictures from npm run shots
+/shots
+
 # The brand kit's working frames (marketing/brand/source/build.sh)
 /marketing/brand/source/frames
