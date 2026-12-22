@@ -10,8 +10,8 @@ import {
 } from "./wrapped.mapper.js";
 
 export interface WrappedRepository {
-  /** A member's year, counted as user_log_stats counts it; adult games
-   *  only when asked. */
+  /** A member's year: only games started or finished in it, whenever they
+   *  were logged; adult games only when asked. */
   forYear(
     userId: string,
     year: number,

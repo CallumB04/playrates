@@ -8,13 +8,24 @@ import {
 import type { GameLogRow } from "../../src/types/database.types.js";
 import type { InMemoryState } from "./inMemoryRepos.js";
 
-/** A log's day in the year, as public.user_wrapped and user_log_stats
- *  count it. */
-const playedOn = (log: GameLogRow) =>
-  log.finish_date ?? log.start_date ?? log.created_at.slice(0, 10);
+const isIn = (year: number, date: string | null) =>
+  date !== null && Number(date.slice(0, 4)) === year;
 
-const isFinished = (log: GameLogRow) =>
-  log.played_status === "finished" || log.played_status === "mastered";
+/** public.wrapped_played_on: a log's day in the year, or null when it was
+ *  neither started nor finished in it. */
+const playedOn = (log: GameLogRow, year: number) =>
+  isIn(year, log.finish_date)
+    ? log.finish_date
+    : isIn(year, log.start_date)
+      ? log.start_date
+      : null;
+
+const isFinished = (log: GameLogRow, year: number) =>
+  (log.played_status === "finished" || log.played_status === "mastered") &&
+  (log.finish_date === null || isIn(year, log.finish_date));
+
+const monthOf = (log: GameLogRow, year: number) =>
+  Number(playedOn(log, year)!.slice(5, 7));
 
 /** Ties go the way the SQL sends them. */
 const byTitle = (a: { title: string }, b: { title: string }) =>
@@ -33,7 +44,7 @@ export const createInMemoryWrapped = (
       return (
         game !== undefined &&
         (includeSexual || !game.has_sexual_content) &&
-        Number(playedOn(log).slice(0, 4)) === year
+        playedOn(log, year) !== null
       );
     });
 
@@ -67,7 +78,7 @@ export const createInMemoryWrapped = (
             timed.length === 0
               ? null
               : timed.reduce((sum, l) => sum + Number(l.hours_played), 0),
-          finished: mine.some(isFinished),
+          finished: mine.some((l) => isFinished(l, year)),
         };
       });
 
@@ -76,7 +87,7 @@ export const createInMemoryWrapped = (
         (_, m) =>
           new Set(
             logs
-              .filter((l) => Number(playedOn(l).slice(5, 7)) === m + 1)
+              .filter((l) => monthOf(l, year) === m + 1)
               .map((l) => l.game_id),
           ).size,
       );
@@ -121,7 +132,7 @@ export const createInMemoryWrapped = (
       );
 
       const finishes = logs
-        .filter((l) => isFinished(l) && l.finish_date !== null)
+        .filter((l) => isFinished(l, year) && l.finish_date !== null)
         .map((l) => ({
           ...gameRow(l.game_id),
           on: l.finish_date!,
@@ -248,9 +259,9 @@ export const createInMemoryWrapped = (
               rating:
                 g.rating === null ? null : Math.round(g.rating * 100) / 100,
               finished: g.finished,
-              months: [
-                ...new Set(mine.map((l) => Number(playedOn(l).slice(5, 7)))),
-              ].sort((a, b) => a - b),
+              months: [...new Set(mine.map((l) => monthOf(l, year)))].sort(
+                (a, b) => a - b,
+              ),
               systems: [
                 ...new Set(
                   mine.flatMap((l) => (l.system_slug ? [l.system_slug] : [])),
@@ -300,10 +311,10 @@ export const createInMemoryWrapped = (
       return toSiteWrapped({
         members: new Set(logs.map((l) => l.user_id)).size,
         gamesPlayed: pairs(logs),
-        gamesFinished: pairs(logs.filter(isFinished)),
+        gamesFinished: pairs(logs.filter((l) => isFinished(l, year))),
         hoursPlayed: logs.reduce((sum, l) => sum + (l.hours_played ?? 0), 0),
         months: Array.from({ length: 12 }, (_, m) =>
-          pairs(logs.filter((l) => Number(playedOn(l).slice(5, 7)) === m + 1)),
+          pairs(logs.filter((l) => monthOf(l, year) === m + 1)),
         ),
         topGame: top ?? null,
       });

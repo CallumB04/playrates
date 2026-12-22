@@ -2268,6 +2268,9 @@ isOneToOne: false
               "cover_url": string,"game_id": number,"slug": string,"title": string,"user_id": string
             }[]
                            },
+"wrapped_played_on":
+{ Args: { "p_finish": string,"p_start": string,"p_year": number }; Returns: string
+                           },
 "wrapped_ready_members":
 { Args: { "p_min_games": number,"p_since": string,"p_year": number }; Returns: {
               "user_id": string

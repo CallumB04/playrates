@@ -704,7 +704,7 @@ export const wrappedNewsEmail = (
 ): RenderedEmail => {
   const intro =
     "See everything you played on PlayRates this year, and share it with your friends. Here’s how the whole of PlayRates did too.";
-  const fewer = `Fewer than ${WRAPPED_MIN_GAMES} games logged this year? Add the ones you played before ${WRAPPED_CLOSES_DAY} January and yours will fill in too.`;
+  const fewer = `Fewer than ${WRAPPED_MIN_GAMES} games started or finished this year? Add those dates to your logs before ${WRAPPED_CLOSES_DAY} January and yours will fill in too.`;
   const href = url(links, "/");
   const { site } = data;
   const first = data.year === WRAPPED_FIRST_YEAR;

@@ -1,16 +1,17 @@
--- Wrapped counts a log in the year it was played, keeps adult games out
+-- Wrapped counts a log in the year it was started or finished, keeps adult games out
 -- unless asked, and is the API's alone to call. 2031, so a seeded local
 -- database has no one else in the year.
 begin;
 create extension if not exists pgtap with schema extensions;
 set search_path = public, extensions;
-select plan(24);
+select plan(28);
 
 insert into auth.users (id, email, raw_user_meta_data) values
     ('c2100000-0000-4000-8000-000000000001', 'wr1@test.test', '{"username":"wr_one"}'),
     ('c2200000-0000-4000-8000-000000000002', 'wr2@test.test', '{"username":"wr_two"}'),
     ('c2300000-0000-4000-8000-000000000003', 'wr3@test.test', '{"username":"wr_three"}'),
-    ('c2400000-0000-4000-8000-000000000004', 'wr4@test.test', '{"username":"wr_four"}');
+    ('c2400000-0000-4000-8000-000000000004', 'wr4@test.test', '{"username":"wr_four"}'),
+    ('c2500000-0000-4000-8000-000000000005', 'wr5@test.test', '{"username":"wr_five"}');
 
 insert into platforms (slug, display_name, sort_order)
 values ('wrfam', 'Wrapped family', 990) on conflict do nothing;
@@ -38,8 +39,8 @@ insert into game_genres (game_id, genre_slug) values
 insert into game_logs (user_id, game_id, status, played_status, rating, hours_played,
                        start_date, finish_date, system_slug, created_at)
 values
-    -- Member one: two finished, one started, one shelved by its creation
-    -- date, an old finish edited this year, and an adult game.
+    -- Member one: two finished, one started, one shelved this year with no
+    -- dates, an old finish edited this year, and an adult game.
     ('c2100000-0000-4000-8000-000000000001', 990201, 'played', 'finished', 9, 10,
      '2031-03-01', '2031-03-10', 'wr-a', '2030-01-01'),
     ('c2100000-0000-4000-8000-000000000001', 990202, 'played', 'mastered', 9, 20,
@@ -59,24 +60,33 @@ values
      '2031-02-01', null, null, '2030-01-01'),
     -- Member three: more hours than member one without the adult game.
     ('c2300000-0000-4000-8000-000000000003', 990201, 'playing', null, null, 50,
-     '2031-04-01', null, null, '2030-01-01');
--- Member four has a log in the year and no hours, so isn't compared.
-insert into game_logs (user_id, game_id, status, created_at)
-values ('c2400000-0000-4000-8000-000000000004', 990206, 'backlog', '2031-09-01');
+     '2031-04-01', null, null, '2030-01-01'),
+    -- Member five: begun the year before and finished in it, begun in it and
+    -- finished the year after, and hundreds of hours only logged in it.
+    ('c2500000-0000-4000-8000-000000000005', 990201, 'played', 'finished', null, 2,
+     '2030-12-20', '2031-01-04', null, '2030-01-01'),
+    ('c2500000-0000-4000-8000-000000000005', 990202, 'played', 'finished', null, 3,
+     '2031-12-20', '2032-01-04', null, '2030-01-01'),
+    ('c2500000-0000-4000-8000-000000000005', 990203, 'playing', null, null, 900,
+     null, null, null, '2031-06-01');
+-- Member four started a game and has no hours, so isn't compared.
+insert into game_logs (user_id, game_id, status, start_date)
+values ('c2400000-0000-4000-8000-000000000004', 990206, 'playing', '2031-09-01');
 
 create temporary table w as
 select user_wrapped('c2100000-0000-4000-8000-000000000001', 2031, false) as j,
        user_wrapped('c2100000-0000-4000-8000-000000000001', 2031, true) as adult,
        user_wrapped('c2200000-0000-4000-8000-000000000002', 2031, false) as two,
-       user_wrapped('c2400000-0000-4000-8000-000000000004', 2031, false) as four;
+       user_wrapped('c2400000-0000-4000-8000-000000000004', 2031, false) as four,
+       user_wrapped('c2500000-0000-4000-8000-000000000005', 2031, false) as five;
 
-select is((select (j->>'gamesLogged')::int from w), 4,
-    'counts games played in the year, not one finished in 2019 and made this year');
+select is((select (j->>'gamesLogged')::int from w), 3,
+    'counts games started or finished in the year, not one only logged in it');
 select is((select (j->>'gamesFinished')::int from w), 2,
     'counts finished and mastered games');
 select is((select (j->>'hoursPlayed')::numeric from w), 35.0,
     'adds up the year''s hours only');
-select is((select j->'months' from w), '[0,0,2,0,0,0,1,0,0,0,1,0]'::jsonb,
+select is((select j->'months' from w), '[0,0,2,0,0,0,0,0,0,0,1,0]'::jsonb,
     'counts games by the month they were played');
 select is((select (j->>'busiestMonth')::int from w), 3, 'finds the busiest month');
 select is((select (two->>'busiestMonth')::int from w), 2,
@@ -106,21 +116,30 @@ select ok((select not (j::text like '%WR Adult%') from w),
 select is((select (adult->>'gamesFinished')::int from w), 3,
     'counts an adult game when asked');
 
-select is((select (j->>'hoursBeat')::int from w), 33,
+select is((select (j->>'hoursBeat')::int from w), 50,
     'beats the share of members with hours who played fewer');
-select is((select (j->>'hoursCompared')::int from w), 3,
+select is((select (j->>'hoursCompared')::int from w), 4,
     'compares only members with hours in the year');
-select is((select (adult->>'hoursBeat')::int from w), 66,
+select is((select (adult->>'hoursBeat')::int from w), 75,
     'compares like for like when adult games count');
 select ok((select (four->'hoursBeat') = 'null'::jsonb and four->'longest' = 'null'::jsonb from w),
     'says nothing about hours to a member without any');
 
-select is((select jsonb_array_length(j->'played') from w), 4,
+select is((select jsonb_array_length(j->'played') from w), 3,
     'lists every game of the year, adult ones left out');
 select is((select (j->'played'->0) - 'cover_url' - 'box_art_url' from w),
     '{"id": 990202, "title": "WR Second", "hours": 20, "rating": 9.00,
       "finished": true, "months": [11], "systems": ["wr-b"], "genres": ["wr-rpg"]}'::jsonb,
     'lists them most hours first, with their months, consoles and genres');
+
+select is((select five->'longest'->>'title' from w), 'WR Second',
+    'a game with no dates is never the most played, whatever its hours');
+select is((select five->'months' from w), '[1,0,0,0,0,0,0,0,0,0,0,1]'::jsonb,
+    'counts a game by whichever date falls in the year');
+select is((select (five->>'gamesFinished')::int from w), 1,
+    'a finish the year after is not this year''s');
+select is((select five->'lastFinished'->>'title' from w), 'WR First',
+    'nor its last finished game');
 
 select ok(
     not has_function_privilege('authenticated',

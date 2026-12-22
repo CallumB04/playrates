@@ -309,18 +309,18 @@ describe("WrappedPage", () => {
         ).toBeInTheDocument();
     });
 
-    it("tells the owner their year is too thin yet, and where to log games", async () => {
+    it("tells the owner their year is too thin yet, and where to add dates", async () => {
         auth.user = buildProfile({ username: "tester" });
         serve(buildWrapped({ eligible: false, gamesLogged: 1 }));
         open();
         expect(
             await screen.findByRole("heading", {
-                name: "Not enough games logged in 2026 for a Wrapped yet",
+                name: "Not enough games from 2026 for a Wrapped yet",
             })
         ).toBeInTheDocument();
         expect(
-            screen.getByRole("link", { name: "Find games to log" })
-        ).toHaveAttribute("href", "/library");
+            screen.getByRole("link", { name: "Go to your games" })
+        ).toHaveAttribute("href", "/me/games");
         expect(
             screen.queryByRole("button", { name: "Next slide" })
         ).not.toBeInTheDocument();

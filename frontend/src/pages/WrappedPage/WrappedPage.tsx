@@ -74,23 +74,23 @@ const WrappedPage = () => {
             <Stage {...stage}>
                 <section className="flex flex-1 animate-slide-in flex-col justify-center gap-5 py-12">
                     <h2 className="max-w-[18ch] font-display text-title text-content">
-                        Not enough games logged in {year} for a Wrapped yet
+                        Not enough games from {year} for a Wrapped yet
                     </h2>
                     <p className="max-w-[44ch] text-body text-content-secondary">
                         {isOwner
-                            ? `It takes ${WRAPPED_MIN_GAMES} games played in ${year}. Log the ones you’ve played and yours will be ready.`
-                            : `It takes ${WRAPPED_MIN_GAMES} games played in ${year}, and ${name} hasn’t logged that many yet.`}
+                            ? `It takes ${WRAPPED_MIN_GAMES} games you started or finished in ${year}. Add those dates to your logs and yours will be ready.`
+                            : `It takes ${WRAPPED_MIN_GAMES} games started or finished in ${year}, and ${name} doesn’t have that many yet.`}
                     </p>
                     {isOwner ? (
                         <Link
-                            to="/library"
+                            to="/me/games"
                             className={buttonClass(
                                 "primary",
                                 "w-full sm:w-auto",
                                 "touch"
                             )}
                         >
-                            Find games to log
+                            Go to your games
                             <ArrowRight size={16} aria-hidden />
                         </Link>
                     ) : (

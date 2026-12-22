@@ -125,6 +125,29 @@ afterEach(() => {
 });
 
 describe("a member's Wrapped", () => {
+  it("leaves out games logged this year but neither started nor finished in it", async () => {
+    const { app } = buildTestApp({
+      seed: seed({
+        gameLogs: [
+          ...logs,
+          buildGameLog({
+            id: 90,
+            game_id: 6,
+            hours_played: 2000,
+            start_date: null,
+            finish_date: null,
+            created_at: "2026-06-01T00:00:00.000Z",
+          }),
+        ],
+      }),
+    });
+
+    const res = await request(app).get(URL_2026);
+
+    expect(res.body.gamesLogged).toBe(3);
+    expect(res.body.longest.id).toBe(2);
+  });
+
   it("counts the year's games by when they were played", async () => {
     const { app } = buildTestApp({ seed: seed() });
 
@@ -493,7 +516,7 @@ describe("the Wrapped picture", () => {
             rating: null,
             hours_played: null,
             system_slug: null,
-            created_at: "2026-07-01T00:00:00.000Z",
+            start_date: "2026-07-01",
           }),
         ),
         gameGenres: [],
