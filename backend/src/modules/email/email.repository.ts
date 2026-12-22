@@ -3,6 +3,7 @@ import {
   type AdminEmailMessagesQuery,
   type EmailMessageStatus,
 } from "@playrates/shared";
+import { allPages } from "../../lib/allPages.js";
 import type { Db } from "../../config/supabase.js";
 import type {
   EmailMessageWithMember,
@@ -81,6 +82,8 @@ export interface EmailRepository {
   recordEvent(event: DeliveryEvent): Promise<number>;
   /** The log, newest first, one more than `limit` to tell if there's more. */
   messages(query: AdminEmailMessagesQuery): Promise<EmailMessageWithMember[]>;
+  /** The members sent an email of this kind since then. */
+  sentTo(kind: string, since: string): Promise<string[]>;
 }
 
 const UNIQUE_VIOLATION = "23505";
@@ -260,5 +263,21 @@ export const createEmailRepository = (db: Db): EmailRepository => ({
     const { data, error } = await builder;
     if (error) throw error;
     return (data ?? []) as unknown as EmailMessageWithMember[];
+  },
+
+  async sentTo(kind, since) {
+    const rows = await allPages(async (from, to) => {
+      const { data, error } = await db
+        .from("email_messages")
+        .select("user_id")
+        .eq("kind", kind)
+        .gte("sent_at", since)
+        .not("user_id", "is", null)
+        .order("id")
+        .range(from, to);
+      if (error) throw error;
+      return (data ?? []) as { user_id: string }[];
+    });
+    return [...new Set(rows.map((r) => r.user_id))];
   },
 });

@@ -1,8 +1,8 @@
-import { describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
-import type { AdminWrapped } from "@playrates/shared";
+import type { AdminWrapped, AdminWrappedAudience } from "@playrates/shared";
 import { server } from "../../../test/msw/server";
 import { renderWithProviders } from "../../../test/renderWithProviders";
 import WrappedSection from "./WrappedSection";
@@ -22,7 +22,89 @@ const status = (over: Partial<AdminWrapped>): AdminWrapped => ({
     ...over,
 });
 
+const reaches = (audience: AdminWrappedAudience) =>
+    http.get(`${API}/admin/wrapped/audience`, () =>
+        HttpResponse.json(audience)
+    );
+
 describe("WrappedSection", () => {
+    beforeEach(() => {
+        server.use(
+            reaches({
+                members: 75,
+                notified: ["halcyon"],
+                emailed: ["halcyon", "newcomer"],
+            })
+        );
+    });
+
+    it("says how many publishing would reach, and who, before asking", async () => {
+        server.use(
+            http.get(`${API}/admin/wrapped`, () =>
+                HttpResponse.json(status({}))
+            )
+        );
+        renderWithProviders(<WrappedSection />);
+        const user = userEvent.setup();
+
+        expect(
+            await screen.findByText("What publishing does, out of 75 members")
+        ).toBeInTheDocument();
+        expect(
+            screen.getByText("In-app notification: 1 member")
+        ).toBeInTheDocument();
+        expect(screen.getByText("Email: 2 members")).toBeInTheDocument();
+        expect(screen.getByText("halcyon, newcomer")).toBeInTheDocument();
+
+        await user.click(
+            screen.getByRole("button", { name: "Publish Wrapped 2026" })
+        );
+        expect(
+            await screen.findByText(
+                "1 member gets a notification and 2 members get the email, right away. It can’t be taken back."
+            )
+        ).toBeInTheDocument();
+    });
+
+    it("says who was reached once it's published", async () => {
+        server.use(
+            http.get(`${API}/admin/wrapped`, () =>
+                HttpResponse.json(
+                    status({
+                        publishedAt: "2026-12-12T09:00:00Z",
+                        emailed: true,
+                    })
+                )
+            )
+        );
+        renderWithProviders(<WrappedSection />);
+
+        expect(
+            await screen.findByText("What publishing did, out of 75 members")
+        ).toBeInTheDocument();
+        expect(
+            screen.getByText(/Everyone who had news emails on/)
+        ).toBeInTheDocument();
+        expect(screen.queryByText("Look over yours first")).toBeNull();
+    });
+
+    it("still says what publishing does when the numbers don't load", async () => {
+        server.use(
+            http.get(`${API}/admin/wrapped`, () =>
+                HttpResponse.json(status({}))
+            ),
+            http.get(`${API}/admin/wrapped/audience`, () =>
+                HttpResponse.json({}, { status: 404 })
+            )
+        );
+        renderWithProviders(<WrappedSection />);
+
+        expect(
+            await screen.findByText("In-app notification")
+        ).toBeInTheDocument();
+        expect(screen.queryByText("See who")).toBeNull();
+    });
+
     it("can't be published before Wrapped opens", async () => {
         server.use(
             http.get(`${API}/admin/wrapped`, () =>

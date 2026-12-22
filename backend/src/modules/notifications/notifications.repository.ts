@@ -1,4 +1,5 @@
 import type { NotificationKind } from "@playrates/shared";
+import { allPages } from "../../lib/allPages.js";
 import type { Db } from "../../config/supabase.js";
 import type { NotificationRow } from "../../types/database.types.js";
 import type { FriendProfileRow } from "../friends/friends.repository.js";
@@ -117,6 +118,8 @@ export interface NotificationsRepository {
     milestone: number,
     data: Record<string, unknown>,
   ): Promise<void>;
+  /** Who has one under that key, read or not. */
+  holdersOf(dedupeKey: string): Promise<string[]>;
   /** Whoever it was raised for: the subject is gone. */
   removeByKey(dedupeKey: string): Promise<void>;
 }
@@ -279,6 +282,20 @@ export const createNotificationsRepository = (
       .eq("user_id", userId)
       .eq("dedupe_key", dedupeKey);
     if (resurfaceError) throw resurfaceError;
+  },
+
+  async holdersOf(dedupeKey) {
+    const rows = await allPages(async (from, to) => {
+      const { data, error } = await db
+        .from("notifications")
+        .select("user_id")
+        .eq("dedupe_key", dedupeKey)
+        .order("user_id")
+        .range(from, to);
+      if (error) throw error;
+      return (data ?? []) as { user_id: string }[];
+    });
+    return rows.map((r) => r.user_id);
   },
 
   async raiseOnce(drafts) {

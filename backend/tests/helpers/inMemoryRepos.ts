@@ -2216,6 +2216,11 @@ export const createInMemoryRepos = (
           created_at: now(),
         });
       },
+      async holdersOf(dedupeKey) {
+        return state.notifications
+          .filter((n) => n.dedupe_key === dedupeKey)
+          .map((n) => n.user_id);
+      },
       async raiseOnce(drafts) {
         const added: typeof drafts = [];
         for (const d of drafts) {

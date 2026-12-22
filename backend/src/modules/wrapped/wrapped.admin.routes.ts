@@ -6,12 +6,16 @@ import type { WrappedReady } from "./wrapped.ready.js";
 export const createAdminWrappedRouter = ({
   ready,
 }: {
-  ready: Pick<WrappedReady, "publish" | "status">;
+  ready: Pick<WrappedReady, "publish" | "status" | "audience">;
 }): Router => {
   const router = Router();
 
   router.get("/", async (_req, res) => {
     res.json(await ready.status());
+  });
+
+  router.get("/audience", async (_req, res) => {
+    res.json(await ready.audience());
   });
 
   router.post("/publish", async (_req, res) => {

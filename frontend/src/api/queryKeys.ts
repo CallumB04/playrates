@@ -213,6 +213,7 @@ export const queryKeys = {
             ["admin", "email", "messages", filters] as const,
         attention: ["admin", "attention"] as const,
         wrapped: ["admin", "wrapped"] as const,
+        wrappedAudience: ["admin", "wrapped", "audience"] as const,
         health: ["admin", "health"] as const,
         errors: ["admin", "errors"] as const,
         clientErrors: ["admin", "client-errors"] as const,

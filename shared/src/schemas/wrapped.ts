@@ -66,6 +66,17 @@ export interface AdminWrapped {
   emailed: boolean;
 }
 
+/** Who publishing a year's Wrapped tells, by username. Who it would reach
+ *  now while it waits; who it reached once it's out. */
+export interface AdminWrappedAudience {
+  /** Everyone with an account, to read the rest against. */
+  members: number;
+  /** Told in the app. */
+  notified: string[];
+  /** Sent the news email. */
+  emailed: string[];
+}
+
 /** A year's Wrapped waiting on an admin, for the overview. */
 export interface AdminWrappedWaiting {
   year: number;

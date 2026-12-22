@@ -6,6 +6,7 @@ import type {
     AdminActivityEvent,
     AdminAttention,
     AdminWrapped,
+    AdminWrappedAudience,
     AdminStaying,
     AdminGameEvent,
     AdminEmailMessage,
@@ -223,6 +224,10 @@ export const retractAnnouncement = async (id: number): Promise<Announcement> =>
 
 export const fetchAdminWrapped = async (): Promise<AdminWrapped> =>
     (await api.get<AdminWrapped>("/admin/wrapped")).data;
+
+export const fetchAdminWrappedAudience =
+    async (): Promise<AdminWrappedAudience> =>
+        (await api.get<AdminWrappedAudience>("/admin/wrapped/audience")).data;
 
 export const publishWrapped = async (): Promise<AdminWrapped> =>
     (await api.post<AdminWrapped>("/admin/wrapped/publish")).data;
