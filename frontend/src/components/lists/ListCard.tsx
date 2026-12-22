@@ -2,9 +2,10 @@ import Tag from "../ui/Tag";
 import { Link } from "react-router-dom";
 import { Heart } from "lucide-react";
 import type { GameListSummary } from "@playrates/shared";
+import GameCover from "../game/GameCover";
 import CoverGrid from "../game/CoverGrid";
 import { accentHue, avatarGradient } from "../../lib/profileAccent";
-import { formatCount, plural } from "../../lib/format";
+import { formatCount, formatCountOf, plural } from "../../lib/format";
 import { listPath } from "../../lib/profilePaths";
 import { cn } from "../../lib/cn";
 import { PRIVACY_OPTIONS } from "../../pages/ProfilePage/components/privacyOptions";
@@ -27,6 +28,66 @@ const ListCard = ({
     showVisibility = false,
 }: ListCardProps) => {
     const privacy = PRIVACY_OPTIONS.find((o) => o.value === list.visibility);
+    if (!compact) {
+        return (
+            <Link
+                to={listPath(list.owner.username, list.id)}
+                className="group flex h-full flex-col overflow-hidden rounded-lg border border-subtle bg-surface-raised shadow-plate lift hover:-translate-y-px hover:border-strong focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
+            >
+                <span
+                    aria-hidden
+                    // As tall as four covers however many it has, so an
+                    // empty list lines up with the one beside it.
+                    className="grid aspect-3/1 grid-cols-4 gap-px bg-surface-sunken"
+                >
+                    {list.covers.slice(0, 4).map((cover, i) => (
+                        <GameCover
+                            key={i}
+                            coverUrl={cover.coverUrl}
+                            title={cover.title}
+                            className="aspect-3/4"
+                        />
+                    ))}
+                </span>
+                <span className="flex flex-1 flex-col gap-1.5 p-4">
+                    <span className="line-clamp-2 font-display text-[19px] leading-snug font-semibold text-content group-hover:text-brand-text">
+                        {list.name}
+                    </span>
+                    {list.description && (
+                        <span className="line-clamp-2 text-body-sm text-content-secondary">
+                            {list.description}
+                        </span>
+                    )}
+                    <span className="mt-auto flex items-center gap-3 pt-1.5 text-body-sm text-content-muted tabular-nums">
+                        <span className="truncate">
+                            {formatCountOf(list.gameCount, "game")}
+                            {showOwner && ` by ${list.owner.username}`}
+                        </span>
+                        {showVisibility && privacy && (
+                            <span className="inline-flex shrink-0 items-center gap-1.5">
+                                <privacy.icon size={13} aria-hidden />
+                                <span className="sr-only">
+                                    Who can see it:{" "}
+                                </span>
+                                {privacy.label}
+                            </span>
+                        )}
+                        <span className="ml-auto inline-flex shrink-0 items-center gap-1.5">
+                            <Heart
+                                size={14}
+                                aria-hidden
+                                className="fill-love text-love"
+                            />
+                            {formatCount(list.voteCount)}
+                            <span className="sr-only">
+                                {plural(list.voteCount, " love")}
+                            </span>
+                        </span>
+                    </span>
+                </span>
+            </Link>
+        );
+    }
 
     return (
         <Link
@@ -47,10 +108,7 @@ const ListCard = ({
                     }}
                 />
             )}
-            <CoverGrid
-                covers={list.covers}
-                className={cn("shrink-0", compact ? "w-14" : "w-20 sm:w-24")}
-            />
+            <CoverGrid covers={list.covers} className="w-14 shrink-0" />
             <div className="flex min-w-0 flex-1 flex-col py-0.5">
                 <p className="line-clamp-2 text-body-sm font-medium text-content group-hover:text-brand-text">
                     {list.name}
@@ -58,11 +116,6 @@ const ListCard = ({
                 {showOwner && (
                     <p className="mt-0.5 truncate text-label-sm text-content-muted">
                         by {list.owner.username}
-                    </p>
-                )}
-                {!compact && list.description && (
-                    <p className="mt-1 line-clamp-2 text-label text-content-secondary">
-                        {list.description}
                     </p>
                 )}
                 <p className="mt-auto flex items-center gap-3 pt-2 text-label-sm text-content-muted tabular-nums">

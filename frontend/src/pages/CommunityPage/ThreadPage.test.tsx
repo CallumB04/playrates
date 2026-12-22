@@ -6,6 +6,8 @@ import { http, HttpResponse } from "msw";
 import type { ThreadDetail } from "@playrates/shared";
 import { server } from "../../test/msw/server";
 import { renderWithProviders } from "../../test/renderWithProviders";
+import { queryKeys } from "../../api";
+import type { ThreadParts } from "../../lib/threadParts";
 import ThreadPage from "./ThreadPage";
 
 const auth = vi.hoisted(() => ({ user: null as unknown }));
@@ -203,11 +205,23 @@ describe("ThreadPage", () => {
             "/community/thread/5#message-9"
         );
         await waitFor(() => expect(scrolled).toHaveBeenCalledTimes(1));
-        queryClient.setQueryData(["community", "thread", 5], {
-            ...detail,
-            thread: { ...detail.thread, title: "Best boss yet?" },
-            messages: [opening, { ...reply, voteCount: 1 }],
-        });
+        queryClient.setQueryData(
+            queryKeys.community.threadFrom(5, 9),
+            (parts: ThreadParts | undefined) =>
+                parts && {
+                    ...parts,
+                    pages: [
+                        {
+                            ...detail,
+                            thread: {
+                                ...detail.thread,
+                                title: "Best boss yet?",
+                            },
+                            messages: [opening, { ...reply, voteCount: 1 }],
+                        },
+                    ],
+                }
+        );
         await screen.findByRole("heading", { name: "Best boss yet?" });
         expect(scrolled).toHaveBeenCalledTimes(1);
     });
@@ -246,6 +260,166 @@ describe("ThreadPage", () => {
         );
         await waitFor(() =>
             expect(screen.queryByText(/Replying to/)).toBeNull()
+        );
+    });
+
+    /** A thread of 9 replies, answered three at a time as the API does. */
+    const landLong = (route = "/community/thread/5") => {
+        const asked: string[] = [];
+        const all = Array.from({ length: 9 }, (_, i) => ({
+            ...reply,
+            id: 11 + i,
+            createdAt: `2026-11-02T00:00:0${i}.000Z`,
+            author: {
+                id: `u${i}`,
+                username: `member${11 + i}`,
+                avatarUrl: null,
+                accent: "violet",
+            },
+        })) as unknown as ThreadDetail["messages"];
+        const view = land(detail, route);
+        server.use(
+            http.get(`${API}/community/threads/5`, ({ request }) => {
+                const { searchParams, search } = new URL(request.url);
+                asked.push(search);
+                const at = (name: string) =>
+                    all.findIndex(
+                        (m) => m.id === Number(searchParams.get(name))
+                    );
+                const from = searchParams.has("after")
+                    ? at("after") + 1
+                    : searchParams.has("before")
+                      ? at("before") - 3
+                      : Math.max(0, at("around"));
+                const messages = all.slice(from, from + 3);
+                return HttpResponse.json({
+                    ...detail,
+                    thread: { ...detail.thread, messageCount: all.length + 1 },
+                    messages: [opening, ...messages],
+                    nextAfter:
+                        from + 3 < all.length ? messages.at(-1)!.id : null,
+                    previousBefore: from > 0 ? messages[0]!.id : null,
+                });
+            }),
+            http.post(`${API}/community/threads/5/messages`, () => {
+                const posted = {
+                    ...all[0]!,
+                    id: 20,
+                    createdAt: "2026-11-03T00:00:00.000Z",
+                    author: { ...all[0]!.author!, username: "me" },
+                };
+                all.push(posted);
+                return HttpResponse.json(posted, { status: 201 });
+            })
+        );
+        return { ...view, asked };
+    };
+    const names = () =>
+        screen
+            .queryAllByRole("link", { name: /^(member\d+|me)$/ })
+            .map((link) => link.textContent);
+    const members = (from: number, to: number) =>
+        Array.from({ length: to - from + 1 }, (_, i) => `member${from + i}`);
+
+    it("shows a long thread part by part, moving the keyboard on to what's new", async () => {
+        landLong();
+        await screen.findByText("member13");
+        expect(names()).toEqual(members(11, 13));
+        expect(
+            screen.getByRole("heading", { name: "9 replies" })
+        ).toBeVisible();
+
+        await userEvent.click(
+            screen.getByRole("button", { name: "Show more replies" })
+        );
+        await screen.findByText("member16");
+        expect(names()).toEqual(members(11, 16));
+        await waitFor(() =>
+            expect(document.activeElement?.id).toBe("message-14")
+        );
+
+        await userEvent.click(
+            screen.getByRole("button", { name: "Show more replies" })
+        );
+        await screen.findByText("member19");
+        expect(
+            screen.queryByRole("button", { name: "Show more replies" })
+        ).toBeNull();
+    });
+
+    it("loads on by itself as the reader nears the end", async () => {
+        vi.stubGlobal(
+            "IntersectionObserver",
+            class {
+                constructor(
+                    private seen: (e: { isIntersecting: boolean }[]) => void
+                ) {}
+                observe() {
+                    setTimeout(() => this.seen([{ isIntersecting: true }]));
+                }
+                disconnect() {}
+            }
+        );
+        try {
+            landLong();
+            await screen.findByText("member19");
+            expect(names()).toEqual(members(11, 19));
+        } finally {
+            vi.unstubAllGlobals();
+        }
+    });
+
+    it("says when more didn't load, and tries again on a press", async () => {
+        landLong();
+        await screen.findByText("member13");
+        server.use(
+            http.get(
+                `${API}/community/threads/5`,
+                () => new HttpResponse(null, { status: 500 }),
+                { once: true }
+            )
+        );
+        await userEvent.click(
+            screen.getByRole("button", { name: "Show more replies" })
+        );
+        expect(await screen.findByRole("alert")).toHaveTextContent(
+            "Those replies didn’t load"
+        );
+        expect(names()).toEqual(members(11, 13));
+        await userEvent.click(
+            screen.getByRole("button", { name: "Try again" })
+        );
+        await screen.findByText("member16");
+    });
+
+    it("opens a link deep in a thread at its message, with the way back up", async () => {
+        Element.prototype.scrollIntoView = vi.fn();
+        const { asked } = landLong("/community/thread/5#message-17");
+        await screen.findByText("member17");
+        expect(asked).toEqual(["?around=17&limit=20"]);
+        expect(names()).toEqual(members(17, 19));
+
+        await userEvent.click(
+            screen.getByRole("button", { name: "Show earlier replies" })
+        );
+        await screen.findByText("member14");
+        expect(names()).toEqual(members(14, 19));
+    });
+
+    it("shows a reply posted from the foot of a thread that's still loading", async () => {
+        Element.prototype.scrollIntoView = vi.fn();
+        auth.user = { id: "me", username: "me" };
+        landLong();
+        await screen.findByText("member13");
+        await userEvent.click(screen.getByRole("button", { name: "Write" }));
+        await userEvent.click(
+            screen.getByRole("button", { name: "Post reply" })
+        );
+        expect(await screen.findByText("me")).toBeInTheDocument();
+        await waitFor(() =>
+            expect(
+                screen.getByRole("heading", { name: "10 replies" })
+            ).toBeVisible()
         );
     });
 });

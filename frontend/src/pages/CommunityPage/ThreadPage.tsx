@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
 import { Trash2 } from "lucide-react";
 import type {
@@ -14,7 +14,7 @@ import { useNotify } from "../../contexts/NotificationContext";
 import {
     useCommunityMutations,
     useFollowThread,
-    useThread,
+    useThreadParts,
 } from "../../hooks/queries/useCommunity";
 import { threadTrail, toPlainText } from "@playrates/shared";
 import { usePageMeta } from "../../hooks/usePageMeta";
@@ -37,9 +37,11 @@ import { subjectArt } from "../../components/community/subjectArt";
 import MessageItem, {
     type MessageActions,
 } from "../../components/community/MessageItem";
+import MoreReplies from "../../components/community/MoreReplies";
 import MessageComposer from "../../components/community/MessageComposer";
 import PatchNotesThread from "../../components/community/patchNotes/PatchNotesThread";
 import { cn } from "../../lib/cn";
+import { hasMessage } from "../../lib/threadParts";
 import { replyParentId } from "../../components/community/replyTarget";
 import {
     formatCount,
@@ -92,7 +94,40 @@ const ThreadPage = () => {
     const { openSignup } = useAccountForm();
     const mutations = useCommunityMutations();
 
-    const { data, isLoading, isFetching, error, refetch } = useThread(id);
+    const { hash, key } = useLocation();
+    const linked = /^#message-(\d+)$/.exec(hash)?.[1];
+    // A message just posted past the part that's loaded: gone to like a link.
+    const [posted, setPosted] = useState<{ id: number; key: string } | null>(
+        null
+    );
+    const target =
+        posted?.key === key
+            ? { id: posted.id, visit: `${key}/${posted.id}` }
+            : linked
+              ? { id: Number(linked), visit: key }
+              : null;
+    // Once per visit: new data later (a reaction, a reply) leaves the page be.
+    const [landed, setLanded] = useState<{ id: number; visit: string } | null>(
+        null
+    );
+    const landedOn = landed?.id ?? null;
+
+    // Where in the thread it was opened. A link to its last message starts
+    // there, not with everything before it.
+    const [around, setAround] = useState<number | null>(target?.id ?? null);
+    const thread = useThreadParts(id, around);
+    const { data, isLoading, isFetching, error, refetch } = thread;
+    if (
+        target &&
+        data &&
+        !thread.isPlaceholderData &&
+        landed?.visit !== target.visit &&
+        around !== target.id &&
+        !hasMessage(data, target.id)
+    ) {
+        setAround(target.id);
+    }
+
     const opening = data?.messages.find((m) => m.isOpening)?.body;
     usePageMeta({
         title: data?.thread.title,
@@ -113,28 +148,73 @@ const ThreadPage = () => {
         targetId: number;
     } | null>(null);
     const composerRef = useRef<HTMLDivElement>(null);
+    // Replies loading above it would push the composer away as they write.
+    const [composing, setComposing] = useState(false);
 
     /* A link to one message lands before the thread has loaded, so the
        browser has nothing to scroll to; this does it once it has. */
-    const { hash, key } = useLocation();
-    // Once per visit: new data later (a reaction, a reply) leaves the page be.
-    const landedAt = useRef<string | null>(null);
-    const [landedOn, setLandedOn] = useState<number | null>(null);
+    const targetId = target?.id;
+    const visit = target?.visit;
     useEffect(() => {
-        const match = /^#message-(\d+)$/.exec(hash);
-        if (!match || !data || landedAt.current === key) return;
-        const target = document.getElementById(`message-${match[1]}`);
-        if (!target) return;
-        landedAt.current = key;
+        if (!targetId || !visit || !data || landed?.visit === visit) return;
+        const element = document.getElementById(`message-${targetId}`);
+        if (!element) return;
         // Centred, a patch-notes entry taller than the screen lands halfway
         // down; a long one is brought to its start instead.
-        const tall = target.offsetHeight > window.innerHeight * 0.6;
-        target.scrollIntoView({
+        const tall = element.offsetHeight > window.innerHeight * 0.6;
+        element.scrollIntoView({
             block: tall ? "start" : "center",
             behavior: "smooth",
         });
-        setLandedOn(Number(match[1]));
-    }, [hash, key, data]);
+        setLanded({ id: targetId, visit });
+    }, [targetId, visit, landed, data]);
+
+    /* Earlier replies go in above what's being read, which stays where it
+       was on the screen. */
+    const listRef = useRef<HTMLDivElement>(null);
+    const heldAt = useRef<{ element: Element; top: number } | null>(null);
+    useLayoutEffect(() => {
+        const held = heldAt.current;
+        if (!held || thread.isFetchingPreviousPage) return;
+        heldAt.current = null;
+        const moved = held.element.getBoundingClientRect().top - held.top;
+        if (moved) window.scrollBy({ top: moved, behavior: "instant" });
+    }, [data, thread.isFetchingPreviousPage]);
+
+    // Where the keyboard goes on from after "Show more replies".
+    const [focusOn, setFocusOn] = useState<number | null>(null);
+    useEffect(() => {
+        if (focusOn === null) return;
+        const element = document.getElementById(`message-${focusOn}`);
+        if (!element) return;
+        element.tabIndex = -1;
+        element.focus({ preventScroll: true });
+        setFocusOn(null);
+    }, [focusOn, data]);
+
+    /** The first message that wasn't there before, by a press. */
+    const goToNew = (now: ThreadDetail | undefined) => {
+        const fresh = now?.messages.find(
+            (m) => !m.deleted && data && !hasMessage(data, m.id)
+        );
+        if (fresh) setFocusOn(fresh.id);
+    };
+    const showMore = async () => {
+        if (thread.isFetchingNextPage) return;
+        goToNew((await thread.fetchNextPage()).data);
+    };
+    const showEarlier = async () => {
+        if (thread.isFetchingPreviousPage) return;
+        const element = listRef.current?.querySelector("[id^='message-']");
+        if (element)
+            heldAt.current = {
+                element,
+                top: element.getBoundingClientRect().top,
+            };
+        const { data: now, hasPreviousPage } = await thread.fetchPreviousPage();
+        // The button has gone, and the focus on it.
+        if (!hasPreviousPage) goToNew(now);
+    };
 
     if (isLoading) return <TextSkeleton lines={8} />;
     if (!data && error && !isNotFound(error)) {
@@ -160,6 +240,7 @@ const ThreadPage = () => {
         );
     }
 
+    const replies = data.messages.filter((m) => !m.isOpening);
     const isPatchNotes = data.thread.subject.kind === "patch_notes";
     const creatorId = data.thread.author?.id;
     const badgeFor = (message: CommunityMessage) =>
@@ -183,6 +264,7 @@ const ThreadPage = () => {
                   if (parentId === null) {
                       setReplyTo(null);
                       setAnswering(message.author?.username ?? null);
+                      setComposing(true);
                       composerRef.current?.scrollIntoView({
                           behavior: "smooth",
                           block: "center",
@@ -218,11 +300,14 @@ const ThreadPage = () => {
                   ),
     };
 
-    const post = (body: RichTextDoc, parentId?: number) =>
-        mutations.post.mutateAsync({
+    const post = async (body: RichTextDoc, parentId?: number) => {
+        const message = await mutations.post.mutateAsync({
             threadId: id,
             input: { body, parentId: parentId ?? null },
         });
+        if (!parentId && thread.hasNextPage) setPosted({ id: message.id, key });
+        void thread.freshen();
+    };
 
     const confirmDelete = async () => {
         if (!pending) return;
@@ -233,6 +318,7 @@ const ThreadPage = () => {
                 navigate("/community", { replace: true });
             } else {
                 await mutations.remove.mutateAsync(pending.message.id);
+                void thread.freshen();
             }
             setPending(null);
         } catch (error) {
@@ -317,95 +403,121 @@ const ThreadPage = () => {
                             )}
                         </div>
 
-                        {data.messages.length <= 1 ? (
+                        {replies.length === 0 &&
+                        !thread.hasNextPage &&
+                        !thread.hasPreviousPage ? (
                             <EmptyNote>Nobody has replied yet.</EmptyNote>
                         ) : (
                             <div
+                                ref={listRef}
                                 className={cardClass(
                                     "flex flex-col divide-y divide-subtle",
                                     { padding: "none" }
                                 )}
                             >
-                                {data.messages
-                                    .filter((m) => !m.isOpening)
-                                    .map((message) => (
-                                        <MessageItem
-                                            key={message.id}
-                                            message={message}
-                                            highlighted={
-                                                landedOn === message.id
-                                            }
-                                            badge={badgeFor(message)}
-                                            viewerId={user?.id}
-                                            actions={actions}
-                                            className="p-4 sm:p-5"
-                                            threaded
-                                            connected={
-                                                message.replies.length > 0 ||
-                                                replyTo?.parentId === message.id
-                                            }
-                                        >
-                                            {(message.replies.length > 0 ||
-                                                replyTo?.parentId ===
-                                                    message.id) && (
-                                                <div className="reply-thread mt-3 flex flex-col gap-4 border-l-2 border-subtle pl-3 sm:border-l-0 sm:pl-0">
-                                                    {message.replies.map(
-                                                        (reply) => (
-                                                            <MessageItem
-                                                                key={reply.id}
-                                                                message={reply}
-                                                                highlighted={
-                                                                    landedOn ===
-                                                                    reply.id
-                                                                }
-                                                                badge={badgeFor(
-                                                                    reply
-                                                                )}
-                                                                viewerId={
-                                                                    user?.id
-                                                                }
-                                                                actions={
-                                                                    actions
-                                                                }
-                                                            />
-                                                        )
-                                                    )}
-                                                    {replyTo?.parentId ===
-                                                        message.id && (
-                                                        <MessageComposer
-                                                            label="Your reply"
-                                                            note={
-                                                                replyTo.to
-                                                                    ? `Replying to ${replyTo.to}`
-                                                                    : undefined
+                                {thread.hasPreviousPage && (
+                                    <MoreReplies
+                                        label="Show earlier replies"
+                                        onPress={() => void showEarlier()}
+                                        loading={thread.isFetchingPreviousPage}
+                                        failed={thread.isFetchPreviousPageError}
+                                    />
+                                )}
+                                {replies.map((message) => (
+                                    <MessageItem
+                                        key={message.id}
+                                        message={message}
+                                        highlighted={landedOn === message.id}
+                                        badge={badgeFor(message)}
+                                        viewerId={user?.id}
+                                        actions={actions}
+                                        className="p-4 sm:p-5"
+                                        threaded
+                                        connected={
+                                            message.replies.length > 0 ||
+                                            replyTo?.parentId === message.id
+                                        }
+                                    >
+                                        {(message.replies.length > 0 ||
+                                            replyTo?.parentId ===
+                                                message.id) && (
+                                            <div className="reply-thread mt-3 flex flex-col gap-4 border-l-2 border-subtle pl-3 sm:border-l-0 sm:pl-0">
+                                                {message.replies.map(
+                                                    (reply) => (
+                                                        <MessageItem
+                                                            key={reply.id}
+                                                            message={reply}
+                                                            highlighted={
+                                                                landedOn ===
+                                                                reply.id
                                                             }
-                                                            submitLabel="Reply"
-                                                            autoFocus
-                                                            onCancel={() =>
-                                                                setReplyTo(null)
-                                                            }
-                                                            onSubmit={async (
-                                                                body
-                                                            ) => {
-                                                                await post(
-                                                                    body,
-                                                                    message.id
-                                                                );
-                                                                setReplyTo(
-                                                                    null
-                                                                );
-                                                            }}
+                                                            badge={badgeFor(
+                                                                reply
+                                                            )}
+                                                            viewerId={user?.id}
+                                                            actions={actions}
                                                         />
-                                                    )}
-                                                </div>
-                                            )}
-                                        </MessageItem>
-                                    ))}
+                                                    )
+                                                )}
+                                                {replyTo?.parentId ===
+                                                    message.id && (
+                                                    <MessageComposer
+                                                        label="Your reply"
+                                                        note={
+                                                            replyTo.to
+                                                                ? `Replying to ${replyTo.to}`
+                                                                : undefined
+                                                        }
+                                                        submitLabel="Reply"
+                                                        autoFocus
+                                                        onCancel={() =>
+                                                            setReplyTo(null)
+                                                        }
+                                                        onSubmit={async (
+                                                            body
+                                                        ) => {
+                                                            await post(
+                                                                body,
+                                                                message.id
+                                                            );
+                                                            setReplyTo(null);
+                                                        }}
+                                                    />
+                                                )}
+                                            </div>
+                                        )}
+                                    </MessageItem>
+                                ))}
+                                {thread.hasNextPage && (
+                                    <MoreReplies
+                                        label="Show more replies"
+                                        onReach={
+                                            composing ||
+                                            thread.isPlaceholderData ||
+                                            thread.isFetching
+                                                ? undefined
+                                                : () =>
+                                                      void thread.fetchNextPage()
+                                        }
+                                        onPress={() => void showMore()}
+                                        loading={thread.isFetchingNextPage}
+                                        failed={thread.isFetchNextPageError}
+                                    />
+                                )}
                             </div>
                         )}
                     </section>
 
-                    <div ref={composerRef} className={cardClass()}>
+                    <div
+                        ref={composerRef}
+                        className={cardClass()}
+                        onFocus={() => setComposing(true)}
+                        onBlur={(e) =>
+                            setComposing(
+                                e.currentTarget.contains(e.relatedTarget)
+                            )
+                        }
+                    >
                         {user ? (
                             <MessageComposer
                                 label="Add to the thread"
@@ -419,6 +531,7 @@ const ThreadPage = () => {
                                 onSubmit={async (body) => {
                                     await post(body);
                                     setAnswering(null);
+                                    setComposing(false);
                                 }}
                             />
                         ) : (

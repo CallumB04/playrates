@@ -46,8 +46,9 @@ const COLUMNS: { heading: string; links: FooterLink[] }[] = [
     },
 ];
 
+// 36px a line on a phone: at 44 the links took a screen of their own.
 const LINK =
-    "inline-flex min-h-11 items-center text-body-sm text-content-secondary lift hover:text-content sm:min-h-8";
+    "inline-flex min-h-9 items-center text-body-sm text-content-secondary lift hover:text-content sm:min-h-8";
 
 const SMALL_LINK =
     "inline-flex min-h-11 items-center gap-1.5 text-label text-content-muted lift hover:text-content sm:min-h-0";
@@ -63,7 +64,7 @@ const Footer = () => (
                     >
                         <Wordmark className="h-9" />
                     </Link>
-                    <p className="mt-2 max-w-[32ch] text-body text-content-secondary">
+                    <p className="max-w-[32ch] text-body-sm text-content-secondary sm:mt-2 sm:text-body">
                         {BRAND_MOTTO}
                     </p>
                 </div>
@@ -71,11 +72,11 @@ const Footer = () => (
                 <nav
                     aria-label="Footer"
                     // Two to a row on a phone, where three would crowd.
-                    className="grid grid-cols-2 gap-x-12 gap-y-6 sm:grid-cols-3 sm:gap-x-16"
+                    className="grid grid-cols-2 gap-x-8 gap-y-5 max-sm:*:first:row-span-2 sm:grid-cols-3 sm:gap-x-16"
                 >
                     {COLUMNS.map((column) => (
                         <div key={column.heading}>
-                            <h2 className="text-label-sm font-medium tracking-[0.14em] text-content-muted uppercase">
+                            <h2 className="text-body-sm font-semibold text-content">
                                 {column.heading}
                             </h2>
                             <ul className="mt-2 flex flex-col">

@@ -1,7 +1,12 @@
+import { Link } from "react-router-dom";
+import ProfilePicture from "../../components/ProfilePicture";
+import PresenceDot from "../../components/ui/PresenceDot";
+import { cn } from "../../lib/cn";
 import { useId, useState, type ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
-import type { FriendUser, Profile } from "@playrates/shared";
+import type { FriendUser, Profile, SharedGame } from "@playrates/shared";
 import { queryKeys, searchProfiles } from "../../api";
+import GameCover from "../../components/game/GameCover";
 import FriendProfile from "../../components/FriendProfile";
 import Button from "../../components/ui/Button";
 import { cardClass } from "../../components/ui/cardClass";
@@ -64,24 +69,87 @@ const Results = ({ term }: { term: string }) => {
     );
 };
 
-/** One row per person, in the page's one card style. */
-const People = ({
-    people,
-}: {
-    people: { user: FriendUser; trailing: string }[];
-}) => (
+interface Person {
+    user: FriendUser;
+    /** Why they're here: "14 games in common". */
+    reason: string;
+    /** Some of the games you share. */
+    games?: SharedGame[];
+}
+
+const COVERS = 5;
+
+/** A person and why they're here. With games in common, a card headed by
+ *  their covers: which games is more of a reason to look than how many. */
+const PersonLink = ({ user, reason, games = [] }: Person) => {
+    const covers = games.filter((game) => game.coverUrl).slice(0, COVERS);
+    const carded = covers.length > 0;
+    return (
+        <Link
+            to={`/user/${user.username}`}
+            className={
+                carded
+                    ? cardClass(
+                          "group flex h-full flex-col overflow-hidden lift hover:border-strong focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand",
+                          { padding: "none" }
+                      )
+                    : "group block rounded-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
+            }
+        >
+            {carded && (
+                <span className="grid grid-cols-5 bg-surface-sunken">
+                    {covers.map((game) => (
+                        <GameCover
+                            key={game.id}
+                            coverUrl={game.coverUrl}
+                            title={game.title}
+                            className="aspect-3/4"
+                            sizes="90px"
+                        />
+                    ))}
+                </span>
+            )}
+            <span
+                className={cn(
+                    "flex items-center gap-3",
+                    carded ? "p-3.5" : "py-2.5"
+                )}
+            >
+                <span className="relative shrink-0">
+                    <ProfilePicture
+                        variant="friendRowLarge"
+                        username={user.username}
+                        file={user.avatarUrl ?? ""}
+                        accent={user.accent}
+                        link={false}
+                    />
+                    {user.online && <PresenceDot online />}
+                </span>
+                <span className="min-w-0 flex-1">
+                    <span className="block truncate font-display text-base font-semibold text-content group-hover:text-brand-text">
+                        {user.username}
+                    </span>
+                    <span className="block text-body-sm text-content-secondary">
+                        {reason}
+                    </span>
+                </span>
+            </span>
+        </Link>
+    );
+};
+
+const People = ({ people }: { people: Person[] }) => (
     <ul
-        className={cardClass("grid gap-0.5 p-1.5 sm:grid-cols-2", {
-            padding: "none",
-        })}
+        className={cn(
+            "grid sm:grid-cols-2 lg:grid-cols-3",
+            people.some((person) => person.games)
+                ? "items-stretch gap-3 sm:gap-4"
+                : "sm:gap-x-4"
+        )}
     >
-        {people.map(({ user, trailing }) => (
-            <li key={user.id}>
-                <FriendProfile
-                    user={user}
-                    density="comfortable"
-                    trailing={trailing}
-                />
+        {people.map((person) => (
+            <li key={person.user.id}>
+                <PersonLink {...person} />
             </li>
         ))}
     </ul>
@@ -107,9 +175,10 @@ const SharedPlayers = () => {
     }
     return (
         <People
-            people={data.map(({ user, shared }) => ({
+            people={data.map(({ user, shared, games }) => ({
                 user,
-                trailing: `${formatCountOf(shared, "game")} in common`,
+                reason: `${formatCountOf(shared, "game")} in common`,
+                games,
             }))}
         />
     );
@@ -132,7 +201,7 @@ const NewMembers = () => {
         <People
             people={data.map(({ user, joinedAt }) => ({
                 user,
-                trailing: `Joined ${relativeTime(joinedAt)}`,
+                reason: `Joined ${relativeTime(joinedAt)}`,
             }))}
         />
     );
@@ -148,7 +217,7 @@ const Section = ({
     children: ReactNode;
 }) => (
     <section className="flex flex-col gap-3">
-        <div className="border-b border-subtle pb-2.5">
+        <div className="pb-1">
             <h2 className="font-display text-section text-content">{title}</h2>
             <p className="mt-1 text-label text-content-muted">{help}</p>
         </div>
@@ -178,7 +247,7 @@ const Matches = () => {
         <People
             people={data.map(({ user, shared, agreement }) => ({
                 user,
-                trailing: `${agreement}% alike · ${formatCountOf(shared, "game")}`,
+                reason: `${agreement}% alike over ${formatCountOf(shared, "game")}`,
             }))}
         />
     );
@@ -199,8 +268,8 @@ const PeoplePage = () => {
     return (
         <>
             <PageHeader title="People" />
-            <div className="flex flex-col gap-8">
-                <label className="flex flex-col gap-2">
+            <div className="flex flex-col gap-10">
+                <label className="flex flex-col gap-2 sm:max-w-md">
                     <span className="text-label text-content-secondary">
                         Search by username
                     </span>
@@ -236,16 +305,16 @@ const PeoplePage = () => {
                             <SharedPlayers />
                         </Section>
                         <Section
-                            title="New this week"
-                            help="Joined in the last seven days."
-                        >
-                            <NewMembers />
-                        </Section>
-                        <Section
                             title="Rate like you"
                             help="From the games you have both rated, three at least. Public profiles only."
                         >
                             <Matches />
+                        </Section>
+                        <Section
+                            title="New this week"
+                            help="Joined in the last seven days."
+                        >
+                            <NewMembers />
                         </Section>
                     </>
                 ) : (

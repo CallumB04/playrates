@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { screen, waitFor } from "@testing-library/react";
+import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
 import type { NewMember, SharedPlayer, TasteMatch } from "@playrates/shared";
@@ -61,7 +61,7 @@ describe("PeoplePage", () => {
         renderWithProviders(<PeoplePage />, { route: "/people" });
 
         expect(await screen.findByText("ana")).toBeInTheDocument();
-        expect(screen.getByText("87% alike · 9 games")).toBeInTheDocument();
+        expect(screen.getByText("87% alike over 9 games")).toBeInTheDocument();
 
         await userEvent.type(screen.getByRole("searchbox"), "cy");
         expect(await screen.findByText("cyrus")).toBeInTheDocument();
@@ -84,8 +84,11 @@ describe("PeoplePage", () => {
     it("fills a newcomer's first day with who plays the same games and who just joined", async () => {
         const shared: SharedPlayer = {
             user: { ...match.user, id: "s", username: "samegames" },
-            shared: 1,
-            games: [],
+            shared: 2,
+            games: [
+                { id: 1, title: "Hades", coverUrl: "https://x.test/1.jpg" },
+                { id: 2, title: "Uncovered", coverUrl: null },
+            ],
         };
         const fresh: NewMember = {
             user: { ...match.user, id: "n", username: "justjoined" },
@@ -105,7 +108,14 @@ describe("PeoplePage", () => {
         renderWithProviders(<PeoplePage />, { route: "/people" });
 
         expect(await screen.findByText("samegames")).toBeInTheDocument();
-        expect(screen.getByText("1 game in common")).toBeInTheDocument();
+        expect(screen.getByText("2 games in common")).toBeInTheDocument();
+        // The games you share, by their covers, all one link to them.
+        const card = screen.getByRole("link", { name: /samegames/ });
+        expect(card).toHaveAttribute("href", "/user/samegames");
+        expect(
+            within(card).getByRole("img", { name: "Hades" })
+        ).toBeInTheDocument();
+        expect(card).not.toHaveTextContent("Uncovered");
         expect(await screen.findByText("justjoined")).toBeInTheDocument();
         expect(screen.getByText("Joined 2 days ago")).toBeInTheDocument();
     });

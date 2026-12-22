@@ -17,6 +17,7 @@ import AuthLinkResult from "./components/auth/AuthLinkResult";
 import InviteBanner from "./components/progress/InviteBanner";
 import { useReloadOnNewBuild } from "./hooks/useReloadOnNewBuild";
 import { useScrollMemory } from "./hooks/useScrollMemory";
+import AccountGate from "./components/layout/AccountGate";
 import ErrorBoundary from "./components/feedback/ErrorBoundary";
 import { Analytics } from "@vercel/analytics/react";
 import { SpeedInsights } from "@vercel/speed-insights/react";
@@ -137,164 +138,173 @@ function App() {
                     {/* One key for the join pages, so moving between them keeps
                         their shared frame rather than starting it afresh. */}
                     <ErrorBoundary key={joining ? "join" : pathname}>
-                        <Suspense fallback={<PageLoading />}>
-                            {/* Each page fades in once it has loaded. The
+                        <AccountGate bare={bare}>
+                            <Suspense fallback={<PageLoading />}>
+                                {/* Each page fades in once it has loaded. The
                                 shell's own column, so the gap between a
                                 page's parts stays as it was. */}
-                            <div className="flex animate-page-in flex-col gap-6">
-                                <Routes>
-                                    <Route path="/" element={<HomePage />} />
-                                    <Route
-                                        path="/user/:username/lists/:listId"
-                                        element={<ListPage />}
-                                    />
-                                    <Route
-                                        path="/user/:username/gaming-25"
-                                        element={<Gaming25Page />}
-                                    />
-                                    <Route
-                                        path="/user/:username/wrapped/:year"
-                                        element={<WrappedPage />}
-                                    />
-                                    <Route
-                                        path="/me/*"
-                                        element={<MyProfile />}
-                                    />
-                                    <Route
-                                        path="/user/:targetUsername?/:view?"
-                                        element={<ProfilePageRoute />}
-                                    />
-                                    <Route
-                                        path="/library"
-                                        element={<LibraryPage />}
-                                    />
-                                    <Route
-                                        path="/progress"
-                                        element={<ProgressPage />}
-                                    />
-                                    <Route
-                                        path="/shop"
-                                        element={<ShopPage />}
-                                    />
-                                    {/* The page was briefly called both things. Kept so
+                                <div className="flex animate-page-in flex-col gap-6">
+                                    <Routes>
+                                        <Route
+                                            path="/"
+                                            element={<HomePage />}
+                                        />
+                                        <Route
+                                            path="/user/:username/lists/:listId"
+                                            element={<ListPage />}
+                                        />
+                                        <Route
+                                            path="/user/:username/gaming-25"
+                                            element={<Gaming25Page />}
+                                        />
+                                        <Route
+                                            path="/user/:username/wrapped/:year"
+                                            element={<WrappedPage />}
+                                        />
+                                        <Route
+                                            path="/me/*"
+                                            element={<MyProfile />}
+                                        />
+                                        <Route
+                                            path="/user/:targetUsername?/:view?"
+                                            element={<ProfilePageRoute />}
+                                        />
+                                        <Route
+                                            path="/library"
+                                            element={<LibraryPage />}
+                                        />
+                                        <Route
+                                            path="/progress"
+                                            element={<ProgressPage />}
+                                        />
+                                        <Route
+                                            path="/shop"
+                                            element={<ShopPage />}
+                                        />
+                                        {/* The page was briefly called both things. Kept so
                             shared links and bookmarks still land. */}
-                                    <Route
-                                        path="/catalogue"
-                                        element={<LibraryRedirect />}
-                                    />
-                                    <Route
-                                        path="/game/:gameID"
-                                        element={<GamePage />}
-                                    />
-                                    <Route
-                                        path="/game/:gameID/similar"
-                                        element={<HubPage kind="similar" />}
-                                    />
-                                    <Route
-                                        path="/games/best/:year"
-                                        element={<HubPage kind="year" />}
-                                    />
-                                    <Route
-                                        path="/games/genre/:slug"
-                                        element={<HubPage kind="genre" />}
-                                    />
-                                    <Route
-                                        path="/games/platform/:slug"
-                                        element={<HubPage kind="platform" />}
-                                    />
-                                    <Route
-                                        path="/games/upcoming"
-                                        element={<HubPage kind="upcoming" />}
-                                    />
-                                    <Route
-                                        path="/events"
-                                        element={<EventsPage />}
-                                    />
-                                    <Route
-                                        path="/events/:slug"
-                                        element={<EventPage />}
-                                    />
-                                    <Route
-                                        path="/review/:reviewId"
-                                        element={<ReviewPage />}
-                                    />
-                                    <Route
-                                        path="/people"
-                                        element={<PeoplePage />}
-                                    />
-                                    <Route
-                                        path="/community"
-                                        element={<CommunityPage />}
-                                    />
-                                    <Route
-                                        path="/community/topic/:topic"
-                                        element={<CommunityPage />}
-                                    />
-                                    <Route
-                                        path="/community/new"
-                                        element={<NewThreadPage />}
-                                    />
-                                    <Route
-                                        path="/community/thread/:threadId"
-                                        element={<ThreadPage />}
-                                    />
-                                    <Route
-                                        path="/settings"
-                                        element={<SettingsPage />}
-                                    />
-                                    <Route
-                                        path="/reset-password"
-                                        element={<ResetPasswordPage />}
-                                    />
-                                    <Route element={<JoinLayout />}>
                                         <Route
-                                            path="/join"
-                                            element={<JoinPage />}
+                                            path="/catalogue"
+                                            element={<LibraryRedirect />}
                                         />
                                         <Route
-                                            path="/join/confirmed"
-                                            element={<JoinConfirmedPage />}
+                                            path="/game/:gameID"
+                                            element={<GamePage />}
                                         />
                                         <Route
-                                            path="/login"
-                                            element={<LoginPage />}
+                                            path="/game/:gameID/similar"
+                                            element={<HubPage kind="similar" />}
                                         />
-                                    </Route>
-                                    <Route
-                                        path="/unsubscribe"
-                                        element={<UnsubscribePage />}
-                                    />
+                                        <Route
+                                            path="/games/best/:year"
+                                            element={<HubPage kind="year" />}
+                                        />
+                                        <Route
+                                            path="/games/genre/:slug"
+                                            element={<HubPage kind="genre" />}
+                                        />
+                                        <Route
+                                            path="/games/platform/:slug"
+                                            element={
+                                                <HubPage kind="platform" />
+                                            }
+                                        />
+                                        <Route
+                                            path="/games/upcoming"
+                                            element={
+                                                <HubPage kind="upcoming" />
+                                            }
+                                        />
+                                        <Route
+                                            path="/events"
+                                            element={<EventsPage />}
+                                        />
+                                        <Route
+                                            path="/events/:slug"
+                                            element={<EventPage />}
+                                        />
+                                        <Route
+                                            path="/review/:reviewId"
+                                            element={<ReviewPage />}
+                                        />
+                                        <Route
+                                            path="/people"
+                                            element={<PeoplePage />}
+                                        />
+                                        <Route
+                                            path="/community"
+                                            element={<CommunityPage />}
+                                        />
+                                        <Route
+                                            path="/community/topic/:topic"
+                                            element={<CommunityPage />}
+                                        />
+                                        <Route
+                                            path="/community/new"
+                                            element={<NewThreadPage />}
+                                        />
+                                        <Route
+                                            path="/community/thread/:threadId"
+                                            element={<ThreadPage />}
+                                        />
+                                        <Route
+                                            path="/settings"
+                                            element={<SettingsPage />}
+                                        />
+                                        <Route
+                                            path="/reset-password"
+                                            element={<ResetPasswordPage />}
+                                        />
+                                        <Route element={<JoinLayout />}>
+                                            <Route
+                                                path="/join"
+                                                element={<JoinPage />}
+                                            />
+                                            <Route
+                                                path="/join/confirmed"
+                                                element={<JoinConfirmedPage />}
+                                            />
+                                            <Route
+                                                path="/login"
+                                                element={<LoginPage />}
+                                            />
+                                        </Route>
+                                        <Route
+                                            path="/unsubscribe"
+                                            element={<UnsubscribePage />}
+                                        />
 
-                                    {/* Stubs, so the footer never links into nothing. */}
-                                    <Route
-                                        path="/privacy"
-                                        element={<PrivacyPage />}
-                                    />
-                                    <Route
-                                        path="/terms"
-                                        element={<TermsPage />}
-                                    />
-                                    <Route
-                                        path="/contact"
-                                        element={<ContactPage />}
-                                    />
-                                    <Route
-                                        path="/parents"
-                                        element={<ParentsPage />}
-                                    />
+                                        {/* Stubs, so the footer never links into nothing. */}
+                                        <Route
+                                            path="/privacy"
+                                            element={<PrivacyPage />}
+                                        />
+                                        <Route
+                                            path="/terms"
+                                            element={<TermsPage />}
+                                        />
+                                        <Route
+                                            path="/contact"
+                                            element={<ContactPage />}
+                                        />
+                                        <Route
+                                            path="/parents"
+                                            element={<ParentsPage />}
+                                        />
 
-                                    <Route
-                                        path="/admin/*"
-                                        element={<AdminGate />}
-                                    />
+                                        <Route
+                                            path="/admin/*"
+                                            element={<AdminGate />}
+                                        />
 
-                                    <Route
-                                        path="*"
-                                        element={<NotFoundPage />}
-                                    />
-                                </Routes>
-                            </div>
-                        </Suspense>
+                                        <Route
+                                            path="*"
+                                            element={<NotFoundPage />}
+                                        />
+                                    </Routes>
+                                </div>
+                            </Suspense>
+                        </AccountGate>
                     </ErrorBoundary>
                 </Frame>
             </main>

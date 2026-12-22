@@ -1,16 +1,18 @@
 import { useEffect, useRef } from "react";
 import {
     keepPreviousData,
+    useInfiniteQuery,
     useQuery,
     useQueryClient,
 } from "@tanstack/react-query";
-import type { Game } from "@playrates/shared";
+import type { Game, GameTimeToBeat } from "@playrates/shared";
 import {
     fetchGameById,
     fetchGames,
     fetchGameRelated,
     fetchGameBackdrops,
     fetchGameStats,
+    fetchGameTimeToBeat,
     fetchGenres,
     fetchPlatforms,
     fetchPlatformSystems,
@@ -30,6 +32,25 @@ export const useGames = (filters: GameListFilters = {}) =>
         staleTime: 5 * 60_000,
         // Hold the previous page while the next loads, or the grid blanks.
         placeholderData: keepPreviousData,
+    });
+
+/** As many as the API gives at once: a few months' worth. */
+const UPCOMING_PER_PAGE = 100;
+
+/** Games not out yet, soonest first. */
+export const useUpcomingGames = () =>
+    useInfiniteQuery({
+        queryKey: queryKeys.games.upcoming,
+        queryFn: ({ pageParam }) =>
+            fetchGames({
+                sort: "upcoming",
+                page: pageParam,
+                limit: UPCOMING_PER_PAGE,
+            }),
+        initialPageParam: 1,
+        getNextPageParam: ({ meta }) =>
+            meta.page * meta.limit < meta.total ? meta.page + 1 : undefined,
+        staleTime: 5 * 60_000,
     });
 
 /**
@@ -94,6 +115,22 @@ export const useGameStats = (id: number | undefined) =>
         queryFn: () => fetchGameStats(id!),
         enabled: typeof id === "number" && id > 0,
     });
+
+/** A game's times, asked for apart only when the game says they're pending:
+ *  the first ask goes to IGDB, and the game's page shouldn't wait for it. */
+export const useGameTimeToBeat = (
+    game: Game | undefined
+): GameTimeToBeat | null => {
+    const { data } = useQuery({
+        queryKey: queryKeys.games.timeToBeat(game?.id ?? 0),
+        queryFn: () => fetchGameTimeToBeat(game!.id),
+        enabled: !!game?.timeToBeatPending,
+        staleTime: Infinity,
+        // An extra on the page, and each try is another wait on IGDB.
+        retry: false,
+    });
+    return game?.timeToBeat ?? data ?? null;
+};
 
 /** Kept for the session: the first ask may go to IGDB, and the answer is
  *  then fixed on the server. */

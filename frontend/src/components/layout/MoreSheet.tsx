@@ -26,6 +26,8 @@ import { ProgressRing, SetupSteps } from "./SetupSteps";
 
 interface MoreSheetProps {
     user: MyProfile | null;
+    /** Signed in, though the profile hasn't loaded or couldn't. */
+    awaitingProfile?: boolean;
     /** Steps left in setting up the profile; null once there are none. */
     setup: SetupStep[] | null;
     onClose: () => void;
@@ -47,6 +49,7 @@ const ACCOUNT_ROW = cn(ROW, "justify-between gap-4");
  *  held, less the destinations the bar now carries. */
 const MoreSheet = ({
     user,
+    awaitingProfile = false,
     setup,
     onClose,
     onInvite,
@@ -60,6 +63,23 @@ const MoreSheet = ({
     const [stepsOpen, setStepsOpen] = useState(false);
     const { data: progress } = useProgressQuery(!!user);
 
+    const logOut = (
+        <button
+            type="button"
+            onClick={() => {
+                onClose();
+                onSignOut();
+            }}
+            className={cn(
+                ACCOUNT_ROW,
+                "text-danger hover:bg-danger-subtle hover:text-danger"
+            )}
+        >
+            Log out
+            <LogOut size={16} aria-hidden />
+        </button>
+    );
+
     return (
         <Popup
             onClose={onClose}
@@ -67,7 +87,8 @@ const MoreSheet = ({
             width="w-full sm:max-w-md"
             title="More"
             footer={
-                !user && (
+                !user &&
+                !awaitingProfile && (
                     <div className="flex flex-col gap-2.5">
                         <Button
                             size="touch"
@@ -257,22 +278,11 @@ const MoreSheet = ({
                             />
                         )}
                     </button>
-                    <button
-                        type="button"
-                        onClick={() => {
-                            onClose();
-                            onSignOut();
-                        }}
-                        className={cn(
-                            ACCOUNT_ROW,
-                            "text-danger hover:bg-danger-subtle hover:text-danger"
-                        )}
-                    >
-                        Log out
-                        <LogOut size={16} aria-hidden />
-                    </button>
+                    {logOut}
                 </div>
             )}
+
+            {!user && awaitingProfile && logOut}
         </Popup>
     );
 };

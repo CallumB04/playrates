@@ -1,60 +1,50 @@
-import type { ReactNode } from "react";
+import { useState } from "react";
 import { Link } from "react-router-dom";
-import { ArrowRight, ArrowUpRight } from "lucide-react";
+import { ArrowUpRight } from "lucide-react";
 import {
     groupedItems,
     isExternalHref,
     paragraphsOf,
+    PATCH_NOTE_GROUP_NAMES,
     type PatchNote,
     type PatchNoteItem,
 } from "@playrates/shared";
+import ShowMoreToggle from "../../ui/ShowMoreToggle";
 import { cn } from "../../../lib/cn";
 import { withLinks } from "../withLinks";
-import KindTag from "./KindTag";
+import { previewOf, tallyOf } from "./chapters";
 import { KIND_TONES } from "./kindTones";
 
-/* Each change branches off its section's line, as a timeline does: a short
-   rule from the line to the change's first line of text, as thick as the
-   line and in its colour. Drawn on the row, so a linked row's hover keeps
-   it. */
-const ROW =
-    "relative flex items-start gap-3 rounded-md px-2.5 py-2 text-body text-content-secondary " +
-    "before:absolute before:-left-1 before:top-[calc(0.5rem+0.5lh-1px)] before:h-0.5 before:w-1.5 before:content-['']";
+type Size = "large" | "small";
+
+const PREVIEW: Record<Size, number> = { large: 8, small: 4 };
+
+const LINKED =
+    "underline decoration-strong underline-offset-4 hover:decoration-brand " +
+    // The line of text is short of a finger's height; the room round it isn't.
+    "relative before:absolute before:-inset-y-2 before:inset-x-0 before:content-[''] " +
+    "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand";
 
 /** One change, as said. Its kind is the heading it sits under. */
-const ItemRow = ({ item }: { item: PatchNoteItem }) => {
-    const row = cn(ROW, KIND_TONES[item.kind].branch);
-    const body: ReactNode = <span className="min-w-0 flex-1">{item.text}</span>;
-    if (!item.link) return <div className={row}>{body}</div>;
-
-    const external = isExternalHref(item.link);
-    const Arrow = external ? ArrowUpRight : ArrowRight;
-    const linked = cn(
-        row,
-        "group min-h-11 lift hover:bg-surface-hover",
-        "focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand"
-    );
-    const arrow = (
-        <Arrow
-            size={16}
-            aria-hidden
-            className="mt-1 shrink-0 text-content-muted group-hover:text-content"
-        />
-    );
-    return external ? (
+const Change = ({ item }: { item: PatchNoteItem }) => {
+    if (!item.link) return item.text;
+    return isExternalHref(item.link) ? (
         <a
             href={item.link}
             target="_blank"
             rel="noreferrer noopener"
-            className={linked}
+            className={LINKED}
         >
-            {body}
-            {arrow}
+            {item.text}
+            <ArrowUpRight
+                size={15}
+                aria-hidden
+                className="ml-1 inline text-content-muted"
+            />
         </a>
     ) : (
-        <Link to={item.link} className={linked}>
-            {body}
-            {arrow}
+        <Link to={item.link} className={LINKED}>
+            {item.text}
         </Link>
     );
 };
@@ -62,54 +52,117 @@ const ItemRow = ({ item }: { item: PatchNoteItem }) => {
 const Prose = ({ text }: { text: string | null }) =>
     paragraphsOf(text).map((p, i) => (
         // rich-text for its links, styled as they are in any message.
-        <p key={i} className="rich-text max-w-prose whitespace-pre-line">
+        <p
+            key={i}
+            className="rich-text max-w-prose text-body whitespace-pre-line text-content-secondary"
+        >
             {withLinks(p)}
         </p>
     ));
 
-/** A release: its title, its messages, and its changes under a heading
- *  for each kind: new first, then improved, fixed, removed and the rest. */
+/** A release's words: its messages, and its changes under a heading for each
+ *  kind: new first, then improved, fixed, removed and the rest. A long one
+ *  opens on its first few and says what else is in it. */
 const PatchNoteView = ({
     note,
     showTitle = true,
+    size = "large",
     className,
 }: {
     note: PatchNote;
     /** Off where the title is drawn above it, as the release's heading. */
     showTitle?: boolean;
+    /** Small, for a release on a bigger one. */
+    size?: Size;
     className?: string;
-}) => (
-    <div className={cn("flex flex-col gap-4", className)}>
-        {showTitle && (
-            <h2 className="font-display text-section text-content">
-                {note.title}
-            </h2>
-        )}
-        <Prose text={note.intro} />
-        {groupedItems(note.items).map(({ kind, items }) => (
-            <section key={kind} className="flex flex-col gap-1">
-                <h3>
-                    <KindTag kind={kind} />
-                </h3>
-                {/* Down from the ring's middle, in its colour: the changes
-                    hang off their heading, and the text lines up with its
-                    name. */}
-                <ul
-                    className={cn(
-                        "ml-1 flex flex-col border-l-2 pl-1",
-                        KIND_TONES[kind].rail
+}) => {
+    const [open, setOpen] = useState(false);
+    const small = size === "small";
+    const Kind = small ? "h4" : "h3";
+    const { shown, rest } = previewOf(note.items, PREVIEW[size]);
+
+    return (
+        <div
+            className={cn(
+                "flex flex-col",
+                small ? "gap-4" : "gap-6",
+                className
+            )}
+        >
+            {showTitle && (
+                <h2 className="font-display text-section text-content">
+                    {note.title}
+                </h2>
+            )}
+            <Prose text={note.intro} />
+            {note.items.length > 0 && (
+                <div className={cn("flex flex-col", small ? "gap-4" : "gap-6")}>
+                    {groupedItems(open ? note.items : shown).map(
+                        ({ kind, items }) => (
+                            <section
+                                key={kind}
+                                className="grid gap-x-6 gap-y-2 sm:grid-cols-[5.5rem_minmax(0,1fr)]"
+                            >
+                                <Kind
+                                    className={cn(
+                                        "font-display font-semibold",
+                                        small
+                                            ? "text-body-sm leading-6"
+                                            : "text-body leading-7",
+                                        KIND_TONES[kind].ink
+                                    )}
+                                >
+                                    {PATCH_NOTE_GROUP_NAMES[kind]}
+                                </Kind>
+                                <ul
+                                    className={cn(
+                                        "flex flex-col",
+                                        small ? "gap-2" : "gap-3"
+                                    )}
+                                >
+                                    {items.map((item, i) => (
+                                        <li
+                                            key={i}
+                                            className={cn(
+                                                "relative max-w-[62ch] pl-4.5",
+                                                "before:absolute before:left-0 before:size-1.5 before:rounded-full before:content-['']",
+                                                KIND_TONES[kind].bullet,
+                                                small
+                                                    ? "text-body-sm leading-6 text-content-secondary before:top-[9px]"
+                                                    : "leading-7 before:top-[11px]",
+                                                !small &&
+                                                    (kind === "feature"
+                                                        ? "text-base font-medium text-content sm:text-[17px]"
+                                                        : "text-body text-content-secondary")
+                                            )}
+                                        >
+                                            <Change item={item} />
+                                        </li>
+                                    ))}
+                                </ul>
+                            </section>
+                        )
                     )}
-                >
-                    {items.map((item, i) => (
-                        <li key={i}>
-                            <ItemRow item={item} />
-                        </li>
-                    ))}
-                </ul>
-            </section>
-        ))}
-        <Prose text={note.outro} />
-    </div>
-);
+                </div>
+            )}
+            {rest.length > 0 && (
+                // Under the changes, past the column of kinds.
+                <div className="-mt-1 flex flex-wrap items-center gap-x-3 sm:ml-28">
+                    <ShowMoreToggle
+                        open={open}
+                        onToggle={() => setOpen(!open)}
+                        moreLabel={`Show ${rest.length} more`}
+                    />
+                    {!open && (
+                        <span className="text-label-sm text-content-muted">
+                            {tallyOf(rest)}
+                        </span>
+                    )}
+                </div>
+            )}
+            <Prose text={note.outro} />
+        </div>
+    );
+};
 
 export default PatchNoteView;

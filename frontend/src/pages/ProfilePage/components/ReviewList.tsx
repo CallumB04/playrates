@@ -1,6 +1,5 @@
 import { useUserReviews } from "../../../hooks/queries/useReviews";
 import { usePagination } from "../../../hooks/usePagination";
-import { cardClass } from "../../../components/ui/cardClass";
 import { TextSkeleton } from "../../../components/ui/Skeleton";
 import { ItemSheetFor } from "../../../components/shop/ItemSheet";
 import ReviewRow from "./ReviewRow";
@@ -40,11 +39,7 @@ const ReviewList = ({ username, isOwner, canSee }: ReviewListProps) => {
 
     return (
         <>
-            <div
-                className={cardClass("flex flex-col gap-1 p-2", {
-                    padding: "none",
-                })}
-            >
+            <div className="grid gap-x-10 *:border-b *:border-subtle lg:grid-cols-2">
                 {isLoading || !canSee ? (
                     <div className="px-2 py-3">
                         <TextSkeleton lines={8} />

@@ -1,13 +1,17 @@
 import { formatAverageRating, formatRating } from "../../lib/format";
 import { cn } from "../../lib/cn";
 
-type BadgeSize = "sm" | "row" | "md" | "lg";
+type BadgeSize = "sm" | "row" | "md" | "lg" | "review" | "hero";
 
 const SIZE: Record<BadgeSize, string> = {
     sm: "text-figure-sm",
     row: "text-figure-row",
     md: "text-figure-lg",
     lg: "text-figure",
+    /** Beside the game's name on one of somebody's reviews. */
+    review: "text-[24px] sm:text-[26px]",
+    /** A game page's own score. */
+    hero: "text-[52px] font-semibold tracking-[-0.04em] sm:text-[64px]",
 };
 
 interface RatingBadgeProps {
@@ -38,7 +42,18 @@ const RatingBadge = ({
         )}
     >
         {average ? formatAverageRating(value) : formatRating(value)}
-        <span className="text-[0.72em] text-content-muted">/10</span>
+        <span
+            className={cn(
+                "text-content-muted",
+                size === "hero"
+                    ? "text-[0.4em]"
+                    : size === "review"
+                      ? "text-[0.5em]"
+                      : "text-[0.72em]"
+            )}
+        >
+            /10
+        </span>
     </span>
 );
 

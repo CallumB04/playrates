@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from "vitest";
+import { beforeAll, describe, expect, it, vi } from "vitest";
 import { screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { buildFriendEdge, buildProfile } from "../../../test/msw/handlers";
@@ -11,6 +11,10 @@ vi.mock("../../../contexts/AuthContext", () => ({ useAuth: () => auth }));
 auth.user = buildProfile({ username: "devuser" });
 
 describe("FriendsView", () => {
+    // Loaded on the press in the app. Here first, as on a busy machine that
+    // alone outlasted the wait below.
+    beforeAll(() => import("../../../components/progress/InviteSheet"), 60_000);
+
     it("asks you to invite people when you have no friends yet", async () => {
         renderWithProviders(
             <FriendsView edges={[]} isLoading={false} isOwner />
@@ -27,13 +31,8 @@ describe("FriendsView", () => {
         await userEvent.click(
             screen.getByRole("button", { name: "Invite friends" })
         );
-        // The sheet loads on the press, slowly on a busy machine.
         expect(
-            await screen.findByRole(
-                "dialog",
-                { name: /Invite friends/ },
-                { timeout: 10_000 }
-            )
+            await screen.findByRole("dialog", { name: /Invite friends/ })
         ).toBeInTheDocument();
     });
 

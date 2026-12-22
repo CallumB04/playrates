@@ -983,6 +983,19 @@
     --mark-light: #8465f7;
 }
 
+/* Darker, for the covers of releases that aren't the newest. */
+@utility brand-ground-deep {
+    background-color: #3b2390;
+    --mark-deep: #46299f;
+    --mark-light: #5536b8;
+}
+
+@utility brand-ground-ink {
+    background-color: #211a3d;
+    --mark-deep: #2b2250;
+    --mark-light: #372c66;
+}
+
 @utility brand-ground-gold {
     background-color: var(--gold-500);
     --mark-deep: var(--gold-600);

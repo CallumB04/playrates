@@ -1,6 +1,5 @@
 import { useId, useState, type KeyboardEvent, type PointerEvent } from "react";
 import RatingBadge from "../../../components/ui/RatingBadge";
-import { cardClass } from "../../../components/ui/cardClass";
 import { popoverClass } from "../../../components/ui/popover";
 import { formatCount, formatRating, plural } from "../../../lib/format";
 import { cn } from "../../../lib/cn";
@@ -21,7 +20,7 @@ interface RatingPlateProps {
 }
 
 const MAX = 10;
-const PLOT_HEIGHT = 74;
+const PLOT_HEIGHT = 84;
 
 /* A mean alone can't tell a divisive game from a consistently mediocre one,
    so the shape is the point and the figure is the headline on it. */
@@ -59,18 +58,13 @@ const RatingPlate = ({ average, ratingCount, buckets }: RatingPlateProps) => {
         active !== null ? bucketReadout(buckets[active] ?? 0, total) : null;
 
     return (
-        <section
-            className={cardClass(
-                "grid items-center gap-6 px-5 py-5 sm:grid-cols-[auto_minmax(0,1fr)]",
-                { padding: "none" }
-            )}
-        >
-            <div className="sm:border-r sm:border-subtle sm:pr-6">
+        <div className="grid items-end gap-x-8 gap-y-6 sm:grid-cols-[auto_minmax(0,1fr)]">
+            <div>
                 <h2 className="text-label text-content-muted">
                     PlayRates average
                 </h2>
                 <p className="mt-2 whitespace-nowrap">
-                    <RatingBadge value={average} size="lg" average />
+                    <RatingBadge value={average} size="hero" average />
                 </p>
                 <p className="mt-1.5 text-body-sm text-content-muted">
                     {ratingCount === 0
@@ -189,7 +183,7 @@ const RatingPlate = ({ average, ratingCount, buckets }: RatingPlateProps) => {
                     ))}
                 </div>
             </div>
-        </section>
+        </div>
     );
 };
 

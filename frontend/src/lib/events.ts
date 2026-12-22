@@ -54,6 +54,35 @@ export const countdownParts = (
     };
 };
 
+/** How soon an event is, by the viewer's own calendar: "Today",
+ *  "Tomorrow", "In 12 days". */
+export const howSoon = (startsAt: string, now: number): string => {
+    const midnight = (at: number) => new Date(at).setHours(0, 0, 0, 0);
+    // Rounded, as a day the clocks change on is an hour out.
+    const days = Math.round(
+        (midnight(Date.parse(startsAt)) - midnight(now)) / 86_400_000
+    );
+    if (days <= 0) return "Today";
+    return days === 1 ? "Tomorrow" : `In ${days} days`;
+};
+
+/** Each event with a picture none before it has, where it has another. */
+export const withOwnArt = <
+    T extends { artworkUrl: string | null; artworks: string[] },
+>(
+    events: T[]
+): T[] => {
+    const used = new Set<string>();
+    return events.map((event) => {
+        const art =
+            [event.artworkUrl, ...event.artworks].find(
+                (url) => url !== null && !used.has(url)
+            ) ?? event.artworkUrl;
+        if (art) used.add(art);
+        return { ...event, artworkUrl: art };
+    });
+};
+
 /* -------------------------------------------------------------- awards */
 
 /** Where an awards night is up to, in a line. */

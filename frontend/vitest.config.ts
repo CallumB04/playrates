@@ -9,7 +9,7 @@ export default defineConfig({
         environment: "jsdom",
         globals: false,
         setupFiles: ["./src/test/setup.ts"],
-        include: ["src/**/*.test.{ts,tsx}"],
+        include: ["{src,build}/**/*.test.{ts,tsx}"],
         css: false,
         /* The 5s default is a hang detector, and a busy run tripped it: a
            file's first test pays its warm-up, and a flow test that takes

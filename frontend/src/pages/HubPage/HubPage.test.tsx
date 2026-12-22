@@ -1,10 +1,11 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { screen, waitFor } from "@testing-library/react";
+import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { Route, Routes } from "react-router-dom";
 import { http, HttpResponse } from "msw";
 import { renderWithProviders } from "../../test/renderWithProviders";
 import { server } from "../../test/msw/server";
+import { buildGame } from "../../test/msw/handlers";
 import HubPage from "./HubPage";
 
 vi.mock("../../contexts/AuthContext", () => ({
@@ -114,5 +115,60 @@ describe("HubPage", () => {
         expect(
             await screen.findByRole("heading", { level: 1, name: /puzzle/i })
         ).toBeInTheDocument();
+    });
+
+    it("lays what's coming out by month, a long month opening on a few rows", async () => {
+        const out = (id: number, releaseDate: string, extra: object = {}) =>
+            buildGame({
+                id,
+                title: `Game ${id}`,
+                releaseDate,
+                releasePrecision: "day",
+                ...extra,
+            });
+        const games = [
+            ...Array.from({ length: 16 }, (_, i) => out(i + 1, "2027-01-14")),
+            out(20, "2027-02-02"),
+            out(21, "2027-12-31", { releasePrecision: "year" }),
+        ];
+        server.use(
+            http.get("http://localhost:3000/api/v1/games", ({ request }) => {
+                const page = Number(
+                    new URL(request.url).searchParams.get("page")
+                );
+                return HttpResponse.json({
+                    data: page === 2 ? [out(30, "2027-03-03")] : games,
+                    meta: { page, limit: 100, total: 101, totalPages: 2 },
+                });
+            })
+        );
+        window.innerWidth = 1280;
+        renderWithProviders(<HubPage kind="upcoming" />, {
+            route: "/games/upcoming",
+        });
+
+        const january = await screen.findByRole("region", { name: /January/ });
+        const covers = () =>
+            within(january).getAllByRole("link", { name: /Game/ }).length;
+        expect(covers()).toBe(14);
+        await userEvent.click(
+            within(january).getByRole("button", { name: "Show 2 more" })
+        );
+        expect(covers()).toBe(16);
+        expect(
+            within(
+                screen.getByRole("region", { name: "No release date yet" })
+            ).getByRole("link", { name: /Game 21/ })
+        ).toBeInTheDocument();
+
+        await userEvent.click(
+            screen.getByRole("button", { name: "Show later games" })
+        );
+        expect(
+            await screen.findByRole("region", { name: /March/ })
+        ).toBeInTheDocument();
+        expect(
+            screen.queryByRole("button", { name: "Show later games" })
+        ).toBeNull();
     });
 });

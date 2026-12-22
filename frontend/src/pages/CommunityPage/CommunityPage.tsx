@@ -199,10 +199,10 @@ const CommunityPage = () => {
                 title="Community"
                 actions={
                     <>
-                        <div className="flex flex-col gap-2 sm:flex-row-reverse">
+                        <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-row-reverse">
                             <Button
                                 onClick={startThread}
-                                className="w-full sm:w-auto"
+                                className="col-span-2 w-full sm:w-auto"
                             >
                                 <Plus size={16} aria-hidden />
                                 Start a thread

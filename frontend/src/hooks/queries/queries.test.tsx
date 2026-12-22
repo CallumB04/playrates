@@ -7,11 +7,12 @@ import type { ReactNode } from "react";
 import { server } from "../../test/msw/server";
 import { createTestQueryClient } from "../../test/renderWithProviders";
 import {
+    buildGame,
     buildGameLog,
     buildShelfEntry,
     paginated,
 } from "../../test/msw/handlers";
-import { useGame, useGames, useSiteStats } from "./useGames";
+import { useGame, useGames, useGameTimeToBeat, useSiteStats } from "./useGames";
 import { useLogMutations, useQuickAdd, useUserShelf } from "./useGameLogs";
 import { NotificationProvider } from "../../contexts/NotificationProvider";
 import { useUserReviews } from "./useReviews";
@@ -264,6 +265,37 @@ describe("query hooks", () => {
 
         expect(result.current.fetchStatus).toBe("idle");
         expect(spy).not.toHaveBeenCalled();
+    });
+
+    it("asks for a game's times only when it says they're pending", async () => {
+        const asked = vi.fn();
+        const times = { hastily: 1, normally: 2, completely: null, count: 5 };
+        server.use(
+            http.get(`${API}/games/:id/time-to-beat`, ({ params }) => {
+                asked(params.id);
+                return HttpResponse.json({ timeToBeat: times });
+            })
+        );
+
+        const settled = renderHook(
+            () => useGameTimeToBeat(buildGame({ id: 1, timeToBeat: null })),
+            { wrapper: wrapper() }
+        );
+        const pending = renderHook(
+            () =>
+                useGameTimeToBeat(
+                    buildGame({
+                        id: 2,
+                        timeToBeat: null,
+                        timeToBeatPending: true,
+                    })
+                ),
+            { wrapper: wrapper() }
+        );
+
+        await waitFor(() => expect(pending.result.current).toEqual(times));
+        expect(settled.result.current).toBeNull();
+        expect(asked.mock.calls).toEqual([["2"]]);
     });
 
     it("does not request a profile until it has a username", () => {

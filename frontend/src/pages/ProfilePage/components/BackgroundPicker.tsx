@@ -376,7 +376,7 @@ const BackgroundPicker = ({ profile, onClose }: BackgroundPickerProps) => {
                                             </span>
                                         )}
                                         {!mine && (
-                                            <span className="absolute bottom-1.5 left-1.5 inline-flex items-center gap-1 rounded-full bg-media-scrim-strong px-2 py-0.5 font-mono text-label-sm font-semibold text-content-on-media">
+                                            <span className="absolute bottom-1.5 left-1.5 inline-flex items-center gap-1 rounded-xs bg-media-scrim-strong px-2 py-0.5 font-mono text-label-sm font-semibold text-content-on-media">
                                                 {free ? (
                                                     "Free"
                                                 ) : (
@@ -505,7 +505,10 @@ const BackgroundPicker = ({ profile, onClose }: BackgroundPickerProps) => {
                         </div>
                         {pagination.pageCount > 1 && (
                             <div className="mt-3 flex justify-center">
-                                <Pagination pagination={pagination} scrollToTop={false} />
+                                <Pagination
+                                    pagination={pagination}
+                                    scrollToTop={false}
+                                />
                             </div>
                         )}
                     </>

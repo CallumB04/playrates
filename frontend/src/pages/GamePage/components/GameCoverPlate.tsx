@@ -76,17 +76,14 @@ const GameCoverPlate = ({
 
     return (
         <div className="flex flex-col gap-4">
-            <div>
-                {/* Edge-to-edge on a phone, a 3:4 cover eats the whole first
-                    screen and pushes the title below the fold. It only spans
-                    the column once the column is a column. */}
+            {/* Narrower, it's small beside the title: GameHeader. */}
+            <div className="max-lg:hidden">
                 <CoverCarousel
                     covers={[
                         { url: game.coverUrl, label: null },
                         ...game.altCovers,
                     ]}
                     title={game.title}
-                    className="mx-auto w-2/3 max-w-[240px] sm:w-1/2 sm:max-w-[280px] lg:w-full lg:max-w-none"
                     overlay={
                         status && (
                             <StatusBadge
@@ -207,7 +204,12 @@ const GameCoverPlate = ({
 
             <span ref={actionsEndRef} aria-hidden />
 
-            {facts && <GameDetails facts={facts} />}
+            {/* On a phone, under the scores. */}
+            {facts && (
+                <div className="max-lg:hidden">
+                    <GameDetails facts={facts} />
+                </div>
+            )}
         </div>
     );
 };

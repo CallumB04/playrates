@@ -2,6 +2,7 @@ import { defineConfig, type Plugin } from "vite";
 import react from "@vitejs/plugin-react";
 import tailwindcss from "@tailwindcss/vite";
 import { LOGO_MARK, LOGO_WORDMARK } from "@playrates/shared";
+import { offlineFiles } from "./build/offlineFiles.ts";
 
 /* One id per build. The commit on Vercel; the clock anywhere else, which is
    only ever a local build that nothing is comparing against. */
@@ -21,26 +22,20 @@ const versionFile = (): Plugin => ({
     },
 });
 
-/** Lists every file the build made, for the service worker: it keeps them,
- *  so the app opens offline, any page of it, not only those visited. Its
- *  names change with their contents, so a deploy is a new list, not a
- *  stale copy. Source maps aside, which nobody's phone needs. */
+/** Lists the build's files for the service worker: it keeps them, so the app
+ *  opens offline, any page of it, not only those visited. Its names change
+ *  with their contents, so a deploy is a new list, not a stale copy. */
 const assetManifest = (): Plugin => ({
     name: "playrates-asset-manifest",
     apply: "build",
     generateBundle(_options, bundle) {
-        const files = Object.keys(bundle)
-            .filter(
-                // .woff is for browsers too old to have a service worker.
-                (file) =>
-                    file.startsWith("assets/") && !/\.(map|woff)$/.test(file)
-            )
-            .sort()
-            .map((file) => `/${file}`);
         this.emitFile({
             type: "asset",
             fileName: "asset-manifest.json",
-            source: JSON.stringify({ id: BUILD_ID, files }),
+            source: JSON.stringify({
+                id: BUILD_ID,
+                files: offlineFiles(bundle),
+            }),
         });
     },
 });

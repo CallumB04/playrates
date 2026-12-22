@@ -1,5 +1,10 @@
 import type { LogWithReview } from "@playrates/shared";
-import { emptyDraft, logReducer, type LogDraft } from "./logEditorReducer";
+import {
+    emptyDraft,
+    logReducer,
+    validateDraft,
+    type LogDraft,
+} from "./logEditorReducer";
 
 /** One console's log in the editor: saved already, or about to be. */
 export interface LogTab {
@@ -100,6 +105,31 @@ export const needsConsole = (tab: LogTab, tabs: LogTab[]): boolean =>
     tabs.length > 1 &&
     !tab.draft.system &&
     !(tab.logId !== null && !tab.original?.system);
+
+/** Whether this tab would need a console if it had none, so it can't be
+ *  taken back to "Not set". */
+export const mustNameConsole = (tab: LogTab, tabs: LogTab[]): boolean =>
+    needsConsole({ ...tab, draft: { ...tab.draft, system: "" } }, tabs);
+
+/** What stops these tabs saving, if anything: the first one, and whether
+ *  it's shown by the platform or at the foot of the form. */
+export const firstProblem = (
+    pending: LogTab[],
+    tabs: LogTab[]
+): { key: string; about: "console" | "draft"; message: string } | null => {
+    for (const t of pending) {
+        if (needsConsole(t, tabs)) {
+            return {
+                key: t.key,
+                about: "console",
+                message: "Pick the platform this log is for.",
+            };
+        }
+        const message = validateDraft(t.draft);
+        if (message) return { key: t.key, about: "draft", message };
+    }
+    return null;
+};
 
 /** The tab to open on: the log asked for, a new one, or the first. */
 export const startingTab = (

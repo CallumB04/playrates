@@ -16,6 +16,8 @@ import type {
     VoteResult,
     ReactionKey,
 } from "@playrates/shared";
+import { THREAD_PAGE_SIZE } from "@playrates/shared";
+import type { ThreadPart } from "../../lib/threadParts";
 import { api } from "../client";
 import { compactParams } from "./games";
 
@@ -74,9 +76,14 @@ export const fetchPatchNotes = async (): Promise<PatchNotesSummary> => {
     return data;
 };
 
-export const fetchThread = async (threadId: number): Promise<ThreadDetail> => {
+/** Part of a thread. The patch notes always come whole. */
+export const fetchThreadPart = async (
+    threadId: number,
+    part: ThreadPart = {}
+): Promise<ThreadDetail> => {
     const { data } = await api.get<ThreadDetail>(
-        `/community/threads/${threadId}`
+        `/community/threads/${threadId}`,
+        { params: compactParams({ ...part, limit: THREAD_PAGE_SIZE }) }
     );
     return data;
 };

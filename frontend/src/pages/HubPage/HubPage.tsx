@@ -6,8 +6,6 @@ import {
     hubWords,
     isHubYear,
     mostPlayedHeading,
-    type Game,
-    type GameSort,
     type Hub,
 } from "@playrates/shared";
 import {
@@ -21,11 +19,8 @@ import { isNotFound } from "../../api";
 import { usePagination } from "../../hooks/usePagination";
 import { usePageMeta } from "../../hooks/usePageMeta";
 import { useWindowSize } from "../../hooks/useWindowSize";
-import GameTile from "../../components/game/GameTile";
-import { useTileActions } from "../../components/game/useTileActions";
 import PageHeader from "../../components/ui/PageHeader";
 import Pagination from "../../components/ui/Pagination";
-import { TileSkeleton } from "../../components/ui/Skeleton";
 import EmptyPlate from "../../components/ui/EmptyPlate";
 import LoadFailed from "../../components/ui/LoadFailed";
 import { buttonClass } from "../../components/ui/buttonClass";
@@ -35,14 +30,11 @@ import PageBackdrop, {
 import NotFoundPage from "../NotFoundPage";
 import { popularOfYear } from "../../lib/popularOfYear";
 import { cn } from "../../lib/cn";
+import HubGrid, { HubGridSkeleton } from "./components/HubGrid";
+import ReleaseTimeline from "./components/ReleaseTimeline";
 import { getLibraryGamesPerPage } from "../LibraryPage/lib/gamesPerPage";
-import { libraryFoot } from "../LibraryPage/lib/libraryFoot";
-import { logMeta } from "../LibraryPage/lib/logMeta";
 
 type Kind = Hub["kind"];
-
-const GRID =
-    "grid grid-cols-3 gap-x-4 gap-y-5 md:grid-cols-5 lg:grid-cols-6 xl:grid-cols-7";
 
 type Failed = { kind: "failed"; retry: () => unknown };
 
@@ -117,38 +109,12 @@ const YearSteps = ({ year }: { year: number }) => {
     );
 };
 
-const Grid = ({ games, sort }: { games: Game[]; sort: GameSort }) => {
-    const { data: platforms } = usePlatforms();
-    const { actionsFor, statusFor, logFor } = useTileActions();
-    return (
-        <div className={GRID}>
-            {games.map((game) => {
-                const log = logFor(game.id);
-                const foot = libraryFoot(game, sort, log);
-                return (
-                    <GameTile
-                        key={game.id}
-                        gameId={game.id}
-                        title={game.title}
-                        coverUrl={game.coverUrl}
-                        platformSlugs={game.platforms}
-                        platforms={platforms ?? []}
-                        rating={foot.rating}
-                        ratingIsAverage={foot.average}
-                        footValue={foot.value}
-                        status={statusFor(game)}
-                        meta={logMeta(log)}
-                        actions={actionsFor(game)}
-                        narrowFoot
-                    />
-                );
-            })}
-        </div>
-    );
-};
-
 /** A slice of the library, a page at a time. */
-const SliceGames = ({ hub }: { hub: Exclude<Hub, { kind: "similar" }> }) => {
+const SliceGames = ({
+    hub,
+}: {
+    hub: Exclude<Hub, { kind: "similar" | "upcoming" }>;
+}) => {
     const { width } = useWindowSize();
     const perPage = getLibraryGamesPerPage(width);
     const [params, setParams] = useSearchParams();
@@ -171,13 +137,7 @@ const SliceGames = ({ hub }: { hub: Exclude<Hub, { kind: "similar" }> }) => {
     });
 
     if (isLoading) {
-        return (
-            <div className={GRID}>
-                {Array.from({ length: perPage }, (_, i) => (
-                    <TileSkeleton key={i} />
-                ))}
-            </div>
-        );
+        return <HubGridSkeleton tiles={perPage} />;
     }
     if (isError && !data)
         return (
@@ -196,7 +156,7 @@ const SliceGames = ({ hub }: { hub: Exclude<Hub, { kind: "similar" }> }) => {
     }
     return (
         <>
-            <Grid games={data.data} sort={filters.sort} />
+            <HubGrid games={data.data} sort={filters.sort} />
             <div className="flex justify-end border-t border-subtle pt-5">
                 <Pagination pagination={pagination} />
             </div>
@@ -207,13 +167,7 @@ const SliceGames = ({ hub }: { hub: Exclude<Hub, { kind: "similar" }> }) => {
 const SimilarGames = ({ gameId }: { gameId: number }) => {
     const { data, isLoading, isError, refetch } = useGameRelated(gameId);
     if (isLoading) {
-        return (
-            <div className={GRID}>
-                {Array.from({ length: 8 }, (_, i) => (
-                    <TileSkeleton key={i} />
-                ))}
-            </div>
-        );
+        return <HubGridSkeleton tiles={8} />;
     }
     if (isError && !data)
         return (
@@ -230,7 +184,7 @@ const SimilarGames = ({ gameId }: { gameId: number }) => {
             />
         );
     }
-    return <Grid games={data.similar} sort="logged" />;
+    return <HubGrid games={data.similar} sort="logged" />;
 };
 
 /** A year's most played, a row under its best: the games most will know
@@ -246,7 +200,7 @@ const MostPlayed = ({ year }: { year: number }) => {
             >
                 {mostPlayedHeading(year)}
             </h2>
-            <Grid games={data.data} sort="logged" />
+            <HubGrid games={data.data} sort="logged" />
         </section>
     );
 };
@@ -328,6 +282,8 @@ const HubPage = ({ kind }: { kind: Kind }) => {
             {hub &&
                 (hub.kind === "similar" ? (
                     <SimilarGames gameId={hub.gameId} />
+                ) : hub.kind === "upcoming" ? (
+                    <ReleaseTimeline />
                 ) : (
                     <SliceGames hub={hub} />
                 ))}

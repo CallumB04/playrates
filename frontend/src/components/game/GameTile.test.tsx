@@ -199,9 +199,10 @@ describe("GameTile standing button", () => {
                 actions={actions}
             />
         );
-    // The hover rows have buttons of the same names; this one is round.
-    const round = () =>
-        document.querySelector<HTMLButtonElement>("button.rounded-full")!;
+    // The hover rows have buttons of the same names; this one is outside
+    // them, and only a phone's.
+    const corner = () =>
+        document.querySelector<HTMLButtonElement>("a + button")!;
 
     /* On someone else's profile a phone needs both their log and its own. */
     it("opens every action in a sheet when there are several", async () => {
@@ -218,11 +219,11 @@ describe("GameTile standing button", () => {
             },
         ]);
 
-        expect(round()).toHaveAccessibleName("Actions for Lanternfall");
-        expect(round().querySelector("svg")).toHaveClass(
+        expect(corner()).toHaveAccessibleName("Actions for Lanternfall");
+        expect(corner().querySelector("svg")).toHaveClass(
             "lucide-ellipsis-vertical"
         );
-        await userEvent.click(round());
+        await userEvent.click(corner());
 
         const sheet = screen.getByRole("dialog");
         expect(sheet).toHaveTextContent("Lanternfall");
@@ -252,9 +253,9 @@ describe("GameTile standing button", () => {
             },
         ]);
 
-        expect(round()).toHaveAccessibleName("View log: Lanternfall");
-        expect(round().querySelector("svg")).toHaveClass("lucide-eye");
-        await userEvent.click(round());
+        expect(corner()).toHaveAccessibleName("View log: Lanternfall");
+        expect(corner().querySelector("svg")).toHaveClass("lucide-eye");
+        await userEvent.click(corner());
         expect(view).toHaveBeenCalled();
         expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
     });
@@ -268,7 +269,7 @@ describe("GameTile standing button", () => {
                 onSelect: vi.fn(),
             },
         ]);
-        expect(round().querySelector("svg")).toHaveClass("lucide-plus");
+        expect(corner().querySelector("svg")).toHaveClass("lucide-plus");
     });
 });
 

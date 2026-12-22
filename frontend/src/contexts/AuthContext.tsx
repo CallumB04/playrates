@@ -5,7 +5,12 @@ import type { MyProfile } from "@playrates/shared";
 export interface AuthContextValue {
     session: Session | null;
     user: MyProfile | null;
+    /** Not known yet who this is: the sign-in is being restored, or its
+     *  profile hasn't loaded, including when it failed to. */
     isLoading: boolean;
+    /** Signed in, but the profile didn't load, so `user` is null without
+     *  meaning signed out. App shows the retry in place of the page. */
+    profileFailure: { retry: () => void; retrying: boolean } | null;
     /* captchaToken: from useCaptcha, once Supabase is set to require one. */
     /** `news`: whether they ticked to get news emails. Off unless asked. */
     signUp: (

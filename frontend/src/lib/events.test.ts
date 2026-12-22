@@ -14,8 +14,10 @@ import {
     eventAction,
     mostHyped,
     withHype,
+    withOwnArt,
     groupCategories,
     headlineOf,
+    howSoon,
     loggedOf,
     nomineeGameIds,
     pickedCount,
@@ -431,6 +433,36 @@ describe("groupCategories with every category", () => {
         ).toEqual([
             ["", 1],
             ["Craft", 1],
+        ]);
+    });
+});
+
+describe("howSoon", () => {
+    const now = new Date(2026, 11, 23, 22, 0).getTime();
+    const at = (day: number, hour: number) =>
+        new Date(2026, 11, day, hour).toISOString();
+
+    it("counts days on the calendar, not in blocks of 24 hours", () => {
+        expect(howSoon(at(23, 23), now)).toBe("Today");
+        expect(howSoon(at(24, 1), now)).toBe("Tomorrow");
+        expect(howSoon(at(25, 23), now)).toBe("In 2 days");
+    });
+});
+
+describe("withOwnArt", () => {
+    it("gives an event another of its pictures when one before it has the first", () => {
+        const events = [
+            { artworkUrl: "a", artworks: ["a", "b"] },
+            { artworkUrl: "a", artworks: ["a", "b"] },
+            { artworkUrl: "a", artworks: ["a"] },
+            { artworkUrl: null, artworks: [] },
+        ];
+        expect(withOwnArt(events).map((e) => e.artworkUrl)).toEqual([
+            "a",
+            "b",
+            // Nothing else to show: the same again beats none.
+            "a",
+            null,
         ]);
     });
 });

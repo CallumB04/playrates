@@ -52,6 +52,8 @@ interface MessageItemProps {
     /** In place of the author line. A patch notes entry is headed by its
      *  release, which then carries the title the body would. */
     header?: ReactNode;
+    /** In place of a release's changes as they're usually drawn. */
+    noteView?: ReactNode;
     /** Extra controls in the action row, like deleting the whole thread. */
     extraActions?: ReactNode;
     /** The message a link landed on, lit so the eye finds it. */
@@ -110,6 +112,7 @@ const MessageItem = ({
     actions,
     badge,
     header,
+    noteView,
     extraActions,
     highlighted = false,
     showEdited = true,
@@ -237,11 +240,13 @@ const MessageItem = ({
                         />
                     </div>
                 ) : message.patchNote && !editing ? (
-                    <PatchNoteView
-                        note={message.patchNote}
-                        showTitle={!header}
-                        className="mt-3"
-                    />
+                    (noteView ?? (
+                        <PatchNoteView
+                            note={message.patchNote}
+                            showTitle={!header}
+                            className="mt-3"
+                        />
+                    ))
                 ) : editing && message.body ? (
                     <div className="mt-3">
                         <MessageComposer

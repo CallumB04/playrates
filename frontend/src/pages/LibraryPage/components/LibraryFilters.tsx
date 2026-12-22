@@ -1,5 +1,4 @@
 import { useState } from "react";
-import { cardClass } from "../../../components/ui/cardClass";
 import { ListFilter, Search } from "lucide-react";
 import Button from "../../../components/ui/Button";
 import Popup from "../../../components/ui/Popup";
@@ -141,14 +140,12 @@ const LibraryFilters = ({
 
     return (
         <>
-            <div
-                className={cardClass("flex flex-col gap-3.5 p-4", {
-                    padding: "none",
-                })}
-            >
+            {/* A card once it holds the selects too; below that, two controls
+                on the page itself. */}
+            <div className="flex flex-col gap-3.5 lg:rounded-lg lg:border lg:border-subtle lg:bg-surface-raised lg:p-4 lg:shadow-plate">
                 {/* Wraps, so a fourth select (a family's consoles) puts the
                     search on a line of its own rather than crushing it. */}
-                <div className="flex flex-col gap-3 lg:flex-row lg:flex-wrap lg:items-center">
+                <div className="flex gap-2 lg:flex-wrap lg:items-center lg:gap-3">
                     <div className="relative flex-1 lg:min-w-64">
                         <Search
                             size={14}

@@ -145,7 +145,7 @@ export const useBlocked = (enabled = true) => {
     });
 };
 
-/** Blocking touches friends, profiles, threads and the bell, so each
+/** Blocking touches friends, profiles, reviews, threads and the bell, so each
  *  change re-reads them all. */
 export const useBlockActions = () => {
     const queryClient = useQueryClient();
@@ -153,6 +153,7 @@ export const useBlockActions = () => {
         for (const queryKey of [
             ["friends"],
             ["profiles"],
+            ["reviews"],
             ["community"],
             queryKeys.notifications.all,
         ]) {

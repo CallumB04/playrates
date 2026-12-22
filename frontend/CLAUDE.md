@@ -250,7 +250,8 @@ is the en dash, never 0: an average of no ratings is "–", not "0.0".
   reports to the API and reloads into a new build when a chunk has gone.
   Caught errors that matter go through `reportError`.
 - Offline, the app is read-only. `public/sw.js` keeps the build's files
-  (listed in `asset-manifest.json`; their names change with their contents)
+  (listed in `asset-manifest.json`; their names change with their contents;
+  `build/offlineFiles.ts` leaves out the admin's pages and other alphabets)
   and a copy of the last page, which every route shares; pages still come
   from the network first, so a deploy is never held back. It never caches
   API responses: `app/persistCache.ts` keeps the signed-in member's queries
