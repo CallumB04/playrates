@@ -27,6 +27,7 @@ import {
 } from "./modules/gaming25/gaming25.routes.js";
 import { createWrappedService } from "./modules/wrapped/wrapped.service.js";
 import { createWrappedReady } from "./modules/wrapped/wrapped.ready.js";
+import { afterLogging } from "./modules/wrapped/afterLogging.js";
 import { createAdminWrappedRouter } from "./modules/wrapped/wrapped.admin.routes.js";
 import {
   createUserWrappedRouter,
@@ -283,12 +284,26 @@ export const buildRoutes = ({
       ? ((await repos.profiles.findById(viewerId))?.show_sexual_content ??
         false)
       : false;
-  const gameLogs = createGameLogsService(
-    repos.gameLogs,
-    repos.games,
-    repos.reviews,
-    profileGate,
-    canSeeExplicit,
+  const wrappedReady = createWrappedReady(
+    repos.wrapped,
+    repos.notifications,
+    repos.admin,
+    emails,
+    repos.profiles,
+    logger,
+  );
+  const gamesLogged = (userId: string) =>
+    email.defer(wrappedReady.tellIfReady(userId));
+  const gameLogs = afterLogging(
+    createGameLogsService(
+      repos.gameLogs,
+      repos.games,
+      repos.reviews,
+      profileGate,
+      canSeeExplicit,
+    ),
+    ["create", "replace", "patch", "upsertOwn", "patchOwn"],
+    gamesLogged,
   );
   const wrapped = createWrappedService(
     repos.wrapped,
@@ -296,13 +311,6 @@ export const buildRoutes = ({
     profileGate,
     canSeeExplicit,
     repos.admin,
-  );
-  const wrappedReady = createWrappedReady(
-    repos.wrapped,
-    repos.notifications,
-    repos.admin,
-    emails,
-    logger,
   );
   const reviews = createReviewsService(
     repos.reviews,
@@ -410,14 +418,18 @@ export const buildRoutes = ({
   router.use(
     "/me/steam",
     createSteamRouter({
-      service: createSteamService({
-        client: steam,
-        provider,
-        games: repos.games,
-        gameLogs: repos.gameLogs,
-        gameEvents: repos.gameEvents,
-        profiles: repos.profiles,
-      }),
+      service: afterLogging(
+        createSteamService({
+          client: steam,
+          provider,
+          games: repos.games,
+          gameLogs: repos.gameLogs,
+          gameEvents: repos.gameEvents,
+          profiles: repos.profiles,
+        }),
+        ["import"],
+        gamesLogged,
+      ),
       requireAuth,
     }),
   );
@@ -425,12 +437,16 @@ export const buildRoutes = ({
   router.use(
     "/me/import/sheet",
     createSheetImportRouter({
-      service: createSheetImportService({
-        games: repos.games,
-        gameLogs: repos.gameLogs,
-        platforms: repos.platforms,
-        profiles: repos.profiles,
-      }),
+      service: afterLogging(
+        createSheetImportService({
+          games: repos.games,
+          gameLogs: repos.gameLogs,
+          platforms: repos.platforms,
+          profiles: repos.profiles,
+        }),
+        ["import"],
+        gamesLogged,
+      ),
       requireAuth,
     }),
   );

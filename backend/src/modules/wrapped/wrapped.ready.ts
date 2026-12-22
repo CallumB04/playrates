@@ -11,6 +11,7 @@ import type {
   NotificationDraft,
   NotificationsRepository,
 } from "../notifications/notifications.repository.js";
+import type { ProfilesRepository } from "../profiles/profiles.repository.js";
 import type { WrappedRepository } from "./wrapped.repository.js";
 import type { AdminRepository } from "../admin/admin.repository.js";
 import type { EmailService } from "../email/email.service.js";
@@ -52,19 +53,21 @@ export interface Announced {
 /**
  * Tells members their Wrapped is ready, once, when an admin publishes it: a
  * bell for each one eligible, and one news broadcast. The evening's run only
- * finishes a publish whose email didn't go; after that it tells nobody,
- * those who become eligible later included. The broadcast isn't per
+ * finishes a publish whose email didn't go. Anyone who becomes eligible later
+ * is told as they log the game that does it. The broadcast isn't per
  * member, so it's outside the daily email cap and reaches everyone with
  * news on.
  */
 export const createWrappedReady = (
-  repo: Pick<WrappedRepository, "readyMembers" | "siteYear">,
+  repo: Pick<WrappedRepository, "readyMembers" | "siteYear" | "forYear">,
   notifications: Pick<NotificationsRepository, "raiseOnce">,
   settings: Pick<AdminRepository, "getSetting" | "setSetting">,
   emails: Pick<EmailService, "broadcastNews">,
+  profiles: Pick<ProfilesRepository, "findById">,
   logger?: Pick<Logger, "error">,
 ): {
   announce(now?: Date): Promise<Announced>;
+  tellIfReady(userId: string, now?: Date): Promise<void>;
   publish(now?: Date): Promise<AdminWrapped>;
   status(now?: Date): Promise<AdminWrapped>;
 } => {
@@ -111,6 +114,29 @@ export const createWrappedReady = (
       });
       if (emailed) await settings.setSetting(key, now.toISOString());
       return { year, members: members.length, raised, emailed };
+    },
+
+    /** A bell for one member who has just logged a game, if that gives them
+     *  a published Wrapped. Theirs is raised once, however often this asks. */
+    async tellIfReady(userId: string, now = new Date()) {
+      const year = wrappedYearAt(now);
+      if (year === null || !(await isWrappedPublished(settings, year))) return;
+      const profile = await profiles.findById(userId);
+      if (!profile) return;
+      const { gamesLogged } = await repo.forYear(
+        userId,
+        year,
+        profile.show_sexual_content,
+      );
+      if (gamesLogged < WRAPPED_MIN_GAMES) return;
+      await notifications.raiseOnce([
+        {
+          userId,
+          kind: "wrapped_ready",
+          data: { year },
+          dedupeKey: wrappedReadyKey(year),
+        },
+      ]);
     },
 
     /** The admin's publishing: remembered, then announced at once rather

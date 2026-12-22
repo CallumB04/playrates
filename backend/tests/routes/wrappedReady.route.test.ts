@@ -191,6 +191,46 @@ describe("telling members their Wrapped is ready", () => {
     );
   });
 
+  it("tells a member the moment a game they log gives them one, and once", async () => {
+    at(OPEN);
+    const { app, send, told, email } = setup();
+    await send();
+    expect(told()).not.toContain(LIGHT);
+
+    const log = (gameId: number) =>
+      request(app)
+        .put(`/api/v1/me/game-logs/${gameId}`)
+        .set("Authorization", authHeader(LIGHT))
+        .send({ status: "played", finishDate: "2026-12-11" });
+    expect((await log(3)).status).toBeLessThan(300);
+    await email.flush();
+    expect(told()).toEqual([USER_A, USER_B, LIGHT].sort());
+
+    await log(3);
+    await email.flush();
+    expect(told()).toHaveLength(3);
+  });
+
+  it("tells nobody as they log a game before it's published, or once it has closed", async () => {
+    const log = (app: Express) =>
+      request(app)
+        .put("/api/v1/me/game-logs/3")
+        .set("Authorization", authHeader(LIGHT))
+        .send({ status: "played", finishDate: "2026-12-11" });
+    at(OPEN);
+    const before = setup();
+    expect((await log(before.app)).status).toBeLessThan(300);
+    await before.email.flush();
+    expect(before.told()).toEqual([]);
+
+    const after = setup();
+    await after.send();
+    vi.setSystemTime(new Date("2027-01-20T12:00:00.000Z"));
+    expect((await log(after.app)).status).toBeLessThan(300);
+    await after.email.flush();
+    expect(after.told()).not.toContain(LIGHT);
+  });
+
   it("raises nothing outside the days Wrapped is offered", async () => {
     at("2026-12-09T17:00:00.000Z");
     const { cron, told } = setup();

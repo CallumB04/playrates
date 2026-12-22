@@ -22,6 +22,9 @@ const build = (members: string[], { emailed = true, sent = true } = {}) => {
         asked.push({ year, since, minGames });
         return members;
       },
+      async forYear() {
+        throw new Error("not asked when telling everyone");
+      },
       async siteYear() {
         return SAMPLE_SITE_YEAR;
       },
@@ -46,6 +49,7 @@ const build = (members: string[], { emailed = true, sent = true } = {}) => {
         return { emailed, broadcastId: null };
       },
     },
+    { findById: async () => null },
   );
   return { ready, asked, batches, settings, broadcasts };
 };
@@ -157,7 +161,9 @@ describe("createWrappedReady", () => {
     expect(broadcasts).toHaveLength(1);
 
     await ready.publish(new Date("2026-12-13T09:30:00Z"));
-    expect(settings.get(wrappedPublishedKey(2026))).toBe("2026-12-12T09:30:00.000Z");
+    expect(settings.get(wrappedPublishedKey(2026))).toBe(
+      "2026-12-12T09:30:00.000Z",
+    );
     expect(broadcasts).toHaveLength(1);
   });
 
