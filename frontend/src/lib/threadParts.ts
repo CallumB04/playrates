@@ -17,6 +17,7 @@ export const joinParts = ({ pages }: ThreadParts): ThreadDetail => {
     const seen = new Set<number>();
     return {
         ...pages[0]!,
+        nextAfter: pages.at(-1)!.nextAfter,
         messages: pages
             .flatMap((page) => page.messages)
             .filter((m) => !seen.has(m.id) && seen.add(m.id)),

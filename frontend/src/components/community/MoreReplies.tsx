@@ -9,6 +9,8 @@ interface MoreRepliesProps {
     /** Loads by itself as the reader nears it. The button is there too, for
      *  a keyboard, a screen reader and when loading fails. */
     onReach?: () => void;
+    /** Where the next load starts: it changes with every one. */
+    from?: number | null;
 }
 
 const MoreReplies = ({
@@ -17,6 +19,7 @@ const MoreReplies = ({
     failed,
     onPress,
     onReach,
+    from,
 }: MoreRepliesProps) => {
     const ref = useRef<HTMLDivElement>(null);
     const reached = useEffectEvent(() => onReach?.());
@@ -24,7 +27,8 @@ const MoreReplies = ({
     const watching = !!onReach && !loading && !failed;
 
     // Watched afresh after each load, so one that adds nothing to see
-    // (everyone in it blocked) goes straight on to the next.
+    // (everyone in it blocked) goes straight on to the next. By where it
+    // starts too: a quick load can finish without ever being drawn as one.
     useEffect(() => {
         if (!watching || !ref.current) return;
         if (typeof IntersectionObserver === "undefined") return;
@@ -36,7 +40,7 @@ const MoreReplies = ({
         );
         observer.observe(ref.current);
         return () => observer.disconnect();
-    }, [watching]);
+    }, [watching, from]);
 
     return (
         <div ref={ref} className="flex flex-col items-center gap-2 p-3">

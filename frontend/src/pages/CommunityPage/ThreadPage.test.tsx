@@ -362,7 +362,6 @@ describe("ThreadPage", () => {
         );
         try {
             landLong();
-            // Three loads in a row, which a busy machine takes a while over.
             await screen.findByText("member19", {}, { timeout: 4_000 });
             expect(names()).toEqual(members(11, 19));
         } finally {

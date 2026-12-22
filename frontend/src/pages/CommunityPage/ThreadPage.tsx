@@ -491,6 +491,7 @@ const ThreadPage = () => {
                                 {thread.hasNextPage && (
                                     <MoreReplies
                                         label="Show more replies"
+                                        from={thread.data?.nextAfter}
                                         onReach={
                                             composing ||
                                             thread.isPlaceholderData ||
