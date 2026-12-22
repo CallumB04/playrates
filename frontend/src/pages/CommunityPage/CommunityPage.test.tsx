@@ -100,4 +100,34 @@ describe("CommunityPage", () => {
         await user.click(screen.getByRole("option", { name: "All" }));
         expect(screen.getByText("/community")).toBeInTheDocument();
     });
+
+    it("keeps the whole site's trending above a narrowed list", async () => {
+        server.use(
+            http.get(`${API_BASE}/community/trending`, () =>
+                HttpResponse.json([
+                    {
+                        id: 9,
+                        title: "Best boss?",
+                        subject: { kind: "topic", topic: "general" },
+                        author: null,
+                        createdAt: "2026-12-01T00:00:00Z",
+                        lastActivityAt: "2026-12-01T00:00:00Z",
+                        messageCount: 4,
+                        contributorCount: 2,
+                        contributors: [],
+                        recentMessageCount: 4,
+                        rank: 1,
+                        activity: [0, 1, 3],
+                    },
+                ])
+            )
+        );
+        open("/community?topic=retro&q=crt");
+
+        const trending = await screen.findByText("Best boss?");
+        expect(
+            trending.compareDocumentPosition(await filter()) &
+                Node.DOCUMENT_POSITION_FOLLOWING
+        ).toBeTruthy();
+    });
 });

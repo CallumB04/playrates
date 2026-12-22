@@ -137,4 +137,16 @@ describe("NavMenus", () => {
             await screen.findByRole("link", { name: /Best boss fight/ })
         ).toHaveAttribute("href", "/community/thread/7");
     });
+
+    it("links each category to its threads", async () => {
+        renderWithProviders(<NavMenus />);
+        await userEvent.click(chevron("Community"));
+        expect(
+            await screen.findByRole("link", { name: "Retro and collecting" })
+        ).toHaveAttribute("href", "/community?topic=retro#threads");
+        expect(screen.getByRole("link", { name: "Games" })).toHaveAttribute(
+            "href",
+            "/community?topic=games#threads"
+        );
+    });
 });

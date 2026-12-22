@@ -1,7 +1,9 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
     Link,
+    useLocation,
     useNavigate,
+    useNavigationType,
     useParams,
     useSearchParams,
 } from "react-router-dom";
@@ -51,7 +53,7 @@ import FilterPill from "../../components/community/FilterPill";
 import GameCover from "../../components/game/GameCover";
 import ProfilePicture from "../../components/ProfilePicture";
 import { useProfile } from "../../hooks/queries/useProfiles";
-import { newThreadPath } from "../../components/community/paths";
+import { THREADS_HASH, newThreadPath } from "../../components/community/paths";
 import NotFoundPage from "../NotFoundPage";
 
 const PER_PAGE = 20;
@@ -147,6 +149,18 @@ const CommunityPage = () => {
     const { data: trending, isLoading: trendingLoading } =
         useTrendingThreads(3);
     const { data: patchNotes } = usePatchNotes();
+
+    /* A link to one category (the menu's, a thread's) is to its threads,
+       which start below trending. Not on Back, which returns to where the
+       page was left; and once trending has its height. */
+    const list = useRef<HTMLElement>(null);
+    const { hash, key } = useLocation();
+    const arrived = useNavigationType() !== "POP" && hash === THREADS_HASH;
+    useEffect(() => {
+        if (arrived && !trendingLoading)
+            list.current?.scrollIntoView({ block: "start" });
+    }, [arrived, key, trendingLoading]);
+
     const { data: talkedAbout } = useTalkedAboutGames(5);
     const { data: latestReplies } = useLatestReplies(4);
     const { data: game } = useGame(gameId);
@@ -173,9 +187,8 @@ const CommunityPage = () => {
     const [kept] = useState(readThreadDraft);
     const draft = user && kept && hasContent(kept) ? kept : null;
 
-    // Trending is site-wide, so it steps aside while the list is filtered.
-    const filtered = !!category || !!participant || !!q;
-    const [top, ...runnersUp] = !filtered ? (trending ?? []) : [];
+    // The whole site's, whatever the list under it is narrowed to.
+    const [top, ...runnersUp] = trending ?? [];
     const rows = threads?.data ?? [];
 
     if (unknownTopic) return <NotFoundPage />;
@@ -249,37 +262,9 @@ const CommunityPage = () => {
                 its widest child's width and ran 10px past a 375px screen. */}
             <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(0,1fr)_280px]">
                 <div className="flex min-w-0 flex-col gap-6">
-                    {/* Above what it changes, so it stays put as trending
-                        steps aside. */}
-                    <div className="flex flex-col gap-2 sm:flex-row">
-                        <div className="relative min-w-0 flex-1">
-                            <Search
-                                size={15}
-                                aria-hidden
-                                className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-content-muted"
-                            />
-                            <SearchInput
-                                aria-label="Search threads"
-                                placeholder="Search threads and messages"
-                                value={term}
-                                onChange={(event) =>
-                                    setTerm(event.target.value)
-                                }
-                            />
-                        </div>
-                        <Dropdown
-                            lead="Category"
-                            aria-label={`Category: ${categoryName ?? "All"}`}
-                            options={CATEGORIES}
-                            value={category ?? ""}
-                            onChange={showCategory}
-                            className="shrink-0 sm:w-68"
-                        />
-                    </div>
-
                     {/* Its outline while it loads, so the threads below
                         don't start where it's about to be. */}
-                    {!filtered && trendingLoading && (
+                    {trendingLoading && (
                         <div
                             aria-busy
                             className={cardClass("flex gap-4 p-4 sm:p-5", {
@@ -311,7 +296,10 @@ const CommunityPage = () => {
                         </div>
                     )}
 
-                    <section className="flex flex-col gap-3">
+                    <section
+                        ref={list}
+                        className="flex scroll-mt-24 flex-col gap-3"
+                    >
                         <div className="flex flex-wrap items-center justify-between gap-3">
                             <div className="flex min-w-0 flex-wrap items-center gap-2">
                                 <h2 className="font-display text-section text-content">
@@ -365,6 +353,32 @@ const CommunityPage = () => {
                                     })
                                 }
                                 label="Sort threads"
+                            />
+                        </div>
+
+                        <div className="flex flex-col gap-2 sm:flex-row">
+                            <div className="relative min-w-0 flex-1">
+                                <Search
+                                    size={15}
+                                    aria-hidden
+                                    className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-content-muted"
+                                />
+                                <SearchInput
+                                    aria-label="Search threads"
+                                    placeholder="Search threads and messages"
+                                    value={term}
+                                    onChange={(event) =>
+                                        setTerm(event.target.value)
+                                    }
+                                />
+                            </div>
+                            <Dropdown
+                                lead="Category"
+                                aria-label={`Category: ${categoryName ?? "All"}`}
+                                options={CATEGORIES}
+                                value={category ?? ""}
+                                onChange={showCategory}
+                                className="shrink-0 sm:w-68"
                             />
                         </div>
 

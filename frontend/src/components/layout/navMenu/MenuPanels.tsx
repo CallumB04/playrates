@@ -17,6 +17,8 @@ import {
     type LucideIcon,
 } from "lucide-react";
 import {
+    THREAD_CATEGORIES,
+    TOPIC_WORDS,
     eventPath,
     hubPath,
     igdbSized,
@@ -29,7 +31,12 @@ import {
 import { useEvents } from "../../../hooks/queries/useEvents";
 import { useGames } from "../../../hooks/queries/useGames";
 import { popularOfYear } from "../../../lib/popularOfYear";
-import { newThreadPath, subjectLabel, threadPath } from "../../community/paths";
+import {
+    categoryPath,
+    newThreadPath,
+    subjectLabel,
+    threadPath,
+} from "../../community/paths";
 import { subjectArt } from "../../community/subjectArt";
 import EventDate from "../../events/EventDate";
 import EventLogo from "../../events/EventLogo";
@@ -355,6 +362,17 @@ const CommunityPanel = ({ onNavigate }: PanelProps) => {
                         Start a thread
                     </Item>
                 </Column>
+                <Column title="Categories">
+                    {THREAD_CATEGORIES.map((category) => (
+                        <Item
+                            key={category}
+                            to={categoryPath(category)}
+                            onNavigate={onNavigate}
+                        >
+                            {TOPIC_WORDS[category].name}
+                        </Item>
+                    ))}
+                </Column>
                 {rest.length > 0 && (
                     <div className="flex w-60 flex-col">
                         <p className={HEADING}>Also trending</p>
@@ -395,10 +413,11 @@ const CommunityPanel = ({ onNavigate }: PanelProps) => {
                             FOCUS
                         )}
                     >
+                        {/* The patch notes' own colour, as on their card. */}
                         <Megaphone
                             size={15}
                             aria-hidden
-                            className="shrink-0 text-brand-text"
+                            className="shrink-0 text-accent-content"
                         />
                         <span className="font-medium text-content">
                             Patch notes
