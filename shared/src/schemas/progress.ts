@@ -1324,7 +1324,7 @@ export interface GiftFriend {
 
 /* Raised whenever the card's drawing changes: its URL is cached for good,
    so without this a member whose XP hasn't moved keeps the old picture. */
-const PLAYER_CARD_REVISION = 5;
+const PLAYER_CARD_REVISION = 6;
 
 /** The `v` a player card's URL carries: the card changes as XP does. */
 export const playerCardVersion = (xp: number): string =>

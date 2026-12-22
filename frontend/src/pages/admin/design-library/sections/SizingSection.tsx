@@ -31,7 +31,7 @@ const SizingSection = () => (
     <div className="flex flex-col gap-10">
         <Group
             title="Type scale"
-            blurb="Zilla Slab displays, IBM Plex Sans sets prose, IBM Plex Mono carries every figure, label and stamp. One class per step; the family is chosen alongside it. Tabular figures are set on body, not per component."
+            blurb="Readex Pro displays, Geist sets prose, Geist Mono carries every figure, label and stamp. One class per step; the family is chosen alongside it. Tabular figures are set on body, not per component."
         >
             {TYPE_SCALE.map((step) => (
                 <div key={step.name} className="border-b border-subtle py-2.5">

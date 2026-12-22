@@ -8,7 +8,7 @@
     "functions": {
         "api/index.ts": {
             "maxDuration": 60,
-            "includeFiles": "{frontend/dist/index.html,node_modules/@fontsource/geist/files/geist-latin-*-normal.woff,node_modules/@fontsource/geist-mono/files/geist-mono-latin-*-normal.woff,node_modules/harfbuzzjs/hb.wasm}"
+            "includeFiles": "{frontend/dist/index.html,node_modules/@fontsource/geist/files/geist-latin-*-normal.woff,node_modules/@fontsource/readex-pro/files/readex-pro-latin-700-normal.woff,node_modules/@fontsource/geist-mono/files/geist-mono-latin-*-normal.woff,node_modules/harfbuzzjs/hb.wasm}"
         },
         "api/cron.ts": {
             "maxDuration": 60

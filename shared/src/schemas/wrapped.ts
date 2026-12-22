@@ -167,7 +167,7 @@ export interface Wrapped {
 
 /** The picture's version: it changes when what it shows does, so a cached
  *  copy is never stale and an unchanged one is never fetched again. */
-export const WRAPPED_IMAGE_REVISION = 4;
+export const WRAPPED_IMAGE_REVISION = 5;
 
 export const wrappedVersion = (w: Wrapped): string => {
   const shown = JSON.stringify([

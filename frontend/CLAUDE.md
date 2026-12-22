@@ -50,6 +50,14 @@ must work; `/admin/design` renders the component library. Dark stays the
 default even when the system asks for light: it's what the site is built
 for (decided in December 2026; don't propose following the system).
 
+The logo is `ui/Wordmark` (the name with the ring as its P) or `/favicon.svg`
+as a tile; never type the name beside the mark. Its shape lives once, in
+`shared/src/brand.ts`, and `npm run brand-assets -w frontend` draws the
+pictures from it. Gold (`accent`) is for what's earned and for PlayRates' own
+news, with `accent-ink` on an `accent-fill`; ordinary highlights are the
+brand purple. Flames, warnings and "Playing" stay orange, as gold already
+means Mastered. Headings are `font-display` (Readex Pro), the rest is Geist.
+
 Layers stack page, then popover, then overlay, then toast. A toast sits
 above every overlay, so an error raised inside a popup can be read rather
 than blurred behind its backdrop.

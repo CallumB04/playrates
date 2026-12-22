@@ -54,7 +54,7 @@ const WrappedCard = ({
             <img
                 src="/favicon.svg"
                 alt=""
-                className="size-12 shrink-0 rounded-sm shadow-plate sm:size-14"
+                className="size-12 shrink-0 rounded-[23%] shadow-plate sm:size-14"
             />
             <span className="min-w-0 flex-1 font-display text-lg leading-tight font-semibold tracking-[-0.02em] text-balance text-content sm:text-xl">
                 {isOwner ? "Your" : `${username}’s`} PlayRates Wrapped {year}

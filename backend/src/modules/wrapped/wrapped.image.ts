@@ -3,6 +3,7 @@ import {
   coverData,
   el,
   encode,
+  heading,
   loadFonts,
   toPng,
   type Fetch,
@@ -38,9 +39,7 @@ const yearNode = (year: number, size: number) =>
   el(
     "div",
     {
-      fontSize: size,
-      fontWeight: 800,
-      letterSpacing: size * -0.046,
+      ...heading(size),
       lineHeight: 0.9,
       color: TEXT,
     },
@@ -151,7 +150,7 @@ const story = (
               ),
             ])
           : el("div", {}),
-        signature(52, `Wrapped ${w.year}`),
+        signature(44, `Wrapped ${w.year}`),
       ],
     ),
   ]);
@@ -188,7 +187,7 @@ const wide = (
           { gap: 48 },
           headline.map((s) => stat(s.value, s.label)),
         ),
-        signature(36, `Wrapped ${w.year}`),
+        signature(30, `Wrapped ${w.year}`),
       ],
     ),
     ...(top.length > 0

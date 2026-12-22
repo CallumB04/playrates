@@ -29,8 +29,18 @@
     --iris-900: #2e1c70;
     --iris-950: #1b1045;
 
-    /* Ember — warm secondary. Used sparingly, for the moments that should
-       feel earned rather than informational. */
+    /* Gold — the logo's dot, and the secondary. Used sparingly, for the
+       moments that should feel earned rather than informational. Words on
+       it are ink: white fails on every step but the last. */
+    --gold-300: #ffe08a;
+    --gold-400: #ffd35c;
+    --gold-500: #ffc933;
+    --gold-600: #f7ab00;
+    --gold-700: #b87400;
+    --gold-800: #8a5600;
+
+    /* Ember — orange, for what is orange: flames, warnings and a game being
+       played. Gold would read as Mastered. */
     --ember-300: #ffc08a;
     --ember-400: #ff9f5a;
     --ember-500: #ff8438;
@@ -103,10 +113,22 @@
     --action-active: var(--brand-active);
     --action-ink: var(--content-on-solid);
 
-    /* Accent — Ember. Sparingly, for what should feel earned. */
-    --accent: var(--ember-600);
-    --accent-quiet: color-mix(in srgb, var(--ember-500) 14%, transparent);
-    --accent-content: var(--ember-600);
+    /* The logo's ring and dot. The dot is a step deeper on paper, where
+       the bright one fades away. */
+    --logo-ring: var(--iris-600);
+    --logo-dot: var(--gold-600);
+
+    /* Accent — Gold. Sparingly, for what should feel earned. The plain one
+       is for marks and icons; -fill is the brand's own gold, with ink on
+       it. */
+    --accent: var(--gold-700);
+    --accent-fill: var(--gold-500);
+    --accent-ink: var(--ink-950);
+    --accent-quiet: color-mix(in srgb, var(--gold-500) 20%, transparent);
+    --accent-content: var(--gold-800);
+
+    --flame: var(--ember-600);
+    --flame-quiet: color-mix(in srgb, var(--ember-500) 14%, transparent);
 
     /* Surfaces. The page sits further from white than it wants to, because a
        shadow on near-white has almost nothing to fall on — separation has to
@@ -224,11 +246,11 @@
     --destructive-ink: #ffffff;
     --info: #0369a1;
     --warning: var(--ember-600);
-    --gold: var(--ember-500);
+    --gold: var(--gold-700);
     --gold-quiet: color-mix(in srgb, var(--gold) 14%, transparent);
-    /* A podium, for a profile's favourites. Its own gold: the one above is
-       the brand's ember, which beside bronze read as a second bronze. Dark
-       enough by day to read on the page. */
+    /* A podium, for a profile's favourites. Its own gold, greener than the
+       brand's, so it holds apart from bronze. Dark enough by day to read on
+       the page. */
     --medal-gold: #a87400;
     --medal-silver: #6b7685;
     --medal-bronze: #a35a26;
@@ -286,9 +308,15 @@
     --action-active: var(--iris-700);
     --action-ink: #ffffff;
 
-    --accent: var(--ember-400);
-    --accent-quiet: color-mix(in srgb, var(--ember-500) 18%, transparent);
-    --accent-content: var(--ember-300);
+    --logo-ring: var(--iris-500);
+    --logo-dot: var(--gold-500);
+
+    --accent: var(--gold-500);
+    --accent-quiet: color-mix(in srgb, var(--gold-500) 15%, transparent);
+    --accent-content: var(--gold-300);
+
+    --flame: var(--ember-400);
+    --flame-quiet: color-mix(in srgb, var(--ember-500) 18%, transparent);
 
     --surface: var(--ink-950);
     --surface-raised: var(--ink-900);
@@ -370,7 +398,7 @@
     --destructive-ink: #ffffff;
     --info: #56ccf2;
     --warning: var(--ember-400);
-    --gold: var(--ember-300);
+    --gold: var(--gold-400);
     --gold-quiet: color-mix(in srgb, var(--gold) 18%, transparent);
     --medal-gold: #f2c94c;
     --medal-silver: #c5ccd6;
@@ -467,10 +495,13 @@
    the utility, so swapping .dark re-resolves it at runtime.
    =========================================================================== */
 @theme inline {
-    /* One sans does headings and body. Mono is reserved for real figures —
-       ratings, hours, counts — not decoration. Self-hosted, so there is no
-       Google Fonts round trip before first paint. */
-    --font-display: "Geist Variable", system-ui, -apple-system, sans-serif;
+    /* Readex Pro, the logo's own letters, for headings; Geist for reading.
+       Mono is reserved for real figures — ratings, hours, counts — not
+       decoration. Self-hosted, so there is no Google Fonts round trip before
+       first paint. */
+    --font-display:
+        "Readex Pro Variable", "Geist Variable", system-ui, -apple-system,
+        sans-serif;
     --font-sans: "Geist Variable", system-ui, -apple-system, sans-serif;
     --font-mono: "Geist Mono Variable", ui-monospace, SFMono-Regular, monospace;
 
@@ -479,8 +510,8 @@
     --spacing-tabbar: 3.75rem;
     --container-measure: 52ch; /* ~65 rendered characters in Geist */
 
-    /* Type scale. Zilla Slab displays, IBM Plex Sans sets prose, IBM Plex
-       Mono carries every figure, label and stamp. One class per step; the
+    /* Type scale. Readex Pro displays, Geist sets prose, Geist Mono carries
+       every figure, label and stamp. One class per step; the
        family is chosen alongside it. */
     --text-hero: clamp(1.75rem, 7.5vw, 4.75rem); /* 28 → 76 */
     --text-hero--line-height: 0.98;
@@ -637,6 +668,10 @@
     --color-accent: var(--accent);
     --color-accent-quiet: var(--accent-quiet);
     --color-accent-content: var(--accent-content);
+    --color-accent-fill: var(--accent-fill);
+    --color-accent-ink: var(--accent-ink);
+    --color-flame: var(--flame);
+    --color-flame-quiet: var(--flame-quiet);
 
     --color-surface: var(--surface);
     --color-surface-raised: var(--surface-raised);
@@ -807,6 +842,18 @@
     );
 }
 
+/* The logo's night colours, over art whatever the theme. */
+@utility logo-on-media {
+    --logo-ring: var(--iris-500);
+    --logo-dot: var(--gold-500);
+}
+
+/* Struck in one colour: the text's own. */
+@utility logo-one-colour {
+    --logo-ring: currentColor;
+    --logo-dot: currentColor;
+}
+
 /* The one bar a Wrapped chart picks out, in the same colour. */
 @utility wrapped-accent {
     background-color: hsl(var(--hue) 80% 62%);
@@ -825,7 +872,7 @@
         transform 320ms var(--ease-glide),
         /* Tailwind's translate and scale are properties of their own, not
            the transform: without them the rise jumped instead of gliding. */
-        translate 320ms var(--ease-glide),
+            translate 320ms var(--ease-glide),
         scale 160ms var(--ease-out-strong);
 }
 
@@ -892,6 +939,12 @@
 }
 
 @layer base {
+    /* Headings are bold unless a size or a weight class says otherwise. Many
+       set neither, and stood thin beside the logo. */
+    .font-display {
+        font-weight: 600;
+    }
+
     /* A field that can't be used says so before it's clicked. */
     input:disabled,
     textarea:disabled,
@@ -926,7 +979,15 @@
     /* A focus ring for anything a keyboard reaches, so nothing is left
        without one. :where() keeps it weightless: a component's own ring,
        or a field's border glow, wins over it. */
-    :where(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
+    :where(
+        a,
+        button,
+        input,
+        select,
+        textarea,
+        summary,
+        [tabindex]
+    ):focus-visible {
         outline: 2px solid var(--color-focus);
         outline-offset: 2px;
     }

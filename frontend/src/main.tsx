@@ -1,6 +1,7 @@
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import "@fontsource-variable/geist";
+import "@fontsource-variable/readex-pro";
 import "@fontsource-variable/geist-mono";
 // Fonts a member can set their name in. Declared only: each downloads the
 // first time a name on screen uses it.

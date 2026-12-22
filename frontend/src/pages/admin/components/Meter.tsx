@@ -2,7 +2,7 @@ import { cn } from "../../../lib/cn";
 
 /**
  * How much of an allowance is gone, and where it is heading: the fill is spent,
- * the ember tick is where this pace ends up by the reset. Two readings on one
+ * the gold tick is where this pace ends up by the reset. Two readings on one
  * track, because the second only means anything against the first.
  */
 const Meter = ({

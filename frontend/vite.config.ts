@@ -1,6 +1,7 @@
 import { defineConfig, type Plugin } from "vite";
 import react from "@vitejs/plugin-react";
 import tailwindcss from "@tailwindcss/vite";
+import { LOGO_MARK, LOGO_WORDMARK } from "@playrates/shared";
 
 /* One id per build. The commit on Vercel; the clock anywhere else, which is
    only ever a local build that nothing is comparing against. */
@@ -42,19 +43,20 @@ const assetManifest = (): Plugin => ({
     },
 });
 
-/** Preloads the body font, which the stylesheet would otherwise only ask
- *  for once it has loaded and been read. Latin only: it's the subset nearly
- *  every page draws with. */
-const preloadBodyFont = (): Plugin => ({
-    name: "playrates-preload-body-font",
+/** Preloads the body and heading fonts, which the stylesheet would otherwise
+ *  only ask for once it has loaded and been read. Latin only: it's the subset
+ *  nearly every page draws with. */
+const preloadFonts = (): Plugin => ({
+    name: "playrates-preload-fonts",
     apply: "build",
     transformIndexHtml(_html, ctx) {
-        const font = Object.keys(ctx.bundle ?? {}).find((file) =>
-            /\/geist-latin-wght-normal-[^/]+\.woff2$/.test(file)
-        );
-        if (!font) return [];
-        return [
-            {
+        return Object.keys(ctx.bundle ?? {})
+            .filter((file) =>
+                /\/(geist|readex-pro)-latin-wght-normal-[^/]+\.woff2$/.test(
+                    file
+                )
+            )
+            .map((font) => ({
                 tag: "link",
                 attrs: {
                     rel: "preload",
@@ -63,10 +65,55 @@ const preloadBodyFont = (): Plugin => ({
                     href: `/${font}`,
                     crossorigin: "",
                 },
-                injectTo: "head",
-            },
-        ];
+                injectTo: "head" as const,
+            }));
     },
+});
+
+/** Puts the logo in the page, for ui/Wordmark to point at: there before any
+ *  script, and drawn from the one copy in shared. */
+const logoSymbols = (): Plugin => ({
+    name: "playrates-logo-symbols",
+    transformIndexHtml: () => [
+        {
+            tag: "svg",
+            attrs: {
+                width: "0",
+                height: "0",
+                "aria-hidden": "true",
+                class: "absolute",
+            },
+            children: [
+                {
+                    tag: "g",
+                    attrs: { id: "logo-mark" },
+                    children: [
+                        {
+                            tag: "path",
+                            attrs: {
+                                d: LOGO_MARK.ring,
+                                fill: "var(--logo-ring)",
+                            },
+                        },
+                        {
+                            tag: "circle",
+                            attrs: {
+                                cx: `${LOGO_MARK.dot.x}`,
+                                cy: `${LOGO_MARK.dot.y}`,
+                                r: `${LOGO_MARK.dot.r}`,
+                                fill: "var(--logo-dot)",
+                            },
+                        },
+                    ],
+                },
+                {
+                    tag: "path",
+                    attrs: { id: "logo-letters", d: LOGO_WORDMARK.letters },
+                },
+            ],
+            injectTo: "body-prepend",
+        },
+    ],
 });
 
 export default defineConfig({
@@ -75,7 +122,8 @@ export default defineConfig({
         react(),
         tailwindcss(),
         versionFile(),
-        preloadBodyFont(),
+        preloadFonts(),
+        logoSymbols(),
         assetManifest(),
     ],
     define: {

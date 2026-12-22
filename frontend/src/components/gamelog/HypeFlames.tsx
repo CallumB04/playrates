@@ -24,7 +24,7 @@ const HypeFlames = ({ hype, size = "sm", className }: HypeFlamesProps) => (
                 className={cn(
                     size === "lg" ? "size-6" : "size-3.5",
                     level <= hype
-                        ? "fill-current text-accent"
+                        ? "fill-current text-flame"
                         : "text-content-muted/40"
                 )}
             />

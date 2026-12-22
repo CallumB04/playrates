@@ -34,5 +34,6 @@ export * from "./schemas/eventInput.js";
 export * from "./schemas/progress.js";
 export * from "./schemas/reactions.js";
 export * from "./constants/site.js";
+export * from "./brand.js";
 export * from "./email/layout.js";
 export * from "./seo.js";

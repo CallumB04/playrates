@@ -94,7 +94,7 @@ const HypeMeter = ({
                             className={cn(
                                 "grid size-12 cursor-pointer place-items-center rounded-md transition-colors duration-150 sm:size-10",
                                 lit
-                                    ? "bg-accent-quiet text-accent"
+                                    ? "bg-flame-quiet text-flame"
                                     : "text-content-muted/60 hover:bg-surface-hover"
                             )}
                         >

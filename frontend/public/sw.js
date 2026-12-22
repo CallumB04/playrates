@@ -16,7 +16,8 @@
  * for whoever is signed in. API requests pass straight through.
  */
 
-const OFFLINE_CACHE = "playrates-offline-v1";
+// Raised with offline.html: a changed worker is what fetches it again.
+const OFFLINE_CACHE = "playrates-offline-v2";
 const OFFLINE_URL = "/offline.html";
 const ASSET_CACHE = "playrates-assets-v1";
 const SHELL_CACHE = "playrates-shell-v1";

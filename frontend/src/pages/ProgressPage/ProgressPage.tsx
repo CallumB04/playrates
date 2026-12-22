@@ -197,7 +197,7 @@ const Header = ({ data }: { data: Progress }) => {
                 />
                 <Figure
                     icon={
-                        <Flame size={14} aria-hidden className="text-accent" />
+                        <Flame size={14} aria-hidden className="text-flame" />
                     }
                     label="Streak"
                     longLabel="Week streak"
@@ -205,7 +205,11 @@ const Header = ({ data }: { data: Progress }) => {
                 />
                 <Figure
                     icon={
-                        <Award size={14} aria-hidden className="text-brand-text" />
+                        <Award
+                            size={14}
+                            aria-hidden
+                            className="text-brand-text"
+                        />
                     }
                     label="Badges"
                     value={
@@ -470,7 +474,7 @@ const Streak = ({ data }: { data: Progress }) => {
                     size={20}
                     className={cn(
                         "self-center",
-                        streak.weeks > 0 ? "text-accent" : "text-content-muted"
+                        streak.weeks > 0 ? "text-flame" : "text-content-muted"
                     )}
                     aria-hidden
                 />
@@ -764,7 +768,9 @@ const LookTile = ({
                 {formatCount(price)}
             </span>
         ) : on ? (
-            <span className="text-[10px] font-medium text-brand-text">Active</span>
+            <span className="text-[10px] font-medium text-brand-text">
+                Active
+            </span>
         ) : (
             // Keeps the row of tiles level whatever each says.
             <span aria-hidden className="h-[15px]" />

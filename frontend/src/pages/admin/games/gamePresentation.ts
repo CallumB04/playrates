@@ -30,7 +30,7 @@ export const gameEventMark = (
         return { icon: CircleAlert, label: "Failed", className: "text-danger" };
     }
     if (event.kind === "trending_set") {
-        return { icon: Flame, label: "Trending", className: "text-accent" };
+        return { icon: Flame, label: "Trending", className: "text-flame" };
     }
     return null;
 };

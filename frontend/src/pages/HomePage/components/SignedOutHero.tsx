@@ -6,11 +6,8 @@ import GameCover from "../../../components/game/GameCover";
 import type { SiteStats } from "../../../api";
 import { formatCount, plural } from "../../../lib/format";
 import Skeleton from "../../../components/ui/Skeleton";
-import {
-    BRAND_MOTTO,
-    BRAND_NAME,
-    BRAND_PITCH_TEXT,
-} from "../../../constants/brand";
+import Wordmark from "../../../components/ui/Wordmark";
+import { BRAND_MOTTO, BRAND_PITCH_TEXT } from "../../../constants/brand";
 
 interface SignedOutHeroProps {
     siteStats: SiteStats | undefined;
@@ -39,8 +36,8 @@ const FAN = [
 const SignedOutHero = ({ siteStats, covers, onStart }: SignedOutHeroProps) => (
     <div className="grid items-center gap-10 py-3 lg:grid-cols-[minmax(0,1fr)_minmax(0,440px)] lg:gap-14">
         <div>
-            <h1 className="font-display text-hero text-content">
-                {BRAND_NAME}
+            <h1 className="text-content">
+                <Wordmark className="h-[clamp(3rem,13vw,5.25rem)]" />
             </h1>
 
             <p className="mt-4 max-w-[48ch] text-body leading-relaxed text-content-secondary sm:text-[17px]">

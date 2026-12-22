@@ -9,6 +9,7 @@ import {
 import {
   coverData,
   el,
+  heading,
   host,
   loadFonts,
   toPng,
@@ -392,16 +393,14 @@ export const renderListImage = async (
               ),
             ]),
           ]),
-          signature(44),
+          signature(37),
         ]),
         el(
           "div",
           {
             marginTop: 44,
-            fontSize: titleSize(list.name),
-            fontWeight: 800,
-            letterSpacing: titleSize(list.name) * -0.035,
-            lineHeight: 1.04,
+            ...heading(titleSize(list.name)),
+            lineHeight: 1.06,
             color: TEXT,
             lineClamp: 2,
           },

@@ -9,6 +9,7 @@ import {
   coverData,
   el,
   encode,
+  heading,
   loadFonts,
   toPng,
   type Fetch,
@@ -34,7 +35,6 @@ export {
   el,
   host,
   loadFonts,
-  mark,
   toPng,
 } from "../share/draw.js";
 export type { Fetch, Node } from "../share/draw.js";
@@ -242,16 +242,15 @@ const portrait = (
           el(
             "div",
             {
-              fontSize: 76,
-              fontWeight: 800,
+              ...heading(76),
               color: TEXT,
-              letterSpacing: -3,
               lineHeight: 1,
             },
             "Gaming 25",
           ),
         ]),
-        signature(44),
+        // On the title's own line of type rather than its box's foot.
+        el("div", { marginBottom: 9 }, [signature(37)]),
       ],
     ),
     ...gridNodes(g, grid.cells, covers),
@@ -284,11 +283,7 @@ const wide = (
             { fontSize: 32, fontWeight: 500, color: SOFT },
             `${grid.username}’s`,
           ),
-          el(
-            "div",
-            { fontSize: 84, fontWeight: 800, color: TEXT, letterSpacing: -3 },
-            "Gaming 25",
-          ),
+          el("div", { ...heading(84), color: TEXT }, "Gaming 25"),
           el(
             "div",
             {
@@ -301,7 +296,7 @@ const wide = (
             favouriteLine(grid),
           ),
         ]),
-        signature(36),
+        signature(30),
       ],
     ),
   ]);

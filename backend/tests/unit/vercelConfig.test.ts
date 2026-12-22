@@ -1,12 +1,13 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
+import { FONT_FILES } from "../../src/modules/share/draw.js";
 
 const vercel = JSON.parse(
   readFileSync(new URL("../../../vercel.json", import.meta.url), "utf8"),
 ) as {
   crons: { path: string }[];
   rewrites: { source: string; destination: string }[];
-  functions: Record<string, unknown>;
+  functions: Record<string, { includeFiles?: string }>;
 };
 
 const cronRoutes = readFileSync(
@@ -42,5 +43,25 @@ describe("vercel.json", () => {
     expect(pattern.test("/library")).toBe(true);
     expect(pattern.test("/no-such-page")).toBe(true);
     expect(pattern.test("/api/v1/games")).toBe(false);
+  });
+
+  /* Read by path as the picture is drawn, so nothing else tells Vercel to
+     ship them: one left out breaks every picture in production alone. */
+  it("ships every font the shared pictures are set in", () => {
+    const patterns = vercel.functions["api/index.ts"]!.includeFiles!.slice(
+      1,
+      -1,
+    )
+      .split(",")
+      .map(
+        (p) => new RegExp(`^${p.replace(/\./g, "\\.").replace("*", "[^/]*")}$`),
+      );
+    for (const { file } of FONT_FILES) {
+      const path = `node_modules/${file}`;
+      expect(
+        patterns.some((p) => p.test(path)),
+        path,
+      ).toBe(true);
+    }
   });
 });

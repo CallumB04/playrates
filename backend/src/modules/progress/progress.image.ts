@@ -2,6 +2,7 @@ import { type CardThemeKey, type Metal } from "@playrates/shared";
 import {
   coverData,
   el,
+  heading,
   host,
   loadFonts,
   toPng,
@@ -225,10 +226,8 @@ export const renderPlayerCard = async (
             el(
               "div",
               {
-                fontSize: card.username.length > 14 ? 80 : 104,
-                fontWeight: 800,
+                ...heading(card.username.length > 14 ? 80 : 104),
                 color: TEXT,
-                letterSpacing: -4,
                 lineHeight: 1,
               },
               card.username,
@@ -291,7 +290,7 @@ export const renderPlayerCard = async (
             alignItems: "center",
           },
           [
-            signature(48),
+            signature(40),
             el(
               "div",
               { fontSize: 28, fontWeight: 500, color: MUTED },

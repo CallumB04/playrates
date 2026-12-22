@@ -34,10 +34,9 @@
                 font: 16px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif;
                 text-align: center;
             }
-            img {
+            svg {
                 width: 56px;
                 height: 56px;
-                border-radius: 14px;
             }
             h1 {
                 margin: 20px 0 8px;
@@ -65,7 +64,15 @@
     </head>
     <body>
         <main>
-            <img src="/icon-192.png" alt="" />
+            <!-- Drawn here: with no connection there's nowhere to fetch it. -->
+            <svg viewBox="0 0 32 32" aria-hidden="true">
+                <rect width="32" height="32" rx="7.5" fill="#6a44f0" />
+                <path
+                    fill="#fff"
+                    d="M6 28V14A10 10 0 1 1 16 24V19A5 5 0 1 0 11 14V28Z"
+                />
+                <circle cx="16" cy="14" r="2.5" fill="#ffc933" />
+            </svg>
             <h1>You're offline</h1>
             <p>PlayRates needs a connection. Try again once you're back online.</p>
             <a href="/">Try again</a>

@@ -6,6 +6,7 @@ import { useAccountForm } from "../../../contexts/AccountFormContext";
 import Button from "../../../components/ui/Button";
 import { buttonClass } from "../../../components/ui/buttonClass";
 import GameCover from "../../../components/game/GameCover";
+import Wordmark from "../../../components/ui/Wordmark";
 import { cn } from "../../../lib/cn";
 import { formatCount, formatRating } from "../../../lib/format";
 import { profilePath } from "../../../lib/profilePaths";
@@ -87,11 +88,11 @@ const YearCard = ({
                         </span>
                     </div>
                     <span
-                        className="font-extrabold"
+                        className="font-display font-bold"
                         style={{
                             fontSize: px(260),
                             lineHeight: 0.9,
-                            letterSpacing: "-0.046em",
+                            letterSpacing: "-0.03em",
                         }}
                     >
                         {w.year}
@@ -187,19 +188,14 @@ const YearCard = ({
                 ) : (
                     <span />
                 )}
-                <span className="flex items-center" style={{ gap: px(12) }}>
-                    <img
-                        src="/favicon.svg"
-                        alt=""
-                        className="aspect-square"
-                        style={{ width: px(52) }}
-                    />
-                    <span className="font-bold" style={{ fontSize: px(32) }}>
-                        PlayRates
+                <span className="flex items-center" style={{ gap: px(14) }}>
+                    <span className="flex" style={{ width: px(282) }}>
+                        <Wordmark onMedia className="h-auto w-full" />
                     </span>
                     <span
-                        className="font-medium text-(--ink-400)"
-                        style={{ fontSize: px(29), marginLeft: px(4) }}
+                        className="relative font-medium text-(--ink-400)"
+                        // Onto the wordmark's baseline.
+                        style={{ fontSize: px(29), top: px(5) }}
                     >
                         Wrapped {w.year}
                     </span>

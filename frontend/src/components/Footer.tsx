@@ -8,6 +8,7 @@ import {
     TIKTOK_URL,
 } from "../constants/brand";
 import { cn } from "../lib/cn";
+import Wordmark from "./ui/Wordmark";
 
 type FooterLink = { label: string } & (
     { to: string; href?: never } | { href: string; to?: never }
@@ -58,16 +59,9 @@ const Footer = () => (
                 <div>
                     <Link
                         to="/"
-                        className="inline-flex min-h-11 items-center gap-3 lift hover:opacity-90"
+                        className="inline-flex min-h-11 items-center text-content lift hover:opacity-90"
                     >
-                        <img
-                            src="/favicon.svg"
-                            alt=""
-                            className="size-9 rounded-[9px] shadow-plate"
-                        />
-                        <span className="font-display text-2xl font-bold text-content">
-                            {BRAND_NAME}
-                        </span>
+                        <Wordmark className="h-9" />
                     </Link>
                     <p className="mt-2 max-w-[32ch] text-body text-content-secondary">
                         {BRAND_MOTTO}

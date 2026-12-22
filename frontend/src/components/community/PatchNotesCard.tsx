@@ -13,7 +13,7 @@ interface PatchNotesCardProps {
 }
 
 /**
- * The way into the official patch notes. Ember rather than the brand's iris,
+ * The way into the official patch notes. Gold rather than the brand’s iris,
  * with a megaphone and a rule across the top, so it never reads as one more
  * thread in the list.
  */
@@ -37,7 +37,7 @@ const PatchNotesCard = ({
                     className
                 )}
             >
-                <span className="grid size-9 shrink-0 place-items-center rounded-full bg-accent text-content-on-solid">
+                <span className="grid size-9 shrink-0 place-items-center rounded-full bg-accent-fill text-accent-ink">
                     <Megaphone size={16} aria-hidden />
                 </span>
                 <span className="min-w-0 flex-1">
@@ -69,11 +69,11 @@ const PatchNotesCard = ({
         >
             <span
                 aria-hidden
-                className="absolute inset-x-0 top-0 h-1 bg-accent"
+                className="absolute inset-x-0 top-0 h-1 bg-accent-fill"
             />
             <span className="flex flex-col gap-3 p-4 pt-5">
                 <span className="flex items-center gap-3">
-                    <span className="grid size-10 shrink-0 place-items-center rounded-full bg-accent text-content-on-solid">
+                    <span className="grid size-10 shrink-0 place-items-center rounded-full bg-accent-fill text-accent-ink">
                         <Megaphone size={18} aria-hidden />
                     </span>
                     <span className="min-w-0">

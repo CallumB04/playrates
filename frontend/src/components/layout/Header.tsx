@@ -7,6 +7,7 @@ import { useAuth } from "../../contexts/AuthContext";
 import Skeleton from "../ui/Skeleton";
 import { useAccountForm } from "../../contexts/AccountFormContext";
 import Button from "../ui/Button";
+import Wordmark from "../ui/Wordmark";
 import AccountMenu from "./AccountMenu";
 import NavMenus from "./navMenu/NavMenus";
 import NotificationMenu from "./NotificationMenu";
@@ -46,9 +47,11 @@ const Header = () => {
                     <div className="flex items-center gap-2 self-stretch sm:gap-4 lg:gap-6">
                         <Link
                             to="/"
-                            className="font-display text-xl font-bold text-content sm:text-2xl"
+                            className="relative flex min-h-11 items-center text-content"
                         >
-                            PlayRates
+                            {/* Down a touch: the y's tail is in the box, and
+                                centred by it the rest sat high. */}
+                            <Wordmark className="mt-1 h-6 sm:h-7" />
                         </Link>
                         <NavMenus />
                     </div>
