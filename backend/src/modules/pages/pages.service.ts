@@ -432,7 +432,7 @@ export const createPagesService = (
 
   const threadBody = (
     thread: NonNullable<Awaited<ReturnType<Repos["community"]["findThread"]>>>,
-    messages: Awaited<ReturnType<Repos["community"]["listMessages"]>>,
+    messages: Awaited<ReturnType<Repos["community"]["listFirstStanding"]>>,
   ): PageBody => {
     const plain = (body: unknown) =>
       body ? toPlainText(body as RichTextDoc, { hideSpoilers: true }) : "";
@@ -950,7 +950,8 @@ export const createPagesService = (
       // of the preview. Someone who has chosen still gets it from the app.
       if (!thread || thread.game_has_sexual_content) return null;
       const [messages, game] = await Promise.all([
-        repos.community.listMessages(id),
+        // The opening message, then only the replies the page prints.
+        repos.community.listFirstStanding(id, REPLIES_IN_BODY + 1),
         thread.game_id ? repos.games.findById(thread.game_id) : null,
       ]);
       // The game's own art, as its page shows.
@@ -983,8 +984,7 @@ export const createPagesService = (
                 },
               }
             : {}),
-          commentCount: messages.filter((m) => !m.is_opening && !m.deleted_at)
-            .length,
+          commentCount: Number(thread.message_count) - (opening ? 1 : 0),
           ...(thread.game_title && thread.game_id
             ? {
                 about: {

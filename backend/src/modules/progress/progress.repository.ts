@@ -108,7 +108,9 @@ export interface ProgressRepository {
   /** Mondays, in the member's zone, of the weeks with something done. */
   weeks(userId: string): Promise<string[]>;
   shieldsUsed(userId: string): Promise<string[]>;
-  recordShield(userId: string, week: string): Promise<void>;
+  /** Spends a bought shield on a missed week. False when the week was
+   *  covered already, by another request perhaps, or there was none. */
+  spendShield(userId: string, week: string): Promise<boolean>;
   badges(userId: string): Promise<BadgeRow[]>;
   unlockBadge(userId: string, badge: string, metal: number): Promise<void>;
   markBadgesSeen(
@@ -146,8 +148,6 @@ export interface ProgressRepository {
   shopItems(): Promise<ShopItemRow[]>;
   /** Throws BuyError when refused. */
   buy(userId: string, item: string): Promise<{ tokens: number; owned: number }>;
-  /** False when there was none to use. */
-  useItem(userId: string, item: string): Promise<boolean>;
   /** True the first time only: the free picture for reaching the level. */
   grantBackgroundCredit(userId: string): Promise<boolean>;
   /** Throws BuyError when refused. */
@@ -254,12 +254,8 @@ export const createProgressRepository = (db: Db): ProgressRepository => {
       return ((data ?? []) as { week: string }[]).map((r) => r.week);
     },
 
-    async recordShield(userId, week) {
-      const { error } = await db
-        .from("streak_shields_used")
-        .upsert({ user_id: userId, week }, { ignoreDuplicates: true });
-      if (error) throw error;
-    },
+    spendShield: (userId, week) =>
+      rpc<boolean>("spend_streak_shield", { p_user: userId, p_week: week }),
 
     async badges(userId) {
       const { data, error } = await db
@@ -349,26 +345,12 @@ export const createProgressRepository = (db: Db): ProgressRepository => {
       );
     },
 
-    async countSources(userId, from, to) {
-      const events = await allPages(async (first, last) => {
-        const { data, error } = await db
-          .from("xp_events")
-          .select("source, revoked:data->revoked")
-          .eq("user_id", userId)
-          .gte("created_at", from)
-          .lt("created_at", to)
-          .order("id")
-          .range(first, last);
-        if (error) throw error;
-        return (data ?? []) as { source: string; revoked: unknown }[];
-      });
-      const counts: Record<string, number> = {};
-      for (const { source, revoked } of events) {
-        if (revoked) continue;
-        counts[source] = (counts[source] ?? 0) + 1;
-      }
-      return counts;
-    },
+    countSources: (userId, from, to) =>
+      rpc<Record<string, number>>("count_xp_sources", {
+        p_user: userId,
+        p_from: from,
+        p_to: to,
+      }),
 
     async unseenXp(userId, afterId) {
       return allPages(async (first, last) => {
@@ -439,18 +421,6 @@ export const createProgressRepository = (db: Db): ProgressRepository => {
         throw error;
       }
       return data as { tokens: number; owned: number };
-    },
-
-    async useItem(userId, item) {
-      const { error } = await db.rpc("use_item", {
-        p_user: userId,
-        p_item: item,
-      });
-      if (error) {
-        if (error.message.includes("none_left")) return false;
-        throw error;
-      }
-      return true;
     },
 
     grantBackgroundCredit: (userId) =>

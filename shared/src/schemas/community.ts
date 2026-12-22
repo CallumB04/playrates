@@ -86,6 +86,19 @@ export const ThreadIdParamSchema = z.object({
   threadId: z.coerce.number().int().positive(),
 });
 
+/**
+ * Part of a thread. Without a `limit` the answer is the whole thread, which
+ * is what tabs from before December 2026 ask for. The others name a message:
+ * what comes after it, what comes before it, or the part it's in.
+ */
+export const ThreadPageQuerySchema = z.object({
+  limit: z.coerce.number().int().min(1).max(100).optional(),
+  after: z.coerce.number().int().positive().optional(),
+  before: z.coerce.number().int().positive().optional(),
+  around: z.coerce.number().int().positive().optional(),
+});
+export type ThreadPageQuery = z.infer<typeof ThreadPageQuerySchema>;
+
 export const MessageIdParamSchema = z.object({
   messageId: z.coerce.number().int().positive(),
 });
@@ -177,7 +190,8 @@ export interface CommunityMessage {
 
 export interface ThreadDetail {
   thread: ThreadCard;
-  /** Top-level messages, oldest first, the opening message among them. */
+  /** Top-level messages, oldest first, the opening message among them. Part
+   *  of a thread has the opening message too, wherever the part is from. */
   messages: CommunityMessage[];
   /** Whether the viewer can add a message. False on patch notes for anyone
    *  who is not an admin; true when signed out, where posting asks for one. */
@@ -185,6 +199,10 @@ export interface ThreadDetail {
   canDeleteThread: boolean;
   /** Whether the viewer follows it. Absent from an API older than it. */
   following?: boolean;
+  /** Ask for what's `after` this for the next part, or `before` it for the
+   *  one above. Null at either end, absent from a whole thread. */
+  nextAfter?: number | null;
+  previousBefore?: number | null;
 }
 
 export const FollowThreadSchema = z.object({ following: z.boolean() }).strict();

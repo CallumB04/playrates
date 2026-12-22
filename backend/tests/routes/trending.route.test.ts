@@ -235,18 +235,46 @@ describe("times to beat from IGDB", () => {
       ]);
       const { app } = buildTestApp({ seed: timesSeed(), provider: igdb });
 
+      const times = await request(app).get("/api/v1/games/2/time-to-beat");
+
+      expect(times.body.timeToBeat).toMatchObject({ hastily: 1, normally: 2 });
+      expect(igdb.timesToBeatOf).toHaveBeenCalledWith([20]);
+      const game = await request(app).get("/api/v1/games/2");
+      expect(game.body.timeToBeat).toMatchObject({ hastily: 1 });
+      expect(game.body.timeToBeatPending).toBeUndefined();
+    });
+
+    it("answers with the game at once, saying its times are pending", async () => {
+      const igdb = opening(() => new Promise(() => {}));
+      const { app } = buildTestApp({ seed: timesSeed(), provider: igdb });
+
       const game = await request(app).get("/api/v1/games/2");
 
-      expect(game.body.timeToBeat).toMatchObject({ hastily: 1, normally: 2 });
-      expect(igdb.timesToBeatOf).toHaveBeenCalledWith([20]);
+      expect(game.body).toMatchObject({
+        timeToBeat: null,
+        timeToBeatPending: true,
+      });
+      expect(igdb.timesToBeatOf).not.toHaveBeenCalled();
+    });
+
+    it("keeps an adult game's times from whoever can't see the game", async () => {
+      const igdb = opening(async () => []);
+      const seed = timesSeed();
+      seed.games.find((g) => g.id === 2)!.has_sexual_content = true;
+      const { app } = buildTestApp({ seed, provider: igdb });
+
+      const times = await request(app).get("/api/v1/games/2/time-to-beat");
+
+      expect(times.status).toBe(404);
+      expect(igdb.timesToBeatOf).not.toHaveBeenCalled();
     });
 
     it("asks once about a game IGDB has nothing for, not on every visit", async () => {
       const igdb = opening(async () => []);
       const { app } = buildTestApp({ seed: timesSeed(), provider: igdb });
 
-      await request(app).get("/api/v1/games/4");
-      const again = await request(app).get("/api/v1/games/4");
+      await request(app).get("/api/v1/games/4/time-to-beat");
+      const again = await request(app).get("/api/v1/games/4/time-to-beat");
 
       expect(again.body.timeToBeat).toBeNull();
       expect(igdb.timesToBeatOf).toHaveBeenCalledOnce();
@@ -256,22 +284,24 @@ describe("times to beat from IGDB", () => {
       const igdb = opening(async () => []);
       const { app } = buildTestApp({ seed: timesSeed(), provider: igdb });
 
-      await request(app).get("/api/v1/games/6");
+      const game = await request(app).get("/api/v1/games/6");
+      await request(app).get("/api/v1/games/6/time-to-beat");
 
+      expect(game.body.timeToBeatPending).toBeUndefined();
       expect(igdb.timesToBeatOf).not.toHaveBeenCalled();
     });
 
-    it("serves the page as it is when IGDB is down, and asks again next time", async () => {
+    it("has none to show when IGDB is down, and asks again next time", async () => {
       const igdb = opening(async () => {
         throw new Error("IGDB is down");
       });
       const { app } = buildTestApp({ seed: timesSeed(), provider: igdb });
 
-      const game = await request(app).get("/api/v1/games/2");
-      await request(app).get("/api/v1/games/2");
+      const times = await request(app).get("/api/v1/games/2/time-to-beat");
+      await request(app).get("/api/v1/games/2/time-to-beat");
 
-      expect(game.status).toBe(200);
-      expect(game.body.timeToBeat).toBeNull();
+      expect(times.status).toBe(200);
+      expect(times.body.timeToBeat).toBeNull();
       expect(igdb.timesToBeatOf).toHaveBeenCalledTimes(2);
     });
   });

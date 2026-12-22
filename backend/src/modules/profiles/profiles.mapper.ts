@@ -31,8 +31,12 @@ import type { ProfileRow } from "../../types/database.types.js";
 /** How recently a user must have been seen to count as online. */
 const ONLINE_WINDOW_MS = 5 * 60_000;
 
-export const isOnline = (lastSeenAt: string, now = Date.now()): boolean =>
-  now - Date.parse(lastSeenAt) < ONLINE_WINDOW_MS;
+/** Null from a view or function that keeps it for someone who hides it. */
+export const isOnline = (
+  lastSeenAt: string | null,
+  now = Date.now(),
+): boolean =>
+  lastSeenAt !== null && now - Date.parse(lastSeenAt) < ONLINE_WINDOW_MS;
 
 /* The column is text with a CHECK behind it, but a row read back is still
    just a string. Anything that is not one of ours falls back, so a profile is

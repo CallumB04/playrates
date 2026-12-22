@@ -50,10 +50,9 @@ describe("reads that can outgrow one answer", () => {
     expect(messages).toHaveLength(1200);
   });
 
-  it("counts every XP event, and reads every unseen one", async () => {
+  it("reads every unseen XP event", async () => {
     const { db } = capped(many(2300, () => ({ source: "log", xp: 5 })));
     const repo = createProgressRepository(db);
-    expect(await repo.countSources("u", "a", "b")).toEqual({ log: 2300 });
     expect((await repo.unseenXp("u", 0)).at(-1)!.id).toBe(2300);
   });
 

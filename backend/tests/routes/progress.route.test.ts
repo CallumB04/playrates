@@ -65,7 +65,10 @@ const setup = (overrides: object = {}, push?: PushSender) => {
   return { ...built, app, progress, xp, tokens };
 };
 
-afterEach(() => vi.unstubAllGlobals());
+afterEach(() => {
+  vi.unstubAllGlobals();
+  vi.useRealTimers();
+});
 
 describe("progress", () => {
   it("starts at level 1 and climbs with the ledger", async () => {
@@ -124,6 +127,46 @@ describe("progress", () => {
     // Nothing from the launch comes back as a toast or a second payment.
     expect(after.tokens).toBe(300);
     expect(after.unseen.xp).toEqual([]);
+  });
+
+  it("spends one shield on a missed week when two requests land together", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    // Tuesday 27 October. The weeks of the 19th and the 5th were missed, and
+    // October has one free shield.
+    vi.setSystemTime(new Date("2026-10-27T12:00:00Z"));
+    const { state, repos, progress, xp } = setup();
+    for (const [key, at] of [
+      ["game:1", "2026-10-13T12:00:00.000Z"],
+      ["game:2", "2026-09-29T12:00:00.000Z"],
+    ] as const) {
+      await xp(USER_A, "play", key, 5);
+      state.xpEvents.find((e) => e.key === key)!.created_at = at;
+    }
+    state.userItems.push({
+      user_id: USER_A,
+      item: "streak_shield",
+      quantity: 2,
+    });
+
+    // Both read the shields before either spends one.
+    const spend = repos.progress.spendShield;
+    let waiting = 0;
+    let go = () => {};
+    const both = new Promise<void>((resolve) => (go = resolve));
+    repos.progress.spendShield = async (...args) => {
+      if (++waiting === 2) go();
+      await both;
+      return spend(...args);
+    };
+    const [one, two] = await Promise.all([progress(), progress()]);
+
+    expect(waiting).toBe(2);
+    expect(state.shieldsUsed).toEqual([
+      { user_id: USER_A, week: "2026-10-19" },
+    ]);
+    for (const result of [one, two]) {
+      expect(result.streak).toMatchObject({ weeks: 2, spareShields: 1 });
+    }
   });
 
   it("keeps a weekly streak and pays it once a week", async () => {

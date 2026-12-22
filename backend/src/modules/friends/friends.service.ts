@@ -215,7 +215,13 @@ export const createFriendsService = (
         games: row.game_ids.flatMap((id) => {
           const game = byId.get(id);
           return game
-            ? [{ id: game.id, title: game.title, coverUrl: game.cover_url }]
+            ? [
+                {
+                  id: game.id,
+                  title: game.title,
+                  coverUrl: game.box_art_url ?? game.cover_url,
+                },
+              ]
             : [];
         }),
       }));

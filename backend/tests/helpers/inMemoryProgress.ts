@@ -144,8 +144,17 @@ export const createInMemoryProgress = (
         .map((s) => s.week);
     },
 
-    async recordShield(userId, week) {
+    async spendShield(userId, week) {
+      const held = state.userItems.find(
+        (i) => i.user_id === userId && i.item === "streak_shield",
+      );
+      const covered = state.shieldsUsed.some(
+        (s) => s.user_id === userId && s.week === week,
+      );
+      if (covered || !held || held.quantity < 1) return false;
+      held.quantity--;
       state.shieldsUsed.push({ user_id: userId, week });
+      return true;
     },
 
     async badges(userId) {
@@ -305,15 +314,6 @@ export const createInMemoryProgress = (
       if (row) row.quantity++;
       else state.userItems.push({ user_id: userId, item, quantity: 1 });
       return { tokens: balance - cost, owned: owned + 1 };
-    },
-
-    async useItem(userId, item) {
-      const row = state.userItems.find(
-        (i) => i.user_id === userId && i.item === item,
-      );
-      if (!row || row.quantity === 0) return false;
-      row.quantity--;
-      return true;
     },
 
     async grantBackgroundCredit(userId) {

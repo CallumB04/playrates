@@ -31,6 +31,13 @@ export interface ReviewRowJoined extends ReviewRow {
 
 const CARDS = "review_cards";
 
+/** The most authors a query leaves out by name, so the list of ids stays
+ *  well inside a URL. The service drops any beyond it from the page. */
+const MOST_LEFT_OUT = 150;
+
+const leaveOut = (authors?: ReadonlySet<string>): string | null =>
+  authors?.size ? `(${[...authors].slice(0, MOST_LEFT_OUT).join(",")})` : null;
+
 export interface ReviewsRepository {
   listByGame(
     gameId: number,
@@ -38,6 +45,8 @@ export interface ReviewsRepository {
     from: number,
     to: number,
     sort?: ReviewSort,
+    /** Authors whose reviews are left out, and out of the total. */
+    without?: ReadonlySet<string>,
   ): Promise<{ rows: ReviewRowJoined[]; total: number }>;
   listByUser(
     userId: string,
@@ -52,6 +61,7 @@ export interface ReviewsRepository {
     from: number,
     to: number,
     showSexualContent: boolean,
+    without?: ReadonlySet<string>,
   ): Promise<{ rows: ReviewRowJoined[]; total: number }>;
   /** The newest of a user's reviews of a game, for clients that address
    *  reviews by game. */
@@ -79,7 +89,7 @@ export interface ReviewsRepository {
 }
 
 export const createReviewsRepository = (db: Db): ReviewsRepository => ({
-  async listByGame(gameId, viewerId, from, to, sort = "recent") {
+  async listByGame(gameId, viewerId, from, to, sort = "recent", without) {
     let builder = db
       .from(CARDS)
       .select("*", { count: "exact" })
@@ -89,6 +99,9 @@ export const createReviewsRepository = (db: Db): ReviewsRepository => ({
     builder = viewerId
       ? builder.or(`is_public.eq.true,user_id.eq.${viewerId}`)
       : builder.eq("is_public", true);
+
+    const out = leaveOut(without);
+    if (out) builder = builder.not("user_id", "in", out);
 
     // Unrated sorts last both ways: no opinion isn't the lowest one.
     builder =
@@ -128,7 +141,7 @@ export const createReviewsRepository = (db: Db): ReviewsRepository => ({
     return { rows: (data ?? []) as ReviewRowJoined[], total: count ?? 0 };
   },
 
-  async listRecent(from, to, showSexualContent) {
+  async listRecent(from, to, showSexualContent, without) {
     let builder = db
       .from(CARDS)
       .select("*", { count: "exact" })
@@ -139,6 +152,9 @@ export const createReviewsRepository = (db: Db): ReviewsRepository => ({
     if (!showSexualContent) {
       builder = builder.eq("game_has_sexual_content", false);
     }
+
+    const out = leaveOut(without);
+    if (out) builder = builder.not("user_id", "in", out);
 
     const { data, error, count } = await builder
       // id breaks ties, or deep pages repeat and skip rows.

@@ -17,6 +17,8 @@ export interface AccountData {
   communityMessages: unknown[];
   communityVotes: unknown[];
   activeDays: unknown[];
+  /** What the activity log has them doing. */
+  activity: unknown[];
   reportsFiled: unknown[];
   gameRequests: unknown[];
   favouriteGames: unknown[];
@@ -103,6 +105,7 @@ export const createAccountExportRepository = (
         communityMessages,
         communityVotes,
         activeDays,
+        activity,
         reportsFiled,
         gameRequests,
         favouriteGames,
@@ -141,6 +144,8 @@ export const createAccountExportRepository = (
         everything("community_messages", "id", own("author_id")),
         everything("community_message_votes", "message_id", own("user_id")),
         everything("user_active_days", "day", own("user_id")),
+        // Theirs by who did it: what others did to them is others'.
+        everything("activity_events", "id", own("actor_id")),
         everything("content_reports", "id", own("reporter_id")),
         everything("game_requests", "id", own("user_id")),
         everything("favourite_games", "position", own("user_id")),
@@ -196,6 +201,7 @@ export const createAccountExportRepository = (
         communityMessages,
         communityVotes,
         activeDays,
+        activity,
         reportsFiled,
         gameRequests,
         favouriteGames,

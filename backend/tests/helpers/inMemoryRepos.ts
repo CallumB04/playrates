@@ -748,6 +748,7 @@ export const createInMemoryRepos = (
             (v) => v.user_id === userId,
           ),
           activeDays: [],
+          activity: state.activityEvents.filter((e) => e.actor_id === userId),
           reportsFiled: state.contentReports.filter(
             (r) => r.reporter_id === userId,
           ),
@@ -1750,12 +1751,12 @@ export const createInMemoryRepos = (
         "review_id",
       ),
 
-      async listRecent(from, to, showSexualContent) {
+      async listRecent(from, to, showSexualContent, without) {
         const explicit = new Set(
           state.games.filter((g) => g.has_sexual_content).map((g) => g.id),
         );
         const rows = state.reviews
-          .filter((r) => r.is_public)
+          .filter((r) => r.is_public && !without?.has(r.user_id))
           .filter((r) => showSexualContent || !explicit.has(r.game_id))
           .sort(
             (a, b) =>
@@ -1768,11 +1769,13 @@ export const createInMemoryRepos = (
         };
       },
 
-      async listByGame(gameId, viewerId, from, to, sort) {
+      async listByGame(gameId, viewerId, from, to, sort, without) {
         const rows = state.reviews
           .filter(
             (r) =>
-              r.game_id === gameId && (r.is_public || r.user_id === viewerId),
+              r.game_id === gameId &&
+              (r.is_public || r.user_id === viewerId) &&
+              !without?.has(r.user_id),
           )
           .sort((a, b) => {
             if (sort === "rating-high" || sort === "rating-low") {
@@ -1977,9 +1980,29 @@ export const createInMemoryRepos = (
               p.profile_visibility === "everyone",
           )
           .flatMap((p) => {
-            const both = [...plays(p.id)].filter((g) => mine.has(g));
+            const both = [...plays(p.id)]
+              .filter((g) => mine.has(g))
+              .map((id) => {
+                const game = state.games.find((g) => g.id === id);
+                return {
+                  id,
+                  bare: game?.box_art_url || game?.cover_url ? 0 : 1,
+                  sharers: state.profiles.filter(
+                    (o) => o.id !== userId && plays(o.id).has(id),
+                  ).length,
+                  logs: game?.log_count ?? 0,
+                };
+              })
+              .sort(
+                (a, b) =>
+                  a.bare - b.bare ||
+                  a.sharers - b.sharers ||
+                  b.logs - a.logs ||
+                  a.id - b.id,
+              )
+              .map((g) => g.id);
             return both.length
-              ? [{ ...p, shared: both.length, game_ids: both.slice(0, 3) }]
+              ? [{ ...p, shared: both.length, game_ids: both.slice(0, 5) }]
               : [];
           })
           .sort((a, b) => b.shared - a.shared)

@@ -1752,7 +1752,7 @@ isOneToOne: false
                   ]
                 },"friend_activity": {
                   Row: {
-                    "actor_accent": string,"actor_avatar_url": string | null,"actor_last_seen_at": string,"actor_username": string,"game_cover_url": string | null,"game_has_sexual_content": boolean,"game_id": number,"game_title": string,"hours_played": number | null,"log_id": number,"played_status": string | null,"rating": number | null,"status": string,"system_slug": string | null,"updated_at": string,"user_id": string,"viewer_id": string | null
+                    "actor_accent": string,"actor_avatar_url": string | null,"actor_last_seen_at": string | null,"actor_username": string,"game_cover_url": string | null,"game_has_sexual_content": boolean,"game_id": number,"game_title": string,"hours_played": number | null,"log_id": number,"played_status": string | null,"rating": number | null,"status": string,"system_slug": string | null,"updated_at": string,"user_id": string,"viewer_id": string | null
                   }
                   ComputedFields: never
                   Relationships: [
@@ -2048,6 +2048,9 @@ isOneToOne: false
 "count_system_games":
 { Args: { "p_genre": string,"p_include_sexual": boolean,"p_released_after"?: string,"p_released_until"?: string,"p_system": string }; Returns: number
                            },
+"count_xp_sources":
+{ Args: { "p_from": string,"p_to": string,"p_user": string }; Returns: Json
+                           },
 "create_community_thread":
 { Args: { "p_author_id": string,"p_body": Json,"p_game_id": number,"p_subject_kind": string,"p_title": string }; Returns: number
                            },
@@ -2143,9 +2146,6 @@ isOneToOne: false
 "purge_unlinked_games":
 { Args: { "p_limit": number }; Returns: number
                            },
-"raise_notifications_once":
-{ Args: { "p_rows": Json }; Returns: number
-                           },
 "raise_notifications_once_new":
 { Args: { "p_rows": Json }; Returns: {
               "dedupe_key": string,"kind": string,"user_id": string
@@ -2215,6 +2215,35 @@ isOneToOne: false
               "accent": string,"avatar_url": string,"bio": string,"game_ids": (number)[],"id": string,"last_seen_at": string,"shared": number,"username": string
             }[]
                            },
+"shelf_rollups":
+{ Args: { "p_common"?: string,"p_genres"?: (string)[],"p_status"?: string,"p_systems"?: (string)[],"p_title"?: string,"p_user": string }; Returns: {
+              "completion": number | null,
+"ending_rank": number | null,
+"first_added_at": string | null,
+"game_avg_rating": number | null,
+"game_critic_score": number | null,
+"game_id": number,
+"game_release_date": string | null,
+"game_time_to_beat": number | null,
+"game_title": string,
+"hours_played": number | null,
+"hours_to_beat": number | null,
+"hype": number | null,
+"last_played": string | null,
+"latest_log_id": number | null,
+"log_count": number | null,
+"played_endings": (string)[] | null,
+"rating": number | null,
+"statuses": (string)[] | null,
+"updated_at": string | null,
+"user_id": string
+            }[]
+                          SetofOptions: {
+        from: "*"
+        to: "game_log_rollups"
+        isOneToOne: false
+        isSetofReturn: true
+      } },
 "showcase_hype_counts":
 { Args: { "p_event": number }; Returns: {
               "hype": number,"reveal_id": number
@@ -2230,6 +2259,9 @@ isOneToOne: false
                            },
 "sitemap_games":
 { Args: { "p_limit": number,"p_offset": number }; Returns: Json
+                           },
+"spend_streak_shield":
+{ Args: { "p_user": string,"p_week": string }; Returns: boolean
                            },
 "take_email_slots":
 { Args: { "p_cap": number,"p_count": number,"p_kind": string,"p_transactional": boolean }; Returns: {

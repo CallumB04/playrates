@@ -22,8 +22,9 @@ export const createGamesRouter = ({
   optionalAuth,
 }: Deps): Router => {
   const router = Router();
-  // Search is the only route that can reach IGDB, so it gets its own limit.
+  // These can reach IGDB, so they get limits of their own.
   const searchLimiter = perMinute("game-search", 30);
+  const timesLimiter = perMinute("game-times", 30);
 
   // "/search" must precede "/:gameId" or it parses as an id
   router.get(
@@ -88,6 +89,18 @@ export const createGamesRouter = ({
     async (req, res) => {
       const { gameId } = req.valid!.params as { gameId: number };
       res.json(await service.getStats(gameId, req.auth?.userId));
+    },
+  );
+
+  // Asked by a game's page when the game says its times are pending.
+  router.get(
+    "/:gameId/time-to-beat",
+    optionalAuth,
+    timesLimiter,
+    validate({ params: GameIdParamSchema }),
+    async (req, res) => {
+      const { gameId } = req.valid!.params as { gameId: number };
+      res.json(await service.timeToBeat(gameId, req.auth?.userId));
     },
   );
 

@@ -12,6 +12,7 @@ import type {
   ThreadCard,
   ThreadDetail,
   ThreadListQuery,
+  ThreadPageQuery,
   TrendingThread,
   VoteResult,
 } from "@playrates/shared";
@@ -63,6 +64,9 @@ import type {
 
 /** Trending shows at least this many threads where that many exist. */
 const TRENDING_MIN = 3;
+
+/** At least this many messages come above the one a link names. */
+const CONTEXT_ABOVE = 5;
 
 /** A few at a time, and one that fails doesn't stop the rest; the first
  *  failure is thrown once all have had their turn. */
@@ -235,13 +239,12 @@ export const createCommunityService = (
     // Before the conversation, so a thread's author reads "your thread".
     hear(thread.author_id, "thread");
     if (row.parent_id !== null) {
-      for (const m of await repo.listMessages(threadId)) {
-        if (
-          (m.id === row.parent_id || m.parent_id === row.parent_id) &&
-          !m.deleted_at
-        ) {
-          hear(m.author_id, "conversation");
-        }
+      const [parent, replies] = await Promise.all([
+        repo.findMessage(row.parent_id),
+        repo.listReplies(threadId, [row.parent_id]),
+      ]);
+      for (const m of [parent, ...replies]) {
+        if (m && !m.deleted_at) hear(m.author_id, "conversation");
       }
     }
 
@@ -296,6 +299,70 @@ export const createCommunityService = (
           ),
       ),
     ]);
+  };
+
+  /** Where to read from: the message named, or the one it answers. Null for
+   *  one that isn't in this thread, which reads from the start. A deleted
+   *  one still marks its place. */
+  const placeOf = async (
+    threadId: number,
+    messageId: number | undefined,
+  ): Promise<MessageCardRow | null> => {
+    if (messageId === undefined) return null;
+    const message = await repo.findMessage(messageId);
+    if (!message || message.thread_id !== threadId) return null;
+    return message.parent_id === null
+      ? message
+      : await repo.findMessage(message.parent_id);
+  };
+
+  /** Top-level rows from a place, oldest first, and where to go on from at
+   *  each end. The cursors come from what was read, not from what the viewer
+   *  may see, so a run of hidden messages never looks like the end. */
+  const readPart = async (
+    threadId: number,
+    place: MessageCardRow | null,
+    { side, limit }: { side: "after" | "before" | "around"; limit: number },
+  ) => {
+    const from = place ?? undefined;
+    // One more than wanted on each side says whether there is more.
+    const [earlier, later] = await Promise.all([
+      side !== "after"
+        ? repo.listTopLevel(threadId, {
+            direction: "before",
+            place: from,
+            limit: limit + 1,
+          })
+        : [],
+      side !== "before"
+        ? repo.listTopLevel(threadId, {
+            direction: "after",
+            place: from,
+            inclusive: side === "around",
+            limit: limit + 1,
+          })
+        : [],
+    ]);
+    // A few above the one named, so it doesn't open without its context, and
+    // more where too little follows it to fill the part.
+    const above = Math.min(
+      earlier.length,
+      Math.max(limit - later.length, Math.min(CONTEXT_ABOVE, limit - 1)),
+    );
+    const below = limit - above;
+    const rows = [
+      ...earlier.slice(0, above).reverse(),
+      ...later.slice(0, below),
+    ];
+    // What a part was asked from is itself more in that direction.
+    const moreAbove =
+      side === "after" ? !!place && !place.is_opening : earlier.length > above;
+    const moreBelow = side === "before" || later.length > below;
+    return {
+      rows,
+      previousBefore: moreAbove ? (rows[0]?.id ?? null) : null,
+      nextAfter: moreBelow ? (rows.at(-1)?.id ?? null) : null,
+    };
   };
 
   const messageFor = async (
@@ -446,6 +513,72 @@ export const createCommunityService = (
         canPost: viewer.isPatchNotes ? viewer.isAdmin : true,
         canDeleteThread: viewer.isAdmin && !viewer.isPatchNotes,
         following,
+      };
+    },
+
+    /** Part of a thread: some of its top-level messages, each with all its
+     *  replies, and the opening message. The patch notes come whole, as
+     *  their page draws every release at once. */
+    async getThreadPage(
+      threadId: number,
+      { limit, after, before, around }: ThreadPageQuery & { limit: number },
+      viewerId?: string,
+    ): Promise<ThreadDetail> {
+      const { thread, hidden, profile } = await requireVisibleThread(
+        threadId,
+        viewerId,
+      );
+      if (thread.subject_kind === "patch_notes") {
+        return {
+          ...(await this.getThread(threadId, viewerId)),
+          nextAfter: null,
+          previousBefore: null,
+        };
+      }
+
+      const further = after !== undefined || before !== undefined;
+      const [opening, place, following] = await Promise.all([
+        repo.findOpening(threadId),
+        placeOf(threadId, after ?? before ?? around),
+        viewerId ? repo.isFollowing(viewerId, threadId) : false,
+        // Opening it is looking; scrolling on through it isn't news.
+        viewerId &&
+          !further &&
+          notifications.markReadByKey(viewerId, followedThreadKey(threadId)),
+      ]);
+
+      const part = await readPart(threadId, place, {
+        limit,
+        side: !place
+          ? "after"
+          : after !== undefined
+            ? "after"
+            : before !== undefined
+              ? "before"
+              : "around",
+      });
+      const visible = visibleTo(hidden);
+      // Someone hidden takes the answers to them along, as in a whole thread.
+      const shown = part.rows.filter(visible);
+      const replies = (
+        await repo.listReplies(
+          threadId,
+          shown.map((row) => row.id),
+        )
+      ).filter(visible);
+      const rows = [...(opening ? [opening] : []), ...shown, ...replies];
+      const viewer = await viewerFor(viewerId, thread, rows, {
+        hidden,
+        profile,
+      });
+      return {
+        thread: toThreadCard(thread),
+        messages: buildMessageTree(rows, viewer),
+        canPost: true,
+        canDeleteThread: viewer.isAdmin,
+        following,
+        nextAfter: part.nextAfter,
+        previousBefore: part.previousBefore,
       };
     },
 

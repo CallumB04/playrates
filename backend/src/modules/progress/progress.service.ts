@@ -381,8 +381,10 @@ export const createProgressService = (
         current,
         spare: items.streak_shield ?? 0,
       });
-      if (streak.spend && (await repo.useItem(userId, "streak_shield"))) {
-        await repo.recordShield(userId, streak.spend);
+      if (streak.spend) {
+        // Read again even when nothing was spent: another request may have
+        // covered the week since.
+        await repo.spendShield(userId, streak.spend);
         const [after, used] = await Promise.all([
           repo.items(userId),
           repo.shieldsUsed(userId),

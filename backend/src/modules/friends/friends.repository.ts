@@ -17,7 +17,7 @@ export interface FriendProfileRow {
   avatar_url: string | null;
   accent: string | null;
   bio: string;
-  last_seen_at: string;
+  last_seen_at: string | null;
   /** Missing from the database functions' rows; see `hidingOnline`. */
   hide_online?: boolean;
 }
@@ -42,7 +42,7 @@ export interface FriendActivityRow {
   actor_avatar_url: string | null;
   actor_accent: string | null;
   game_has_sexual_content: boolean;
-  actor_last_seen_at: string;
+  actor_last_seen_at: string | null;
   game_title: string;
   game_cover_url: string | null;
   system_slug: string | null;

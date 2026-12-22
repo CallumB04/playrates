@@ -49,6 +49,13 @@ export interface Game {
   ratingCount: number;
   /** IGDB players' times, when it has any. Absent from an older API. */
   timeToBeat?: GameTimeToBeat | null;
+  /** On one game's own answer: IGDB hasn't been asked for its times lately,
+   *  so the page should ask at `/games/:id/time-to-beat`. */
+  timeToBeatPending?: true;
+}
+
+export interface GameTimeToBeatAnswer {
+  timeToBeat: GameTimeToBeat | null;
 }
 
 /** How long IGDB's players took, in hours: rushed through the story, with

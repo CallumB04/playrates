@@ -8,6 +8,7 @@ import {
   type GameQuery,
   type GameRelated,
   type GameStats,
+  type GameTimeToBeatAnswer,
   type Paginated,
   type Pagination,
 } from "@playrates/shared";
@@ -97,20 +98,37 @@ export const createGamesService = (
   return {
     async getById(id: number, callerId?: string): Promise<Game> {
       const row = await requireVisible(id, callerId);
+      return {
+        ...toGame(row),
+        // Said rather than waited for: IGDB can take seconds to answer.
+        ...(provider.isConfigured && needsTimeToBeat(row)
+          ? { timeToBeatPending: true }
+          : {}),
+      };
+    },
 
-      // A game the daily job hasn't given times gets them the first time
-      // it's opened, as its pictures do. Without IGDB, or with it down,
-      // the page goes out as it is.
+    /**
+     * One game's times. A game the daily job hasn't given any gets them the
+     * first time it's opened, as its pictures do: IGDB is asked, and the
+     * answer kept. Without IGDB, or with it down, there are none to show.
+     */
+    async timeToBeat(
+      id: number,
+      callerId?: string,
+    ): Promise<GameTimeToBeatAnswer> {
+      const row = await requireVisible(id, callerId);
       if (provider.isConfigured && needsTimeToBeat(row)) {
         try {
           const { filled } = await fillTimesToBeat(provider, repo, [row]);
-          if (filled > 0) return toGame((await repo.findById(id)) ?? row);
+          if (filled > 0) {
+            const after = (await repo.findById(id)) ?? row;
+            return { timeToBeat: toGame(after).timeToBeat ?? null };
+          }
         } catch {
           // Not marked as asked, so the next visit tries again.
         }
       }
-
-      return toGame(row);
+      return { timeToBeat: toGame(row).timeToBeat ?? null };
     },
 
     /**

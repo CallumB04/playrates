@@ -146,6 +146,39 @@ describe("people who play what you play", () => {
     expect(ids).not.toContain(USER_B);
   });
 
+  it("names up to five games, each with its portrait cover", async () => {
+    const s = seed();
+    s.games = [1, 2, 3, 4, 5, 6].map((id) =>
+      buildGame({
+        id,
+        title: `Game ${id}`,
+        cover_url: `https://images.test/wide-${id}.jpg`,
+        box_art_url: `https://images.test/box-${id}.jpg`,
+      }),
+    );
+    s.gameLogs = [USER_A, USER_B].flatMap((user_id, u) =>
+      s.games.map((g) =>
+        buildGameLog({
+          id: u * 10 + g.id,
+          user_id,
+          game_id: g.id,
+          status: "played",
+        }),
+      ),
+    );
+    // C shares game 1 as well, so it says the least about B.
+    s.gameLogs.push(
+      buildGameLog({ id: 99, user_id: USER_C, game_id: 1, status: "played" }),
+    );
+    const { app } = buildTestApp({ seed: s });
+    const [first] = (await shared(app)).body.data;
+    expect(first.shared).toBe(6);
+    expect(first.games.map((g: { id: number }) => g.id)).toEqual([
+      2, 3, 4, 5, 6,
+    ]);
+    expect(first.games[0].coverUrl).toBe("https://images.test/box-2.jpg");
+  });
+
   it("leaves out friends, who are found already", async () => {
     const { app } = buildTestApp({
       seed: {

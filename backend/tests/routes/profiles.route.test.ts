@@ -707,6 +707,38 @@ describe("exporting an account", () => {
       expect(rows.map((r: { user_id: string }) => r.user_id)).toEqual([USER_A]);
   });
 
+  it("includes what the activity log has them doing, and nobody else", async () => {
+    const event = (
+      id: number,
+      actor_id: string | null,
+      subject_id: string,
+    ) => ({
+      id,
+      actor_id,
+      kind: "friend_requested",
+      game_id: null,
+      subject_id,
+      data: {},
+      created_at: "2026-11-02T09:00:00.000Z",
+    });
+    const { app } = buildTestApp({
+      seed: {
+        ...seed(),
+        activityEvents: [
+          event(1, USER_A, USER_B),
+          event(2, USER_B, USER_A),
+          event(3, null, USER_A),
+        ],
+      },
+    });
+
+    const { body } = await request(app)
+      .get("/api/v1/profiles/me/export")
+      .set("Authorization", authHeader(USER_A));
+
+    expect(body.activity.map((e: { id: number }) => e.id)).toEqual([1]);
+  });
+
   it("includes the caller's push devices and the emails sent to them", async () => {
     const { app, state } = buildTestApp({ seed: seed() });
     state.pushSubscriptions.push(

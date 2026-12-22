@@ -45,23 +45,38 @@ describe("vercel.json", () => {
     expect(pattern.test("/api/v1/games")).toBe(false);
   });
 
+  const shipped = (path: string) => {
+    const [, files] = /^\{([^{}]+)\}$/.exec(
+      vercel.functions["api/index.ts"]!.includeFiles!,
+    )!;
+    return files!
+      .split(",")
+      .some((glob) =>
+        new RegExp(
+          `^${glob
+            .replace(/\./g, "\\.")
+            .replace(/\?/g, "[^/]")
+            .replace(/\*/g, "[^/]*")}$`,
+        ).test(path),
+      );
+  };
+
   /* Read by path as the picture is drawn, so nothing else tells Vercel to
      ship them: one left out breaks every picture in production alone. */
   it("ships every font the shared pictures are set in", () => {
-    const patterns = vercel.functions["api/index.ts"]!.includeFiles!.slice(
-      1,
-      -1,
-    )
-      .split(",")
-      .map(
-        (p) => new RegExp(`^${p.replace(/\./g, "\\.").replace("*", "[^/]*")}$`),
-      );
     for (const { file } of FONT_FILES) {
-      const path = `node_modules/${file}`;
-      expect(
-        patterns.some((p) => p.test(path)),
-        path,
-      ).toBe(true);
+      expect(shipped(`node_modules/${file}`), file).toBe(true);
+    }
+  });
+
+  it("ships the built page, which every rendered page starts from", () => {
+    expect(shipped("frontend/dist/index.html")).toBe(true);
+  });
+
+  // Vercel refuses the whole deployment past 256, before it builds.
+  it("keeps each list of files within the length Vercel takes", () => {
+    for (const { includeFiles = "" } of Object.values(vercel.functions)) {
+      expect(includeFiles.length).toBeLessThanOrEqual(256);
     }
   });
 });
