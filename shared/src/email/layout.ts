@@ -51,10 +51,13 @@ const D = EMAIL_DARK_COLOURS;
 export const EMAIL_SANS =
   "Geist, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif";
 const SANS = EMAIL_SANS;
+/** An email's title, in the site's heading face where web fonts load. */
+export const EMAIL_HEADING = `'Readex Pro', ${EMAIL_SANS}`;
 const MONO =
   "'Geist Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace";
 
-/** The lockup's drawn size: scripts/emails/build.mjs writes it at 3x. */
+/** The logo's drawn size: scripts/emails/build.mjs writes it at 3x. Fixed,
+ *  with its address: emails already in inboxes load the same file. */
 const LOCKUP = { width: 128, height: 24 } as const;
 
 /** For anything a member wrote: a username, a thread title, a list name. */
@@ -222,7 +225,7 @@ const outlookDark = `[data-ogsc] .pr-ink { color: ${D.ink} !important; }
   [data-ogsb] .pr-panel { background-color: ${D.panel} !important; }`;
 
 /**
- * Every email: the lockup over a card holding the title, what happened and
+ * Every email: the logo over a card holding the title, what happened and
  * the one thing to do, then a footer with why this came, how to stop it and
  * how to reach us.
  */
@@ -249,6 +252,7 @@ export const emailLayout = ({
 <style>
   @font-face { font-family: 'Geist'; font-style: normal; font-weight: 100 900; font-display: swap; src: url(${assets}/email/fonts/geist.woff2) format('woff2'); }
   @font-face { font-family: 'Geist Mono'; font-style: normal; font-weight: 100 900; font-display: swap; src: url(${assets}/email/fonts/geist-mono.woff2) format('woff2'); }
+  @font-face { font-family: 'Readex Pro'; font-style: normal; font-weight: 700; font-display: swap; src: url(${assets}/email/fonts/readex-pro.woff2) format('woff2'); }
 </style>
 <style>
   :root { color-scheme: light dark; supported-color-schemes: light dark; }
@@ -303,7 +307,7 @@ export const emailLayout = ({
               <tr>
                 <td class="pr-pad" style="padding:44px 48px 40px;">
                   ${lead}
-                  <h1 class="pr-ink pr-title" style="margin:0 0 18px;font-family:${SANS};font-size:28px;line-height:35px;font-weight:700;letter-spacing:-0.02em;color:${C.ink};">${title}</h1>
+                  <h1 class="pr-ink pr-title" style="margin:0 0 18px;font-family:${EMAIL_HEADING};font-size:28px;line-height:35px;font-weight:700;letter-spacing:-0.02em;color:${C.ink};">${title}</h1>
                   ${body}
                 </td>
               </tr>

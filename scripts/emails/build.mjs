@@ -13,21 +13,17 @@ import { fileURLToPath } from "node:url";
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
 const require = createRequire(resolve(root, "backend/package.json"));
 const { Resvg } = require("@resvg/resvg-js");
-const { default: satori } = await import("satori");
-// The backend's own unpacker: satori draws a WOFF font's every letter as a
-// box (see the comment there).
-const { woffToSfnt } = await import("../../backend/src/lib/woff.ts");
 
 const {
   CONTACT_EMAIL: CONTACT,
   EMAIL_COLOURS,
-  EMAIL_DARK_COLOURS,
   emailButton: button,
   emailLayout,
   emailNote: note,
   emailParagraph: p,
   emailPlainLink: plainLink,
   emailStrong: strong,
+  logoSvg,
 } = await import("@playrates/shared");
 
 const IRIS = EMAIL_COLOURS.iris;
@@ -61,101 +57,28 @@ for (const [name, component] of Object.entries(ICONS)) {
   console.log(`wrote frontend/public/email/${name}.png`);
 }
 
-/* ------------------------------------------------------------ lockup */
+/* -------------------------------------------------------------- logo */
 
-// The mark beside the name, as frontend/scripts/brand-assets.mjs draws it,
-// once in ink for a light email and once in white for a dark one. PNG at
-// three times the 24px it's shown at: mail apps don't draw SVG.
-const SHOWN = 24;
-const DRAWN = SHOWN * 3;
-const geist = (weight) =>
-  woffToSfnt(
-    readFileSync(
-      resolve(
-        root,
-        `node_modules/@fontsource/geist/files/geist-latin-${weight}-normal.woff`,
-      ),
-    ),
+// The wordmark, in ink for a light email and in white for a dark one. PNG at
+// three times the 128x24 it's shown at (LOCKUP in layout.ts): mail apps
+// don't draw SVG. The name and the canvas are the first logo's, whose
+// emails are still in inboxes and Supabase's own templates: a picture of
+// any other shape would come out squashed there.
+const CANVAS = { width: 383, height: 72 };
+for (const ground of ["light", "dark"]) {
+  const logo = Buffer.from(logoSvg("wordmark", ground)).toString("base64");
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="${CANVAS.width}" height="${CANVAS.height}"><image width="${CANVAS.width}" height="${CANVAS.height}" preserveAspectRatio="xMinYMid meet" xlink:href="data:image/svg+xml;base64,${logo}"/></svg>`;
+  writeFileSync(
+    resolve(iconsOut, `lockup-${ground}.png`),
+    new Resvg(svg).render().asPng(),
   );
-const markSrc = `data:image/svg+xml;base64,${readFileSync(
-  resolve(root, "frontend/public/favicon.svg"),
-).toString("base64")}`;
-const el = (type, style, children) => ({
-  type,
-  props: { style: { display: "flex", ...style }, children },
-});
-
-const lockupPng = async (color) => {
-  const svg = await satori(
-    el("div", { alignItems: "center", gap: DRAWN * 0.32, height: DRAWN }, [
-      {
-        type: "img",
-        props: {
-          src: markSrc,
-          width: DRAWN,
-          height: DRAWN,
-          style: { borderRadius: DRAWN * 0.23 },
-        },
-      },
-      el(
-        "div",
-        {
-          fontFamily: "Geist",
-          fontSize: DRAWN * 0.86,
-          fontWeight: 700,
-          letterSpacing: DRAWN * -0.03,
-          lineHeight: 1,
-          color,
-        },
-        "PlayRates",
-      ),
-    ]),
-    {
-      width: DRAWN * 8,
-      height: DRAWN,
-      fonts: [
-        { name: "Geist", data: geist(700), weight: 700, style: "normal" },
-      ],
-    },
-  );
-  const image = new Resvg(svg).render();
-  // Cropped to the last column with anything in it, so the width the
-  // layout gives it is the lockup's own.
-  let right = 0;
-  for (let x = image.width - 1; x >= 0 && right === 0; x--) {
-    for (let y = 0; y < image.height; y++) {
-      if (image.pixels[(y * image.width + x) * 4 + 3] > 0) {
-        right = x + 1;
-        break;
-      }
-    }
-  }
-  const cropped = new Resvg(
-    svg.replace(
-      `width="${DRAWN * 8}" height="${DRAWN}" viewBox="0 0 ${DRAWN * 8} ${DRAWN}"`,
-      `width="${right}" height="${DRAWN}" viewBox="0 0 ${right} ${DRAWN}"`,
-    ),
-  )
-    .render()
-    .asPng();
-  return { png: cropped, shownWidth: Math.round((right / DRAWN) * SHOWN) };
-};
-
-for (const [name, color] of [
-  ["lockup-light", EMAIL_COLOURS.ink],
-  ["lockup-dark", EMAIL_DARK_COLOURS.ink],
-]) {
-  const { png, shownWidth } = await lockupPng(color);
-  writeFileSync(resolve(iconsOut, `${name}.png`), png);
-  console.log(
-    `wrote frontend/public/email/${name}.png (shown at ${shownWidth}x${SHOWN}: LOCKUP in layout.ts)`,
-  );
+  console.log(`wrote frontend/public/email/lockup-${ground}.png`);
 }
 
 /* ------------------------------------------------------------- fonts */
 
-// Geist for the mail apps that load web fonts. Its own copy at a fixed
-// address: the site's are renamed by every build.
+// The site's faces for the mail apps that load web fonts. Their own copies
+// at a fixed address: the site's are renamed by every build.
 const fontsOut = resolve(iconsOut, "fonts");
 mkdirSync(fontsOut, { recursive: true });
 for (const [from, to] of [
@@ -166,6 +89,10 @@ for (const [from, to] of [
   [
     "@fontsource-variable/geist-mono/files/geist-mono-latin-wght-normal.woff2",
     "geist-mono.woff2",
+  ],
+  [
+    "@fontsource/readex-pro/files/readex-pro-latin-700-normal.woff2",
+    "readex-pro.woff2",
   ],
 ]) {
   copyFileSync(resolve(root, "node_modules", from), resolve(fontsOut, to));
