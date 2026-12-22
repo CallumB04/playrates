@@ -83,6 +83,10 @@ describe("eventEmail for the newer kinds", () => {
     expect(email?.text).toContain("ends Monday");
   });
 
+  it("sends no email of its own for Wrapped: the year's broadcast is the email", () => {
+    expect(eventEmail("wrapped_ready", { year: 2026 }, me, null, links)).toBeNull();
+  });
+
   it("sends nothing for a kind with no email", () => {
     expect(eventEmail("announcement", {}, me, null, links)).toBeNull();
   });

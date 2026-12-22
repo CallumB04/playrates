@@ -60,6 +60,7 @@ export const useMarkOnboarded = () => {
 
     return useMutation({
         mutationFn: markOnboarded,
+        meta: { bookkeeping: true },
         onSuccess: (profile) => seedProfile(queryClient, profile),
     });
 };

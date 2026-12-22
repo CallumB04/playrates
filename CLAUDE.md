@@ -27,6 +27,8 @@ The local stack is described in `docs/local-development.md`: every seeded
 account's password is `playrates-local` (`tester` is an admin with data in
 every state, `newcomer` is empty), and outgoing email lands in Mailpit on
 :55324. The `playrates-local-keep` launch config starts it without reseeding.
+`docs/persona-testing.md` describes the launch rehearsal: 18 simulated
+newcomers using a cleared local copy together, then one merged report.
 
 ## Done means CI would pass
 
@@ -65,6 +67,12 @@ change the shape of something deployed code still reads.
   drawn for public profiles only.
 - Sexually explicit games stay hidden from anyone who hasn't opted in and
   declared they're 18 or over, and are kept out of search engines.
+- Privacy is asked, not assumed. A new member chooses who sees their
+  profile during the welcome, and anything with a visibility of its own (a
+  list, a review, a gamer ID) starts at the owner's profile setting rather
+  than at Everyone.
+- Members can be 13. Whatever a newcomer is shown by default (onboarding
+  suggestions, defaults, the first screens) suits a 13-year-old.
 - A new table holding someone's data joins the account export and account
   deletion (see `backend/CLAUDE.md`).
 - A new outside service that sees member data goes into the privacy policy
@@ -102,7 +110,9 @@ integration follows suit, and its variable goes in `.env.example`.
 User-facing text is reviewed before it ships. It never uses an em dash (a
 test enforces this for emails); a missing value is an en dash `–`. New copy
 uses curly apostrophes (`’`) and the ellipsis character (`…`), in British
-English, and sounds like a person rather than a product.
+English, and sounds like a person rather than a product. A word only gamers
+or PlayRates use (backlog, frame, streak) is explained where a newcomer
+first meets it; the lapsed and non-native testers stalled on each one.
 
 ## Comments
 

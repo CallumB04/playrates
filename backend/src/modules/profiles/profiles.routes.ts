@@ -151,6 +151,7 @@ export const createProfilesRouter = ({
      rather than handing out the whole directory. */
   router.get(
     "/",
+    optionalAuth,
     profileSearchLimiter,
     validate({
       query: PaginationSchema.extend({
@@ -163,7 +164,7 @@ export const createProfilesRouter = ({
         page: number;
         limit: number;
       };
-      res.json(await service.search(search, pagination));
+      res.json(await service.search(search, pagination, req.auth?.userId));
     },
   );
 

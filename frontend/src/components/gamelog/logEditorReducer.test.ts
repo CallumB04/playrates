@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { fromPlainText, type RichTextDoc } from "@playrates/shared";
 import {
     achievementFraction,
     emptyDraft,
@@ -6,7 +7,9 @@ import {
     filledDetails,
     HOURS_HINT,
     logReducer,
+    reviewLength,
     toGameLogInput,
+    toReviewInput,
     validateDraft,
     type LogDraft,
 } from "./logEditorReducer";
@@ -77,7 +80,7 @@ describe("logReducer", () => {
 
         expect(next.status).toBe(emptyDraft.status);
         expect(next.rating).toBeNull();
-        expect(next.reviewBody).toBe("Half-written.");
+        expect(next.reviewDoc).toEqual(fromPlainText("Half-written."));
         expect(next.reviewIsPublic).toBe(false);
         expect(next.reviewSpoilers).toBe(true);
     });
@@ -85,7 +88,7 @@ describe("logReducer", () => {
     it("defaults a new review to public when there is none to hydrate", () => {
         const next = logReducer(emptyDraft, { type: "hydrate", log: null });
         expect(next.reviewSpoilers).toBe(false);
-        expect(next.reviewBody).toBe("");
+        expect(next.reviewDoc).toBeNull();
         expect(next.reviewIsPublic).toBe(true);
     });
 
@@ -160,7 +163,7 @@ describe("logReducer", () => {
             finishDate: "",
             platform: "steam",
             system: "steam",
-            reviewBody: "Good.",
+            reviewDoc: fromPlainText("Good."),
             reviewIsPublic: false,
         });
     });
@@ -176,7 +179,7 @@ describe("logReducer", () => {
             },
         });
         expect(next.hoursPlayed).toBe("");
-        expect(next.reviewBody).toBe("Draft note");
+        expect(next.reviewDoc).toEqual(fromPlainText("Draft note"));
     });
 });
 
@@ -411,5 +414,68 @@ describe("an advanced rating", () => {
         expect(state.breakdown).toEqual(all);
         expect(toGameLogInput(state).ratingBreakdown).toEqual(all);
         expect(toGameLogInput(draft()).ratingBreakdown).toBeNull();
+    });
+});
+
+describe("the review in a draft", () => {
+    const spoiled: RichTextDoc = {
+        type: "doc",
+        content: [
+            {
+                type: "paragraph",
+                content: [
+                    { type: "text", text: "Worth it for " },
+                    {
+                        type: "text",
+                        text: "the final boss",
+                        marks: [{ type: "spoiler" }],
+                    },
+                ],
+            },
+        ],
+    };
+
+    it("opens a formatted review as it was written", () => {
+        const next = logReducer(emptyDraft, {
+            type: "hydrate",
+            log: null,
+            review: {
+                body: "Worth it for [spoiler]",
+                richBody: spoiled,
+                isPublic: true,
+                containsSpoilers: false,
+            },
+        });
+        expect(next.reviewDoc).toEqual(spoiled);
+    });
+
+    it("counts an emptied editor as no review", () => {
+        const written = logReducer(emptyDraft, {
+            type: "review",
+            value: spoiled,
+        });
+        expect(written.reviewDoc).toEqual(spoiled);
+        const cleared = logReducer(written, {
+            type: "review",
+            value: { type: "doc", content: [{ type: "paragraph" }] },
+        });
+        expect(cleared).toEqual(emptyDraft);
+    });
+
+    it("measures the words, not the formatting", () => {
+        expect(reviewLength(emptyDraft)).toBe(0);
+        expect(reviewLength(draft({ reviewDoc: spoiled }))).toBe(27);
+    });
+
+    it("sends the document with a plain body that hides its spoilers", () => {
+        expect(
+            toReviewInput(draft({ reviewDoc: spoiled, reviewIsPublic: false }))
+        ).toEqual({
+            body: "Worth it for [spoiler]",
+            richBody: spoiled,
+            isPublic: false,
+            containsSpoilers: false,
+        });
+        expect(toReviewInput(emptyDraft)).toBeNull();
     });
 });

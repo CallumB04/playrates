@@ -16,6 +16,7 @@ const buildList = (
     visibility: "everyone",
     colour: null,
     ranked: false,
+    kind: "list",
     gameCount: 1,
     voteCount: 0,
     votedByViewer: false,
@@ -26,7 +27,14 @@ const buildList = (
     createdAt: "2026-10-01T00:00:00Z",
     updatedAt: "2026-10-02T00:00:00Z",
     coverGameIds: null,
-    games: [{ game: buildGame(), rank: 1, addedAt: "2026-10-01T00:00:00Z" }],
+    games: [
+        {
+            game: buildGame(),
+            rank: 1,
+            addedAt: "2026-10-01T00:00:00Z",
+            tier: null,
+        },
+    ],
     ...overrides,
 });
 

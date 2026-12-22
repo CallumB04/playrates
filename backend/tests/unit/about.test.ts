@@ -47,7 +47,7 @@ describe("a profile's About fields", () => {
     about_visibility: { discord: "friends" },
   });
 
-  it("starts every field public, the first name too, and an age with friends", () => {
+  it("starts the older fields public, the first name too, gamer IDs and an age with friends", () => {
     expect(aboutVisibilityOf(row)).toEqual({
       firstName: "everyone",
       pronouns: "everyone",
@@ -55,6 +55,14 @@ describe("a profile's About fields", () => {
       website: "everyone",
       discord: "friends",
       steam: "everyone",
+      psn: "friends",
+      xbox: "friends",
+      switchCode: "friends",
+      riot: "friends",
+      epic: "friends",
+      tiktok: "everyone",
+      youtube: "everyone",
+      twitch: "everyone",
       age: "friends",
       joined: "everyone",
       lastSeen: "everyone",

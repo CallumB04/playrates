@@ -244,3 +244,81 @@ describe("age, joined and last seen, by who is looking", () => {
     expect((await patch(null)).body.birthDate).toBeNull();
   });
 });
+
+describe("gamer IDs and channels", () => {
+  const withIds = (visibility = "everyone", friends = false) => ({
+    ...baseSeed(),
+    profiles: [
+      buildProfile({
+        profile_visibility: visibility,
+        psn: "devuser_psn",
+        switch_code: "SW-1234-5678-9012",
+        tiktok: "https://www.tiktok.com/@devuser",
+      }),
+      buildProfile({ id: USER_B, username: "frienduser" }),
+      buildProfile({ id: STRANGER, username: "stranger" }),
+    ],
+    friendships: friends ? [buildFriendship({ status: "accepted" })] : [],
+  });
+  const about = async (seed: ReturnType<typeof withIds>, viewer: string) => {
+    const { app } = buildTestApp({ seed });
+    return (
+      await request(app)
+        .get("/api/v1/profiles/devuser")
+        .set("Authorization", authHeader(viewer))
+    ).body.about;
+  };
+
+  it("keeps gamer IDs from a stranger, and shows them to a friend", async () => {
+    expect(await about(withIds(), STRANGER)).toEqual({
+      tiktok: "https://www.tiktok.com/@devuser",
+    });
+    expect(await about(withIds("everyone", true), USER_B)).toMatchObject({
+      psn: "devuser_psn",
+      switchCode: "SW-1234-5678-9012",
+    });
+  });
+
+  it("starts a channel no wider than the profile, and an ID at only me on a private one", async () => {
+    expect(await about(withIds("friends", false), STRANGER)).toEqual({});
+    expect(await about(withIds("private", true), USER_B)).toEqual({});
+  });
+
+  it("stores each in one form, whatever was typed", async () => {
+    const { app, state } = buildTestApp({ seed: baseSeed() });
+    const response = await request(app)
+      .patch("/api/v1/profiles/me")
+      .set("Authorization", authHeader(USER_A))
+      .send({
+        switchCode: "1234 5678 9012",
+        tiktok: "@kat.plays",
+        youtube: "https://www.youtube.com/@PlayRates?si=x",
+        twitch: "twitch.tv/ninja",
+        riot: "Dev#EUW",
+      });
+    expect(response.status).toBe(200);
+    expect(state.profiles[0]).toMatchObject({
+      switch_code: "SW-1234-5678-9012",
+      tiktok: "https://www.tiktok.com/@kat.plays",
+      youtube: "https://www.youtube.com/@PlayRates",
+      twitch: "https://www.twitch.tv/ninja",
+      riot: "Dev#EUW",
+    });
+  });
+
+  it("refuses a channel that would link somewhere else", async () => {
+    const { app } = buildTestApp({ seed: baseSeed() });
+    for (const body of [
+      { tiktok: "https://evil.example/@x" },
+      { twitch: "javascript:alert(1)" },
+      { switchCode: "SW-1234" },
+      { psn: "1bad" },
+    ]) {
+      const response = await request(app)
+        .patch("/api/v1/profiles/me")
+        .set("Authorization", authHeader(USER_A))
+        .send(body);
+      expect(response.status).toBe(422);
+    }
+  });
+});

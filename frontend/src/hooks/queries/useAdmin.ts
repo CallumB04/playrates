@@ -19,6 +19,8 @@ import {
     fetchAdminActivity,
     fetchAdminActivityCounts,
     fetchAdminAttention,
+    fetchAdminWrapped,
+    publishWrapped,
     fetchAdminGameEvents,
     fetchAdminEmailMessages,
     fetchAdminHealth,
@@ -290,6 +292,33 @@ export const useRetractAnnouncement = () => {
         onSuccess: () => {
             queryClient.invalidateQueries({
                 queryKey: queryKeys.admin.announcements,
+            });
+            queryClient.invalidateQueries({
+                queryKey: queryKeys.admin.attention,
+            });
+            queryClient.invalidateQueries({
+                queryKey: queryKeys.notifications.all,
+            });
+        },
+    });
+};
+
+/** This year's Wrapped: when it opens, and whether it's been sent. */
+export const useAdminWrapped = () =>
+    useQuery({
+        queryKey: queryKeys.admin.wrapped,
+        queryFn: fetchAdminWrapped,
+    });
+
+/** Sends the year's Wrapped: every member's bell, then the news email. A
+ *  failure reloads the state too, since the bells may have gone. */
+export const usePublishWrapped = () => {
+    const queryClient = useQueryClient();
+    return useMutation({
+        mutationFn: publishWrapped,
+        onSettled: () => {
+            queryClient.invalidateQueries({
+                queryKey: queryKeys.admin.wrapped,
             });
             queryClient.invalidateQueries({
                 queryKey: queryKeys.admin.attention,

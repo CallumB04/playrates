@@ -13,7 +13,7 @@ const FADE = "18px";
  * Which ends of a horizontal scroller have more behind them, so those edges
  * can be faded. A strip whose content fits is left alone.
  */
-export const useOverflowFade = <T extends HTMLElement>() => {
+export const useOverflowFade = <T extends HTMLElement>(fade = FADE) => {
     const ref = useRef<T>(null);
     const [edges, setEdges] = useState({ start: false, end: false });
 
@@ -41,14 +41,14 @@ export const useOverflowFade = <T extends HTMLElement>() => {
         edges.start || edges.end
             ? {
                   maskImage: `linear-gradient(to right, ${
-                      edges.start ? `transparent 0, black ${FADE}` : "black 0"
+                      edges.start ? `transparent 0, black ${fade}` : "black 0"
                   }, ${
                       edges.end
-                          ? `black calc(100% - ${FADE}), transparent 100%`
+                          ? `black calc(100% - ${fade}), transparent 100%`
                           : "black 100%"
                   })`,
               }
             : undefined;
 
-    return { ref, style, onScroll: measure };
+    return { ref, style, edges, onScroll: measure };
 };

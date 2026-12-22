@@ -56,7 +56,7 @@ import {
 } from "../../hooks/queries/useProgress";
 import { usePageMeta } from "../../hooks/usePageMeta";
 import { useScrollToHash } from "../../hooks/useScrollToHash";
-import { formatCount } from "../../lib/format";
+import { formatCount, plural } from "../../lib/format";
 import { profilePath } from "../../lib/profilePaths";
 import { cn } from "../../lib/cn";
 
@@ -324,7 +324,7 @@ const TaskGroup = ({
         <h3 className="flex items-baseline justify-between gap-3 text-label">
             <span className="font-semibold text-content">{title}</span>
             <span className="font-mono text-label-sm text-content-muted">
-                {days} {days === 1 ? "day" : "days"} left
+                {days} {plural(days, "day")} left
             </span>
         </h3>
         <ul className="mt-1 divide-y divide-subtle">
@@ -478,15 +478,17 @@ const Streak = ({ data }: { data: Progress }) => {
                     {streak.weeks}
                 </span>
                 <span className="text-body-sm text-content-secondary">
-                    {streak.weeks === 1 ? "week" : "weeks"}
+                    {plural(streak.weeks, "week")}
                 </span>
                 <span className="ml-auto font-mono text-label-sm text-content-muted">
-                    Best {streak.best} {streak.best === 1 ? "week" : "weeks"}
+                    Best {streak.best} {plural(streak.best, "week")}
                 </span>
             </div>
 
-            <div className="mt-3 grid grid-cols-2 divide-x divide-subtle">
-                <div className="pr-3">
+            {/* Stacked on a phone: beside the shield, the weeks had half
+                the card and the months no room for their names. */}
+            <div className="mt-3 grid grid-cols-1 gap-4 sm:grid-cols-2 sm:gap-0 sm:divide-x sm:divide-subtle">
+                <div className="sm:pr-3">
                     <div
                         className="flex gap-1"
                         role="img"
@@ -529,7 +531,7 @@ const Streak = ({ data }: { data: Progress }) => {
                 </div>
 
                 <div
-                    className="flex flex-col items-center justify-center gap-2 pl-3 text-center"
+                    className="flex items-center gap-3 border-t border-subtle pt-4 text-left sm:flex-col sm:justify-center sm:gap-2 sm:border-t-0 sm:pt-0 sm:pl-3 sm:text-center"
                     title="A shield covers a missed week, so your streak carries on. One free a month."
                 >
                     <span

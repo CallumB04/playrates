@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 import { screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
-import type { TasteMatch } from "@playrates/shared";
+import type { NewMember, SharedPlayer, TasteMatch } from "@playrates/shared";
 import { server } from "../../test/msw/server";
 import { buildProfile } from "../../test/msw/handlers";
 import { renderWithProviders } from "../../test/renderWithProviders";
@@ -33,8 +33,17 @@ const match: TasteMatch = {
     agreement: 87,
 };
 
+const quiet = () =>
+    server.use(
+        http.get(`${API}/me/friends/shared`, () =>
+            HttpResponse.json({ data: [] })
+        ),
+        http.get(`${API}/me/friends/new`, () => HttpResponse.json({ data: [] }))
+    );
+
 describe("PeoplePage", () => {
     it("shows who rates like you, then who has the name you search for", async () => {
+        quiet();
         server.use(
             http.get(`${API}/me/friends/matches`, () =>
                 HttpResponse.json({ data: [match] })
@@ -60,6 +69,7 @@ describe("PeoplePage", () => {
     });
 
     it("says what to do when there are no matches yet", async () => {
+        quiet();
         server.use(
             http.get(`${API}/me/friends/matches`, () =>
                 HttpResponse.json({ data: [] })
@@ -69,5 +79,48 @@ describe("PeoplePage", () => {
         expect(
             await screen.findByText(/Rate a few more games/)
         ).toBeInTheDocument();
+    });
+
+    it("fills a newcomer's first day with who plays the same games and who just joined", async () => {
+        const shared: SharedPlayer = {
+            user: { ...match.user, id: "s", username: "samegames" },
+            shared: 1,
+            games: [],
+        };
+        const fresh: NewMember = {
+            user: { ...match.user, id: "n", username: "justjoined" },
+            joinedAt: new Date(Date.now() - 2 * 86_400_000).toISOString(),
+        };
+        server.use(
+            http.get(`${API}/me/friends/shared`, () =>
+                HttpResponse.json({ data: [shared] })
+            ),
+            http.get(`${API}/me/friends/new`, () =>
+                HttpResponse.json({ data: [fresh] })
+            ),
+            http.get(`${API}/me/friends/matches`, () =>
+                HttpResponse.json({ data: [] })
+            )
+        );
+        renderWithProviders(<PeoplePage />, { route: "/people" });
+
+        expect(await screen.findByText("samegames")).toBeInTheDocument();
+        expect(screen.getByText("1 game in common")).toBeInTheDocument();
+        expect(await screen.findByText("justjoined")).toBeInTheDocument();
+        expect(screen.getByText("Joined 2 days ago")).toBeInTheDocument();
+    });
+
+    it("says how many letters a search needs, and searches nothing until then", async () => {
+        quiet();
+        server.use(
+            http.get(`${API}/me/friends/matches`, () =>
+                HttpResponse.json({ data: [] })
+            )
+        );
+        renderWithProviders(<PeoplePage />, { route: "/people" });
+        await userEvent.type(screen.getByRole("searchbox"), "c");
+        expect(screen.getByRole("searchbox")).toHaveAccessibleDescription(
+            "Type two letters or more to search."
+        );
     });
 });

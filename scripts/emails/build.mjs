@@ -183,7 +183,6 @@ const EXPIRES = "The link works for an hour.";
 const EMAILS = {
   confirmation: layout({
     preview: "One tap and your account is ready.",
-    eyebrow: "Your account",
     title: "Confirm your email",
     body: [
       p(
@@ -199,7 +198,6 @@ const EMAILS = {
 
   recovery: layout({
     preview: "Choose a new password for your account.",
-    eyebrow: "Your account",
     title: "Reset your password",
     body: [
       p(
@@ -217,7 +215,6 @@ const EMAILS = {
 
   email_change: layout({
     preview: "Confirm the new email on your account.",
-    eyebrow: "Your account",
     title: "Confirm your new email",
     body: [
       p(
@@ -235,7 +232,6 @@ const EMAILS = {
 
   password_changed_notification: layout({
     preview: "The password on your account was just changed.",
-    eyebrow: "Security",
     title: "Your password was changed",
     body: [
       p(
@@ -249,7 +245,6 @@ const EMAILS = {
 
   email_changed_notification: layout({
     preview: "The email on your account was just changed.",
-    eyebrow: "Security",
     title: "Your email was changed",
     body: [
       p(

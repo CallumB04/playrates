@@ -18,6 +18,21 @@ export const FriendRequestSchema = z
   })
   .strict();
 
+/** Who may send someone a friend request. */
+export const FRIEND_REQUESTS_FROM = [
+  "everyone",
+  "friends_of_friends",
+  "nobody",
+] as const;
+export const FriendRequestsFromSchema = z.enum(FRIEND_REQUESTS_FROM);
+export type FriendRequestsFrom = z.infer<typeof FriendRequestsFromSchema>;
+
+/** Someone the caller has blocked. */
+export interface BlockedUser {
+  user: FriendUser;
+  blockedAt: string;
+}
+
 export const FriendQuerySchema = z.object({
   status: FriendRelationSchema.optional(),
 });
@@ -48,6 +63,13 @@ export interface SharedPlayer {
   /** Games you have both played or are playing. */
   shared: number;
   games: { id: number; title: string; coverUrl: string | null }[];
+}
+
+/** Someone who joined this week, for a newcomer's first day on Find
+ *  people. Only those whose profile the viewer may see. */
+export interface NewMember {
+  user: FriendUser;
+  joinedAt: string;
 }
 
 /** Someone who rated a game highly, with what they gave it. */

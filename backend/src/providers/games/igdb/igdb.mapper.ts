@@ -1,4 +1,4 @@
-import type { GameBackdrop } from "@playrates/shared";
+import type { GameBackdrop, ReleasePrecision } from "@playrates/shared";
 import type { AltCover, ExternalGame } from "../GamesProvider.js";
 import { isSexualContent } from "../explicitContent.js";
 import { IGDB_PC, IGDB_SYSTEMS, SYSTEM_FAMILY } from "./igdb.platforms.js";
@@ -13,6 +13,9 @@ export interface IgdbGame {
   storyline?: string;
   /** Unix seconds. */
   first_release_date?: number;
+  /** Each platform's and region's release. date_format: 0 a day, 1 a
+   *  month, 2 a year, 3 to 6 a quarter, 7 still to be announced. */
+  release_dates?: { date?: number; date_format?: number }[];
   cover?: { image_id: string };
   artworks?: { image_id: string }[];
   screenshots?: { image_id: string }[];
@@ -57,6 +60,7 @@ const EROTIC_THEME = 42;
 const OFFICIAL_WEBSITE = 1;
 export const STEAM_SOURCE = 1;
 const ESRB = 1;
+const PEGI = 2;
 
 /** ESRB's short forms, as the game page has always written them. */
 const ESRB_WORDS: Record<string, string> = {
@@ -74,6 +78,24 @@ const esrbRating = (game: IgdbGame): string | null => {
     ?.rating_category?.rating;
   if (!rating) return null;
   return ESRB_WORDS[rating.toUpperCase().replace(/\+$/, "")] ?? null;
+};
+
+/** PEGI's age, as a number, from IGDB's words or digits for it. */
+const PEGI_AGES: Record<string, string> = {
+  THREE: "3",
+  SEVEN: "7",
+  TWELVE: "12",
+  SIXTEEN: "16",
+  EIGHTEEN: "18",
+};
+
+const pegiRating = (game: IgdbGame): string | null => {
+  const rating = game.age_ratings?.find((r) => r.organization === PEGI)
+    ?.rating_category?.rating;
+  if (!rating) return null;
+  const key = rating.toUpperCase().replace(/^PEGI\s*/, "");
+  if (PEGI_AGES[key]) return PEGI_AGES[key]!;
+  return Object.values(PEGI_AGES).includes(key) ? key : null;
 };
 
 /** A PC game sold on Steam shows under Steam; any other is just PC. */
@@ -97,6 +119,32 @@ const releaseDate = (seconds: number | undefined): string | null =>
   seconds === undefined
     ? null
     : new Date(seconds * 1000).toISOString().slice(0, 10);
+
+const PRECISION: Record<number, ReleasePrecision> = {
+  0: "day",
+  1: "month",
+  2: "year",
+  3: "quarter",
+  4: "quarter",
+  5: "quarter",
+  6: "quarter",
+};
+
+/** How much of the first release date is known, from the release it was
+ *  taken from. The surest wins where several share it: a day announced
+ *  for one platform is a day. */
+export const releasePrecision = (
+  game: Pick<IgdbGame, "first_release_date" | "release_dates">,
+): ReleasePrecision | null => {
+  if (game.first_release_date === undefined) return null;
+  const order: ReleasePrecision[] = ["day", "month", "quarter", "year"];
+  const known = (game.release_dates ?? [])
+    .filter((r) => r.date === game.first_release_date)
+    .map((r) => PRECISION[r.date_format ?? -1])
+    .filter((p): p is ReleasePrecision => p !== undefined)
+    .sort((a, b) => order.indexOf(a) - order.indexOf(b));
+  return known[0] ?? null;
+};
 
 const companies = (
   game: IgdbGame,
@@ -209,6 +257,7 @@ export const toExternalGame = (
     boxArtUrl: cover,
     bannerUrl: pickBanner(game),
     releaseDate: releaseDate(game.first_release_date),
+    releasePrecision: releasePrecision(game),
     platformSlugs: unique(systemSlugs.map((s) => SYSTEM_FAMILY[s]!)),
     systemSlugs,
     genres: (game.genres ?? []).map(({ slug, name }) => ({ slug, name })),
@@ -217,6 +266,7 @@ export const toExternalGame = (
     website:
       game.websites?.find((w) => w.type === OFFICIAL_WEBSITE)?.url ?? null,
     esrbRating: esrbRating(game),
+    pegiRating: pegiRating(game),
     hasSexualContent: isSexualContent(
       game.name,
       (game.themes ?? []).includes(EROTIC_THEME),

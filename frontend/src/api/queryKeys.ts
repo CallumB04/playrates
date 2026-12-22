@@ -42,6 +42,9 @@ export const queryKeys = {
                 order ?? "",
             ] as const,
         mineIds: ["gamelogs", "me", "ids"] as const,
+        /* Under "gamelogs", so a game moved to Playing leaves the pool. */
+        pickPool: (backlog: boolean, lists: number[]) =>
+            ["gamelogs", "me", "pick", backlog, lists.join(",")] as const,
         /* Under "gamelogs", so every log write refreshes it with the rest. */
         wishlist: (username: string, system?: string, limit?: number) =>
             [
@@ -118,6 +121,7 @@ export const queryKeys = {
     progress: {
         all: ["progress"] as const,
         me: ["progress", "me"] as const,
+        chest: ["progress", "chest"] as const,
         badges: (username: string) => ["progress", "badges", username] as const,
         leaderboard: (period: string) =>
             ["progress", "leaderboard", period] as const,
@@ -149,11 +153,19 @@ export const queryKeys = {
             ["gaming25", "most-loved", limit] as const,
     },
 
+    wrapped: {
+        all: ["wrapped"] as const,
+        byYear: (username: string, year: number) =>
+            ["wrapped", username, year] as const,
+    },
+
     friends: {
         mine: ["friends", "me"] as const,
         activity: ["friends", "me", "activity"] as const,
         matches: ["friends", "me", "matches"] as const,
         shared: ["friends", "me", "shared"] as const,
+        blocked: ["friends", "me", "blocked"] as const,
+        newMembers: ["friends", "me", "new"] as const,
         fans: (gameId: number) => ["friends", "fans", gameId] as const,
         byUsername: (username: string) => ["friends", username] as const,
     },
@@ -187,6 +199,8 @@ export const queryKeys = {
             ["admin", "games", "events", group] as const,
         gameSearch: (q: string) => ["admin", "games", "search", q] as const,
         igdbUsage: ["admin", "games", "igdb-usage"] as const,
+        gameRequests: (status: string, page: number) =>
+            ["admin", "games", "requests", status, page] as const,
         announcements: ["admin", "announcements"] as const,
         events: ["admin", "events"] as const,
         event: (id: number) => ["admin", "events", id] as const,
@@ -198,6 +212,7 @@ export const queryKeys = {
         emailMessages: (filters: Record<string, unknown>) =>
             ["admin", "email", "messages", filters] as const,
         attention: ["admin", "attention"] as const,
+        wrapped: ["admin", "wrapped"] as const,
         health: ["admin", "health"] as const,
         errors: ["admin", "errors"] as const,
         clientErrors: ["admin", "client-errors"] as const,

@@ -21,8 +21,13 @@ interface ShareSheetProps {
     fileName: string;
     /** Said in the picture's place when there isn't one to be had. */
     noImage?: string;
+    /** The picture's shape, so it shows whole: a story is 9:16. */
+    aspect?: "aspect-4/5" | "aspect-9/16";
     onClose: () => void;
 }
+
+/** A part of the actions' name, small, over it. */
+const PART = "text-label font-medium text-content-muted";
 
 const imageFile = async (imageUrl: string, fileName: string) => {
     const res = await fetch(imageUrl);
@@ -58,6 +63,7 @@ const ShareSheet = ({
     imageUrl,
     fileName,
     noImage = "The picture couldn’t be made just now.",
+    aspect = "aspect-4/5",
     onClose,
 }: ShareSheetProps) => {
     const titleId = useId();
@@ -120,14 +126,25 @@ const ShareSheet = ({
         <Popup
             onClose={onClose}
             titleId={titleId}
-            width="w-full sm:max-w-[420px]"
+            width="w-full sm:max-w-[760px]"
             title={title}
             blurb={lede}
+            tone="plain"
         >
-            {/* The picture on a stage of its own, so it reads as the thing
-                being shared rather than one more box in the popup. */}
-            <div className="grid place-items-center rounded-lg bg-linear-to-b from-brand-subtle to-surface-sunken/60 px-4 py-5">
-                <div className="relative aspect-4/5 w-48 overflow-hidden rounded-md bg-surface-sunken shadow-lifted sm:w-56">
+            {/* The thing being shared on the left, whole and at its own
+                shape, edged and nothing more. On the right, taking it
+                away at the top and the networks at the foot, level with
+                the picture's own top and bottom. */}
+            <div className="grid grid-cols-[minmax(0,1fr)] gap-6 sm:grid-cols-[auto_minmax(0,1fr)] sm:gap-8">
+                <div
+                    className={cn(
+                        "relative self-start justify-self-center overflow-hidden rounded-md bg-surface-sunken shadow-plate ring-1 ring-subtle",
+                        aspect,
+                        aspect === "aspect-9/16"
+                            ? "h-[min(46dvh,420px)] sm:h-[400px]"
+                            : "w-[min(62vw,240px)] sm:w-64"
+                    )}
+                >
                     {image === "loading" && (
                         <Skeleton className="absolute inset-0" />
                     )}
@@ -138,7 +155,7 @@ const ShareSheet = ({
                             onLoad={() => setImage("loaded")}
                             onError={() => setImage("missing")}
                             className={cn(
-                                "size-full object-cover transition-opacity",
+                                "size-full object-contain transition-opacity",
                                 image === "loaded" ? "opacity-100" : "opacity-0"
                             )}
                         />
@@ -148,30 +165,33 @@ const ShareSheet = ({
                         </p>
                     )}
                 </div>
+
+                <div className="flex flex-col gap-3">
+                    {hasImage && (
+                        <Button
+                            size="touch"
+                            onClick={() => void download()}
+                            disabled={busy || !imageUrl}
+                            className="w-full"
+                        >
+                            <Download size={16} aria-hidden />
+                            Download image
+                        </Button>
+                    )}
+                    <CopyLink url={url} />
+                    <section className="mt-3 flex flex-col gap-2 sm:mt-auto sm:pt-3">
+                        <h3 className={PART}>Share it to</h3>
+                        <ShareTargets
+                            url={url}
+                            text={text}
+                            onNative={() => void shareNative()}
+                            nativeLabel={files ? "Share the picture" : "Share"}
+                            busy={busy}
+                            tiles
+                        />
+                    </section>
+                </div>
             </div>
-
-            {hasImage && (
-                <Button
-                    size="touch"
-                    onClick={() => void download()}
-                    disabled={busy || !imageUrl}
-                    className="mt-4 w-full"
-                >
-                    <Download size={16} aria-hidden />
-                    Download
-                </Button>
-            )}
-
-            <CopyLink url={url} className="mt-2" />
-
-            <ShareTargets
-                url={url}
-                text={text}
-                onNative={() => void shareNative()}
-                nativeLabel={files ? "Share the picture" : "Share"}
-                busy={busy}
-                className="mt-4 border-t border-subtle pt-4"
-            />
         </Popup>
     );
 };

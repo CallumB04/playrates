@@ -13,6 +13,12 @@ import {
     removeFriendship,
     sendFriendRequest,
 } from "../../api";
+import {
+    blockUser,
+    fetchBlocked,
+    fetchNewMembers,
+    unblockUser,
+} from "../../api/endpoints/social";
 import { useAuth } from "../../contexts/AuthContext";
 
 export const useMyFriends = () => {
@@ -40,6 +46,18 @@ export const useSharedPlayers = () => {
     return useQuery({
         queryKey: queryKeys.friends.shared,
         queryFn: fetchSharedPlayers,
+        enabled: !!user,
+        staleTime: 5 * 60_000,
+    });
+};
+
+/** Who joined this week and can be seen: a newcomer's first day has people
+ *  in it before anything is shared. */
+export const useNewMembers = () => {
+    const { user } = useAuth();
+    return useQuery({
+        queryKey: queryKeys.friends.newMembers,
+        queryFn: fetchNewMembers,
         enabled: !!user,
         staleTime: 5 * 60_000,
     });
@@ -115,5 +133,37 @@ export const useFriendRelation = (targetUserId: string | undefined) => {
         send,
         accept,
         remove,
+    };
+};
+
+export const useBlocked = (enabled = true) => {
+    const { user } = useAuth();
+    return useQuery({
+        queryKey: queryKeys.friends.blocked,
+        queryFn: fetchBlocked,
+        enabled: enabled && !!user,
+    });
+};
+
+/** Blocking touches friends, profiles, threads and the bell, so each
+ *  change re-reads them all. */
+export const useBlockActions = () => {
+    const queryClient = useQueryClient();
+    const invalidate = () => {
+        for (const queryKey of [
+            ["friends"],
+            ["profiles"],
+            ["community"],
+            queryKeys.notifications.all,
+        ]) {
+            void queryClient.invalidateQueries({ queryKey });
+        }
+    };
+    return {
+        block: useMutation({ mutationFn: blockUser, onSuccess: invalidate }),
+        unblock: useMutation({
+            mutationFn: unblockUser,
+            onSuccess: invalidate,
+        }),
     };
 };

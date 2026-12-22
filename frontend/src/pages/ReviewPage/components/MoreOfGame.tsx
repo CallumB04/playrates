@@ -75,7 +75,7 @@ const MoreOfGame = ({
                                 {review.containsSpoilers ? (
                                     <SpoilerNote className="mt-2" />
                                 ) : (
-                                    <span className="mt-2 line-clamp-3 block text-body-sm leading-relaxed text-content-secondary">
+                                    <span className="mt-2 line-clamp-3 text-body-sm leading-relaxed text-content-secondary">
                                         {review.body}
                                     </span>
                                 )}

@@ -16,17 +16,8 @@ import { TokenCoin } from "../../components/progress/TokenAmount";
 import ItemSheet from "../../components/shop/ItemSheet";
 import { useWear } from "../../components/shop/useWear";
 import { ItemThumb } from "../../components/shop/ItemPreview";
-import {
-    GROUP_LABELS,
-    KIND_ICONS,
-    KIND_LABELS,
-} from "../../components/shop/shopItems";
-import {
-    SwitcherButton,
-    SwitcherSheet,
-    SwitcherTileBody,
-} from "../../components/ui/SectionSwitcher";
-import { switcherTileClass } from "../../components/ui/switcherTileClass";
+import { GROUP_LABELS, KIND_LABELS } from "../../components/shop/shopItems";
+import TabRow, { TabLabel, TabRowButton } from "../../components/ui/TabRow";
 import SignUpPlate from "../../components/SignUpPlate";
 import { useAuth } from "../../contexts/AuthContext";
 import { useShop } from "../../hooks/queries/useProgress";
@@ -50,7 +41,6 @@ const ShopPage = () => {
         const linked = kindIn(hash);
         if (linked) setKind(linked);
     }, [hash]);
-    const [sectionsOpen, setSectionsOpen] = useState(false);
     const [open, setOpen] = useState<ShopEntry | null>(null);
     // `?item=` opens one item, for a page that sends you here for it: out of
     // pin slots, say. It leaves the URL as the popup closes.
@@ -92,40 +82,18 @@ const ShopPage = () => {
             />
 
             {/* Five sections don't fit a phone's width: the profile's
-                switcher there, the row from sm up. */}
-            <SwitcherButton
-                icon={KIND_ICONS[kind]}
-                label={KIND_LABELS[kind]}
-                open={sectionsOpen}
-                onOpen={() => setSectionsOpen(true)}
-            />
-            {sectionsOpen && (
-                <SwitcherSheet
-                    title="Shop"
-                    titleId="shop-sections-title"
-                    onClose={() => setSectionsOpen(false)}
-                >
-                    {SHOP_KINDS.map((k) => (
-                        <li key={k}>
-                            <button
-                                type="button"
-                                aria-current={k === kind ? "page" : undefined}
-                                onClick={() => {
-                                    setKind(k);
-                                    setSectionsOpen(false);
-                                }}
-                                className={switcherTileClass(k === kind)}
-                            >
-                                <SwitcherTileBody
-                                    icon={KIND_ICONS[k]}
-                                    label={KIND_LABELS[k]}
-                                    active={k === kind}
-                                />
-                            </button>
-                        </li>
-                    ))}
-                </SwitcherSheet>
-            )}
+                row of tabs there, scrolling, and the switch from sm up. */}
+            <TabRow label="Shop sections" active={kind} className="sm:hidden">
+                {SHOP_KINDS.map((k) => (
+                    <TabRowButton
+                        key={k}
+                        active={k === kind}
+                        onClick={() => setKind(k)}
+                    >
+                        <TabLabel>{KIND_LABELS[k]}</TabLabel>
+                    </TabRowButton>
+                ))}
+            </TabRow>
             <div className="hidden sm:block">
                 <SegmentedChoice
                     label="Shop sections"

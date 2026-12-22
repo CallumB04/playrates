@@ -40,6 +40,10 @@ interface RichTextEditorProps {
     onUploadingChange?: (uploading: boolean) => void;
     /** Ctrl+Enter (Cmd+Enter on a Mac). Plain Enter is a new line. */
     onSubmit?: () => void;
+    /** False for writing that holds words alone, as a review does. */
+    pictures?: boolean;
+    /** Room to write at length, for an editor that has the screen. */
+    tall?: boolean;
     className?: string;
 }
 
@@ -92,6 +96,8 @@ const RichTextEditor = ({
     disabled = false,
     onUploadingChange,
     onSubmit,
+    pictures = true,
+    tall = false,
     className,
 }: RichTextEditorProps) => {
     const notify = useNotify();
@@ -117,7 +123,9 @@ const RichTextEditor = ({
                 strike: false,
                 link: false,
             }),
-            Image.configure({ inline: false, allowBase64: false }),
+            ...(pictures
+                ? [Image.configure({ inline: false, allowBase64: false })]
+                : []),
             Spoiler,
             Placeholder.configure({ placeholder }),
         ],
@@ -129,12 +137,22 @@ const RichTextEditor = ({
                 "aria-label": label,
                 "aria-multiline": "true",
                 role: "textbox",
-                class: "rich-text min-h-32 px-3.5 py-3 text-body",
+                class: cn(
+                    "rich-text px-3.5 py-3 text-body",
+                    tall ? "min-h-[45dvh] sm:min-h-[55dvh]" : "min-h-32"
+                ),
             },
             /* A picture pasted from another site would point at that site;
                the API only shows ones uploaded here, so they are left out
                and the text comes through on its own. */
             transformPastedHTML: (html) => html.replace(/<img[^>]*>/gi, ""),
+            /* ProseMirror cancels every Escape, which the popup around it
+               reads as handled, so Escape from the editor never asked
+               whether to drop what was written. Left alone, it reaches
+               the popup. */
+            handleDOMEvents: {
+                keydown: (_view, event) => event.key === "Escape",
+            },
             handleKeyDown: (_view, event) => {
                 if (
                     event.key !== "Enter" ||
@@ -149,13 +167,13 @@ const RichTextEditor = ({
             },
             handlePaste: (_view, event) => {
                 const files = imageFiles(event.clipboardData?.files);
-                if (files.length === 0) return false;
+                if (!pictures || files.length === 0) return false;
                 uploadRef.current(files);
                 return true;
             },
             handleDrop: (_view, event) => {
                 const files = imageFiles(event.dataTransfer?.files);
-                if (files.length === 0) return false;
+                if (!pictures || files.length === 0) return false;
                 event.preventDefault();
                 uploadRef.current(files);
                 return true;
@@ -266,105 +284,128 @@ const RichTextEditor = ({
                 aria-label="Formatting"
                 className="flex flex-wrap items-center gap-0.5 border-b border-subtle bg-surface-sunken/40 p-1"
             >
-                <ToolButton
-                    label="Bold"
-                    active={state?.bold}
-                    disabled={disabled}
-                    onClick={() => chain()?.toggleBold().run()}
-                >
-                    <Bold size={16} aria-hidden />
-                </ToolButton>
-                <ToolButton
-                    label="Italic"
-                    active={state?.italic}
-                    disabled={disabled}
-                    onClick={() => chain()?.toggleItalic().run()}
-                >
-                    <Italic size={16} aria-hidden />
-                </ToolButton>
-                <ToolButton
-                    label="Underline"
-                    active={state?.underline}
-                    disabled={disabled}
-                    onClick={() => chain()?.toggleUnderline().run()}
-                >
-                    <Underline size={16} aria-hidden />
-                </ToolButton>
-                <ToolButton
-                    label="Spoiler"
-                    active={state?.spoiler}
-                    disabled={disabled}
-                    onClick={() => chain()?.toggleMark("spoiler").run()}
-                >
-                    <EyeOff size={16} aria-hidden />
-                </ToolButton>
+                {/* Each group kept whole: on a phone the marks take one
+                    row and the rest the next, rather than breaking mid-way. */}
+                <span className="flex items-center gap-0.5">
+                    <ToolButton
+                        label="Bold"
+                        active={state?.bold}
+                        disabled={disabled}
+                        onClick={() => chain()?.toggleBold().run()}
+                    >
+                        <Bold size={16} aria-hidden />
+                    </ToolButton>
+                    <ToolButton
+                        label="Italic"
+                        active={state?.italic}
+                        disabled={disabled}
+                        onClick={() => chain()?.toggleItalic().run()}
+                    >
+                        <Italic size={16} aria-hidden />
+                    </ToolButton>
+                    <ToolButton
+                        label="Underline"
+                        active={state?.underline}
+                        disabled={disabled}
+                        onClick={() => chain()?.toggleUnderline().run()}
+                    >
+                        <Underline size={16} aria-hidden />
+                    </ToolButton>
+                    <ToolButton
+                        label="Spoiler"
+                        active={state?.spoiler}
+                        disabled={disabled}
+                        onClick={() => chain()?.toggleMark("spoiler").run()}
+                    >
+                        <EyeOff size={16} aria-hidden />
+                    </ToolButton>
+                </span>
+                <span className="flex items-center gap-0.5">
+                    <span
+                        aria-hidden
+                        className="mx-1 h-5 w-px bg-subtle max-sm:hidden"
+                    />
 
-                <span aria-hidden className="mx-1 h-5 w-px bg-subtle" />
+                    <ToolButton
+                        label="Heading 1"
+                        active={state?.h1}
+                        disabled={disabled}
+                        onClick={() =>
+                            chain()?.toggleHeading({ level: 1 }).run()
+                        }
+                    >
+                        <Heading1 size={17} aria-hidden />
+                    </ToolButton>
+                    <ToolButton
+                        label="Heading 2"
+                        active={state?.h2}
+                        disabled={disabled}
+                        onClick={() =>
+                            chain()?.toggleHeading({ level: 2 }).run()
+                        }
+                    >
+                        <Heading2 size={17} aria-hidden />
+                    </ToolButton>
+                    <ToolButton
+                        label="Heading 3"
+                        active={state?.h3}
+                        disabled={disabled}
+                        onClick={() =>
+                            chain()?.toggleHeading({ level: 3 }).run()
+                        }
+                    >
+                        <Heading3 size={17} aria-hidden />
+                    </ToolButton>
 
-                <ToolButton
-                    label="Heading 1"
-                    active={state?.h1}
-                    disabled={disabled}
-                    onClick={() => chain()?.toggleHeading({ level: 1 }).run()}
-                >
-                    <Heading1 size={17} aria-hidden />
-                </ToolButton>
-                <ToolButton
-                    label="Heading 2"
-                    active={state?.h2}
-                    disabled={disabled}
-                    onClick={() => chain()?.toggleHeading({ level: 2 }).run()}
-                >
-                    <Heading2 size={17} aria-hidden />
-                </ToolButton>
-                <ToolButton
-                    label="Heading 3"
-                    active={state?.h3}
-                    disabled={disabled}
-                    onClick={() => chain()?.toggleHeading({ level: 3 }).run()}
-                >
-                    <Heading3 size={17} aria-hidden />
-                </ToolButton>
+                    <span aria-hidden className="mx-1 h-5 w-px bg-subtle" />
 
-                <span aria-hidden className="mx-1 h-5 w-px bg-subtle" />
+                    <ToolButton
+                        label="Bulleted list"
+                        active={state?.bullets}
+                        disabled={disabled}
+                        onClick={() => chain()?.toggleBulletList().run()}
+                    >
+                        <List size={17} aria-hidden />
+                    </ToolButton>
+                    <ToolButton
+                        label="Numbered list"
+                        active={state?.numbers}
+                        disabled={disabled}
+                        onClick={() => chain()?.toggleOrderedList().run()}
+                    >
+                        <ListOrdered size={17} aria-hidden />
+                    </ToolButton>
 
-                <ToolButton
-                    label="Bulleted list"
-                    active={state?.bullets}
-                    disabled={disabled}
-                    onClick={() => chain()?.toggleBulletList().run()}
-                >
-                    <List size={17} aria-hidden />
-                </ToolButton>
-                <ToolButton
-                    label="Numbered list"
-                    active={state?.numbers}
-                    disabled={disabled}
-                    onClick={() => chain()?.toggleOrderedList().run()}
-                >
-                    <ListOrdered size={17} aria-hidden />
-                </ToolButton>
+                    {pictures && (
+                        <>
+                            <span
+                                aria-hidden
+                                className="mx-1 h-5 w-px bg-subtle"
+                            />
 
-                <span aria-hidden className="mx-1 h-5 w-px bg-subtle" />
-
-                <ToolButton
-                    label="Add a picture"
-                    disabled={disabled}
-                    onClick={() => fileRef.current?.click()}
-                >
-                    <ImagePlus size={17} aria-hidden />
-                </ToolButton>
-                <input
-                    ref={fileRef}
-                    type="file"
-                    accept="image/*"
-                    multiple
-                    hidden
-                    onChange={(event) => {
-                        uploadRef.current(imageFiles(event.target.files));
-                        event.target.value = "";
-                    }}
-                />
+                            <ToolButton
+                                label="Add a picture"
+                                disabled={disabled}
+                                onClick={() => fileRef.current?.click()}
+                            >
+                                <ImagePlus size={17} aria-hidden />
+                            </ToolButton>
+                            <input
+                                ref={fileRef}
+                                type="file"
+                                accept="image/*"
+                                multiple
+                                hidden
+                                onChange={(event) => {
+                                    uploadRef.current(
+                                        imageFiles(event.target.files)
+                                    );
+                                    event.target.value = "";
+                                }}
+                            />
+                        </>
+                    )}
+                </span>
 
                 {uploading > 0 && (
                     <span className="ml-auto flex items-center gap-2 px-2 text-label-sm text-content-muted">

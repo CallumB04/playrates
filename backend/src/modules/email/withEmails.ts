@@ -35,6 +35,26 @@ export const withEmails = (
       dedupeKey: `${dedupeKey}:${milestone}`,
     });
   },
+  /* The first reply of a batch emails, as a reply would; the rest only
+     count up in the bell until the thread is opened. */
+  async bumpFollowedThread(userId, dedupeKey, data, actorId) {
+    const count = await notifications.bumpFollowedThread(
+      userId,
+      dedupeKey,
+      data,
+      actorId,
+    );
+    if (count === 1) {
+      afterRaise({
+        userId,
+        kind: "community_reply",
+        actorId,
+        data: { ...data, reason: "following" },
+        dedupeKey: `${dedupeKey}:${String(data.messageId)}`,
+      });
+    }
+    return count;
+  },
   async raiseOnce(drafts) {
     const raised = await notifications.raiseOnce(drafts);
     // Each email is claimed once ever too, so passing on the drafts that

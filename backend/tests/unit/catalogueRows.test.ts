@@ -16,6 +16,11 @@ describe("seedGame", () => {
     expect(row.alt_names).toEqual(["GTA V"]);
   });
 
+  // The console filter added system_slugs after the snapshot was taken.
+  it("gives a game from an older snapshot no consoles until its links arrive", () => {
+    expect(seedGame({ id: 4, title: "Celeste" }).system_slugs).toEqual([]);
+  });
+
   it("leaves the counts to the triggers", () => {
     expect(
       seedGame({ id: 3, log_count: 912, avg_rating: 4.4, rating_count: 300 }),

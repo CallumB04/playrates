@@ -32,6 +32,7 @@ export const tileActions = (
             {
                 key: "signin",
                 label: "Join to add",
+                name: `Join to add ${game.title}`,
                 tone: "primary",
                 onSelect: on.signIn,
             },
@@ -43,6 +44,7 @@ export const tileActions = (
             {
                 key: "view",
                 label: log.logs.length > 1 ? "View your logs" : "View your log",
+                name: `${log.logs.length > 1 ? "View your logs" : "View your log"} of ${game.title}`,
                 tone: "primary",
                 onSelect: () => on.view(game.id),
             },
@@ -50,6 +52,7 @@ export const tileActions = (
                 key: "edit",
                 // Beside "View your log", "Edit" alone read as editing the game.
                 label: log.logs.length > 1 ? "Edit logs" : "Edit log",
+                name: `Edit your ${log.logs.length > 1 ? "logs" : "log"} of ${game.title}`,
                 onSelect: () => on.open(game.id),
             },
         ];
@@ -59,12 +62,14 @@ export const tileActions = (
         {
             key: "log",
             label: "Create log",
+            name: `Create a log for ${game.title}`,
             tone: "primary",
             onSelect: () => on.open(game.id),
         },
         {
             key: "backlog",
             label: "Add to backlog",
+            name: `Add ${game.title} to your backlog`,
             icon: STATUS_PRESENTATION.backlog.icon,
             onSelect: () => on.quickAdd(game.id, game.title, "backlog"),
             doneLabel: "In your backlog",
@@ -73,6 +78,7 @@ export const tileActions = (
         {
             key: "wishlist",
             label: "Add to wishlist",
+            name: `Add ${game.title} to your wishlist`,
             icon: STATUS_PRESENTATION.wishlist.icon,
             onSelect: () => on.quickAdd(game.id, game.title, "wishlist"),
             doneLabel: "On your wishlist",

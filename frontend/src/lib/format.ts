@@ -1,3 +1,5 @@
+import type { ReleasePrecision } from "@playrates/shared";
+
 /** Uppercases the first character. */
 export const capitalise = (value: string): string =>
     value.length === 0 ? value : value[0]!.toUpperCase() + value.slice(1);
@@ -79,16 +81,52 @@ export const todayIsoDate = (now: Date = new Date()): string => {
     return `${part("year")}-${part("month")}-${part("day")}`;
 };
 
-/** "12 Mar" — enough to place a new release without spelling the year. */
+/** How long until something, to the minute: "5h 12m", "12m", "1m". A
+ *  last few seconds round up, so it never says "0m" while still waiting. */
+export const formatWait = (ms: number): string => {
+    const minutes = Math.max(1, Math.ceil(ms / 60_000));
+    const hours = Math.floor(minutes / 60);
+    return hours > 0 ? `${hours}h ${minutes % 60}m` : `${minutes}m`;
+};
+
+/** "Q1 2027", from a date IGDB parks on the quarter's last day. */
+const quarterOf = (isoDate: string) =>
+    `Q${Math.ceil(Number(isoDate.slice(5, 7)) / 3)} ${isoDate.slice(0, 4)}`;
+
+/** "12 Mar" — enough to place a new release without spelling the year.
+ *  One known only to its month, quarter or year says that much, not the
+ *  last day of it: "Mar 2027", "Q1 2027", "2027". */
 export const formatReleaseShort = (
-    isoDate: string | null | undefined
+    isoDate: string | null | undefined,
+    precision?: ReleasePrecision | null
+): string => {
+    if (!isoDate) return "TBA";
+    if (precision === "year") return isoDate.slice(0, 4);
+    if (precision === "quarter") return quarterOf(isoDate);
+    return formatter(
+        precision === "month"
+            ? { month: "short", year: "numeric" }
+            : { day: "numeric", month: "short" },
+        zoneFor(isoDate)
+    ).format(new Date(isoDate));
+};
+
+/** A release date in full, as much of it as is known: "6 Nov 2026",
+ *  "Nov 2026", "Q1 2027" or "2027". */
+export const formatRelease = (
+    isoDate: string,
+    precision?: ReleasePrecision | null
 ): string =>
-    isoDate
-        ? formatter(
-              { day: "numeric", month: "short" },
-              zoneFor(isoDate)
-          ).format(new Date(isoDate))
-        : "TBA";
+    precision === "year"
+        ? isoDate.slice(0, 4)
+        : precision === "quarter"
+          ? quarterOf(isoDate)
+          : precision === "month"
+            ? formatter(
+                  { month: "long", year: "numeric" },
+                  zoneFor(isoDate)
+              ).format(new Date(isoDate))
+            : formatDate(isoDate);
 
 /** The year from an ISO date, or an em dash when there isn't one. */
 export const releaseYear = (isoDate: string | null | undefined): string =>
@@ -127,9 +165,22 @@ const SUFFIX: Record<string, string> = { one: "st", two: "nd", few: "rd" };
 export const formatOrdinal = (value: number): string =>
     `${formatCount(value)}${SUFFIX[ORDINAL.select(value)] ?? "th"}`;
 
+/** The word for a count: "game" for one, "games" for any other, or the
+ *  plural given where it isn't an "s" ("person", "people"). Every count's
+ *  word comes from here, so none is ever "1 games". */
+export const plural = (count: number, one: string, many = `${one}s`): string =>
+    count === 1 ? one : many;
+
+/** A count and its word: "1 game", "1,284 games". */
+export const formatCountOf = (
+    count: number,
+    one: string,
+    many?: string
+): string => `${formatCount(count)} ${plural(count, one, many)}`;
+
 /** "1 log", "1,284 logs": a bare figure reads as a rating or a year. */
 export const formatLogCount = (value: number): string =>
-    `${formatCount(value)} ${value === 1 ? "log" : "logs"}`;
+    formatCountOf(value, "log");
 
 /** Messages and replies stop at 99: past that the exact figure tells a
  *  reader nothing "busy" does not, and it keeps every count one width. */

@@ -42,6 +42,7 @@ describe("thread drafts", () => {
             })
         ).toBe(false);
         expect(hasContent({ ...empty, title: "Hi" })).toBe(true);
+        expect(hasContent({ ...empty, topic: "retro" })).toBe(true);
         expect(
             hasContent({
                 ...empty,

@@ -105,6 +105,80 @@ describe("games", () => {
     expect(response.body.data[0].id).toBe(2);
   });
 
+  it("filters by one console within a family", async () => {
+    const { app } = buildTestApp({
+      seed: {
+        ...baseSeed(),
+        games: [
+          buildGame({ id: 1, title: "Super Metroid" }),
+          buildGame({ id: 2, title: "Super Mario 64", igdb_id: 4200 }),
+          buildGame({ id: 3, title: "Ocarina of Time", igdb_id: 4300 }),
+        ],
+        gamePlatforms: [1, 2, 3].map((game_id) => ({
+          game_id,
+          platform_slug: "nintendo",
+        })),
+        gameSystems: [
+          { game_id: 1, system_slug: "snes" },
+          { game_id: 2, system_slug: "nintendo-64" },
+          { game_id: 3, system_slug: "nintendo-64" },
+        ],
+      },
+    });
+
+    const response = await request(app).get(
+      "/api/v1/games?platform=nintendo&system=nintendo-64&sort=title",
+    );
+
+    expect(response.status).toBe(200);
+    expect(response.body.data.map((g: { id: number }) => g.id)).toEqual([3, 2]);
+    expect(response.body.meta.total).toBe(2);
+  });
+
+  it("filters by any of several consoles, each game once", async () => {
+    const { app } = buildTestApp({
+      seed: {
+        ...baseSeed(),
+        games: [
+          buildGame({ id: 1, title: "Super Metroid" }),
+          buildGame({ id: 2, title: "Super Mario 64", igdb_id: 4200 }),
+          buildGame({ id: 3, title: "Tetris", igdb_id: 4300 }),
+        ],
+        gameSystems: [
+          { game_id: 1, system_slug: "snes" },
+          { game_id: 2, system_slug: "nintendo-64" },
+          { game_id: 3, system_slug: "game-boy" },
+          { game_id: 1, system_slug: "nintendo-64" },
+        ],
+      },
+    });
+
+    const response = await request(app).get(
+      "/api/v1/games?system=snes,nintendo-64&sort=title",
+    );
+
+    expect(response.status).toBe(200);
+    expect(response.body.data.map((g: { id: number }) => g.id)).toEqual([2, 1]);
+    expect(response.body.meta.total).toBe(2);
+  });
+
+  it("finds nothing for a console no game is on", async () => {
+    const { app } = buildTestApp({ seed: baseSeed() });
+
+    const response = await request(app).get("/api/v1/games?system=gamecube");
+
+    expect(response.status).toBe(200);
+    expect(response.body.data).toEqual([]);
+  });
+
+  it("refuses a console that isn't a slug", async () => {
+    const { app } = buildTestApp({ seed: baseSeed() });
+
+    const response = await request(app).get("/api/v1/games?system=PS5%3Bdrop");
+
+    expect(response.status).toBe(422);
+  });
+
   it("can exclude adult games", async () => {
     const { app } = buildTestApp({
       seed: {
@@ -119,6 +193,40 @@ describe("games", () => {
     const response = await request(app).get("/api/v1/games?includeAdult=false");
 
     expect(response.body.data).toHaveLength(1);
+  });
+
+  it("leaves out games rated for adults when asked, keeping those not rated", async () => {
+    const { app } = buildTestApp({
+      seed: {
+        ...baseSeed(),
+        games: [
+          buildGame({ id: 1, esrb_rating: "Mature" }),
+          buildGame({
+            id: 2,
+            igdb_id: 2,
+            esrb_rating: "Teen",
+            pegi_rating: "18",
+          }),
+          buildGame({ id: 3, igdb_id: 3, esrb_rating: "Adults Only" }),
+          buildGame({
+            id: 4,
+            igdb_id: 4,
+            esrb_rating: "Teen",
+            pegi_rating: "12",
+          }),
+          buildGame({ id: 5, igdb_id: 5, esrb_rating: null }),
+        ],
+      },
+    });
+
+    const response = await request(app).get("/api/v1/games?forTeens=true");
+
+    expect(response.body.data.map((g: { id: number }) => g.id).sort()).toEqual([
+      4, 5,
+    ]);
+    expect(
+      response.body.data.find((g: { id: number }) => g.id === 4).pegiRating,
+    ).toBe("12");
   });
 
   /** Filtering happens in SQL, so the client never holds the full catalogue. */
@@ -273,6 +381,30 @@ describe("games", () => {
     expect(response.body.data[0].title).toBe(
       "The Legend of Zelda: Breath of the Wild",
     );
+  });
+
+  it("puts the closest title first when sorted by relevance", async () => {
+    const { app } = buildTestApp({
+      seed: {
+        ...baseSeed(),
+        games: [
+          buildGame({ id: 1, title: "Portal Knights", log_count: 90 }),
+          buildGame({ id: 2, title: "Portal", log_count: 3 }),
+          buildGame({ id: 3, title: "Portal 2", log_count: 40 }),
+        ],
+      },
+    });
+    const titles = async (sort: string) =>
+      (
+        await request(app).get(`/api/v1/games?search=portal&sort=${sort}`)
+      ).body.data.map((g: { title: string }) => g.title);
+
+    expect(await titles("logged")).toEqual([
+      "Portal Knights",
+      "Portal 2",
+      "Portal",
+    ]);
+    expect((await titles("relevance"))[0]).toBe("Portal");
   });
 
   it("finds the words of a title in any order", async () => {

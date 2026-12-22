@@ -63,7 +63,8 @@ export const makeRequireAuth = (
     }
 
     try {
-      const payload = await verify(token);
+      const payload =
+        req.caller?.token === token ? req.caller.payload : await verify(token);
       if (!payload.sub) throw new Error("token has no subject");
       req.auth = {
         userId: payload.sub,
@@ -77,3 +78,21 @@ export const makeRequireAuth = (
     }
   };
 };
+
+/** Who is asking, before any route: a valid token names its account, so
+ *  the rate limits count per account rather than per address. Never
+ *  refuses; a bad token is left for requireAuth to answer. */
+export const makeIdentifyCaller =
+  (verify: Verifier = verifySupabaseJwt): RequestHandler =>
+  async (req, _res, next) => {
+    const token = readBearer(req.headers.authorization);
+    if (token) {
+      try {
+        const payload = await verify(token);
+        if (payload.sub) req.caller = { token, payload };
+      } catch {
+        // left to requireAuth
+      }
+    }
+    next();
+  };

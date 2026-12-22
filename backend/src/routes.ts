@@ -1,3 +1,5 @@
+import { createShareRouter } from "./modules/share/share.routes.js";
+import { createPagesService } from "./modules/pages/pages.service.js";
 import { Router, type RequestHandler } from "express";
 import type { Repositories } from "./repositories.js";
 import type { AuthAdmin } from "./config/authAdmin.js";
@@ -23,10 +25,20 @@ import {
   createMyGaming25Router,
   createUserGaming25Router,
 } from "./modules/gaming25/gaming25.routes.js";
+import { createWrappedService } from "./modules/wrapped/wrapped.service.js";
+import { createWrappedReady } from "./modules/wrapped/wrapped.ready.js";
+import { createAdminWrappedRouter } from "./modules/wrapped/wrapped.admin.routes.js";
+import {
+  createUserWrappedRouter,
+  createWrappedRouter,
+} from "./modules/wrapped/wrapped.routes.js";
 import { createProfilesService } from "./modules/profiles/profiles.service.js";
 import { createProfilesRouter } from "./modules/profiles/profiles.routes.js";
 import { createProfileGate } from "./modules/profiles/profileGate.js";
+import { toProfileVisibility } from "./modules/profiles/profiles.mapper.js";
 import { createListsService } from "./modules/lists/lists.service.js";
+import { createChestsService } from "./modules/chests/chests.service.js";
+import { createMyChestRouter } from "./modules/chests/chests.routes.js";
 import {
   createGameListsRouter,
   createListsRouter,
@@ -59,6 +71,7 @@ import {
 import { createFriendsService } from "./modules/friends/friends.service.js";
 import {
   createGameFansRouter,
+  createMyBlocksRouter,
   createMyFriendsRouter,
   createUserFriendsRouter,
 } from "./modules/friends/friends.routes.js";
@@ -66,6 +79,11 @@ import { createNotificationsService } from "./modules/notifications/notification
 import { createMyNotificationsRouter } from "./modules/notifications/notifications.routes.js";
 import { createCommunityService } from "./modules/community/community.service.js";
 import { createCommunityRouter } from "./modules/community/community.routes.js";
+import { createGameRequestsService } from "./modules/gameRequests/gameRequests.service.js";
+import {
+  createAdminGameRequestsRouter,
+  createGameRequestsRouter,
+} from "./modules/gameRequests/gameRequests.routes.js";
 import { createPlatformsRouter } from "./modules/platforms/platforms.js";
 import { createGenresRouter } from "./modules/genres/genres.js";
 import { createStatsRouter } from "./modules/stats/stats.js";
@@ -89,11 +107,16 @@ import { withPush } from "./modules/push/withPush.js";
 import type { SteamClient } from "./providers/steam.js";
 import { createSteamService } from "./modules/steam/steam.service.js";
 import { createSteamRouter } from "./modules/steam/steam.routes.js";
+import { createSheetImportService } from "./modules/sheetImport/sheetImport.service.js";
+import { createSheetImportRouter } from "./modules/sheetImport/sheetImport.routes.js";
+import { createPickNextService } from "./modules/pickNext/pickNext.service.js";
+import { createPickNextRouter } from "./modules/pickNext/pickNext.routes.js";
 import type { Logger } from "./lib/logger.js";
 import type { Alerts } from "./modules/admin/alerts.js";
 import { createEmailService } from "./modules/email/email.service.js";
 import { createEmailRouter } from "./modules/email/email.routes.js";
 import { withEmails } from "./modules/email/withEmails.js";
+import { withBlocks } from "./modules/friends/withBlocks.js";
 import { buildEvents } from "./modules/events/buildEvents.js";
 import {
   createAdminEventsRouter,
@@ -166,13 +189,16 @@ export const buildRoutes = ({
   });
   const repos = {
     ...baseRepos,
-    notifications: withPush(
-      withEmails(
-        baseRepos.notifications,
-        emails.afterRaise,
-        emails.afterRaiseOnce,
+    notifications: withBlocks(
+      withPush(
+        withEmails(
+          baseRepos.notifications,
+          emails.afterRaise,
+          emails.afterRaiseOnce,
+        ),
+        push.afterRaise,
       ),
-      push.afterRaise,
+      baseRepos.blocks,
     ),
   };
 
@@ -206,8 +232,13 @@ export const buildRoutes = ({
     async (a, b) => (await repos.friends.find(a, b))?.status === "accepted",
     emails,
     push,
+    repos.blocks,
   );
-  const profileGate = createProfileGate(repos.profiles, repos.friends);
+  const profileGate = createProfileGate(
+    repos.profiles,
+    repos.friends,
+    repos.blocks,
+  );
   const favourites = createFavouritesService(
     repos.favourites,
     repos.games,
@@ -217,6 +248,7 @@ export const buildRoutes = ({
   // Reactions open with level and packs, which progress knows; asked at
   // request time, by when it exists.
   const reactionsFor = (userId: string) => progress.reactionsFor(userId);
+  const chests = createChestsService(repos.chests, repos.profiles);
   const lists = createListsService(
     repos.lists,
     repos.games,
@@ -224,6 +256,10 @@ export const buildRoutes = ({
     repos.notifications,
     profileGate,
     reactionsFor,
+    async (userId) =>
+      toProfileVisibility(
+        (await repos.profiles.findById(userId))?.profile_visibility,
+      ),
   );
   const gaming25 = createGaming25Service(
     repos.gaming25,
@@ -240,17 +276,33 @@ export const buildRoutes = ({
     repos.notifications,
     backdrops,
     async (id) => (await repos.reviews.findById(id))?.user_id ?? null,
+    repos.blocks,
   );
+  const canSeeExplicit = async (viewerId?: string) =>
+    viewerId
+      ? ((await repos.profiles.findById(viewerId))?.show_sexual_content ??
+        false)
+      : false;
   const gameLogs = createGameLogsService(
     repos.gameLogs,
     repos.games,
     repos.reviews,
     profileGate,
-    async (viewerId) =>
-      viewerId
-        ? ((await repos.profiles.findById(viewerId))?.show_sexual_content ??
-          false)
-        : false,
+    canSeeExplicit,
+  );
+  const wrapped = createWrappedService(
+    repos.wrapped,
+    repos.profiles,
+    profileGate,
+    canSeeExplicit,
+    repos.admin,
+  );
+  const wrappedReady = createWrappedReady(
+    repos.wrapped,
+    repos.notifications,
+    repos.admin,
+    emails,
+    logger,
   );
   const reviews = createReviewsService(
     repos.reviews,
@@ -268,6 +320,7 @@ export const buildRoutes = ({
     repos.notifications,
     profileGate,
     repos.games,
+    repos.blocks,
   );
   const notifications = createNotificationsService(
     repos.notifications,
@@ -298,6 +351,7 @@ export const buildRoutes = ({
     repos.notifications,
     profileGate,
     reactionsFor,
+    repos.blocks,
   );
 
   const reports = createReportsService({
@@ -322,6 +376,7 @@ export const buildRoutes = ({
   });
 
   const { events, awards, showcase } = buildEvents(repos, eventImages);
+  const gameRequests = createGameRequestsService(repos.gameRequests);
 
   // Under /api so the host's rewrites reach it; the root one does not.
   router.get("/health", (_req, res) => {
@@ -336,11 +391,16 @@ export const buildRoutes = ({
     requireAdmin(repos.profiles),
     Router().use("/reports", createAdminReportsRouter({ service: reports })),
     Router().use(
+      "/game-requests",
+      createAdminGameRequestsRouter({ service: gameRequests }),
+    ),
+    Router().use(
       "/events",
       createAdminEventsRouter({ service: events }),
       createAdminAwardsRouter({ awards, events }),
       createAdminShowcaseRouter({ showcase, events }),
     ),
+    Router().use("/wrapped", createAdminWrappedRouter({ ready: wrappedReady })),
     createAdminRouter({ service: admin }),
   );
 
@@ -363,6 +423,32 @@ export const buildRoutes = ({
   );
 
   router.use(
+    "/me/import/sheet",
+    createSheetImportRouter({
+      service: createSheetImportService({
+        games: repos.games,
+        gameLogs: repos.gameLogs,
+        platforms: repos.platforms,
+        profiles: repos.profiles,
+      }),
+      requireAuth,
+    }),
+  );
+
+  router.use(
+    "/me/pick",
+    createPickNextRouter({
+      service: createPickNextService({
+        gameLogs: repos.gameLogs,
+        games: repos.games,
+        lists: repos.lists,
+        profiles: repos.profiles,
+      }),
+      requireAuth,
+    }),
+  );
+
+  router.use(
     "/client-errors",
     createClientErrorsRouter({
       repo: repos.admin,
@@ -374,6 +460,11 @@ export const buildRoutes = ({
   router.use(
     "/reports",
     createReportsRouter({ service: reports, requireAuth }),
+  );
+
+  router.use(
+    "/game-requests",
+    createGameRequestsRouter({ service: gameRequests, requireAuth }),
   );
 
   router.use("/platforms", createPlatformsRouter(repos.platforms));
@@ -423,6 +514,10 @@ export const buildRoutes = ({
     }),
   );
   router.use(
+    "/me/chest",
+    createMyChestRouter({ service: chests, requireAuth }),
+  );
+  router.use(
     "/me/lists",
     createMyListsRouter({ service: lists, requireAuth, optionalAuth }),
   );
@@ -437,6 +532,10 @@ export const buildRoutes = ({
   router.use(
     "/me/friends",
     createMyFriendsRouter({ service: friends, requireAuth, optionalAuth }),
+  );
+  router.use(
+    "/me/blocks",
+    createMyBlocksRouter({ service: friends, requireAuth, optionalAuth }),
   );
   router.use(
     "/me/events",
@@ -505,6 +604,14 @@ export const buildRoutes = ({
     createUserGaming25Router({ service: gaming25, requireAuth, optionalAuth }),
   );
   router.use(
+    "/users/:username/wrapped",
+    createUserWrappedRouter({ service: wrapped, optionalAuth }),
+  );
+  router.use(
+    "/wrapped",
+    createWrappedRouter({ service: wrapped, optionalAuth }),
+  );
+  router.use(
     "/progress",
     createProgressRouter({ service: progress, requireAuth, optionalAuth }),
   );
@@ -519,6 +626,10 @@ export const buildRoutes = ({
   router.use(
     "/gaming-25",
     createGaming25Router({ service: gaming25, requireAuth, optionalAuth }),
+  );
+  router.use(
+    "/share",
+    createShareRouter({ service: createPagesService(repos) }),
   );
 
   router.use(
@@ -561,6 +672,7 @@ export const buildRoutes = ({
       provider,
       repo: repos.games,
       progress,
+      wrapped: wrappedReady,
       emails,
       admin: repos.admin,
       alerts,

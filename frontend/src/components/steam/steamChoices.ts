@@ -4,7 +4,7 @@ import type {
     SteamImportResult,
     SteamLibraryItem,
 } from "@playrates/shared";
-import { formatCount } from "../../lib/format";
+import { formatCount, plural } from "../../lib/format";
 
 export type SteamChoice = "played" | "playing" | "backlog" | "skip";
 
@@ -153,7 +153,7 @@ export const fillCounts = (
     return counts;
 };
 
-const games = (n: number) => `${formatCount(n)} ${n === 1 ? "game" : "games"}`;
+const games = (n: number) => `${formatCount(n)} ${plural(n, "game")}`;
 
 /** "a, b and c". */
 const listed = (parts: string[]) =>

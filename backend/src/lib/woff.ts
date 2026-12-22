@@ -52,7 +52,7 @@ export const woffToSfnt = (font: Buffer): Buffer => {
     // A table is stored as it is when compressing wouldn't have saved space.
     const data = t.compLength < t.origLength ? inflateSync(stored) : stored;
     if (data.length !== t.origLength) {
-      throw new Error("WOFF table doesn't unpack to its stated length");
+      throw new Error("WOFF table doesn’t unpack to its stated length");
     }
     const entry = SFNT_HEADER + i * SFNT_ENTRY;
     out.writeUInt32BE(t.tag, entry);

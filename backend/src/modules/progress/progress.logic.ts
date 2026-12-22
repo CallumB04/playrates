@@ -21,6 +21,41 @@ export const shiftWeek = (day: string, weeks: number): string => {
 const monthOf = (day: string) => day.slice(0, 7);
 
 /** The local calendar date of an instant in a zone. */
+/** The instant a local date begins in a time zone: its midnight there,
+ *  as an ISO time. Corrected once, for a day that starts across a clock
+ *  change. */
+export const startOfLocalDay = (day: string, timeZone: string): string => {
+  const offsetAt = (instant: number) => {
+    const parts = Object.fromEntries(
+      new Intl.DateTimeFormat("en-GB", {
+        timeZone,
+        hourCycle: "h23",
+        year: "numeric",
+        month: "2-digit",
+        day: "2-digit",
+        hour: "2-digit",
+        minute: "2-digit",
+        second: "2-digit",
+      })
+        .formatToParts(new Date(instant))
+        .map((p) => [p.type, p.value]),
+    );
+    const asUtc = Date.UTC(
+      Number(parts.year),
+      Number(parts.month) - 1,
+      Number(parts.day),
+      Number(parts.hour),
+      Number(parts.minute),
+      Number(parts.second),
+    );
+    return asUtc - instant;
+  };
+  const midnight = Date.parse(`${day}T00:00:00Z`);
+  let at = midnight - offsetAt(midnight);
+  at = midnight - offsetAt(at);
+  return new Date(at).toISOString();
+};
+
 export const localDay = (instant: string, timeZone: string): string => {
   const parts = Object.fromEntries(
     new Intl.DateTimeFormat("en-GB", {

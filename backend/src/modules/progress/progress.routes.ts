@@ -25,6 +25,7 @@ import { validate } from "../../middleware/validate.js";
 import { renderMoment } from "./moment.image.js";
 import { renderPlayerCard } from "./progress.image.js";
 import type { MomentQuery, ProgressService } from "./progress.service.js";
+import { drawn } from "../share/draw.js";
 
 interface Deps {
   service: ProgressService;
@@ -263,16 +264,22 @@ export const createProgressRouter = ({
       const source = await service.cardSource(username);
       if (!source) throw AppError.notFound("Profile");
       if (redirectToVersion(req, res, playerCardVersion(source.xp))) return;
-      const png = await renderPlayerCard(source, theme);
+      const { picture, complete } = await drawn(() =>
+        renderPlayerCard(source, theme),
+      );
       res
         .type("png")
         .setHeader(
           "Cache-Control",
-          v ? PICTURE_CACHE.versioned : PICTURE_CACHE.unversioned,
+          !complete
+            ? PICTURE_CACHE.incomplete
+            : v
+              ? PICTURE_CACHE.versioned
+              : PICTURE_CACHE.unversioned,
         )
         // Made to be shown anywhere, not only on the site's own origin.
         .setHeader("Cross-Origin-Resource-Policy", "cross-origin")
-        .send(png);
+        .send(picture);
     },
   );
 
@@ -290,12 +297,15 @@ export const createProgressRouter = ({
         req.valid!.query as MomentQuery,
       );
       if (!source) throw AppError.notFound("Picture");
-      const png = await renderMoment(source);
+      const { picture, complete } = await drawn(() => renderMoment(source));
       res
         .type("png")
-        .setHeader("Cache-Control", PICTURE_CACHE.unversioned)
+        .setHeader(
+          "Cache-Control",
+          complete ? PICTURE_CACHE.unversioned : PICTURE_CACHE.incomplete,
+        )
         .setHeader("Cross-Origin-Resource-Policy", "cross-origin")
-        .send(png);
+        .send(picture);
     },
   );
 

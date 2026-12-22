@@ -65,7 +65,7 @@ const StatusBadge = ({
                 "inline-flex items-center font-medium",
                 SIZE[size],
                 onMedia
-                    ? "rounded-full bg-media-scrim-strong py-[3px] pr-2.5 pl-2 text-content-on-media shadow-cover backdrop-blur-md"
+                    ? "rounded-xs bg-media-scrim-strong py-[3px] pr-2.5 pl-2 text-content-on-media shadow-cover backdrop-blur-md"
                     : markTone,
                 stamping && "animate-stamp",
                 className

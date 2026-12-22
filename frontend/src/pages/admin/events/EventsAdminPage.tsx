@@ -287,11 +287,14 @@ const EventsAdminPage = () => {
                                             ? "primary"
                                             : "secondary",
                                         "w-full sm:w-auto"
-                                    )
+                                    ),
+                                    // The name and its date stacked on a
+                                    // phone, so a long name never squeezes it.
+                                    "max-sm:h-auto max-sm:flex-col max-sm:items-start max-sm:gap-0.5 max-sm:py-2.5 max-sm:text-left"
                                 )}
                             >
                                 {event.name}
-                                <span className="text-label-sm opacity-80">
+                                <span className="text-label-sm whitespace-nowrap opacity-80">
                                     {formatDate(event.startsAt)} ·{" "}
                                     {statusLabel(event)}
                                 </span>

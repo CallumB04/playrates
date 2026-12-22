@@ -42,6 +42,7 @@ export const useMarkNotificationsSeen = () => {
     const invalidate = useNotificationsInvalidator();
     return useMutation({
         mutationFn: markNotificationsSeen,
+        meta: { bookkeeping: true },
         onMutate: () =>
             queryClient.setQueryData<NotificationFeed>(
                 queryKeys.notifications.list(false),

@@ -5,6 +5,7 @@ import {
   MAX_BACKDROPS,
   pickBackdrops,
   pickBanner,
+  releasePrecision,
   toExternalGame,
   type IgdbGame,
 } from "../../src/providers/games/igdb/igdb.mapper.js";
@@ -192,6 +193,21 @@ describe("toExternalGame", () => {
     ).toBeNull();
   });
 
+  it("keeps PEGI's age as a number, from words or digits", () => {
+    const pegi = (rating: string) =>
+      toExternalGame({
+        ...witcher,
+        age_ratings: [{ organization: 2, rating_category: { rating } }],
+      }).pegiRating;
+    expect(pegi("Eighteen")).toBe("18");
+    expect(pegi("12")).toBe("12");
+    expect(pegi("PEGI 16")).toBe("16");
+    expect(pegi("Fifteen")).toBeNull();
+    expect(
+      toExternalGame({ ...witcher, age_ratings: [] }).pegiRating,
+    ).toBeNull();
+  });
+
   it("flags a game with IGDB's Erotic theme", () => {
     expect(toExternalGame({ ...witcher, themes: [42] }).hasSexualContent).toBe(
       true,
@@ -367,5 +383,66 @@ describe("altNames", () => {
   it("is empty when IGDB has none", () => {
     expect(altNames(witcher)).toEqual([]);
     expect(toExternalGame(witcher).altNames).toEqual([]);
+  });
+});
+
+describe("releasePrecision", () => {
+  const Q1 = 1806451200; // 31 Mar 2027, where IGDB parks "Q1 2027".
+
+  it("reads how much of the first release date is known", () => {
+    const of = (date_format: number) =>
+      releasePrecision({
+        first_release_date: Q1,
+        release_dates: [{ date: Q1, date_format }],
+      });
+    expect(of(0)).toBe("day");
+    expect(of(1)).toBe("month");
+    expect(of(2)).toBe("year");
+    expect(of(3)).toBe("quarter");
+    expect(of(6)).toBe("quarter");
+  });
+
+  it("takes the surest where several releases share the date", () => {
+    expect(
+      releasePrecision({
+        first_release_date: Q1,
+        release_dates: [
+          { date: Q1, date_format: 2 },
+          { date: Q1, date_format: 0 },
+        ],
+      }),
+    ).toBe("day");
+  });
+
+  it("goes by the release the date came from, not a later one", () => {
+    expect(
+      releasePrecision({
+        first_release_date: Q1,
+        release_dates: [
+          { date: Q1, date_format: 3 },
+          { date: Q1 + 86_400 * 90, date_format: 0 },
+        ],
+      }),
+    ).toBe("quarter");
+  });
+
+  it("says nothing without a date, or where IGDB doesn't say", () => {
+    expect(releasePrecision({})).toBeNull();
+    expect(releasePrecision({ first_release_date: Q1 })).toBeNull();
+    expect(
+      releasePrecision({
+        first_release_date: Q1,
+        release_dates: [{ date: Q1, date_format: 7 }],
+      }),
+    ).toBeNull();
+  });
+
+  it("is carried onto the game", () => {
+    expect(
+      toExternalGame({
+        ...witcher,
+        release_dates: [{ date: witcher.first_release_date, date_format: 0 }],
+      }).releasePrecision,
+    ).toBe("day");
   });
 });

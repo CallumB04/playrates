@@ -11,8 +11,13 @@ import {
   AVATAR_MAX_BYTES,
   AVATAR_PIXELS,
   steamProfileUrl,
+  switchFriendCode,
+  tiktokUrl,
+  twitchUrl,
+  youtubeUrl,
   sectionOrder,
 } from "@playrates/shared";
+import type { BlocksRepository } from "../friends/blocks.repository.js";
 import { AppError } from "../../lib/AppError.js";
 import { cleanUpload } from "../../lib/cleanUpload.js";
 import { paginate, toRange } from "../../lib/pagination.js";
@@ -61,6 +66,11 @@ export interface ProfileAdminHooks {
 
 const NO_ADMIN_HOOKS: ProfileAdminHooks = { afterJoined() {} };
 
+const NO_BLOCKS: Pick<BlocksRepository, "has" | "hiddenFrom"> = {
+  has: async () => false,
+  hiddenFrom: async () => new Set(),
+};
+
 const NO_EMAIL_HOOKS: ProfileEmailHooks = {
   afterOnboarding() {},
   afterPrefsChange() {},
@@ -77,6 +87,7 @@ export const createProfilesService = (
   areFriends: (a: string, b: string) => Promise<boolean>,
   emails: ProfileEmailHooks = NO_EMAIL_HOOKS,
   admins: ProfileAdminHooks = NO_ADMIN_HOOKS,
+  blocks: Pick<BlocksRepository, "has" | "hiddenFrom"> = NO_BLOCKS,
 ) => ({
   /** The caller's own, so it carries their settings. */
   async getById(id: string): Promise<MyProfile> {
@@ -144,22 +155,33 @@ export const createProfilesService = (
     const row = await repo.findByUsername(username);
     if (!row) throw AppError.notFound("Profile");
     const isOwner = row.id === viewerId;
+    // Someone who blocked the viewer isn't there for them at all.
+    if (viewerId && !isOwner && (await blocks.has(row.id, viewerId))) {
+      throw AppError.notFound("Profile");
+    }
+    const youBlocked =
+      viewerId && !isOwner ? await blocks.has(viewerId, row.id) : false;
     // Only worth the lookup when a field kept to friends has something in it.
     const isFriend =
       !isOwner && viewerId !== undefined && aboutNeedsFriendship(row)
         ? await areFriends(row.id, viewerId)
         : false;
-    return toProfile(row, Date.now(), { isOwner, isFriend });
+    const profile = toProfile(row, Date.now(), { isOwner, isFriend });
+    return youBlocked ? { ...profile, blockedByYou: true } : profile;
   },
 
   async search(
     query: string | undefined,
     pagination: Pagination,
+    viewerId?: string,
   ): Promise<Paginated<Profile>> {
     const { from, to } = toRange(pagination);
-    const { rows, total } = await repo.search(query, from, to);
+    const [{ rows, total }, hidden] = await Promise.all([
+      repo.search(query, from, to),
+      viewerId ? blocks.hiddenFrom(viewerId) : new Set<string>(),
+    ]);
     return paginate(
-      rows.map((r) => toProfile(r)),
+      rows.filter((r) => !hidden.has(r.id)).map((r) => toProfile(r)),
       pagination,
       total,
     );
@@ -207,7 +229,7 @@ export const createProfilesService = (
           throw new AppError(
             422,
             "validation_failed",
-            "Confirm you're 18 or over to show these",
+            "Confirm you’re 18 or over to show these",
           );
         }
         if (!row?.adult_confirmed_at) {
@@ -223,6 +245,12 @@ export const createProfilesService = (
     if (input.birthDate !== undefined) patch.birth_date = input.birthDate;
     if (input.timezone !== undefined) patch.timezone = input.timezone;
     if (input.hideOnline !== undefined) patch.hide_online = input.hideOnline;
+    if (input.showOnLeaderboards !== undefined) {
+      patch.show_on_leaderboards = input.showOnLeaderboards;
+    }
+    if (input.friendRequestsFrom !== undefined) {
+      patch.friend_requests_from = input.friendRequestsFrom;
+    }
     if (input.hideFromSearch !== undefined) {
       patch.hide_from_search = input.hideFromSearch;
     }
@@ -242,6 +270,25 @@ export const createProfilesService = (
     if (input.steam !== undefined) {
       // Stored as the profile's address, whichever form was typed.
       patch.steam = input.steam ? steamProfileUrl(input.steam) : null;
+    }
+    if (input.psn !== undefined) patch.psn = input.psn || null;
+    if (input.xbox !== undefined) patch.xbox = input.xbox || null;
+    if (input.switchCode !== undefined) {
+      patch.switch_code = input.switchCode
+        ? switchFriendCode(input.switchCode)
+        : null;
+    }
+    if (input.riot !== undefined) patch.riot = input.riot || null;
+    if (input.epic !== undefined) patch.epic = input.epic || null;
+    // Stored as the channel's address, whichever form was typed.
+    if (input.tiktok !== undefined) {
+      patch.tiktok = input.tiktok ? tiktokUrl(input.tiktok) : null;
+    }
+    if (input.youtube !== undefined) {
+      patch.youtube = input.youtube ? youtubeUrl(input.youtube) : null;
+    }
+    if (input.twitch !== undefined) {
+      patch.twitch = input.twitch ? twitchUrl(input.twitch) : null;
     }
     if (input.aboutVisibility !== undefined) {
       const row = await repo.findById(callerId);
@@ -281,12 +328,12 @@ export const createProfilesService = (
   ): Promise<MyProfile> {
     if (!(await backgrounds.hasLogged(callerId, gameId))) {
       throw AppError.forbidden(
-        "You can only use pictures from games you've logged",
+        "You can only use pictures from games you’ve logged",
       );
     }
     const offered = await backgrounds.backdrops(gameId);
     if (!offered.some((b) => b.url === url)) {
-      throw AppError.validation("That picture isn't one of this game's");
+      throw AppError.validation("That picture isn’t one of this game’s");
     }
     if (!(await backgrounds.owns(callerId, url))) {
       throw new AppError(402, "insufficient_tokens", "Buy that picture first");

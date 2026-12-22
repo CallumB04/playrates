@@ -20,7 +20,7 @@ export interface PageMeta {
     image?: string | null;
 }
 
-export const DEFAULT_IMAGE = `${SITE_ORIGIN}/og-default.png`;
+export const DEFAULT_IMAGE = `${SITE_ORIGIN}/og-default.jpg`;
 
 /** A tag in <head>, made if it is not there. The server may already have
  *  written it for this page, so it is found by what it is, not by who made

@@ -1,4 +1,9 @@
-import type { ListSort, ProfileVisibility } from "@playrates/shared";
+import type {
+  ListKind,
+  ListSort,
+  ProfileVisibility,
+  Tier,
+} from "@playrates/shared";
 import type { Db } from "../../config/supabase.js";
 import type { ReactionRepo } from "../../lib/reactions.js";
 import { createReactionRepo } from "../reactions/reactions.repository.js";
@@ -13,6 +18,7 @@ export interface ListCardRow {
   visibility: string;
   colour: string | null;
   ranked: boolean;
+  kind: string;
   cover_game_ids: number[] | null;
   created_at: string;
   updated_at: string;
@@ -29,6 +35,7 @@ export interface ListItemRow {
   game_id: number;
   position: number;
   added_at: string;
+  tier: string | null;
 }
 
 export interface ListFields {
@@ -37,6 +44,7 @@ export interface ListFields {
   visibility: ProfileVisibility;
   colour: string | null;
   ranked: boolean;
+  kind: ListKind;
   cover_game_ids: number[] | null;
 }
 
@@ -72,6 +80,11 @@ export interface ListsRepository {
   items(listId: number): Promise<ListItemRow[]>;
   /** Its games and their order, in one statement. */
   setGames(listId: number, gameIds: number[]): Promise<void>;
+  /** A tier list's games, order and tiers, in one statement. */
+  setTiers(
+    listId: number,
+    games: { gameId: number; tier: Tier | null }[],
+  ): Promise<void>;
   /** At the end, unless it's in already. */
   addGame(listId: number, gameId: number): Promise<void>;
   removeGame(listId: number, gameId: number): Promise<void>;
@@ -186,7 +199,7 @@ export const createListsRepository = (db: Db): ListsRepository => {
     async items(listId) {
       const { data, error } = await db
         .from("game_list_items")
-        .select("game_id, position, added_at")
+        .select("game_id, position, added_at, tier")
         .eq("list_id", listId)
         .order("position");
       if (error) throw error;
@@ -197,6 +210,16 @@ export const createListsRepository = (db: Db): ListsRepository => {
       const { error } = await db.rpc("set_game_list_items", {
         p_list_id: listId,
         p_game_ids: gameIds,
+      });
+      if (error) throw error;
+    },
+
+    async setTiers(listId, games) {
+      const { error } = await db.rpc("set_game_list_tiers", {
+        p_list_id: listId,
+        p_game_ids: games.map((g) => g.gameId),
+        // The generated type can't say an element may be null.
+        p_tiers: games.map((g) => g.tier) as string[],
       });
       if (error) throw error;
     },

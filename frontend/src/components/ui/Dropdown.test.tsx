@@ -189,3 +189,114 @@ describe("Dropdown", () => {
         });
     });
 });
+
+describe("Dropdown with several values", () => {
+    const CONSOLES = [
+        { value: "", label: "All" },
+        { value: "ds", label: "Nintendo DS" },
+        { value: "3ds", label: "Nintendo 3DS" },
+        { value: "switch", label: "Switch" },
+    ];
+    const Several = ({
+        values,
+        onValuesChange,
+    }: {
+        values: string[];
+        onValuesChange: (values: string[]) => void;
+    }) => (
+        <Dropdown
+            options={CONSOLES}
+            values={values}
+            onValuesChange={onValuesChange}
+            aria-label="Platform"
+        />
+    );
+    const option = (name: RegExp | string) =>
+        screen.getByRole("option", { name });
+
+    /* A name used to take that one alone and close the menu: testers
+       went for a second and lost the menu. */
+    it("ticks a whole row, staying open, in the menu's order", async () => {
+        const onValuesChange = vi.fn();
+        render(<Several values={["3ds"]} onValuesChange={onValuesChange} />);
+        await open("Platform");
+        await userEvent.click(screen.getByText("Nintendo DS"));
+        expect(onValuesChange).toHaveBeenCalledWith(["ds", "3ds"]);
+        expect(screen.getByRole("listbox")).toHaveAttribute(
+            "aria-multiselectable",
+            "true"
+        );
+    });
+
+    it("unticks a picked row", async () => {
+        const onValuesChange = vi.fn();
+        render(
+            <Several values={["ds", "3ds"]} onValuesChange={onValuesChange} />
+        );
+        await open("Platform");
+        await userEvent.click(option(/Nintendo DS$/));
+        expect(onValuesChange).toHaveBeenCalledWith(["3ds"]);
+    });
+
+    it("closes from its cross", async () => {
+        render(<Several values={[]} onValuesChange={vi.fn()} />);
+        await open("Platform");
+        const cross = screen
+            .getByText("Pick as many as you like")
+            .querySelector("button")!;
+        await userEvent.click(cross);
+        expect(screen.queryByRole("listbox")).toBeNull();
+    });
+
+    it("names two picks when closed, and counts the rest apart", () => {
+        const { rerender } = render(
+            <Several values={["ds", "3ds"]} onValuesChange={vi.fn()} />
+        );
+        const trigger = () => screen.getByRole("button", { name: "Platform" });
+        expect(trigger()).toHaveTextContent("Nintendo DS, Nintendo 3DS");
+
+        rerender(
+            <Several
+                values={["ds", "3ds", "switch"]}
+                onValuesChange={vi.fn()}
+            />
+        );
+        const count = screen.getByText("+1");
+        // Quieter than the names, so the two never read as one.
+        expect(count).toHaveClass("text-content-muted");
+        expect(trigger()).toHaveTextContent("Nintendo DS, Nintendo 3DS+1");
+    });
+
+    it("ticks with Space or Enter, and closes with Escape", async () => {
+        const onValuesChange = vi.fn();
+        render(<Several values={["ds"]} onValuesChange={onValuesChange} />);
+        screen.getByRole("button", { name: "Platform" }).focus();
+        await userEvent.keyboard("{Enter}");
+        // Lands on the first pick, then steps to the 3DS.
+        await userEvent.keyboard("{ArrowDown} ");
+        expect(onValuesChange).toHaveBeenLastCalledWith(["ds", "3ds"]);
+        expect(screen.getByRole("listbox")).toBeInTheDocument();
+        await userEvent.keyboard("{Enter}");
+        expect(screen.getByRole("listbox")).toBeInTheDocument();
+        await userEvent.keyboard("{Escape}");
+        expect(screen.queryByRole("listbox")).toBeNull();
+    });
+
+    it("clears every pick with All, and marks All while nothing is picked", async () => {
+        const onValuesChange = vi.fn();
+        const { rerender } = render(
+            <Several
+                values={["ds", "switch"]}
+                onValuesChange={onValuesChange}
+            />
+        );
+        await open("Platform");
+        await userEvent.click(option("All"));
+        expect(onValuesChange).toHaveBeenCalledWith([]);
+
+        rerender(<Several values={[]} onValuesChange={onValuesChange} />);
+        await open("Platform");
+        expect(option("All")).toHaveAttribute("aria-selected", "true");
+        expect(option(/Switch/)).toHaveAttribute("aria-selected", "false");
+    });
+});

@@ -12,6 +12,7 @@ import {
   type MyListOption,
   type Paginated,
   type ProfileVisibility,
+  type SetListTiersInput,
   type UpdateListInput,
   type VoteResult,
 } from "@playrates/shared";
@@ -22,7 +23,14 @@ import { toGame, type GameRowWithPlatforms } from "../games/games.mapper.js";
 import type { NotificationsRepository } from "../notifications/notifications.repository.js";
 import { listUpvotesKey } from "../notifications/notifications.mapper.js";
 import type { ProfileGate } from "../profiles/profileGate.js";
-import { cardCoverIds, toListSummary } from "./lists.mapper.js";
+import {
+  cardCoverIds,
+  kindFrom,
+  sortByTier,
+  toListKind,
+  toListSummary,
+  toTier,
+} from "./lists.mapper.js";
 import {
   react,
   reactionStates,
@@ -66,6 +74,9 @@ export const createListsService = (
   notifications: NotificationsRepository,
   gate: ProfileGate,
   reactionsFor: ReactionsFor,
+  /** Where a new list starts when its owner doesn't say: their profile's
+   *  own setting, never wider. */
+  ownerVisibility: (userId: string) => Promise<ProfileVisibility>,
 ) => {
   const isFriend = async (ownerId: string, viewerId?: string) =>
     !!viewerId &&
@@ -74,10 +85,7 @@ export const createListsService = (
 
   /** Cards with their covers and the viewer's votes, in two lookups for
    *  however many there are. */
-  const summaries = async (
-    rows: ListCardRow[],
-    viewerId?: string,
-  ): Promise<GameListSummary[]> => {
+  const coversOf = async (rows: ListCardRow[]) => {
     const coverIds = new Map(rows.map((row) => [row.id, cardCoverIds(row)]));
     const wanted = [...new Set([...coverIds.values()].flat())];
     const covers = new Map<number, ListCover>(
@@ -92,6 +100,14 @@ export const createListsService = (
           ];
         }),
     );
+    return { coverIds, covers };
+  };
+
+  const summaries = async (
+    rows: ListCardRow[],
+    viewerId?: string,
+  ): Promise<GameListSummary[]> => {
+    const { coverIds, covers } = await coversOf(rows);
     const stateOf = await reactionStates(
       repo.reactions,
       viewerId,
@@ -162,7 +178,7 @@ export const createListsService = (
     const rows = inOrder(await games.findByIds(ids), ids);
     if (rows.length !== ids.length) throw AppError.notFound("Game");
     if (rows.some((row) => row.has_sexual_content)) {
-      throw AppError.validation("An adult game can't go in a list");
+      throw AppError.validation("An adult game can’t go in a list");
     }
     return rows;
   };
@@ -172,6 +188,7 @@ export const createListsService = (
     viewerId?: string,
   ): Promise<GameListDetail> => {
     const items = await repo.items(card.id);
+    const tiered = toListKind(card.kind) === "tier";
     const ids = items.map((item) => item.game_id);
     const rows = new Map(
       (await games.findByIds(ids))
@@ -185,7 +202,15 @@ export const createListsService = (
       games: items
         .flatMap((item) => {
           const row = rows.get(item.game_id);
-          return row ? [{ game: toGame(row), addedAt: item.added_at }] : [];
+          return row
+            ? [
+                {
+                  game: toGame(row),
+                  addedAt: item.added_at,
+                  tier: tiered ? toTier(item.tier) : null,
+                },
+              ]
+            : [];
         })
         .map((entry, i) => ({ ...entry, rank: i + 1 })),
     };
@@ -259,6 +284,7 @@ export const createListsService = (
               rows.map((row) => row.id),
             ),
       );
+      const { coverIds, covers } = await coversOf(rows);
       return rows.map((row) => ({
         id: row.id,
         name: row.name,
@@ -266,6 +292,7 @@ export const createListsService = (
         visibility: row.visibility as ProfileVisibility,
         gameCount: row.game_count,
         hasGame: holding.has(row.id),
+        covers: coverIds.get(row.id)!.flatMap((id) => covers.get(id) ?? []),
       }));
     },
 
@@ -275,12 +302,14 @@ export const createListsService = (
       }
       const gameIds = input.gameIds ?? [];
       await checkGames(gameIds);
+      const kind = kindFrom(input, "list");
       const id = await repo.create(userId, {
         name: input.name,
         description: input.description ?? "",
-        visibility: input.visibility ?? "everyone",
+        visibility: input.visibility ?? (await ownerVisibility(userId)),
         colour: input.colour ?? null,
-        ranked: input.ranked ?? false,
+        ranked: kind === "ranked",
+        kind,
         cover_game_ids: null,
       });
       if (gameIds.length > 0) await repo.setGames(id, gameIds);
@@ -288,7 +317,9 @@ export const createListsService = (
     },
 
     async update(userId: string, listId: number, input: UpdateListInput) {
-      await ownCard(userId, listId);
+      const card = await ownCard(userId, listId);
+      const was = toListKind(card.kind);
+      const kind = kindFrom(input, was);
       const patch: Partial<ListFields> = {};
       if (input.name !== undefined) patch.name = input.name;
       if (input.description !== undefined) {
@@ -296,7 +327,19 @@ export const createListsService = (
       }
       if (input.visibility !== undefined) patch.visibility = input.visibility;
       if (input.colour !== undefined) patch.colour = input.colour;
-      if (input.ranked !== undefined) patch.ranked = input.ranked;
+      if (kind !== was) {
+        patch.kind = kind;
+        patch.ranked = kind === "ranked";
+        // Into or out of tiers, every game starts unplaced. Their order,
+        // S down to F, stays.
+        if (kind === "tier" || was === "tier") {
+          const items = await repo.items(listId);
+          await repo.setTiers(
+            listId,
+            items.map((item) => ({ gameId: item.game_id, tier: null })),
+          );
+        }
+      }
       if (input.coverGameIds !== undefined) {
         if (input.coverGameIds) {
           const inList = new Set(
@@ -334,6 +377,26 @@ export const createListsService = (
       return reload(listId, userId);
     },
 
+    /** A tier list's games in their tiers, best first, in the order given
+     *  within each; a game left out leaves it. */
+    async setTiers(userId: string, listId: number, input: SetListTiersInput) {
+      const card = await ownCard(userId, listId);
+      if (toListKind(card.kind) !== "tier") {
+        throw AppError.validation("This list isn’t a tier list");
+      }
+      const ordered = sortByTier(input.games);
+      const gameIds = ordered.map((g) => g.gameId);
+      await checkGames(gameIds);
+      await repo.setTiers(listId, ordered);
+      const covers = keptCovers(card.cover_game_ids, gameIds);
+      if (covers !== card.cover_game_ids) {
+        await repo.update(listId, { cover_game_ids: covers });
+      } else {
+        await repo.touch(listId);
+      }
+      return reload(listId, userId);
+    },
+
     async addGame(userId: string, listId: number, gameId: number) {
       const card = await ownCard(userId, listId);
       if (card.game_count >= MAX_LIST_GAMES) {
@@ -360,7 +423,7 @@ export const createListsService = (
     async toggleVote(userId: string, listId: number): Promise<VoteResult> {
       const card = await visibleCard(listId, userId);
       if (card.user_id === userId) {
-        throw AppError.forbidden("You can't love your own list");
+        throw AppError.forbidden("You can’t love your own list");
       }
       const { state, added } = await react(
         repo.reactions,

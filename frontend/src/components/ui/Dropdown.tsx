@@ -9,7 +9,7 @@ import {
     type SVGProps,
 } from "react";
 import { createPortal } from "react-dom";
-import { Check, ChevronDown, Search } from "lucide-react";
+import { Check, ChevronDown, Search, X } from "lucide-react";
 import { cn } from "../../lib/cn";
 import { fieldClass } from "./fieldClass";
 import { useDismiss } from "../../hooks/useDismiss";
@@ -25,12 +25,21 @@ export interface DropdownOption {
     icon?: ComponentType<IconProps>;
     /** A second line in the list, for options that need explaining. */
     hint?: string;
+    /** The choice not to use this at all ("Leave out"). Chosen, the closed
+     *  control is drawn open-sided rather than greyed, which would read as
+     *  disabled, so what's left out stands apart from what's in. */
+    off?: boolean;
 }
 
 interface DropdownProps {
     options: DropdownOption[];
-    value: string;
-    onChange: (value: string) => void;
+    /** One value. Ignored when `values` is given. */
+    value?: string;
+    onChange?: (value: string) => void;
+    /** Several at once: a row ticks or unticks and leaves the menu open.
+     *  The option whose value is "" is "All", and clears them. */
+    values?: string[];
+    onValuesChange?: (values: string[]) => void;
     /** Shown when the value matches no option. */
     placeholder?: string;
     /** Muted words before the value on the closed control, "Sort by" say:
@@ -69,10 +78,15 @@ interface DropdownProps {
  * ours too: arrows move, Enter and Space commit, Escape closes, Home and End
  * jump to the ends.
  */
+/** How many picks the closed control names before counting the rest. */
+const SHOWN_PICKS = 2;
+
 const Dropdown = ({
     options,
-    value,
+    value = "",
     onChange,
+    values,
+    onValuesChange,
     placeholder = "Select",
     lead,
     className,
@@ -118,7 +132,32 @@ const Dropdown = ({
     const focused = useRef(false);
     const listId = useId();
 
-    const selected = options.find((o) => o.value === value);
+    const multi = values !== undefined;
+    const picked = multi
+        ? options.filter((o) => o.value !== "" && values.includes(o.value))
+        : [];
+    const isSelected = (option: DropdownOption) =>
+        multi
+            ? option.value === ""
+                ? picked.length === 0
+                : values.includes(option.value)
+            : option.value === value;
+    /* With several, the closed control names the first two, cut short
+       where they don't fit, and counts the rest beside them, quieter:
+       "Finished, Mastered +1". */
+    const named = picked.slice(0, SHOWN_PICKS).map((o) => o.label);
+    const more = picked.length - named.length;
+    const selected: DropdownOption | undefined = multi
+        ? picked.length === 0
+            ? options.find((o) => o.value === "")
+            : picked.length === 1
+              ? picked[0]
+              : {
+                    value: "",
+                    label: `${named.join(", ")}${more > 0 ? ` +${more}` : ""}`,
+                }
+        : options.find((o) => o.value === value);
+    const instructionsId = useId();
 
     /* Arrowing and committing act on what is on screen, so every index below
        is into the filtered list rather than the full one. */
@@ -127,7 +166,7 @@ const Dropdown = ({
         ? options.filter((o) => o.label.toLowerCase().includes(needle))
         : options;
 
-    const selectedIndex = shown.findIndex((o) => o.value === value);
+    const selectedIndex = shown.findIndex(isSelected);
 
     // Opening lands on what is already chosen, not on the first option.
     useEffect(() => {
@@ -180,18 +219,38 @@ const Dropdown = ({
     // Keep the highlighted option in view when arrowing past the fold.
     useEffect(() => {
         if (!open) return;
-        // The search field, when there is one, is the list's first child.
-        const offset = searchable ? 1 : 0;
+        // The search field and the tick hint come before the options.
+        const offset = (searchable ? 1 : 0) + (multi ? 1 : 0);
         listRef.current?.children[active + offset]?.scrollIntoView({
             block: "nearest",
         });
-    }, [open, active, searchable]);
+    }, [open, active, searchable, multi]);
 
+    /** Takes the option and closes: what a dropdown does. With several,
+     *  a row ticks or unticks and the menu stays, as testers expected a
+     *  second pick and lost the menu; "All" clears them and closes. */
     const commit = (index: number) => {
         const option = shown[index];
         if (!option) return;
-        onChange(option.value);
+        if (multi) {
+            if (option.value !== "") return toggle(index);
+            onValuesChange?.([]);
+        } else onChange?.(option.value);
         close();
+    };
+
+    /** Ticks or unticks it beside the rest, and leaves the menu open. */
+    const toggle = (index: number) => {
+        const option = shown[index];
+        if (!option || !multi) return;
+        if (option.value === "") return onValuesChange?.([]);
+        const next = values.includes(option.value)
+            ? values.filter((v) => v !== option.value)
+            : [...values, option.value];
+        // In the menu's order, so the same choice always reads the same.
+        onValuesChange?.(
+            options.map((o) => o.value).filter((v) => next.includes(v))
+        );
     };
 
     const onKeyDown = (event: KeyboardEvent<HTMLElement>) => {
@@ -223,9 +282,9 @@ const Dropdown = ({
                 return commit(active);
             case " ":
                 // A space is a character while typing a filter.
-                if (searchable) return;
+                if (searchable && query) return;
                 event.preventDefault();
-                return commit(active);
+                return multi ? toggle(active) : commit(active);
             case "Escape":
                 event.preventDefault();
                 return close();
@@ -254,6 +313,7 @@ const Dropdown = ({
                 aria-haspopup="listbox"
                 aria-expanded={open}
                 aria-controls={open ? listId : undefined}
+                aria-describedby={multi ? instructionsId : undefined}
                 {...aria}
                 className={
                     triggerClassName
@@ -265,6 +325,8 @@ const Dropdown = ({
                         : fieldClass(
                               cn(
                                   "flex cursor-pointer items-center gap-2 pr-9 text-left",
+                                  selected?.off &&
+                                      "border-dashed border-content-muted/70 bg-transparent text-content-secondary",
                                   open && "border-brand shadow-glow",
                                   disabled && "cursor-not-allowed"
                               )
@@ -296,8 +358,15 @@ const Dropdown = ({
                                 !selected && "text-content-muted"
                             )}
                         >
-                            {selected?.label ?? placeholder}
+                            {multi && picked.length > 1
+                                ? named.join(", ")
+                                : (selected?.label ?? placeholder)}
                         </span>
+                        {multi && more > 0 && (
+                            <span className="shrink-0 font-mono text-label text-content-muted">
+                                +{more}
+                            </span>
+                        )}
                         <ChevronDown
                             size={14}
                             aria-hidden
@@ -318,6 +387,7 @@ const Dropdown = ({
                         data-leaving={leaving || undefined}
                         id={listId}
                         role="listbox"
+                        aria-multiselectable={multi || undefined}
                         aria-activedescendant={`${listId}-${active}`}
                         /* Fixed and portalled to the body, or a modal clips the
                            menu and counts it toward its scroll height. */
@@ -363,6 +433,25 @@ const Dropdown = ({
                             </li>
                         )}
 
+                        {multi && (
+                            // The pointer's way out; Escape, Tab and the
+                            // control itself close it from the keyboard.
+                            <li
+                                aria-hidden
+                                className="flex items-center justify-between gap-2 pt-0.5 pr-0.5 pb-1 pl-2.5 text-label-sm text-content-muted"
+                            >
+                                Pick as many as you like
+                                <button
+                                    type="button"
+                                    tabIndex={-1}
+                                    onClick={close}
+                                    className="relative grid size-7 cursor-pointer place-items-center rounded-sm text-content-muted transition-colors before:absolute before:-inset-2 before:content-[''] hover:bg-surface-hover hover:text-content"
+                                >
+                                    <X size={15} />
+                                </button>
+                            </li>
+                        )}
+
                         {shown.length === 0 && (
                             <li className="px-2.5 py-3 text-body-sm text-content-muted">
                                 Nothing matches “{query}”.
@@ -371,8 +460,9 @@ const Dropdown = ({
 
                         {shown.map((option, index) => {
                             const Icon = option.icon;
-                            const isSelected = option.value === value;
+                            const on = isSelected(option);
                             const isActive = index === active;
+                            const tickable = multi && option.value !== "";
 
                             return (
                                 <li
@@ -382,7 +472,7 @@ const Dropdown = ({
                                     <button
                                         type="button"
                                         role="option"
-                                        aria-selected={isSelected}
+                                        aria-selected={on}
                                         tabIndex={-1}
                                         onClick={() => commit(index)}
                                         onPointerEnter={() => setActive(index)}
@@ -391,9 +481,27 @@ const Dropdown = ({
                                             isActive
                                                 ? "bg-surface-hover text-content"
                                                 : "text-content-secondary",
-                                            isSelected && "text-content"
+                                            on && "text-content"
                                         )}
                                     >
+                                        {tickable && (
+                                            <span
+                                                aria-hidden
+                                                className={cn(
+                                                    "grid size-4.5 shrink-0 place-items-center rounded-xs border transition-colors",
+                                                    on
+                                                        ? "border-action bg-action text-action-ink"
+                                                        : "border-strong bg-surface"
+                                                )}
+                                            >
+                                                {on && (
+                                                    <Check
+                                                        size={12}
+                                                        strokeWidth={3}
+                                                    />
+                                                )}
+                                            </span>
+                                        )}
                                         {Icon && (
                                             <Icon
                                                 size={15}
@@ -411,7 +519,7 @@ const Dropdown = ({
                                                 </span>
                                             )}
                                         </span>
-                                        {isSelected && (
+                                        {on && !tickable && (
                                             <Check
                                                 size={15}
                                                 aria-hidden
@@ -425,6 +533,11 @@ const Dropdown = ({
                     </ul>,
                     document.body
                 )}
+            {multi && (
+                <span id={instructionsId} className="sr-only">
+                    Enter or Space ticks or unticks an option. Escape closes.
+                </span>
+            )}
         </div>
     );
 };

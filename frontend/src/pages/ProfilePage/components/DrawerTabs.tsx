@@ -1,13 +1,11 @@
-import { useRef, type ReactNode } from "react";
+import type { ReactNode } from "react";
 import {
     GAME_STATUSES,
     STATUS_PRESENTATION,
     type GameStatus,
 } from "../../../constants/gameStatus";
 import { formatCount } from "../../../lib/format";
-import { useOverflowFade } from "../../../hooks/useOverflowFade";
 import { cn } from "../../../lib/cn";
-import { useSlidingIndicator } from "../../../components/ui/useSlidingIndicator";
 
 interface DrawerTabsProps {
     active: GameStatus;
@@ -17,101 +15,95 @@ interface DrawerTabsProps {
     trailing?: ReactNode;
 }
 
-/* The active segment gets the rim but no cast shadow. In a 4px gutter the
-   shadow darkens the space below the pill, which makes the gap above look
-   bigger than the one below even though they're equal. */
+/* What each shelf means, on hover: the lapsed and non-native testers
+   stalled on "backlog" and wondered where a finished game went. */
+const SHELF_MEANING: Record<GameStatus, string> = {
+    played: "Games played before, finished or not",
+    playing: "Games being played right now",
+    backlog: "Games waiting to be started",
+    wishlist: "Games wanted, to buy or play one day",
+};
+
+/**
+ * The shelves as four tiles, as home has them, rather than tabs: a
+ * choice of what to show, kept apart in look from the profile's tabs
+ * above, which go somewhere. The chosen one takes its shelf's colour.
+ */
 const DrawerTabs = ({
     active,
     counts,
     onSelect,
     trailing,
-}: DrawerTabsProps) => {
-    const fade = useOverflowFade<HTMLDivElement>();
-    const tabs = useRef(new Map<GameStatus, HTMLButtonElement | null>());
-    const pill = useRef<HTMLSpanElement>(null);
-    useSlidingIndicator(fade.ref, pill, () => tabs.current.get(active));
+}: DrawerTabsProps) => (
+    <div className="flex flex-wrap items-center justify-between gap-3">
+        <div
+            role="tablist"
+            aria-label="Shelf sections"
+            className="grid w-full grid-cols-4 gap-1.5 sm:flex sm:w-auto sm:flex-wrap sm:gap-2"
+        >
+            {GAME_STATUSES.map((status) => {
+                const { label, accent, chip } = STATUS_PRESENTATION[status];
+                const isActive = status === active;
+                const n = counts[status];
+                const count = n === undefined ? undefined : formatCount(n);
 
-    return (
-        <div className="flex flex-wrap items-center justify-between gap-3">
-            <div
-                role="tablist"
-                aria-label="Shelf sections"
-                ref={fade.ref}
-                onScroll={fade.onScroll}
-                style={fade.style}
-                className="relative grid w-full grid-cols-4 gap-1 rounded-md border border-subtle bg-surface-sunken p-1 [contain:layout] sm:inline-flex sm:w-auto sm:max-w-full sm:overflow-x-auto"
-            >
-                {/* The chosen shelf's plate, sliding between them. */}
-                <span
-                    ref={pill}
-                    aria-hidden
-                    className="pointer-events-none absolute top-0 left-0 rounded-sm bg-surface-raised data-ready:transition-[transform,width,height] data-ready:duration-300 data-ready:ease-in-out-strong"
-                />
-                {GAME_STATUSES.map((status) => {
-                    const {
-                        label,
-                        icon: Icon,
-                        markTone,
-                    } = STATUS_PRESENTATION[status];
-                    const isActive = status === active;
-                    const n = counts[status];
-                    const count = n === undefined ? undefined : formatCount(n);
-
-                    return (
-                        <button
-                            key={status}
-                            ref={(node) => {
-                                tabs.current.set(status, node);
-                            }}
-                            role="tab"
-                            aria-selected={isActive}
-                            onClick={() => onSelect(status)}
+                return (
+                    <button
+                        key={status}
+                        role="tab"
+                        aria-selected={isActive}
+                        title={SHELF_MEANING[status]}
+                        onClick={() => onSelect(status)}
+                        className={cn(
+                            // The count large over its name on a phone, as
+                            // home's shelves are; one line from sm.
+                            "flex min-h-15 min-w-0 cursor-pointer flex-col items-start justify-center gap-1.5 rounded-sm border px-2.5 py-2 text-left transition-colors sm:min-h-10 sm:flex-row sm:items-center sm:gap-2 sm:px-3",
+                            "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand",
+                            isActive
+                                ? chip
+                                : "border-subtle bg-surface-raised text-content-secondary hover:border-strong hover:text-content"
+                        )}
+                    >
+                        <span
                             className={cn(
-                                // Four equal cells on a phone, so Backlog and
-                                // Wishlist aren't scrolled out of sight.
-                                "relative flex min-h-11 min-w-0 cursor-pointer flex-col items-center justify-center gap-0.5 rounded-sm px-1 py-1.5 text-label-sm lift sm:min-h-0 sm:shrink-0 sm:flex-row sm:gap-2 sm:px-3.5 sm:py-2 sm:text-body-sm",
-                                "focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand",
-                                isActive
-                                    ? "font-medium text-content"
-                                    : "text-content-secondary hover:text-content"
+                                "font-display text-lg leading-none font-semibold tabular-nums sm:hidden",
+                                "text-content"
                             )}
                         >
-                            <span className="flex items-center gap-1.5">
-                                <Icon
-                                    size={14}
-                                    aria-hidden
-                                    className={cn(
-                                        "shrink-0",
-                                        isActive && markTone
-                                    )}
-                                />
-                                <span className="font-mono tabular-nums sm:hidden">
-                                    {/* Blank until known: the well is
-                                        already a skeleton's grey. */}
-                                    {count ?? "\u00a0"}
-                                </span>
+                            {/* Blank until known, at the figure's height. */}
+                            {count ?? "\u00a0"}
+                        </span>
+                        <span className="flex min-w-0 items-center gap-1.5 text-label-sm sm:text-body-sm">
+                            <span
+                                aria-hidden
+                                className={cn(
+                                    "size-2 shrink-0 rounded-[2px]",
+                                    accent
+                                )}
+                            />
+                            {/* Trimmed to its capitals, as the count is, so
+                                the two centre on what the eye sees. */}
+                            <span
+                                className={cn(
+                                    "cap-box",
+                                    isActive && "font-medium"
+                                )}
+                            >
+                                {label}
                             </span>
-                            <span className="truncate">{label}</span>
-                            {count !== undefined && (
-                                <span
-                                    className={cn(
-                                        "hidden rounded-full px-1.5 font-mono text-label-sm tabular-nums sm:inline",
-                                        isActive
-                                            ? "bg-surface-sunken text-content-secondary"
-                                            : "text-content-muted"
-                                    )}
-                                >
-                                    {count}
-                                </span>
-                            )}
-                        </button>
-                    );
-                })}
-            </div>
-
-            {trailing}
+                        </span>
+                        {count !== undefined && (
+                            <span className="cap-box hidden font-mono text-label-sm text-content-muted tabular-nums sm:block">
+                                {count}
+                            </span>
+                        )}
+                    </button>
+                );
+            })}
         </div>
-    );
-};
+
+        {trailing}
+    </div>
+);
 
 export default DrawerTabs;

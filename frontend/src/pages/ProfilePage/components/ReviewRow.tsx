@@ -25,8 +25,7 @@ const ReviewRow = ({
         <Link
             to={`/game/${review.game.id}#review-${review.id}`}
             className={cn(
-                "flex gap-3 rounded-md p-2 lift hover:bg-surface-hover",
-                pin && "pr-12"
+                "flex gap-3 rounded-md p-2 lift hover:bg-surface-hover"
             )}
         >
             <GameCover
@@ -40,7 +39,14 @@ const ReviewRow = ({
             />
 
             <span className="min-w-0 flex-1">
-                <span className="flex flex-wrap items-baseline gap-x-2.5 gap-y-1">
+                {/* Room for the pin beside the title alone: the words
+                    under it have the row's whole width. */}
+                <span
+                    className={cn(
+                        "flex flex-wrap items-baseline gap-x-2.5 gap-y-1",
+                        pin && "pr-10"
+                    )}
+                >
                     <span className="font-display text-base leading-tight text-content sm:text-lg">
                         {review.game.title}
                     </span>
@@ -52,7 +58,7 @@ const ReviewRow = ({
                 {review.containsSpoilers ? (
                     <SpoilerNote className="mt-1.5" />
                 ) : (
-                    <span className="mt-1.5 line-clamp-3 block text-sm leading-relaxed text-content-secondary">
+                    <span className="mt-1.5 line-clamp-3 text-sm leading-relaxed text-content-secondary">
                         {review.body}
                     </span>
                 )}

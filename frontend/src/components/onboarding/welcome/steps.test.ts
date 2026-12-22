@@ -9,7 +9,8 @@ describe("welcome steps", () => {
     });
 
     it("goes on in order and stays on the last", () => {
-        expect(nextStep("you")).toBe("games");
+        expect(nextStep("you")).toBe("privacy");
+        expect(nextStep("privacy")).toBe("games");
         expect(nextStep("tour")).toBe("done");
         expect(nextStep("done")).toBe("done");
     });

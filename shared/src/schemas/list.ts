@@ -11,6 +11,14 @@ export const MAX_LIST_COVERS = 4;
 export const LIST_NAME_MAX = 80;
 export const LIST_DESCRIPTION_MAX = 500;
 
+/** What a list is: games in any order, in places, or in tiers. */
+export const LIST_KINDS = ["list", "ranked", "tier"] as const;
+export type ListKind = (typeof LIST_KINDS)[number];
+
+/** A tier list's tiers, best first. A game in none is unplaced. */
+export const TIERS = ["s", "a", "b", "c", "d", "f"] as const;
+export type Tier = (typeof TIERS)[number];
+
 const uniqueIds = (max: number) =>
   z
     .array(z.number().int().positive())
@@ -24,6 +32,8 @@ const ListFieldsSchema = z.object({
   /** None until its owner picks one. */
   colour: ProfileAccentSchema.nullable(),
   ranked: z.boolean(),
+  /** Wins over ranked when both come; ranked alone is from an older tab. */
+  kind: z.enum(LIST_KINDS),
 });
 
 export const CreateListSchema = ListFieldsSchema.partial({
@@ -31,6 +41,7 @@ export const CreateListSchema = ListFieldsSchema.partial({
   visibility: true,
   colour: true,
   ranked: true,
+  kind: true,
 })
   .extend({
     /** Games to start it with: Add to list's "New list" passes the one. */
@@ -51,6 +62,28 @@ export type UpdateListInput = z.infer<typeof UpdateListSchema>;
 export const SetListGamesSchema = z
   .object({ gameIds: uniqueIds(MAX_LIST_GAMES) })
   .strict();
+
+/** A tier list's games, in order, each with its tier or null for
+ *  unplaced. Leaving one out removes it. */
+export const SetListTiersSchema = z
+  .object({
+    games: z
+      .array(
+        z
+          .object({
+            gameId: z.number().int().positive(),
+            tier: z.enum(TIERS).nullable(),
+          })
+          .strict(),
+      )
+      .max(MAX_LIST_GAMES)
+      .refine(
+        (games) => new Set(games.map((g) => g.gameId)).size === games.length,
+        "Each game once",
+      ),
+  })
+  .strict();
+export type SetListTiersInput = z.infer<typeof SetListTiersSchema>;
 
 export const AddListGameSchema = z
   .object({ gameId: z.number().int().positive() })
@@ -102,6 +135,7 @@ export interface GameListSummary {
   visibility: ProfileVisibility;
   colour: ProfileAccent | null;
   ranked: boolean;
+  kind: ListKind;
   gameCount: number;
   voteCount: number;
   votedByViewer: boolean;
@@ -118,6 +152,8 @@ export interface GameListEntry {
   game: Game;
   /** Its place, from 1. */
   rank: number;
+  /** On a tier list, its tier; null while unplaced, and on other lists. */
+  tier: Tier | null;
   addedAt: string;
 }
 
@@ -137,11 +173,13 @@ export interface MyListOption {
   gameCount: number;
   /** The game asked about is in it. */
   hasGame: boolean;
+  /** Up to four, as a list's card shows them. Absent from an older API. */
+  covers?: ListCover[];
 }
 
 /* Raised whenever the picture's design or wording changes: a versioned URL
    is cached, so a list nobody has touched would keep its old picture. */
-const LIST_IMAGE_REVISION = 3;
+const LIST_IMAGE_REVISION = 5;
 
 /** The `v` a list's shared picture carries. */
 export const listImageVersion = (updatedAt: string): string =>

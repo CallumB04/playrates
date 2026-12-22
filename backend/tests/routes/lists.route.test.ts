@@ -53,9 +53,17 @@ const setup = (overrides: object = {}) => {
       .put(`/api/v1/me/lists/${id}/games`)
       .set(as(user))
       .send({ gameIds });
+  const setTiers = (
+    id: number,
+    games: { gameId: number; tier: string | null }[],
+    user: string | null = USER_A,
+  ) => {
+    const req = request(app).put(`/api/v1/me/lists/${id}/tiers`);
+    return (user ? req.set(as(user)) : req).send({ games });
+  };
   const vote = (id: number, user: string) =>
     request(app).post(`/api/v1/lists/${id}/vote`).set(as(user));
-  return { ...built, app, create, get, patch, setGames, vote };
+  return { ...built, app, create, get, patch, setGames, setTiers, vote };
 };
 
 const titles = (list: { games: { game: { title: string } }[] }) =>
@@ -81,6 +89,13 @@ describe("making a list", () => {
     });
     expect(titles(list)).toEqual(["Game 3", "Game 1"]);
     expect(list.games.map((e: { rank: number }) => e.rank)).toEqual([1, 2]);
+  });
+
+  it("starts it at its owner's profile visibility, never wider", async () => {
+    const { create } = setup({
+      profiles: [buildProfile({ profile_visibility: "friends" })],
+    });
+    expect((await create({ name: "Mine" })).visibility).toBe("friends");
   });
 
   it("refuses a game that isn't there, and an adult one", async () => {
@@ -222,6 +237,118 @@ describe("a list's games and covers", () => {
     ]);
     expect((await setGames(id, [1], USER_B)).status).toBe(404);
     expect((await patch(id, { name: "Mine now" }, USER_B)).status).toBe(404);
+  });
+});
+
+const tiersOf = (list: {
+  games: { game: { title: string }; tier: string | null }[];
+}) => list.games.map((e) => `${e.game.title}:${e.tier ?? "-"}`);
+
+describe("a tier list", () => {
+  it("starts every game unplaced", async () => {
+    const { create } = setup();
+    const list = await create({ name: "Tiers", kind: "tier", gameIds: [1, 2] });
+    expect(list).toMatchObject({ kind: "tier", ranked: false });
+    expect(tiersOf(list)).toEqual(["Game 1:-", "Game 2:-"]);
+  });
+
+  it("puts games in their tiers, best first, whatever order they come in", async () => {
+    const { create, setTiers } = setup();
+    const list = await create({
+      name: "Tiers",
+      kind: "tier",
+      gameIds: [1, 2, 3, 4],
+    });
+
+    const res = await setTiers(list.id, [
+      { gameId: 4, tier: null },
+      { gameId: 3, tier: "b" },
+      { gameId: 1, tier: "s" },
+      { gameId: 2, tier: "s" },
+    ]);
+
+    expect(res.status).toBe(200);
+    expect(tiersOf(res.body)).toEqual([
+      "Game 1:s",
+      "Game 2:s",
+      "Game 3:b",
+      "Game 4:-",
+    ]);
+  });
+
+  it("drops a game left out, as setting a list's games does", async () => {
+    const { create, setTiers } = setup();
+    const list = await create({ name: "Tiers", kind: "tier", gameIds: [1, 2] });
+    const res = await setTiers(list.id, [{ gameId: 2, tier: "a" }]);
+    expect(tiersOf(res.body)).toEqual(["Game 2:a"]);
+  });
+
+  it("refuses tiers on a list that isn't a tier list", async () => {
+    const { create, setTiers } = setup();
+    const list = await create({ name: "Plain", gameIds: [1] });
+    const res = await setTiers(list.id, [{ gameId: 1, tier: "s" }]);
+    expect(res.status).toBe(422);
+  });
+
+  it("refuses an unknown tier, a game twice and an adult game", async () => {
+    const { create, setTiers } = setup();
+    const list = await create({ name: "Tiers", kind: "tier", gameIds: [1] });
+    expect((await setTiers(list.id, [{ gameId: 1, tier: "e" }])).status).toBe(
+      422,
+    );
+    expect(
+      (
+        await setTiers(list.id, [
+          { gameId: 1, tier: "s" },
+          { gameId: 1, tier: "a" },
+        ])
+      ).status,
+    ).toBe(422);
+    expect((await setTiers(list.id, [{ gameId: 9, tier: "s" }])).status).toBe(
+      422,
+    );
+  });
+
+  it("is changed only by its owner, and never signed out", async () => {
+    const { create, setTiers } = setup();
+    const list = await create({ name: "Tiers", kind: "tier", gameIds: [1] });
+    const move = [{ gameId: 1, tier: "s" }];
+    expect((await setTiers(list.id, move, USER_B)).status).toBe(404);
+    expect((await setTiers(list.id, move, null)).status).toBe(401);
+  });
+
+  it("starts its games unplaced again when it becomes a tier list, and when it stops being one", async () => {
+    const { create, patch, setTiers } = setup();
+    const list = await create({ name: "Mine", gameIds: [1, 2] });
+
+    const tiered = (await patch(list.id, { kind: "tier" })).body;
+    expect(tiered.kind).toBe("tier");
+    expect(tiersOf(tiered)).toEqual(["Game 1:-", "Game 2:-"]);
+
+    await setTiers(list.id, [
+      { gameId: 2, tier: "s" },
+      { gameId: 1, tier: "a" },
+    ]);
+    const plain = (await patch(list.id, { kind: "ranked" })).body;
+    expect(plain).toMatchObject({ kind: "ranked", ranked: true });
+    // S down to F is kept as the order.
+    expect(tiersOf(plain)).toEqual(["Game 2:-", "Game 1:-"]);
+  });
+
+  it("stays a tier list, tiers and all, when an older tab saves ranked off or reorders", async () => {
+    const { create, patch, setGames, setTiers } = setup();
+    const list = await create({ name: "Tiers", kind: "tier", gameIds: [1, 2] });
+    await setTiers(list.id, [
+      { gameId: 1, tier: "s" },
+      { gameId: 2, tier: "c" },
+    ]);
+
+    const saved = (await patch(list.id, { name: "Renamed", ranked: false }))
+      .body;
+    expect(saved).toMatchObject({ kind: "tier", name: "Renamed" });
+
+    const reordered = (await setGames(list.id, [2, 1])).body;
+    expect(tiersOf(reordered)).toEqual(["Game 2:c", "Game 1:s"]);
   });
 });
 
@@ -392,6 +519,24 @@ describe("lists beyond a profile", () => {
     ).toEqual([
       ["Doesn't", false],
       ["Has it", true],
+    ]);
+  });
+
+  it("gives each of your lists its covers, as its card has them", async () => {
+    const { app, create } = setup();
+    await create({ name: "Two", gameIds: [1, 2] });
+    await create({ name: "None" });
+
+    const { body } = await request(app).get("/api/v1/me/lists").set(as(USER_A));
+
+    expect(
+      body.map((l: { name: string; covers: { id: number }[] }) => [
+        l.name,
+        l.covers.map((c) => c.id),
+      ]),
+    ).toEqual([
+      ["None", []],
+      ["Two", [1, 2]],
     ]);
   });
 });

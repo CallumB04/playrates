@@ -1,4 +1,4 @@
-import type { ReviewSort } from "@playrates/shared";
+import type { ReviewSort, RichTextDoc } from "@playrates/shared";
 import type { Db } from "../../config/supabase.js";
 import type { ReviewRow } from "../../types/database.types.js";
 import type { ReactionRepo } from "../../lib/reactions.js";
@@ -65,7 +65,12 @@ export interface ReviewsRepository {
     userId: string,
     gameId: number,
     logId: number,
-    patch: { body: string; is_public: boolean; contains_spoilers: boolean },
+    patch: {
+      body: string;
+      rich_body: RichTextDoc | null;
+      is_public: boolean;
+      contains_spoilers: boolean;
+    },
   ): Promise<{ row: ReviewRowJoined; created: boolean }>;
   remove(id: number): Promise<void>;
   findById(id: number): Promise<ReviewRowJoined | null>;

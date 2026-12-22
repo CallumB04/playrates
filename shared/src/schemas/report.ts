@@ -18,6 +18,7 @@ export const REPORT_REASONS = [
   "hate",
   "sexual",
   "illegal",
+  "underage",
   "other",
 ] as const;
 export type ReportReason = (typeof REPORT_REASONS)[number];
@@ -29,6 +30,7 @@ export const REPORT_REASON_LABELS: Record<ReportReason, string> = {
   hate: "Hateful or abusive",
   sexual: "Sexual content",
   illegal: "Something illegal",
+  underage: "May be under 13",
   other: "Something else",
 };
 

@@ -17,6 +17,7 @@ import {
     Smartphone,
     Sun,
     TriangleAlert,
+    HardDriveDownload,
     UserRound,
 } from "lucide-react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
@@ -42,6 +43,7 @@ import {
     type AboutVisibility,
     type EmailPrefs,
     type EmailScope,
+    type FriendRequestsFrom,
     type ProfileVisibility,
     type UpdateProfileInput,
 } from "@playrates/shared";
@@ -51,10 +53,15 @@ import ConfirmItsYouModal, {
     type ConfirmPurpose,
 } from "./settings/ConfirmItsYouModal";
 import SettingsNav, { type SettingsSection } from "./settings/SettingsNav";
+import BlockedList from "./settings/BlockedList";
 import Button from "../components/ui/Button";
 import { buttonClass } from "../components/ui/buttonClass";
 import Card from "../components/ui/Card";
 import Toggle from "../components/ui/Toggle";
+import {
+    setQuietCelebrations,
+    useQuietCelebrations,
+} from "../lib/celebrations";
 import EmptyPlate from "../components/ui/EmptyPlate";
 import UsernameRow from "./settings/UsernameRow";
 import { useAppDevice, type PushState } from "./settings/useAppDevice";
@@ -80,6 +87,7 @@ const SECTIONS: SettingsSection[] = [
     { id: "emails", label: "Emails", icon: Mail },
     { id: "app", label: "App", icon: Smartphone },
     { id: "content", label: "Content", icon: SlidersHorizontal },
+    { id: "your-data", label: "Your data", icon: HardDriveDownload },
     { id: "account-closure", label: "Close account", icon: TriangleAlert },
 ];
 
@@ -94,7 +102,9 @@ const Title = ({ label, help }: Omit<SettingProps, "children">) => (
     <div className="min-w-0">
         <p className="text-body-sm font-medium text-content">{label}</p>
         {help && (
-            <p className="mt-0.5 text-label-sm text-content-muted">{help}</p>
+            <p className="mt-0.5 text-label text-content-muted sm:text-label-sm">
+                {help}
+            </p>
         )}
     </div>
 );
@@ -184,6 +194,7 @@ const SettingsPage = () => {
     const { user, session, signOut } = useAuth();
     const { openLogin } = useAccountForm();
     const { preference, setPreference } = useTheme();
+    const quietCelebrations = useQuietCelebrations();
     const notify = useNotify();
     const device = useAppDevice();
     const update = useUpdateProfile();
@@ -228,6 +239,7 @@ const SettingsPage = () => {
                 blob,
                 `playrates-${user?.username ?? "account"}-${day}.json`
             );
+            notify("Your data is in your downloads", "success");
         },
         onError: (error) =>
             needsSignIn(error)
@@ -278,6 +290,12 @@ const SettingsPage = () => {
     );
     const [profileVisibility, setProfileVisibility] =
         useState<ProfileVisibility>(user?.profileVisibility ?? "everyone");
+    const [onBoards, setOnBoards] = useState(
+        user?.showOnLeaderboards ?? true
+    );
+    const [requestsFrom, setRequestsFrom] = useState<FriendRequestsFrom>(
+        user?.friendRequestsFrom ?? "everyone"
+    );
     const [aboutVisibility, setAboutVisibility] = useState<AboutVisibility>(
         user?.aboutVisibility ?? DEFAULT_ABOUT_VISIBILITY
     );
@@ -290,6 +308,8 @@ const SettingsPage = () => {
         setHideOnline(user?.hideOnline ?? false);
         setHideFromSearch(user?.hideFromSearch ?? false);
         setProfileVisibility(user?.profileVisibility ?? "everyone");
+        setRequestsFrom(user?.friendRequestsFrom ?? "everyone");
+        setOnBoards(user?.showOnLeaderboards ?? true);
         setAboutVisibility(user?.aboutVisibility ?? DEFAULT_ABOUT_VISIBILITY);
         setEmailPrefs(user?.emailPrefs ?? resolveEmailPrefs(null));
     }, [user]);
@@ -467,6 +487,25 @@ const SettingsPage = () => {
                         />
                     </Setting>
                     <Setting
+                        label="Show me on leaderboards"
+                        help="Off, you keep your place but your name is hidden."
+                    >
+                        <Toggle
+                            checked={onBoards}
+                            onChange={(next) =>
+                                saveToggle(
+                                    { showOnLeaderboards: next },
+                                    next,
+                                    setOnBoards,
+                                    onBoards
+                                )
+                            }
+                            label="Show me on leaderboards"
+                            labelPosition="hidden"
+                            disabled={update.isPending}
+                        />
+                    </Setting>
+                    <Setting
                         label="Hide from search engines"
                         help="You stay visible on PlayRates."
                     >
@@ -485,6 +524,35 @@ const SettingsPage = () => {
                             disabled={update.isPending}
                         />
                     </Setting>
+                </Group>
+                <Group title="Friends">
+                    <Setting wide label="Who can send you friend requests">
+                        <SegmentedChoice
+                            label="Who can send you friend requests"
+                            segments={[
+                                { value: "everyone", label: "Everyone" },
+                                {
+                                    value: "friends_of_friends",
+                                    label: "Friends of friends",
+                                },
+                                { value: "nobody", label: "Nobody" },
+                            ]}
+                            value={requestsFrom}
+                            onChange={(next) =>
+                                saveToggle(
+                                    { friendRequestsFrom: next },
+                                    next,
+                                    setRequestsFrom,
+                                    requestsFrom
+                                )
+                            }
+                        />
+                    </Setting>
+                </Group>
+                <Group title="Blocked">
+                    <div>
+                        <BlockedList />
+                    </div>
                 </Group>
                 <Group title="About details">
                     <div>
@@ -633,22 +701,60 @@ const SettingsPage = () => {
                         onChange={setPreference}
                     />
                 </Setting>
+                <Setting
+                    label="Quieter celebrations"
+                    help="A new level comes as a note in the corner, not a popup, and XP goes unsaid. On this device."
+                >
+                    <Toggle
+                        checked={quietCelebrations}
+                        onChange={setQuietCelebrations}
+                        label="Quieter celebrations"
+                        labelPosition="hidden"
+                    />
+                </Setting>
             </Group>
-            {steamAvailable && (
-                <Group title="Import">
+            </>
+        ),
+
+        "your-data": (
+            <>
+                <Group>
                     <Setting
-                        label="Steam library"
-                        help="Bring in the games you own on Steam. You choose what goes on your shelves."
+                        wide
+                        label="Download your data"
+                        help="Everything PlayRates keeps about you, in one file: your profile, games, reviews, lists, friends, threads, notifications and settings."
                     >
                         <Button
                             variant="secondary"
-                            onClick={() => setImportingSteam(true)}
+                            className="w-full sm:w-auto"
+                            onClick={() => confirmThen("export")}
+                            disabled={exportData.isPending}
                         >
-                            Import
+                            {exportData.isPending
+                                ? "Preparing…"
+                                : exportData.isSuccess
+                                  ? "Download again"
+                                  : "Download"}
                         </Button>
                     </Setting>
                 </Group>
-            )}
+                {steamAvailable && (
+                    <Group title="Import">
+                        <Setting
+                            wide
+                            label="Import from Steam"
+                            help="Bring in the games you own on Steam. You choose what goes on your shelves."
+                        >
+                            <Button
+                                variant="secondary"
+                                className="w-full sm:w-auto"
+                                onClick={() => setImportingSteam(true)}
+                            >
+                                Import
+                            </Button>
+                        </Setting>
+                    </Group>
+                )}
             </>
         ),
 
@@ -665,10 +771,9 @@ const SettingsPage = () => {
                     <Button
                         variant="secondary"
                         className="w-full sm:w-auto"
-                        onClick={() => confirmThen("export")}
-                        disabled={exportData.isPending}
+                        onClick={() => setSection("your-data")}
                     >
-                        {exportData.isPending ? "Exporting…" : "Export my data"}
+                        Download your data first
                     </Button>
                     <Button
                         variant="danger"

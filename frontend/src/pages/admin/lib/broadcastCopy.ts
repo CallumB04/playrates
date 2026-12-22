@@ -1,5 +1,5 @@
 import type { EmailAudience } from "@playrates/shared";
-import { formatCount } from "../../../lib/format";
+import { formatCount, plural } from "../../../lib/format";
 
 /* What the admin is told around a broadcast, the same wherever one is sent
    from: the announcement form, the patch notes list and the entry itself. */
@@ -8,7 +8,7 @@ import { formatCount } from "../../../lib/format";
 export const emailedTo = (audience: EmailAudience | undefined) => {
     if (!audience) return "everyone with news emails on";
     const n = audience.newsSubscribers;
-    return `${formatCount(n)} ${n === 1 ? "member" : "members"}`;
+    return `${formatCount(n)} ${plural(n, "member")}`;
 };
 
 export const testNotice = (email: boolean) =>

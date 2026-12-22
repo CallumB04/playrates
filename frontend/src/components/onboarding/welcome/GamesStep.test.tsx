@@ -45,6 +45,66 @@ describe("GamesStep", () => {
         await waitFor(() => expect(searched).toContain("penti"));
     });
 
+    it("ranks a search by how well it matches, the most logged without one", async () => {
+        const sorts: (string | null)[] = [];
+        server.use(
+            http.get(`${API_BASE}/games`, ({ request }) => {
+                const params = new URL(request.url).searchParams;
+                sorts.push(`${params.get("search")}:${params.get("sort")}`);
+                return HttpResponse.json(paginated([buildGame({ id: 1 })]));
+            })
+        );
+        renderWithProviders(
+            <GamesStep
+                titleId="t"
+                preview
+                onNext={vi.fn()}
+                onPass={vi.fn()}
+                onLeave={vi.fn()}
+            />
+        );
+        await waitFor(() => expect(sorts).toContain("null:logged"));
+        await userEvent.type(
+            screen.getByLabelText("Search for a game"),
+            "halo"
+        );
+
+        await waitFor(() => expect(sorts).toContain("halo:relevance"));
+    });
+
+    it("leaves games rated for adults out of the first grid, but not out of a search", async () => {
+        const asked: { search: string | null; forTeens: string | null }[] = [];
+        server.use(
+            http.get(`${API_BASE}/games`, ({ request }) => {
+                const params = new URL(request.url).searchParams;
+                asked.push({
+                    search: params.get("search"),
+                    forTeens: params.get("forTeens"),
+                });
+                return HttpResponse.json(paginated([buildGame({ id: 1 })]));
+            })
+        );
+        renderWithProviders(
+            <GamesStep
+                titleId="t"
+                preview
+                onNext={vi.fn()}
+                onPass={vi.fn()}
+                onLeave={vi.fn()}
+            />
+        );
+        await waitFor(() =>
+            expect(asked[0]).toEqual({ search: null, forTeens: "true" })
+        );
+        await userEvent.type(
+            screen.getByLabelText("Search for a game"),
+            "doom"
+        );
+        await waitFor(() =>
+            expect(asked).toContainEqual({ search: "doom", forTeens: null })
+        );
+    });
+
     it("asks once typing pauses, not for every letter", async () => {
         const searched: (string | null)[] = [];
         server.use(

@@ -23,6 +23,9 @@ declare global {
       valid?: ValidatedRequest;
       id?: string;
       log?: Logger;
+      /** The bearer token's account, once checked by identifyCaller, so
+       *  rate limits count per account and requireAuth needn't check again. */
+      caller?: { token: string; payload: import("jose").JWTPayload };
     }
   }
 }

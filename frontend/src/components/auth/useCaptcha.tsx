@@ -28,6 +28,9 @@ export interface Captcha {
  * it. With no site key configured nothing renders and requests go without a
  * token, which is right only where Supabase isn't asking for one.
  */
+const isCaptchaFailure = (error: unknown) =>
+    isAuthError(error) && error.code === "captcha_failed";
+
 export const useCaptcha = (): Captcha => {
     const { theme } = useTheme();
     const widget = useRef<TurnstileInstance>(undefined);
@@ -38,11 +41,23 @@ export const useCaptcha = (): Captcha => {
     const [message, setMessage] = useState<string>();
     const siteKey = env.turnstileSiteKey;
 
+    /* No key in this build, a branch preview say, while the project still
+       asks for a check: said as that, not as a wrong password. */
     if (!siteKey) {
         return {
-            field: null,
+            field: message ? (
+                <p role="alert" className="text-label text-danger">
+                    {message}
+                </p>
+            ) : null,
             getToken: async () => undefined,
-            handled: () => false,
+            handled: (error) => {
+                if (!isCaptchaFailure(error)) return false;
+                setMessage(
+                    "This copy of PlayRates can’t run the bot check, so it can’t log you in."
+                );
+                return true;
+            },
             reset: () => {},
         };
     }
@@ -106,9 +121,7 @@ export const useCaptcha = (): Captcha => {
             return next ?? unavailable();
         },
         handled: (error) => {
-            if (!isAuthError(error) || error.code !== "captcha_failed") {
-                return false;
-            }
+            if (!isCaptchaFailure(error)) return false;
             setMessage("The bot check didn’t pass. Please try again.");
             return true;
         },

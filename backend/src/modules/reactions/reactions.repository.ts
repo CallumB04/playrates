@@ -23,15 +23,16 @@ export const createReactionRepo = (
     );
   },
 
-  async all(ids) {
+  async all(ids, excluding) {
     const tallies = new Map<number, string[]>();
     if (ids.length === 0) return tallies;
     const { data, error } = await db
       .from(table)
-      .select(`${column}, reaction`)
+      .select(`${column}, reaction, user_id`)
       .in(column, ids);
     if (error) throw error;
     for (const r of (data ?? []) as unknown as Record<string, unknown>[]) {
+      if (excluding?.has(String(r.user_id))) continue;
       const id = Number(r[column]);
       tallies.set(id, [...(tallies.get(id) ?? []), String(r.reaction)]);
     }

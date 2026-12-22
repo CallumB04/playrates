@@ -13,6 +13,7 @@ import {
 import { renderWithProviders } from "../../../test/renderWithProviders";
 import WelcomeFlow from "./WelcomeFlow";
 import WelcomeGate from "../WelcomeGate";
+import { resetRetries } from "../../../lib/retryUntilSaved";
 
 const API = "http://localhost:3000/api/v1";
 
@@ -26,6 +27,8 @@ let writes: { method: string; url: string; body: unknown }[];
 
 beforeEach(() => {
     sessionStorage.clear();
+    localStorage.clear();
+    resetRetries();
     auth.user = buildProfile({
         username: "newplayer",
         firstName: null,
@@ -94,17 +97,32 @@ describe("WelcomeFlow", () => {
         );
         await userEvent.click(screen.getByRole("button", { name: "Continue" }));
 
-        expect(await heading("Games you’ve played")).toBeInTheDocument();
+        expect(await heading("Who can see your profile?")).toBeInTheDocument();
+        // Hidden unless they choose to show it.
         expect(writes[0]).toMatchObject({
             method: "PATCH",
             body: {
                 firstName: "Callum",
-                aboutVisibility: { firstName: "everyone" },
+                aboutVisibility: { firstName: "private" },
             },
         });
     });
 
-    it("keeps the name hidden when asked to as it's given", async () => {
+    it("moves focus to each new step's heading, so it's heard", async () => {
+        land();
+        await waitFor(() =>
+            expect(
+                screen.getByRole("heading", {
+                    name: "What should we call you?",
+                })
+            ).toHaveFocus()
+        );
+        await userEvent.click(screen.getByRole("button", { name: "Continue" }));
+        const next = await heading("Who can see your profile?");
+        await waitFor(() => expect(next).toHaveFocus());
+    });
+
+    it("shows the name when asked to as it's given", async () => {
         land();
         await userEvent.type(
             await screen.findByLabelText("First name"),
@@ -114,10 +132,50 @@ describe("WelcomeFlow", () => {
             screen.getByRole("switch", { name: "Show it on my profile" })
         );
         await userEvent.click(screen.getByRole("button", { name: "Continue" }));
+        await heading("Who can see your profile?");
+        expect(writes[0]).toMatchObject({
+            body: { aboutVisibility: { firstName: "everyone" } },
+        });
+    });
+
+    it("asks who can see the profile, friends to start with, then goes on to the games", async () => {
+        land("privacy");
+        await heading("Who can see your profile?");
+        expect(screen.getByRole("radio", { name: "Friends" })).toBeChecked();
+        expect(
+            screen.queryByRole("button", { name: "Skip for now" })
+        ).not.toBeInTheDocument();
+        await userEvent.click(screen.getByRole("radio", { name: "Only me" }));
+        await userEvent.click(
+            screen.getByRole("switch", { name: "Show when I’m online" })
+        );
+        await userEvent.click(screen.getByRole("button", { name: "Continue" }));
         await heading("Games you’ve played");
         expect(writes[0]).toMatchObject({
-            body: { aboutVisibility: { firstName: "private" } },
+            method: "PATCH",
+            body: { profileVisibility: "private", hideOnline: true },
         });
+    });
+
+    it("stays on the privacy step when saving it fails", async () => {
+        server.use(
+            http.patch(
+                `${API}/profiles/me`,
+                () => new HttpResponse(null, { status: 500 })
+            )
+        );
+        land("privacy");
+        await userEvent.click(
+            await screen.findByRole("button", { name: "Continue" })
+        );
+        await waitFor(() =>
+            expect(
+                screen.getByRole("button", { name: "Continue" })
+            ).toBeEnabled()
+        );
+        expect(
+            screen.getByRole("heading", { name: "Who can see your profile?" })
+        ).toBeInTheDocument();
     });
 
     it("writes nothing when going on with nothing filled in, or skipping", async () => {
@@ -125,6 +183,8 @@ describe("WelcomeFlow", () => {
         await userEvent.click(
             await screen.findByRole("button", { name: "Continue" })
         );
+        await heading("Who can see your profile?");
+        land("games");
         await heading("Games you’ve played");
         await userEvent.click(
             screen.getByRole("button", { name: "Skip for now" })
@@ -177,6 +237,64 @@ describe("WelcomeFlow", () => {
         );
     });
 
+    it("stays on the games after a failed save, with only those to try again", async () => {
+        let refuse = true;
+        server.use(
+            http.post(`${API}/me/logs`, () =>
+                refuse
+                    ? HttpResponse.json(
+                          { error: { code: "rate_limited", message: "x" } },
+                          { status: 429 }
+                      )
+                    : HttpResponse.json(buildGameLog())
+            )
+        );
+        land("games");
+        await userEvent.click(
+            await screen.findByRole("button", { name: "Portal 2" })
+        );
+        await userEvent.click(
+            screen.getByRole("button", { name: "Add 1 game" })
+        );
+
+        const again = await screen.findByRole("button", { name: "Try again" });
+        expect(
+            screen.getByRole("heading", { name: "Games you’ve played" })
+        ).toBeInTheDocument();
+        expect(
+            screen.getByRole("button", { name: "Portal 2" })
+        ).toHaveAttribute("aria-pressed", "true");
+
+        refuse = false;
+        await userEvent.click(again);
+        await heading("Add your ratings");
+    });
+
+    it("says what Skip drops before dropping the games picked", async () => {
+        land("games");
+        await userEvent.click(
+            await screen.findByRole("button", { name: "Portal 2" })
+        );
+        await userEvent.click(
+            screen.getByRole("button", { name: "Skip for now" })
+        );
+
+        expect(
+            screen.getByText("Skipping won’t add the 1 game you picked.")
+        ).toBeInTheDocument();
+        await userEvent.click(
+            screen.getByRole("button", { name: "Skip anyway" })
+        );
+        /* On past the games. Not "Add your ratings": with nothing unrated
+           that step passes itself over at once, and catching it was luck. */
+        await waitFor(() =>
+            expect(
+                screen.queryByRole("heading", { name: "Games you’ve played" })
+            ).toBeNull()
+        );
+        expect(paths()).not.toContain("POST /api/v1/me/logs");
+    });
+
     it("asks for ratings of the games played without one, saving each", async () => {
         server.use(
             http.get(`${API}/me/shelf`, () =>
@@ -195,7 +313,7 @@ describe("WelcomeFlow", () => {
             name: "The Witcher 3: Wild Hunt",
         });
         meter.focus();
-        await userEvent.keyboard("{ArrowRight}");
+        await userEvent.keyboard("{ArrowRight}{ArrowRight}{ArrowRight}");
         await waitFor(() =>
             expect(writes).toContainEqual(
                 expect.objectContaining({
@@ -204,6 +322,12 @@ describe("WelcomeFlow", () => {
                 })
             )
         );
+        // Once, with where the arrows stopped, not a save per step.
+        const saves = writes.filter((w) => w.url === "/api/v1/me/logs/31");
+        expect(saves).toHaveLength(1);
+        expect(saves[0].body).toEqual({
+            rating: Number(meter.getAttribute("aria-valuenow")),
+        });
     });
 
     it("walks the tour a card at a time, then finishes and marks it seen", async () => {
@@ -268,6 +392,30 @@ describe("WelcomeFlow", () => {
         await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
     });
 
+    it("doesn't come back when finishing it failed to save, and saves it later", async () => {
+        let refuse = true;
+        server.use(
+            http.post(`${API}/profiles/me/onboarded`, () =>
+                refuse
+                    ? new HttpResponse(null, { status: 500 })
+                    : HttpResponse.json(buildProfile())
+            )
+        );
+        sessionStorage.setItem("pr_welcome_step", "done");
+        const first = renderWithProviders(<WelcomeGate />);
+        await userEvent.click(
+            await screen.findByRole("button", { name: "Let’s go" })
+        );
+        await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+        first.unmount();
+
+        // A reload, with the server still saying it was never finished.
+        refuse = false;
+        renderWithProviders(<WelcomeGate />);
+        await new Promise((resolve) => setTimeout(resolve, 50));
+        expect(screen.queryByRole("dialog")).toBeNull();
+    });
+
     it("stays shut for someone already welcomed, and over the join pages", () => {
         auth.user = buildProfile({ onboardedAt: "2026-01-01T00:00:00.000Z" });
         renderWithProviders(<WelcomeGate />);
@@ -284,6 +432,8 @@ describe("WelcomeFlow", () => {
             await screen.findByLabelText("First name"),
             "Callum"
         );
+        await userEvent.click(screen.getByRole("button", { name: "Continue" }));
+        await heading("Who can see your profile?");
         await userEvent.click(screen.getByRole("button", { name: "Continue" }));
         await heading("Games you’ve played");
         expect(

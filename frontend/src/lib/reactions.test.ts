@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
     applyReaction,
+    gridStep,
     reactionOrder,
     shownReactions,
     type ReactionView,
@@ -91,5 +92,26 @@ describe("shownReactions", () => {
 
     it("ignores a reaction of yours the counts don't have yet", () => {
         expect(shownReactions([...order], "goat", 3).has("goat")).toBe(false);
+    });
+});
+
+describe("gridStep", () => {
+    it("runs left and right on through the rows, round the ends", () => {
+        expect(gridStep(3, "ArrowRight", 11, 4)).toBe(4);
+        expect(gridStep(10, "ArrowRight", 11, 4)).toBe(0);
+        expect(gridStep(0, "ArrowLeft", 11, 4)).toBe(10);
+    });
+
+    it("moves up and down a row, stopping at the edges", () => {
+        expect(gridStep(1, "ArrowDown", 11, 4)).toBe(5);
+        expect(gridStep(9, "ArrowDown", 11, 4)).toBe(9);
+        expect(gridStep(5, "ArrowUp", 11, 4)).toBe(1);
+        expect(gridStep(2, "ArrowUp", 11, 4)).toBe(2);
+    });
+
+    it("jumps to the ends, and ignores other keys", () => {
+        expect(gridStep(5, "Home", 11, 4)).toBe(0);
+        expect(gridStep(5, "End", 11, 4)).toBe(10);
+        expect(gridStep(5, "a", 11, 4)).toBeNull();
     });
 });

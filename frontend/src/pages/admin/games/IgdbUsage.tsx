@@ -1,7 +1,7 @@
 import type { IgdbUsage as Usage } from "@playrates/shared";
 import Button from "../../../components/ui/Button";
 import { figureClass } from "../../../components/ui/figureClass";
-import { formatCount, relativeTime } from "../../../lib/format";
+import { formatCount, plural, relativeTime } from "../../../lib/format";
 import { useIgdbUsage } from "../../../hooks/queries/useAdmin";
 import BarPlot from "../components/BarPlot";
 import { SeeAllModal } from "../components/SeeAll";
@@ -61,7 +61,7 @@ export const UsageDays = ({
             height={height}
             describe={(i) => {
                 const d = usage.days[i]!;
-                return `${shortDate(d.day)}: ${d.requests} ${d.requests === 1 ? "request" : "requests"}${d.failures ? `, ${d.failures} failed` : ""}`;
+                return `${shortDate(d.day)}: ${d.requests} ${plural(d.requests, "request")}${d.failures ? `, ${d.failures} failed` : ""}`;
             }}
             readout={(i) => {
                 const d = usage.days[i]!;
@@ -70,8 +70,7 @@ export const UsageDays = ({
                         <span className="font-mono text-content">
                             {formatCount(d.requests)}
                         </span>{" "}
-                        {d.requests === 1 ? "request" : "requests"} on{" "}
-                        {shortDate(d.day)}
+                        {plural(d.requests, "request")} on {shortDate(d.day)}
                         {d.failures > 0 && (
                             <span className="text-danger">
                                 {" · "}

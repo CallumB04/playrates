@@ -7,7 +7,17 @@ import {
     Speech,
     UserRound,
 } from "lucide-react";
-import { SiDiscord, SiSteam } from "@icons-pack/react-simple-icons";
+import {
+    SiDiscord,
+    SiEpicgames,
+    SiPlaystation,
+    SiRiotgames,
+    SiSteam,
+    SiTiktok,
+    SiTwitch,
+    SiYoutube,
+} from "@icons-pack/react-simple-icons";
+import { SwitchMark, XboxMark } from "../../../lib/platformMarks";
 import {
     AboutFieldsSchema,
     type AboutFact,
@@ -24,6 +34,12 @@ export interface AboutRow {
     type?: "url";
     /** Short enough to share a row with its neighbour where they're edited. */
     half?: true;
+    /** A name to add someone by, not an address: its chip copies it, and
+     *  this says what the name is ("username", "friend code"). */
+    copy?: string;
+    /** Left off the owner's card until it's filled in, so the card isn't a
+     *  wall of empty chips. */
+    quiet?: true;
 }
 
 /** The About fields as a profile shows them, in its order: who someone is,
@@ -66,6 +82,7 @@ export const ABOUT_ROWS: AboutRow[] = [
         icon: SiDiscord,
         group: "socials",
         placeholder: "Your username, not display name",
+        copy: "username",
     },
     {
         field: "steam",
@@ -73,6 +90,80 @@ export const ABOUT_ROWS: AboutRow[] = [
         icon: SiSteam,
         group: "socials",
         placeholder: "Profile address or custom name",
+    },
+    {
+        field: "tiktok",
+        label: "TikTok",
+        icon: SiTiktok,
+        group: "socials",
+        placeholder: "@name or profile address",
+        quiet: true,
+    },
+    {
+        field: "youtube",
+        label: "YouTube",
+        icon: SiYoutube,
+        group: "socials",
+        placeholder: "@handle or channel address",
+        quiet: true,
+    },
+    {
+        field: "twitch",
+        label: "Twitch",
+        icon: SiTwitch,
+        group: "socials",
+        placeholder: "Channel name or address",
+        quiet: true,
+    },
+    {
+        field: "psn",
+        label: "PlayStation",
+        icon: SiPlaystation,
+        group: "socials",
+        placeholder: "PSN ID",
+        half: true,
+        copy: "ID",
+        quiet: true,
+    },
+    {
+        field: "xbox",
+        label: "Xbox",
+        icon: XboxMark,
+        group: "socials",
+        placeholder: "Gamertag",
+        half: true,
+        copy: "gamertag",
+        quiet: true,
+    },
+    {
+        field: "switchCode",
+        label: "Switch",
+        icon: SwitchMark,
+        group: "socials",
+        placeholder: "SW-1234-5678-9012",
+        half: true,
+        copy: "friend code",
+        quiet: true,
+    },
+    {
+        field: "riot",
+        label: "Riot",
+        icon: SiRiotgames,
+        group: "socials",
+        placeholder: "Name#TAG",
+        half: true,
+        copy: "ID",
+        quiet: true,
+    },
+    {
+        field: "epic",
+        label: "Epic",
+        icon: SiEpicgames,
+        group: "socials",
+        placeholder: "Display name",
+        half: true,
+        copy: "name",
+        quiet: true,
     },
 ];
 
@@ -147,6 +238,10 @@ export const linkLabel = (url: string): string =>
         .replace(/^https?:\/\//i, "")
         .replace(/^www\./i, "")
         .replace(/\/$/, "");
+
+/** A channel by its name, from its address: "@katplays", "ninja". */
+export const channelLabel = (url: string): string =>
+    /\/(@?[^/]+)$/.exec(url)?.[1] ?? url;
 
 /** A Steam profile by its custom name, where it has one; a numbered one
  *  says nothing worth reading, so it is just "Steam". */

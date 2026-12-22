@@ -2,10 +2,11 @@ import type { PaginationState } from "../../../hooks/usePagination";
 import Pagination from "../../../components/ui/Pagination";
 import { formatCount } from "../../../lib/format";
 
-/** "Entries 1–10 of 42" and the page buttons, under a paged list. */
+/** "Entries 1–10 of 42" and the page buttons, under a list of more than
+ *  one page. A single page is all on screen already. */
 const ListFoot = ({ pagination }: { pagination: PaginationState }) => {
-    const { page, perPage, total } = pagination;
-    if (total === 0) return null;
+    const { page, perPage, total, pageCount } = pagination;
+    if (pageCount <= 1) return null;
 
     return (
         // On a phone the two don't share a row, and the buttons wrapped

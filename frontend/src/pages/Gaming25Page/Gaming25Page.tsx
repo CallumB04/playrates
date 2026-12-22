@@ -36,7 +36,7 @@ const Gaming25Page = () => {
     const { data: grid, isLoading, error } = useGaming25(username);
 
     usePageMeta({
-        title: `${username}'s Gaming 25`,
+        title: `${username}’s Gaming 25`,
         noindex: !grid || grid.picks.length === 0,
     });
 
@@ -44,7 +44,7 @@ const Gaming25Page = () => {
     if (statusOf(error) === 403) {
         return (
             <EmptyPlate
-                title={`${username}'s Gaming 25 is private`}
+                title={`${username}’s Gaming 25 is private`}
                 body="It’s only for the people who can see their profile."
             />
         );
@@ -184,7 +184,7 @@ const LoadedGaming25 = ({ grid }: { grid: Gaming25 }) => {
                     text={
                         isOwner
                             ? "Here’s my Gaming 25 on PlayRates"
-                            : `${username}'s Gaming 25 on PlayRates`
+                            : `${username}’s Gaming 25 on PlayRates`
                     }
                     imageUrl={gaming25ImageUrl(
                         username,

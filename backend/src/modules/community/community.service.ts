@@ -41,6 +41,7 @@ import type { NotificationsRepository } from "../notifications/notifications.rep
 import {
   communityReplyKey,
   communityUpvotesKey,
+  followedThreadKey,
 } from "../notifications/notifications.mapper.js";
 import {
   buildMessageTree,
@@ -52,6 +53,7 @@ import {
   type MessageViewer,
 } from "./community.mapper.js";
 import type { ProfileGate } from "../profiles/profileGate.js";
+import type { BlocksRepository } from "../friends/blocks.repository.js";
 import type {
   CommunityRepository,
   MessageCardRow,
@@ -69,7 +71,17 @@ export const createCommunityService = (
   notifications: NotificationsRepository,
   gate: ProfileGate,
   reactionsFor: ReactionsFor,
+  blocks: Pick<BlocksRepository, "hiddenFrom">,
 ) => {
+  /** People the viewer has blocked or been blocked by, whose threads,
+   *  replies and reactions each never sees of the other. */
+  const hiddenFor = async (viewerId: string | undefined) =>
+    viewerId ? await blocks.hiddenFrom(viewerId) : new Set<string>();
+  const visibleTo =
+    (hidden: Set<string>) =>
+    <T extends { author_id: string | null }>(row: T): boolean =>
+      !row.author_id || !hidden.has(row.author_id);
+
   const viewerProfile = async (
     viewerId: string | undefined,
   ): Promise<ProfileRow | null> =>
@@ -79,6 +91,7 @@ export const createCommunityService = (
     viewerId: string | undefined,
     thread: ThreadCardRow,
     rows: MessageCardRow[],
+    hidden?: Set<string>,
   ): Promise<MessageViewer> => {
     const profile = await viewerProfile(viewerId);
     return {
@@ -89,6 +102,7 @@ export const createCommunityService = (
         repo.reactions,
         viewerId,
         rows.map((r) => r.id),
+        hidden ?? (await hiddenFor(viewerId)),
       ),
     };
   };
@@ -112,6 +126,9 @@ export const createCommunityService = (
   ): Promise<ThreadCardRow> => {
     const thread = await requireThread(threadId);
     if (thread.game_has_sexual_content && !(await canSeeExplicit(viewerId))) {
+      throw AppError.notFound("Thread");
+    }
+    if (!visibleTo(await hiddenFor(viewerId))(thread)) {
       throw AppError.notFound("Thread");
     }
     return thread;
@@ -180,7 +197,7 @@ export const createCommunityService = (
 
   return {
     async listThreads(
-      { gameId, participant, q, sort, ...pagination }: ThreadListQuery,
+      { gameId, topic, participant, q, sort, ...pagination }: ThreadListQuery,
       viewerId?: string,
     ): Promise<Paginated<ThreadCard>> {
       const explicit = await canSeeExplicit(viewerId);
@@ -198,6 +215,7 @@ export const createCommunityService = (
       const { from, to } = toRange(pagination);
       const { rows, total } = await repo.listThreads({
         gameId,
+        topic,
         participantId: participantProfile?.id,
         search: q,
         sort,
@@ -207,7 +225,12 @@ export const createCommunityService = (
         // list is: a game's, a person's or the front page.
         showSexualContent: explicit,
       });
-      return paginate(rows.map(toThreadCard), pagination, total);
+      const hidden = await hiddenFor(viewerId);
+      return paginate(
+        rows.filter(visibleTo(hidden)).map(toThreadCard),
+        pagination,
+        total,
+      );
     },
 
     async trending(
@@ -216,7 +239,10 @@ export const createCommunityService = (
     ): Promise<TrendingThread[]> {
       const explicit =
         (await viewerProfile(viewerId))?.show_sexual_content ?? false;
-      const recent = await repo.listTrending(limit, explicit);
+      const hidden = await hiddenFor(viewerId);
+      const recent = (await repo.listTrending(limit, explicit)).filter(
+        visibleTo(hidden),
+      );
       // A quiet fortnight still shows a few threads: the busiest ever.
       const floor = Math.min(limit, TRENDING_MIN);
       const rows =
@@ -224,11 +250,13 @@ export const createCommunityService = (
           ? recent
           : [
               ...recent,
-              ...(await repo.listBusiest(
-                floor - recent.length,
-                explicit,
-                recent.map((row) => row.id),
-              )),
+              ...(
+                await repo.listBusiest(
+                  floor - recent.length,
+                  explicit,
+                  recent.map((row) => row.id),
+                )
+              ).filter(visibleTo(hidden)),
             ];
       return Promise.all(
         rows.map(async (row, index) => ({
@@ -258,7 +286,9 @@ export const createCommunityService = (
         limit,
         (await viewerProfile(viewerId))?.show_sexual_content ?? false,
       );
-      return rows.map(toLatestReply);
+      return rows
+        .filter(visibleTo(await hiddenFor(viewerId)))
+        .map(toLatestReply);
     },
 
     async patchNotes(): Promise<PatchNotesSummary> {
@@ -286,13 +316,26 @@ export const createCommunityService = (
       viewerId?: string,
     ): Promise<ThreadDetail> {
       const thread = await requireVisibleThread(threadId, viewerId);
-      const rows = await repo.listMessages(threadId);
-      const viewer = await viewerFor(viewerId, thread, rows);
+      const hidden = await hiddenFor(viewerId);
+      const rows = (await repo.listMessages(threadId)).filter(
+        visibleTo(hidden),
+      );
+      const viewer = await viewerFor(viewerId, thread, rows, hidden);
+      // Opening it is looking: its replies start counting again from here.
+      if (viewerId) {
+        await notifications.markReadByKey(
+          viewerId,
+          followedThreadKey(threadId),
+        );
+      }
       return {
         thread: toThreadCard(thread),
         messages: buildMessageTree(rows, viewer),
         canPost: viewer.isPatchNotes ? viewer.isAdmin : true,
         canDeleteThread: viewer.isAdmin && !viewer.isPatchNotes,
+        following: viewerId
+          ? await repo.isFollowing(viewerId, threadId)
+          : false,
       };
     },
 
@@ -300,21 +343,25 @@ export const createCommunityService = (
       userId: string,
       input: CreateThreadInput,
     ): Promise<ThreadDetail> {
-      const game = await games.findById(input.subject.gameId);
-      if (
-        !game ||
-        (game.has_sexual_content && !(await canSeeExplicit(userId)))
-      ) {
-        throw AppError.notFound("Game");
+      const { subject } = input;
+      if (subject.kind === "game") {
+        const game = await games.findById(subject.gameId);
+        if (
+          !game ||
+          (game.has_sexual_content && !(await canSeeExplicit(userId)))
+        ) {
+          throw AppError.notFound("Game");
+        }
       }
       assertOwnImages(input.body, [userId]);
 
       const threadId = await repo.createThread({
         authorId: userId,
-        gameId: game.id,
+        subject,
         title: input.title,
         body: input.body,
       });
+      await repo.follow(userId, threadId);
       return this.getThread(threadId, userId);
     },
 
@@ -339,7 +386,11 @@ export const createCommunityService = (
       if (input.parentId) {
         const parent = await repo.findMessage(input.parentId);
         answered = parent;
-        if (!parent || parent.thread_id !== threadId) {
+        if (
+          !parent ||
+          parent.thread_id !== threadId ||
+          !visibleTo(await hiddenFor(userId))(parent)
+        ) {
           throw AppError.notFound("Message");
         }
         if (parent.deleted_at) {
@@ -366,6 +417,8 @@ export const createCommunityService = (
         if (id && id !== userId && !reasons.has(id)) reasons.set(id, reason);
       };
       if (answered && !answered.is_opening) hear(answered.author_id, "reply");
+      // Before the conversation, so a thread's author reads "your thread".
+      hear(thread.author_id, "thread");
       if (parentId !== null) {
         for (const m of await repo.listMessages(threadId)) {
           if (
@@ -376,7 +429,6 @@ export const createCommunityService = (
           }
         }
       }
-      hear(thread.author_id, "thread");
 
       const excerpt = toExcerpt(input.body, 140, { hideSpoilers: true });
       for (const [recipient, reason] of reasons) {
@@ -398,7 +450,43 @@ export const createCommunityService = (
         });
       }
 
+      if (thread.subject_kind !== "patch_notes") {
+        await repo.follow(userId, threadId);
+        // Everyone else following it, counted into one row each.
+        for (const follower of await repo.followers(threadId)) {
+          if (follower === userId || reasons.has(follower)) continue;
+          await notifications.bumpFollowedThread(
+            follower,
+            followedThreadKey(threadId),
+            {
+              threadId,
+              threadTitle: thread.title,
+              gameTitle: thread.game_title,
+              coverUrl: thread.game_cover_url,
+              following: true,
+              messageId: row.id,
+              excerpt,
+              ...(thread.game_has_sexual_content ? { adult: true } : {}),
+            },
+            userId,
+          );
+        }
+      }
+
       return messageFor(userId, row);
+    },
+
+    /** Follows a thread or stops, from the thread itself. */
+    async setFollowing(
+      userId: string,
+      threadId: number,
+      following: boolean,
+    ): Promise<void> {
+      const thread = await requireVisibleThread(threadId, userId);
+      if (thread.subject_kind === "patch_notes") {
+        throw AppError.validation("The patch notes can’t be followed");
+      }
+      await repo.setFollowing(userId, threadId, following);
     },
 
     /** A new release in the patch notes: the note as written, and the body
@@ -519,6 +607,9 @@ export const createCommunityService = (
     ): Promise<VoteResult> {
       const message = await requireMessage(messageId);
       await requireVisibleThread(message.thread_id, userId);
+      if (!visibleTo(await hiddenFor(userId))(message)) {
+        throw AppError.notFound("Message");
+      }
       if (message.author_id === userId) {
         throw AppError.forbidden("You cannot react to your own message");
       }

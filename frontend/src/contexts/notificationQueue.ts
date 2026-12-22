@@ -101,6 +101,11 @@ export const notificationQueue = (
                             ? {
                                   ...toast,
                                   text: joined(toast.text, action.join),
+                                  // A badge's Share comes along with it.
+                                  ...(action.action && {
+                                      action: action.action,
+                                      dwell: action.action.dwell ?? null,
+                                  }),
                               }
                             : toast
                     );

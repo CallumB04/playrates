@@ -261,7 +261,7 @@ export const BADGES = [
   {
     key: "collector",
     name: "Collector",
-    description: "Log {n} games you've played",
+    description: "Log {n} games you’ve played",
     category: "collection",
     icon: "Library",
     metric: "logged",
@@ -460,7 +460,7 @@ export const BADGES = [
   {
     key: "binge",
     name: "Binge",
-    description: "Log 10 games you've played in one day",
+    description: "Log 10 games you’ve played in one day",
     category: "special",
     icon: "Popcorn",
     metric: "binge",
@@ -854,7 +854,7 @@ export const QUESTS = [
   },
   {
     key: "w_play2",
-    label: "Log 2 games you've played",
+    label: "Log 2 games you’ve played",
     period: "week",
     sources: ["play"],
     target: 2,
@@ -886,7 +886,7 @@ export const QUESTS = [
   },
   {
     key: "m_play8",
-    label: "Log 8 games you've played",
+    label: "Log 8 games you’ve played",
     period: "month",
     sources: ["play"],
     target: 8,
@@ -1324,7 +1324,7 @@ export interface GiftFriend {
 
 /* Raised whenever the card's drawing changes: its URL is cached for good,
    so without this a member whose XP hasn't moved keeps the old picture. */
-const PLAYER_CARD_REVISION = 3;
+const PLAYER_CARD_REVISION = 5;
 
 /** The `v` a player card's URL carries: the card changes as XP does. */
 export const playerCardVersion = (xp: number): string =>

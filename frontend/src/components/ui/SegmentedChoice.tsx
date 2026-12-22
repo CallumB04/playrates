@@ -20,6 +20,9 @@ interface SegmentedChoiceProps<T extends string> {
      *  For a control that spans its container, where ragged segments read as
      *  a mistake. */
     fill?: boolean;
+    /** Tighter on a phone, for four segments that would otherwise run off
+     *  its edge. */
+    dense?: boolean;
     /** Switches between panels rather than choosing a value: a tablist, each
      *  segment wired to the panel this names. */
     panelId?: (value: T) => string;
@@ -34,6 +37,7 @@ const SegmentedChoice = <T extends string>({
     onChange,
     label,
     fill = false,
+    dense = false,
     panelId,
     className,
 }: SegmentedChoiceProps<T>) => {
@@ -95,8 +99,9 @@ const SegmentedChoice = <T extends string>({
                             onClick={() => onChange(option)}
                             onKeyDown={(event) => onKeyDown(event, i)}
                             className={cn(
-                                "relative flex min-h-11 cursor-pointer items-center gap-2 rounded-sm px-3 py-1.5 text-body-sm lift sm:min-h-0",
+                                "relative flex min-h-11 cursor-pointer items-center gap-2 rounded-sm px-3 py-1.5 text-body-sm whitespace-nowrap lift sm:min-h-0",
                                 fill && "flex-1 justify-center",
+                                dense && "max-sm:gap-1.5 max-sm:px-2",
                                 "focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand",
                                 /* Its plate is the sliding one above: flat,
                                    no inset rim, as a highlight along the top

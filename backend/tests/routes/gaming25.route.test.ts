@@ -344,13 +344,13 @@ describe("its page's preview", () => {
 
     expect(page.status).toBe(200);
     expect(page.text).toContain(
-      "<title>devuser&#39;s Gaming 25 / PlayRates</title>",
+      "<title>devuser’s Gaming 25 / PlayRates</title>",
     );
     expect(page.text).toContain(
       "Favourite game: Game 1 · Best story: Game 2. 2 of 25 picked on PlayRates.",
     );
     expect(page.text).toMatch(
-      /og:image" content="[^"]*\/api\/v1\/gaming-25\/devuser\/image\.png\?layout=wide&amp;v=\d+\.\d+\.default"/,
+      /og:image" content="[^"]*\/api\/v1\/gaming-25\/devuser\/image\.jpg\?layout=wide&amp;v=\d+\.\d+\.default"/,
     );
   });
 

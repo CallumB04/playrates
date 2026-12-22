@@ -43,6 +43,7 @@ const main = async () => {
       hasLogged: async () => false,
     },
     async () => null,
+    repos.blocks,
   );
 
   logger.info({ host }, "evaluating progress for every member");

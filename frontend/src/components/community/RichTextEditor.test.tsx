@@ -62,6 +62,26 @@ describe("RichTextEditor", () => {
         expect(warn).not.toHaveBeenCalled();
     });
 
+    it("offers no pictures where the writing holds words alone", () => {
+        const warn = vi.spyOn(console, "warn");
+        renderWithProviders(
+            <RichTextEditor
+                label="Review"
+                initial={START}
+                onChange={vi.fn()}
+                pictures={false}
+            />
+        );
+
+        expect(
+            screen.queryByRole("button", { name: "Add a picture" })
+        ).toBeNull();
+        expect(
+            screen.getByRole("button", { name: "Spoiler" })
+        ).toBeInTheDocument();
+        expect(warn).not.toHaveBeenCalled();
+    });
+
     it("hands back a document the API accepts, formatting applied", async () => {
         const onChange = vi.fn();
         renderWithProviders(
@@ -133,6 +153,20 @@ describe("RichTextEditor", () => {
         );
 
         expect(onChange).not.toHaveBeenCalled();
+    });
+
+    it("leaves Escape to the popup around it, so a draft is asked about", () => {
+        renderWithProviders(
+            <RichTextEditor label="Review" initial={START} onChange={vi.fn()} />
+        );
+        const box = screen.getByRole("textbox", { name: "Review" });
+
+        // keyCode 27 is what ProseMirror itself cancels.
+        const handled = !fireEvent.keyDown(box, {
+            key: "Escape",
+            keyCode: 27,
+        });
+        expect(handled).toBe(false);
     });
 
     it("sends on Ctrl+Enter or Cmd+Enter, and not on Enter alone", () => {

@@ -10,12 +10,15 @@ export interface AccountData {
   reviews: unknown[];
   reviewVotes: unknown[];
   friendships: unknown[];
+  blocks: unknown[];
+  threadFollows: unknown[];
   notifications: unknown[];
   communityThreads: unknown[];
   communityMessages: unknown[];
   communityVotes: unknown[];
   activeDays: unknown[];
   reportsFiled: unknown[];
+  gameRequests: unknown[];
   favouriteGames: unknown[];
   wishlistOrder: unknown[];
   gameLists: unknown[];
@@ -28,6 +31,7 @@ export interface AccountData {
   showcaseHype: unknown[];
   xpEvents: unknown[];
   tokenEvents: unknown[];
+  dailyChests: unknown[];
   badges: unknown[];
   items: unknown[];
   pushDevices: ReturnType<typeof toExportedPushDevice>[];
@@ -86,12 +90,15 @@ export const createAccountExportRepository = (
         reviews,
         reviewVotes,
         friendships,
+        blocks,
+        threadFollows,
         notifications,
         communityThreads,
         communityMessages,
         communityVotes,
         activeDays,
         reportsFiled,
+        gameRequests,
         favouriteGames,
         wishlistOrder,
         gameLists,
@@ -103,6 +110,7 @@ export const createAccountExportRepository = (
         showcaseHype,
         xpEvents,
         tokenEvents,
+        dailyChests,
         badges,
         items,
         pushDevices,
@@ -116,12 +124,16 @@ export const createAccountExportRepository = (
         everything("friendships", "created_at", (q) =>
           q.or(`user_a_id.eq.${userId},user_b_id.eq.${userId}`),
         ),
+        // Who they blocked; who blocked them is someone else's.
+        everything("blocks", "created_at", own("blocker_id")),
+        everything("thread_follows", "created_at", own("user_id")),
         everything("notifications", "id", own("user_id")),
         everything("community_threads", "id", own("author_id")),
         everything("community_messages", "id", own("author_id")),
         everything("community_message_votes", "message_id", own("user_id")),
         everything("user_active_days", "day", own("user_id")),
         everything("content_reports", "id", own("reporter_id")),
+        everything("game_requests", "id", own("user_id")),
         everything("favourite_games", "position", own("user_id")),
         everything("wishlist_ranks", "position", own("user_id")),
         everything("game_lists", "id", own("user_id")),
@@ -133,6 +145,7 @@ export const createAccountExportRepository = (
         everything("showcase_hype", "reveal_id", own("user_id")),
         everything("xp_events", "id", own("user_id")),
         everything("token_events", "id", own("user_id")),
+        everything("daily_chests", "day", own("user_id")),
         everything("user_badges", "unlocked_at", own("user_id")),
         everything("user_items", "item", own("user_id")),
         everything(
@@ -164,12 +177,15 @@ export const createAccountExportRepository = (
         reviews,
         reviewVotes,
         friendships,
+        blocks,
+        threadFollows,
         notifications,
         communityThreads,
         communityMessages,
         communityVotes,
         activeDays,
         reportsFiled,
+        gameRequests,
         favouriteGames,
         wishlistOrder,
         gameLists,
@@ -182,6 +198,7 @@ export const createAccountExportRepository = (
         showcaseHype,
         xpEvents,
         tokenEvents,
+        dailyChests,
         badges,
         items,
         pushDevices: (

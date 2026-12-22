@@ -45,7 +45,14 @@ export class ApiError extends Error {
 export const isNotFound = (error: unknown): boolean =>
     error instanceof ApiError && error.isNotFound;
 
-type QueryValue = string | number | boolean | null | undefined;
+type QueryValue =
+    | string
+    | number
+    | boolean
+    | null
+    | undefined
+    /** Several values for one filter, sent as "a,b". */
+    | readonly (string | number)[];
 
 export interface RequestOptions {
     /** Query parameters. Empty ones are left out. */
@@ -78,7 +85,9 @@ export const urlFor = (path: string, params?: object): string => {
         string,
         QueryValue,
     ][]) {
-        if (value !== undefined && value !== null) {
+        if (Array.isArray(value)) {
+            if (value.length > 0) url.searchParams.set(key, value.join(","));
+        } else if (value !== undefined && value !== null) {
             url.searchParams.set(key, String(value));
         }
     }

@@ -1,10 +1,17 @@
 import { useId, useState } from "react";
-import { Check } from "lucide-react";
+import {
+    Check,
+    LayoutGrid,
+    ListOrdered,
+    Rows3,
+    type LucideIcon,
+} from "lucide-react";
 import {
     LIST_DESCRIPTION_MAX,
     LIST_NAME_MAX,
     MAX_LIST_COVERS,
     type GameListDetail,
+    type ListKind,
     type ProfileAccent,
     type ProfileVisibility,
     type UpdateListInput,
@@ -14,18 +21,30 @@ import Button from "../ui/Button";
 import Field from "../ui/Field";
 import { Input, Textarea } from "../ui/Input";
 import SegmentedChoice from "../ui/SegmentedChoice";
-import Toggle from "../ui/Toggle";
 import AccentPicker from "../ui/AccentPicker";
 import GameCover from "../game/GameCover";
 import CoverGrid from "../game/CoverGrid";
 import { ApiError } from "../../api";
 import { useNotify } from "../../contexts/NotificationContext";
+import { useAuth } from "../../contexts/AuthContext";
 import { useCreateList, useUpdateList } from "../../hooks/queries/useLists";
 import { PRIVACY_OPTIONS } from "../../pages/ProfilePage/components/privacyOptions";
 import { cn } from "../../lib/cn";
 import { coversFor } from "../../lib/lists";
 
 export type ListEditorView = "details" | "look";
+
+const KINDS: { value: ListKind; label: string; icon: LucideIcon }[] = [
+    { value: "list", label: "List", icon: LayoutGrid },
+    { value: "ranked", label: "Ranked", icon: ListOrdered },
+    { value: "tier", label: "Tier list", icon: Rows3 },
+];
+
+const KIND_HELP: Record<ListKind, string> = {
+    list: "Games in any order.",
+    ranked: "Numbers the games, in your order.",
+    tier: "Sorts the games into tiers, S down to F.",
+};
 type View = ListEditorView;
 
 interface ListEditorProps {
@@ -51,6 +70,7 @@ const ListEditor = ({
     onClose,
     onSaved,
 }: ListEditorProps) => {
+    const { user } = useAuth();
     const notify = useNotify();
     const ids = useId();
     const titleId = `${ids}-title`;
@@ -62,10 +82,11 @@ const ListEditor = ({
     const [view, setView] = useState<View>(initialView);
     const [name, setName] = useState(list?.name ?? "");
     const [description, setDescription] = useState(list?.description ?? "");
+    // A new list starts where the profile is: never wider than its owner chose.
     const [visibility, setVisibility] = useState<ProfileVisibility>(
-        list?.visibility ?? "everyone"
+        list?.visibility ?? user?.profileVisibility ?? "everyone"
     );
-    const [ranked, setRanked] = useState(list?.ranked ?? false);
+    const [kind, setKind] = useState<ListKind>(list?.kind ?? "list");
     const [colour, setColour] = useState<ProfileAccent | null>(
         list?.colour ?? null
     );
@@ -97,7 +118,7 @@ const ListEditor = ({
             name: name.trim(),
             description: description.trim(),
             visibility,
-            ranked,
+            kind,
             colour,
         };
         const changes = (from: GameListDetail): UpdateListInput => {
@@ -228,21 +249,28 @@ const ListEditor = ({
                             fill
                         />
                     </div>
-                    <div className="flex items-center justify-between gap-4">
-                        <div>
-                            <p className="text-body-sm font-medium text-content">
-                                Ranked list
-                            </p>
-                            <p className="text-label-sm text-content-muted">
-                                Numbers the games, in your order.
-                            </p>
-                        </div>
-                        <Toggle
-                            checked={ranked}
-                            onChange={setRanked}
-                            label="Ranked list"
-                            labelPosition="hidden"
+                    <div>
+                        <p className="mb-2 text-label-sm text-content-muted">
+                            Kind of list
+                        </p>
+                        <SegmentedChoice
+                            label="Kind of list"
+                            segments={KINDS}
+                            value={kind}
+                            onChange={setKind}
+                            fill
                         />
+                        <p className="mt-2 text-label-sm text-content-muted">
+                            {KIND_HELP[kind]}
+                            {list &&
+                                list.games.length > 0 &&
+                                kind !== list.kind &&
+                                (kind === "tier"
+                                    ? " Every game starts unplaced."
+                                    : list.kind === "tier"
+                                      ? " Their tiers go, and they keep their order, S down to F."
+                                      : "")}
+                        </p>
                     </div>
                 </div>
 

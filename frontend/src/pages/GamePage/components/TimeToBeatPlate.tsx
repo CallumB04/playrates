@@ -1,7 +1,7 @@
 import type { GameTimeToBeat } from "@playrates/shared";
 import { cardClass } from "../../../components/ui/cardClass";
 import { figureClass } from "../../../components/ui/figureClass";
-import { formatCount, formatHours } from "../../../lib/format";
+import { formatCount, formatHours, plural } from "../../../lib/format";
 import { cn } from "../../../lib/cn";
 
 type TimeTier = "hastily" | "normally" | "completely";
@@ -23,7 +23,7 @@ const TimeToBeatPlate = ({ times }: { times: GameTimeToBeat }) => (
             <h2 className="text-label text-content-muted">Time to beat</h2>
             <span className="text-label-sm text-content-muted">
                 {times.count > 0
-                    ? `${formatCount(times.count)} ${times.count === 1 ? "player" : "players"} via IGDB`
+                    ? `${formatCount(times.count)} ${plural(times.count, "player")} via IGDB`
                     : "via IGDB"}
             </span>
         </div>

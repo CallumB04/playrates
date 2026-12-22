@@ -19,7 +19,9 @@ import type {
     FriendRequestNotification,
     FriendUser,
     WelcomeNotification,
+    WrappedReadyNotification,
 } from "@playrates/shared";
+import { wrappedPath } from "@playrates/shared";
 import Button from "../ui/Button";
 import {
     BRAND_NAME,
@@ -37,7 +39,7 @@ import GameCover from "../game/GameCover";
 import { HiddenCover } from "../game/HiddenGame";
 import { threadPath } from "../community/paths";
 import { gaming25Path } from "../../lib/profilePaths";
-import { formatCount, formatMessageCount } from "../../lib/format";
+import { formatCount, formatMessageCount, plural } from "../../lib/format";
 import { friendRequestState } from "./friendRequestState";
 import IconMark from "./IconMark";
 import AnnouncementBody from "./AnnouncementBody";
@@ -138,6 +140,7 @@ export const FriendRequestContent = ({
                     <Button
                         onClick={() => accept.mutate()}
                         disabled={isPending}
+                        aria-label={`Accept ${actor.username}’s request`}
                     >
                         Accept
                     </Button>
@@ -145,6 +148,7 @@ export const FriendRequestContent = ({
                         variant="ghost"
                         onClick={() => remove.mutate()}
                         disabled={isPending}
+                        aria-label={`Decline ${actor.username}’s request`}
                     >
                         Decline
                     </Button>
@@ -266,10 +270,14 @@ export const CommunityActivityContent = ({
             <p className={TITLE}>
                 <span className="group-hover:underline">
                     {formatMessageCount(count)} new{" "}
-                    {count === 1 ? "message" : "messages"}
+                    {notification.following
+                        ? plural(count, "reply", "replies")
+                        : plural(count, "message")}
                 </span>{" "}
                 <span className="font-normal text-content-secondary">
-                    in your thread
+                    {notification.following
+                        ? "in a thread you follow"
+                        : "in your thread"}
                 </span>
             </p>
             {!notification.hidden && (
@@ -614,6 +622,31 @@ export const TaskNearlyDoneContent = ({
             <p className="mt-1">
                 <Reward xp={notification.xp} tokens={notification.tokens} />
             </p>
+        </Link>
+    );
+};
+
+export const WrappedReadyContent = ({
+    notification,
+    onNavigate,
+}: ContentProps<WrappedReadyNotification>) => {
+    const open = useOpen(notification, onNavigate);
+    const { user } = useAuth();
+    return (
+        <Link
+            to={user ? wrappedPath(user.username, notification.year) : "/"}
+            onClick={open}
+            className="group block"
+        >
+            <p className={TITLE}>
+                <span className="group-hover:underline">
+                    PlayRates Wrapped {notification.year}
+                </span>{" "}
+                <span className="font-normal text-content-secondary">
+                    is ready
+                </span>
+            </p>
+            <p className={BODY}>See what you played this year, and share it.</p>
         </Link>
     );
 };

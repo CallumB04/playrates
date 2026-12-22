@@ -25,6 +25,7 @@ export const NOTIFICATION_KINDS = [
   "streak_at_risk",
   "task_nearly_done",
   "announcement",
+  "wrapped_ready",
 ] as const;
 
 /** The upvote counts that are worth telling someone about. */
@@ -67,7 +68,12 @@ export interface FriendAcceptedNotification extends NotificationBase {
 
 /** Why a reply reached you: it answered you, it's in your thread, or it's
  *  in a conversation you're part of (a message and its replies). */
-export const REPLY_REASONS = ["reply", "thread", "conversation"] as const;
+export const REPLY_REASONS = [
+  "reply",
+  "thread",
+  "conversation",
+  "following",
+] as const;
 export type ReplyReason = (typeof REPLY_REASONS)[number];
 
 /** A stored reason, or "reply" for one raised before there were others. */
@@ -94,8 +100,9 @@ export interface CommunityReplyNotification extends NotificationBase {
   hidden?: boolean;
 }
 
-/** New messages in a thread you started. One per thread: it counts up while
- *  unread, and the next message after reading it starts again at one. */
+/** New messages in a thread you started or follow. One per thread: it
+ *  counts up while unread, and the next message after reading it starts
+ *  again at one. */
 export interface CommunityThreadActivityNotification extends NotificationBase {
   kind: "community_thread_activity";
   threadId: number;
@@ -103,6 +110,8 @@ export interface CommunityThreadActivityNotification extends NotificationBase {
   gameTitle: string | null;
   coverUrl: string | null;
   count: number;
+  /** A thread they follow rather than one of theirs. */
+  following?: boolean;
   hidden?: boolean;
 }
 
@@ -196,6 +205,13 @@ export interface GiftReceivedNotification extends NotificationBase {
   item: string;
 }
 
+/** A year's Wrapped is open, for a member with enough games for one. It
+ *  lives under their own profile, so the year is all it needs. */
+export interface WrappedReadyNotification extends NotificationBase {
+  kind: "wrapped_ready";
+  year: number;
+}
+
 /** A message from PlayRates to everyone, sent from the admin dashboard. */
 export interface AnnouncementNotification extends NotificationBase {
   kind: "announcement";
@@ -235,6 +251,7 @@ export type AppNotification =
   | StreakAtRiskNotification
   | TaskNearlyDoneNotification
   | AnnouncementNotification
+  | WrappedReadyNotification
   | UnknownNotification;
 
 export const NotificationQuerySchema = PaginationSchema.extend({

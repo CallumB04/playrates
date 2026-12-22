@@ -26,11 +26,17 @@ const NotFoundPage = () => {
                 <p className="mt-2.5 max-w-[46ch] text-body text-content-secondary">
                     The link may be out of date, or the page may have moved.
                 </p>
-                <div className="mt-5 flex flex-wrap gap-3">
-                    <Link to="/library" className={buttonClass("primary")}>
+                <div className="mt-5 flex flex-col gap-3 sm:flex-row sm:flex-wrap">
+                    <Link
+                        to="/library"
+                        className={buttonClass("primary", "w-full sm:w-auto")}
+                    >
                         Browse the library
                     </Link>
-                    <Link to="/" className={buttonClass("ghost")}>
+                    <Link
+                        to="/"
+                        className={buttonClass("ghost", "w-full sm:w-auto")}
+                    >
                         Back to home
                     </Link>
                 </div>
@@ -42,7 +48,8 @@ const NotFoundPage = () => {
                         Most logged
                     </h2>
                 </header>
-                <div className="grid grid-cols-3 gap-x-3.5 gap-y-4 sm:grid-cols-4 md:grid-cols-5 xl:grid-cols-7">
+                {/* Six on a phone: a seventh sat alone in its row. */}
+                <div className="grid grid-cols-3 gap-x-3.5 gap-y-4 sm:grid-cols-4 md:grid-cols-5 xl:grid-cols-7 max-sm:[&>:nth-child(7)]:hidden">
                     {isLoading
                         ? Array.from({ length: 7 }, (_, i) => (
                               <TileSkeleton key={i} />

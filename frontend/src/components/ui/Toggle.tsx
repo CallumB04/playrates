@@ -8,6 +8,8 @@ interface ToggleProps {
     labelPosition?: "after" | "hidden" | "flanked";
     /** The left-hand word when flanked. */
     offLabel?: string;
+    /** A quieter line under the label, such as how many it would leave. */
+    detail?: string;
     disabled?: boolean;
     className?: string;
 }
@@ -20,6 +22,7 @@ const Toggle = ({
     label,
     labelPosition = "after",
     offLabel,
+    detail,
     disabled = false,
     className,
 }: ToggleProps) => {
@@ -77,13 +80,19 @@ const Toggle = ({
                     className={cn(
                         labelPosition === "flanked"
                             ? "text-label-sm"
-                            : "text-body-sm",
+                            : "text-left text-body-sm",
                         labelPosition === "flanked" && !checked
                             ? "text-content-muted"
                             : "text-content"
                     )}
                 >
                     {label}
+                    {detail && <span className="sr-only">, </span>}
+                    {detail && (
+                        <span className="block text-label-sm text-content-muted">
+                            {detail}
+                        </span>
+                    )}
                 </span>
             )}
         </button>

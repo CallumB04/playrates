@@ -1,5 +1,10 @@
 import { z } from "zod";
-import { BooleanQuerySchema, PaginationSchema } from "./common.js";
+import { BooleanQuerySchema, listQuery, PaginationSchema } from "./common.js";
+
+/** How much of a release date is known. IGDB parks "2027" on 31 Dec and
+ *  "Q1 2027" on 31 Mar, which read as real days without this. */
+export const RELEASE_PRECISIONS = ["day", "month", "quarter", "year"] as const;
+export type ReleasePrecision = (typeof RELEASE_PRECISIONS)[number];
 
 export interface Game {
   id: number;
@@ -13,6 +18,9 @@ export interface Game {
    *  the cover again. */
   artworkUrl: string | null;
   releaseDate: string | null;
+  /** How much of releaseDate is known. Absent or null reads as a day, as
+   *  everything did before it was kept. */
+  releasePrecision?: ReleasePrecision | null;
   /** Platform family slugs, e.g. ["steam", "xbox"]. */
   platforms: string[];
   /** The individual machines, e.g. ["playstation5", "xbox-series-x"]. */
@@ -27,6 +35,8 @@ export interface Game {
   website: string | null;
   /** Display-ready: "Mature", "Everyone 10+". */
   esrbRating: string | null;
+  /** PEGI's age, "3" to "18". Absent from an API older than it. */
+  pegiRating?: string | null;
   /** Professional reviews, averaged, 0-100. */
   criticScore: number | null;
   /** Other covers to page through after the main one: special editions,
@@ -107,6 +117,9 @@ export const GAME_SORTS = [
   // IGDB players' time to beat; only games with one.
   "shortest",
   "longest",
+  // Best match to the search first, as search_games ranks it; without a
+  // search, the default. Not a library sort: a picker's.
+  "relevance",
 ] as const;
 export const GameSortSchema = z.enum(GAME_SORTS).default("logged");
 export type GameSort = z.infer<typeof GameSortSchema>;
@@ -125,10 +138,21 @@ export const GameQuerySchema = PaginationSchema.extend({
     .string()
     .regex(/^[a-z0-9-]+$/)
     .optional(),
-  genre: z
-    .string()
-    .regex(/^[a-z0-9-]+$/)
-    .optional(),
+  /** Machines within a family, any of them: a PS5 rather than
+   *  "PlayStation", or a DS and a 3DS. */
+  system: listQuery(
+    z
+      .string()
+      .regex(/^[a-z0-9-]+$/)
+      .max(40),
+  ),
+  /** Genres, any of them. */
+  genre: listQuery(
+    z
+      .string()
+      .regex(/^[a-z0-9-]+$/)
+      .max(60),
+  ),
   trending: BooleanQuerySchema.optional(),
   /** Requires auth: excludes games the caller has already logged. */
   excludeLogged: BooleanQuerySchema.default(false),
@@ -136,6 +160,9 @@ export const GameQuerySchema = PaginationSchema.extend({
   /** Release-date window, so "new releases" can exclude unreleased titles. */
   releasedAfter: IsoDateSchema.optional(),
   releasedBefore: IsoDateSchema.optional(),
+  /** Leaves out games rated for adults (ESRB Mature or Adults Only, PEGI
+   *  18), for what a newcomer is shown before they've searched. */
+  forTeens: BooleanQuerySchema.optional(),
   /** Whether the reply needs the total. A rail shows no page count, and
    *  counting is most of what a listing costs. */
   count: BooleanQuerySchema.default(true),

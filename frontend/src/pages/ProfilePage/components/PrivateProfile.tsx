@@ -20,7 +20,7 @@ export const PrivateProfile = ({
     if (visibility === "private") {
         return (
             <EmptyPlate
-                title={`${username}'s profile is private`}
+                title={`${username}’s profile is private`}
                 body="Their games, reviews and friends are only visible to them."
             />
         );
@@ -36,7 +36,7 @@ export const PrivateProfile = ({
 
     return (
         <EmptyPlate
-            title={`Only ${username}'s friends can see their profile`}
+            title={`Only ${username}’s friends can see their profile`}
             body={body}
         />
     );
@@ -64,3 +64,11 @@ export const OwnProfileVisibility = ({
         </p>
     );
 };
+
+/** Under the card of someone you've blocked. */
+export const BlockedProfile = ({ name }: { name: string }) => (
+    <EmptyPlate
+        title={`You’ve blocked ${name}`}
+        body="Neither of you sees the other’s threads, replies or reactions. Unblock them to see their profile again."
+    />
+);

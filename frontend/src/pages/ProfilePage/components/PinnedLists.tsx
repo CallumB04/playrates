@@ -12,6 +12,7 @@ import { useUserLists } from "../../../hooks/queries/useLists";
 import { useEditParam } from "../lib/useEditParam";
 import { usePins } from "../lib/usePinReviews";
 import ChoosePins from "./ChoosePins";
+import { plural } from "../../../lib/format";
 
 interface PinnedListsProps {
     username: string;
@@ -148,7 +149,7 @@ const ChooseLists = ({
             choices={lists.map((list) => ({
                 id: list.id,
                 title: list.name,
-                detail: `${list.gameCount} ${list.gameCount === 1 ? "game" : "games"}`,
+                detail: `${list.gameCount} ${plural(list.gameCount, "game")}`,
             }))}
             loading={isLoading}
             saving={saving}

@@ -43,6 +43,11 @@ describe("tileActions", () => {
             on
         );
         expect(keys(actions)).toEqual(["log", "backlog", "wishlist"]);
+        expect(actions.map((a) => a.name)).toEqual([
+            "Create a log for Portal",
+            "Add Portal to your backlog",
+            "Add Portal to your wishlist",
+        ]);
 
         actions[1]!.onSelect();
         expect(on.quickAdd).toHaveBeenCalledWith(7, "Portal", "backlog");
@@ -73,5 +78,9 @@ describe("tileActions", () => {
         );
         expect(actions[0]!.label).toBe("View your logs");
         expect(actions[1]!.label).toBe("Edit logs");
+        expect(actions.map((a) => a.name)).toEqual([
+            "View your logs of Portal",
+            "Edit your logs of Portal",
+        ]);
     });
 });

@@ -40,3 +40,20 @@ export const pageRange = (
     slots.push(pageCount);
     return slots;
 };
+
+/**
+ * `size` pages in a row around the current one, held inside the ends: for a
+ * bar whose first and last arrows already reach the ends, so no gaps.
+ */
+export const pageWindow = (
+    page: number,
+    pageCount: number,
+    size: number
+): number[] => {
+    const length = Math.max(1, Math.min(size, pageCount));
+    const start = Math.min(
+        Math.max(1, page - Math.floor((length - 1) / 2)),
+        pageCount - length + 1
+    );
+    return Array.from({ length }, (_, i) => start + i);
+};

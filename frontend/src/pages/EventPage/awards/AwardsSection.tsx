@@ -60,7 +60,7 @@ const Category = ({
     lead: boolean;
 }) => {
     const { data: platforms } = usePlatforms();
-    const { actionsFor, statusFor } = useTileActions();
+    const { actionsFor } = useTileActions();
     const { openSignup } = useAccountForm();
     const setPick = useSetPick(slug);
     const mine = picks[category.id];
@@ -115,7 +115,6 @@ const Category = ({
                                 : openSignup()
                         }
                         actions={nominee.game ? actionsFor(nominee.game) : []}
-                        status={nominee.game ? statusFor(nominee.game) : null}
                     />
                 ))}
             </ul>

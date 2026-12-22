@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Link } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { ArrowRight, Check, UserPlus } from "lucide-react";
-import { threadPath } from "../../community/paths";
+import { subjectLabel, threadPath } from "../../community/paths";
 import type {
     FriendUser,
     Profile,
@@ -14,7 +14,7 @@ import ArtBackdrop from "../../game/ArtBackdrop";
 import GameCover from "../../game/GameCover";
 import SegmentedChoice from "../../ui/SegmentedChoice";
 import { cardClass } from "../../ui/cardClass";
-import { formatCount } from "../../../lib/format";
+import { formatCount, plural } from "../../../lib/format";
 import FriendProfile from "../../FriendProfile";
 import GamePicker, { type PickedGame } from "../../community/GamePicker";
 import MessageComposer from "../../community/MessageComposer";
@@ -135,7 +135,7 @@ export const FriendBody = ({ onDone, onSkip }: SheetBodyProps) => {
     const suggested = shared?.length
         ? shared.map((s) => ({
               user: s.user,
-              caption: `${formatCount(s.shared)} ${s.shared === 1 ? "game" : "games"} in common`,
+              caption: `${formatCount(s.shared)} ${plural(s.shared, "game")} in common`,
               covers: s.games,
           }))
         : (matches ?? []).slice(0, 5).map((m) => ({
@@ -328,9 +328,11 @@ const ThreadLink = ({
                     {thread.title}
                 </span>
                 <span className="mt-0.5 block truncate text-label-sm text-content-muted">
-                    {game ? `${game.title} · ` : ""}
+                    {thread.subject.kind === "patch_notes"
+                        ? ""
+                        : `${subjectLabel(thread.subject)} · `}
                     {formatCount(thread.messageCount)}{" "}
-                    {thread.messageCount === 1 ? "message" : "messages"}
+                    {plural(thread.messageCount, "message")}
                 </span>
             </span>
             <ArrowRight

@@ -189,7 +189,7 @@ export const createShowcaseService = ({ repo, events, games }: Deps) => {
         if (!row) throw AppError.notFound("Game");
         // Shown to everyone, as a nominee is.
         if (row.has_sexual_content) {
-          throw AppError.validation("An adult game can't be a reveal");
+          throw AppError.validation("An adult game can’t be a reveal");
         }
       }
       const existing = await repo.reveals([eventId]);

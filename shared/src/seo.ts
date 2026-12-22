@@ -128,6 +128,11 @@ export const FIXED_PAGES: Record<string, FixedPageMeta> = {
     description: "The rules for having an account on PlayRates.",
   },
   "/contact": { title: "Contact", description: "How to get in touch." },
+  "/parents": {
+    title: "For parents",
+    description:
+      "What a teenager’s account on PlayRates can and can’t do, and how to keep it private.",
+  },
   "/community/new": { title: "New thread", noindex: true },
   "/progress": { title: "Your progress", noindex: true },
   "/shop": { title: "Shop", noindex: true },

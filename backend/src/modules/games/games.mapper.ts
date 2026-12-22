@@ -23,6 +23,10 @@ export const toGame = (row: GameRowWithRelations): Game => ({
   coverUrl: row.box_art_url ?? row.cover_url,
   artworkUrl: row.banner_url ?? row.cover_url,
   releaseDate: row.release_date,
+  // Said only where it's less than a day, which is what absent means.
+  ...(row.release_precision && row.release_precision !== "day"
+    ? { releasePrecision: row.release_precision }
+    : {}),
   platforms: (row.game_platforms ?? []).map((p) => p.platform_slug),
   systems: (row.game_systems ?? []).map((s) => s.system_slug),
   genres: (row.game_genres ?? []).map((g) => g.genre_slug),
@@ -30,6 +34,7 @@ export const toGame = (row: GameRowWithRelations): Game => ({
   publishers: row.publishers ?? [],
   website: row.website,
   esrbRating: row.esrb_rating,
+  pegiRating: row.pegi_rating ?? null,
   hasSexualContent: row.has_sexual_content,
   isTrending: row.is_trending,
   criticScore: row.critic_score,

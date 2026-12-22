@@ -61,6 +61,7 @@ import { AppError } from "../../lib/AppError.js";
 import { BADGE_ICONS } from "./badgeIcons.js";
 import type { MomentSource } from "./moment.image.js";
 import type { ProfileRow } from "../../types/database.types.js";
+import type { BlocksRepository } from "../friends/blocks.repository.js";
 import type { FriendsRepository } from "../friends/friends.repository.js";
 import type { ListsRepository } from "../lists/lists.repository.js";
 import { friendRequestKey } from "../notifications/notifications.mapper.js";
@@ -156,8 +157,9 @@ export const createProgressService = (
   backdrops: BackdropSource,
   /** Who wrote a review, for pinning only your own. */
   reviewAuthor: (reviewId: number) => Promise<string | null>,
+  blocks: Pick<BlocksRepository, "between">,
 ) => {
-  const gate = createProfileGate(profiles, friends);
+  const gate = createProfileGate(profiles, friends, blocks);
 
   const mustProfile = async (userId: string) => {
     const row = await repo.profile(userId);
@@ -592,7 +594,7 @@ export const createProgressService = (
       const used = () =>
         AppError.conflict(
           "conflict",
-          "You've swapped a task this week already",
+          "You’ve swapped a task this week already",
         );
       if (swapsLeft(deal) === 0) throw used();
       const current = deal.quests[slot];
@@ -606,7 +608,7 @@ export const createProgressService = (
         counts,
       });
       if (!next)
-        throw AppError.conflict("conflict", "There's no task to swap in");
+        throw AppError.conflict("conflict", "There’s no task to swap in");
       if (!(await repo.recordSwap(userId, week.key, slot, next.key)))
         throw used();
       const after = await dealOf(userId, week);
@@ -750,10 +752,11 @@ export const createProgressService = (
         return null;
       }
       const row = (await repo.profile(profile.id))!;
-      const [metrics, badges, items] = await Promise.all([
+      const [metrics, badges, items, covers] = await Promise.all([
         repo.metrics(profile.id),
         repo.badges(profile.id),
         repo.items(profile.id),
+        repo.recentCovers(profile.id, 25),
       ]);
       const level = levelFor(row.xp);
       const best = new Map<string, number>();
@@ -767,6 +770,7 @@ export const createProgressService = (
       return {
         username: row.username,
         avatarUrl: row.avatar_url,
+        covers,
         level: level.level,
         progress: level.progress,
         xp: row.xp,
@@ -827,7 +831,7 @@ export const createProgressService = (
               icon: BADGE_ICONS[def.icon] ?? null,
               metal: moment.metal,
             },
-            eyebrow: "NEW BADGE",
+            eyebrow: "New badge",
             headline: def.name,
             detail:
               def.tiers.length > 1
@@ -841,7 +845,7 @@ export const createProgressService = (
           return {
             ...who,
             hero: { kind: "level", level: moment.level },
-            eyebrow: "LEVEL UP",
+            eyebrow: "Level up",
             headline: `Level ${moment.level}`,
             detail: `${formatCount(row.xp)} XP and counting`,
             invite: levelUp,
@@ -856,10 +860,10 @@ export const createProgressService = (
             hero: { kind: "game", cover: game.cover, rating: game.rating },
             eyebrow:
               game.playedStatus === "mastered"
-                ? "MASTERED"
+                ? "Mastered"
                 : game.playedStatus === "finished"
-                  ? "FINISHED"
-                  : "PLAYED",
+                  ? "Finished"
+                  : "Played",
             headline: game.title,
             detail:
               game.hours === null
@@ -880,7 +884,7 @@ export const createProgressService = (
                 Math.min(moment.count, 5),
               ),
             },
-            eyebrow: "MILESTONE",
+            eyebrow: "Milestone",
             headline:
               moment.count === 1
                 ? "First game"
@@ -904,7 +908,7 @@ export const createProgressService = (
       };
       const patch: Partial<ProfileRow> = {};
       const locked = (what: string) =>
-        AppError.forbidden(`${what} isn't unlocked yet`);
+        AppError.forbidden(`${what} isn’t unlocked yet`);
 
       if (input.frame !== undefined) {
         if (
@@ -1135,12 +1139,12 @@ export const createProgressService = (
       }
       if (!(await backdrops.hasLogged(userId, gameId))) {
         throw AppError.forbidden(
-          "You can only use pictures from games you've logged",
+          "You can only use pictures from games you’ve logged",
         );
       }
       const offered = await backdrops.backdrops(gameId);
       if (!offered.some((b) => b.url === url)) {
-        throw AppError.validation("That picture isn't one of this game's");
+        throw AppError.validation("That picture isn’t one of this game’s");
       }
       try {
         return await repo.buyBackground(userId, gameId, url);
@@ -1224,13 +1228,12 @@ export const createProgressService = (
           const p = people.get(r.user_id);
           if (!p) return [];
           const isYou = p.id === viewer?.id;
-          const seen = canSeeProfile(
-            toProfileVisibility(p.profile_visibility),
-            {
+          const seen =
+            (isYou || p.show_on_leaderboards !== false) &&
+            canSeeProfile(toProfileVisibility(p.profile_visibility), {
               isOwner: isYou,
               isFriend: friendIds.has(p.id),
-            },
-          );
+            });
           return [
             seen
               ? boardRow(p, r.xp, r.rank, isYou)
@@ -1250,12 +1253,12 @@ export const createProgressService = (
       if (me.referred_by)
         throw AppError.conflict(
           "conflict",
-          "You've said who invited you already",
+          "You’ve said who invited you already",
         );
       if (Date.now() - Date.parse(me.created_at) > REFERRAL_WINDOW_MS) {
         throw AppError.conflict(
           "conflict",
-          "Invites count for an account's first week only",
+          "Invites count for an account’s first week only",
         );
       }
       const referrer = await profiles.findByUsername(username);

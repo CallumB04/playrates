@@ -138,7 +138,7 @@ describe("friends", () => {
     expect(state.friendships).toHaveLength(0);
   });
 
-  it("lets the recipient decline via the same endpoint", async () => {
+  it("keeps a declined request as declined rather than deleting it", async () => {
     const { app, state } = buildTestApp({
       seed: { ...baseSeed(), friendships: [buildFriendship()] },
     });
@@ -148,7 +148,8 @@ describe("friends", () => {
       .set("Authorization", authHeader(USER_B));
 
     expect(response.status).toBe(204);
-    expect(state.friendships).toHaveLength(0);
+    expect(state.friendships).toHaveLength(1);
+    expect(state.friendships[0]!.status).toBe("declined");
   });
 
   it("filters the list by status", async () => {

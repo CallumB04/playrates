@@ -36,11 +36,11 @@ const MemberFileHeader = ({
     /* No card: it sits on the page, or on the picture a profile chose, as a
        game's title sits on its art. */
     <section className="relative">
-        {/* Stacked until there is room beside the name for the buttons;
-            then the buttons sit at the foot of it, by what they act on,
-            rather than up on the picture by the avatar. */}
-        <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:gap-6">
-            <span className="relative inline-block shrink-0 self-start">
+        {/* The name beside the picture, and the buttons under both until
+            there is room beside the name for them; then they sit at the
+            foot of it, by what they act on. */}
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-4 sm:gap-x-5 lg:flex-nowrap lg:items-end lg:gap-6">
+            <span className="relative inline-block shrink-0">
                 <AvatarFrame frame={profile.frame} size="xl">
                     {/* The ring parts the picture from the backdrop; a
                         frame does that itself, and the ring would cover it. */}
@@ -68,7 +68,9 @@ const MemberFileHeader = ({
                 </AvatarFrame>
             </span>
 
-            <div className="min-w-0 flex-1 on-backdrop">
+            {/* A soft halo in the page's own colour: beside the picture,
+                the name sits higher up a profile's background art. */}
+            <div className="min-w-0 flex-1 [text-shadow:0_0_14px_var(--surface)] on-backdrop">
                 <div className="flex flex-wrap items-baseline gap-x-3.5 gap-y-1">
                     <h1 className="font-display text-title break-words text-content">
                         <NameText
@@ -111,7 +113,9 @@ const MemberFileHeader = ({
                 )}
             </div>
 
-            <div className="flex gap-2 lg:shrink-0">{action}</div>
+            <div className="flex w-full gap-2 lg:w-auto lg:shrink-0">
+                {action}
+            </div>
         </div>
 
         {request}

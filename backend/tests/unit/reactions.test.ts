@@ -48,7 +48,7 @@ describe("react", () => {
   it("refuses a reaction that isn't unlocked, but never the upvote", async () => {
     const repo = store();
     await expect(react(repo, unlocked(), "a", 1, "fire")).rejects.toThrow(
-      /isn't unlocked/,
+      /isn’t unlocked/,
     );
     await expect(
       react(repo, async () => new Set(), "a", 1, "upvote"),

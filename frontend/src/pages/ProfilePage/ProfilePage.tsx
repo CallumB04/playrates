@@ -1,7 +1,15 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
-import { Flag, Image as ImageIcon, Lock, Pencil, Settings } from "lucide-react";
+import {
+    Ban,
+    Flag,
+    Image as ImageIcon,
+    Lock,
+    Pencil,
+    Settings,
+} from "lucide-react";
 import ReportDialog from "../../components/ReportDialog";
+import MoreMenu from "../../components/ui/MoreMenu";
 import { useLogFlow } from "../../components/gamelog/useLogFlow";
 import { useAuth } from "../../contexts/AuthContext";
 import { useAccountForm } from "../../contexts/AccountFormContext";
@@ -9,6 +17,7 @@ import { useNotify } from "../../contexts/NotificationContext";
 import { useProfile } from "../../hooks/queries/useProfiles";
 import { useUserStats } from "../../hooks/queries/useGameLogs";
 import {
+    useBlockActions,
     useFriendRelation,
     useMyFriends,
     useUserFriends,
@@ -30,6 +39,7 @@ import ShareCardButton from "./components/ShareCardButton";
 import FriendRequestBand from "./components/FriendRequestBand";
 import ProfileNav from "./components/ProfileNav";
 import {
+    BlockedProfile,
     OwnProfileVisibility,
     PrivateProfile,
 } from "./components/PrivateProfile";
@@ -101,13 +111,17 @@ const ProfilePage = ({ username: targetUsername, tab }: ProfilePageProps) => {
     const { relation, send, accept, remove, isPending } = useFriendRelation(
         targetUser?.id
     );
-    const access = targetUser
-        ? profileAccess(targetUser.profileVisibility, {
-              isOwner: isMyAccount,
-              signedIn: !!currentUser,
-              relation: currentUser && !myFriends ? undefined : relation,
-          })
-        : "unknown";
+    const { block, unblock } = useBlockActions();
+    const blockedByYou = !!targetUser?.blockedByYou;
+    const access = blockedByYou
+        ? "hidden"
+        : targetUser
+          ? profileAccess(targetUser.profileVisibility, {
+                isOwner: isMyAccount,
+                signedIn: !!currentUser,
+                relation: currentUser && !myFriends ? undefined : relation,
+            })
+          : "unknown";
     const canSee = access === "visible";
 
     const { data: stats } = useUserStats(targetUsername, undefined, canSee);
@@ -192,6 +206,16 @@ const ProfilePage = ({ username: targetUsername, tab }: ProfilePageProps) => {
         }
     };
 
+    const doUnblock = async () => {
+        if (!targetUser) return;
+        try {
+            await unblock.mutateAsync(targetUser.id);
+            notify(`Unblocked ${targetUser.username}`, "success");
+        } catch {
+            notify("That didn’t work. Try again.", "error");
+        }
+    };
+
     const pendingCount = isMyAccount
         ? (friends ?? []).filter((e) => e.status === "request-received").length
         : 0;
@@ -224,9 +248,9 @@ const ProfilePage = ({ username: targetUsername, tab }: ProfilePageProps) => {
                         <FriendRequestBand
                             profile={targetUser}
                             isPending={isPending}
-                            onAccept={guard(() => void accept.mutateAsync())}
+                            onAccept={guard(() => accept.mutate())}
                             onDecline={guard(() =>
-                                setModal({ kind: "removeFriend" })
+                                setModal({ kind: "declineRequest" })
                             )}
                         />
                     )
@@ -272,41 +296,72 @@ const ProfilePage = ({ username: targetUsername, tab }: ProfilePageProps) => {
                             <Link
                                 to="/settings"
                                 aria-label="Settings"
+                                title="Settings"
                                 className={buttonClass(
                                     "secondary",
-                                    "max-sm:size-11 max-sm:px-0",
+                                    "aspect-square px-0 max-sm:size-11",
                                     "sm"
                                 )}
                             >
                                 <Settings size={15} aria-hidden />
-                                <span className="hidden sm:inline">
-                                    Settings
-                                </span>
                             </Link>
                         </>
                     ) : (
                         <>
-                            <FriendAction
-                                relation={relation}
-                                isPending={isPending}
-                                onAdd={guard(() => void send.mutateAsync())}
-                                onRemove={guard(() =>
-                                    setModal({ kind: "removeFriend" })
-                                )}
-                                onCancel={guard(() => void cancelRequest())}
-                                className="max-sm:flex-1"
-                            />
-                            {currentUser && targetUser && (
+                            {blockedByYou ? (
                                 <Button
                                     variant="secondary"
                                     size="sm"
-                                    aria-label="Report this profile"
-                                    title="Report this profile"
-                                    onClick={() => setReportingProfile(true)}
-                                    className="max-sm:size-11 max-sm:px-0"
+                                    disabled={unblock.isPending}
+                                    onClick={() => void doUnblock()}
+                                    className="max-sm:min-h-11 max-sm:flex-1"
                                 >
-                                    <Flag size={15} aria-hidden />
+                                    Unblock
                                 </Button>
+                            ) : (
+                                <FriendAction
+                                    relation={relation}
+                                    isPending={isPending}
+                                    onAdd={guard(() => send.mutate())}
+                                    onRemove={guard(() =>
+                                        setModal({ kind: "removeFriend" })
+                                    )}
+                                    onCancel={guard(() => void cancelRequest())}
+                                    className="max-sm:flex-1"
+                                />
+                            )}
+                            {currentUser && targetUser && (
+                                <MoreMenu
+                                    label={`More for ${targetUser.username}`}
+                                    items={[
+                                        {
+                                            label: "Report profile",
+                                            icon: (
+                                                <Flag size={15} aria-hidden />
+                                            ),
+                                            onSelect: () =>
+                                                setReportingProfile(true),
+                                        },
+                                        ...(blockedByYou
+                                            ? []
+                                            : [
+                                                  {
+                                                      label: `Block ${targetUser.username}`,
+                                                      icon: (
+                                                          <Ban
+                                                              size={15}
+                                                              aria-hidden
+                                                          />
+                                                      ),
+                                                      onSelect: () =>
+                                                          setModal({
+                                                              kind: "block",
+                                                          }),
+                                                      tone: "danger" as const,
+                                                  },
+                                              ]),
+                                    ]}
+                                />
                             )}
                         </>
                     )
@@ -315,8 +370,10 @@ const ProfilePage = ({ username: targetUsername, tab }: ProfilePageProps) => {
 
             {/* Past the card, nothing: not the games, the reviews, the
                 friends or the threads. */}
-            {access === "hidden" &&
-            targetUser.profileVisibility !== "everyone" ? (
+            {blockedByYou ? (
+                <BlockedProfile name={targetUser.username} />
+            ) : access === "hidden" &&
+              targetUser.profileVisibility !== "everyone" ? (
                 <div className="flex flex-col gap-4">
                     <ProfileAbout
                         profile={targetUser}
@@ -422,6 +479,24 @@ const ProfilePage = ({ username: targetUsername, tab }: ProfilePageProps) => {
                     } catch {
                         notify("That didn’t work. Try again.", "error");
                     }
+                }}
+                onDecline={() => {
+                    remove.mutate(undefined, {
+                        onSuccess: () => notify("Request declined", "success"),
+                        onError: () =>
+                            notify("That didn’t work. Try again.", "error"),
+                    });
+                }}
+                blockPending={block.isPending}
+                onBlock={() => {
+                    block.mutate(targetUser.id, {
+                        onSuccess: () => {
+                            setModal(null);
+                            notify(`Blocked ${targetUser.username}`, "success");
+                        },
+                        onError: () =>
+                            notify("That didn’t work. Try again.", "error"),
+                    });
                 }}
             />
 

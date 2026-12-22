@@ -1,28 +1,42 @@
 import { useEffect, useRef } from "react";
 import { Check } from "lucide-react";
-import { igdbSized, SETUP_REWARD, type SetupStepKey } from "@playrates/shared";
+import { igdbSized, SETUP_REWARD } from "@playrates/shared";
 import XpLabel from "../../../components/journey/XpLabel";
-import {
-    STEP_META,
-    stepArtUrl,
-} from "../../../components/journey/setupStepMeta";
+import { stepArtUrl } from "../../../components/journey/setupStepMeta";
 import { TokenCoin } from "../../../components/progress/TokenAmount";
 import { cardClass } from "../../../components/ui/cardClass";
+import Progress from "../../../components/ui/Progress";
 import { openSetupStep } from "../../../lib/setupSheet";
-import { useXpRules } from "../../../hooks/queries/useProgress";
 import { useSetupSteps } from "../../../hooks/useSetupSteps";
 import { unfinished } from "../../../lib/setupChecklist";
 import { cn } from "../../../lib/cn";
+
+/** The mark in a tile's corner: the step to do next, or a tick on one
+ *  that's done. A word on every done tile was too much to read past. */
+const Mark = ({ done }: { done: boolean }) =>
+    done ? (
+        <span className="grid size-6 place-items-center self-start rounded-sm bg-media-scrim-strong text-content-on-media backdrop-blur-sm sm:size-7">
+            <Check
+                strokeWidth={2.5}
+                aria-label="Done"
+                className="size-3.5 sm:size-4"
+            />
+        </span>
+    ) : (
+        <span className="self-start rounded-xs bg-action px-1 py-px text-[9px] font-semibold tracking-wide text-action-ink uppercase sm:px-1.5 sm:py-0.5 sm:text-[10px]">
+            Next
+        </span>
+    );
 
 /**
  * Setup on home, carrying on from the welcome, as a shelf: each step a
  * card on the art of a game picked for it, done ones marked as a
  * played game is, any of the rest a tap from its sheet. The eight across
- * on a wide screen; a swipe on a phone, opening on the next one.
+ * on a wide screen; a swipe on a phone, opening on the next one. Tiles
+ * wider than tall, so the card is no taller than Now playing above it.
  */
 const GetStarted = () => {
     const steps = unfinished(useSetupSteps());
-    const rules = useXpRules(!!steps).data;
     const rail = useRef<HTMLOListElement>(null);
     const nextAt = steps?.findIndex((step) => !step.done) ?? -1;
     // On a phone, open on the next one rather than on those already done.
@@ -39,8 +53,6 @@ const GetStarted = () => {
     }, [nextAt]);
     if (!steps || nextAt < 0) return null;
     const done = steps.filter((step) => step.done).length;
-    const xpOf = (key: SetupStepKey) =>
-        rules?.find((r) => r.source === STEP_META[key].xpSource)?.xp;
 
     return (
         <section
@@ -60,19 +72,12 @@ const GetStarted = () => {
                     </span>
                 </h2>
                 <div className="flex flex-1 items-center gap-3 sm:gap-5">
-                    <div className="flex flex-1 gap-1" aria-hidden>
-                        {steps.map((step) => (
-                            <span
-                                key={step.key}
-                                className={cn(
-                                    "h-1.5 flex-1 rounded-full",
-                                    step.done
-                                        ? "bg-brand"
-                                        : "bg-content-muted/20"
-                                )}
-                            />
-                        ))}
-                    </div>
+                    <Progress
+                        size="sm"
+                        value={done / steps.length}
+                        label="Steps done"
+                        className="flex-1"
+                    />
                     {/* At the end of the bar on a phone, where the bar
                         says what it's for. */}
                     <p className="inline-flex shrink-0 items-center gap-1 text-label-sm text-content-muted">
@@ -86,12 +91,10 @@ const GetStarted = () => {
 
             <ol
                 ref={rail}
-                className="grid snap-x snap-proximity scroll-px-4 [scrollbar-width:none] auto-cols-[29%] grid-flow-col gap-2.5 overflow-x-auto overscroll-x-contain px-4 pt-1 pb-4 sm:scroll-px-5 sm:auto-cols-[minmax(0,1fr)] sm:gap-3 sm:px-5 sm:pb-5 [&::-webkit-scrollbar]:hidden"
+                className="grid snap-x snap-proximity scroll-px-4 [scrollbar-width:none] auto-cols-[42%] grid-flow-col gap-2.5 overflow-x-auto overscroll-x-contain px-4 pt-1 pb-4 sm:scroll-px-5 sm:auto-cols-[23%] sm:gap-3 sm:px-5 sm:pb-5 lg:auto-cols-[minmax(0,1fr)] [&::-webkit-scrollbar]:hidden"
             >
                 {steps.map((step, i) => {
-                    const Icon = STEP_META[step.key].icon;
                     const next = i === nextAt;
-                    const xp = xpOf(step.key);
                     const face = (
                         <>
                             <img
@@ -113,28 +116,11 @@ const GetStarted = () => {
                                 aria-hidden
                                 className="absolute inset-0 -z-10 bg-linear-to-t from-overlay-tile via-overlay-tile/70 to-overlay-tile/20"
                             />
-                            <span className="grid size-6 place-items-center rounded-sm bg-media-scrim-strong text-content-on-media backdrop-blur-sm sm:size-8">
-                                <Icon
-                                    aria-hidden
-                                    className="size-3 sm:size-4"
-                                />
-                            </span>
-                            {next && (
-                                <span className="absolute top-2 right-2 rounded-xs bg-action px-1 py-px text-[8px] font-semibold tracking-wide text-action-ink uppercase sm:top-3 sm:right-3 sm:px-1.5 sm:py-0.5 sm:text-[10px]">
-                                    Next
-                                </span>
-                            )}
-                            {step.done && (
-                                <Check
-                                    strokeWidth={2.5}
-                                    aria-label="Done"
-                                    className="absolute top-1/2 left-1/2 size-6 -translate-x-1/2 -translate-y-1/2 text-content-on-media sm:size-7"
-                                />
-                            )}
-                            <span className="mt-auto flex flex-col gap-1 text-left">
+                            {(next || step.done) && <Mark done={step.done} />}
+                            <span className="mt-auto flex flex-col gap-0.5 text-left">
                                 <span
                                     className={cn(
-                                        "line-clamp-3 text-xs leading-tight font-medium sm:text-[13px]",
+                                        "line-clamp-2 text-xs leading-tight font-medium sm:text-[13px]",
                                         step.done
                                             ? "text-content-on-media/70"
                                             : "text-content-on-media"
@@ -142,16 +128,11 @@ const GetStarted = () => {
                                 >
                                     {step.label}
                                 </span>
-                                {!step.done && xp !== undefined && (
-                                    <span className="font-mono text-[11px] text-content-on-media/75">
-                                        +{xp} XP
-                                    </span>
-                                )}
                             </span>
                         </>
                     );
                     const box = cn(
-                        "group relative isolate flex aspect-3/4 snap-start flex-col overflow-hidden rounded-md bg-surface-media p-2.5 shadow-cover sm:p-3",
+                        "group relative isolate flex h-26 snap-start flex-col overflow-hidden rounded-md bg-surface-media p-2.5 shadow-cover sm:h-30",
                         next &&
                             "ring-2 ring-brand ring-offset-2 ring-offset-surface-raised"
                     );

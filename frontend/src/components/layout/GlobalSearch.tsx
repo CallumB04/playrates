@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { popoverClass } from "../ui/popover";
 import { useNavigate } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
@@ -9,6 +9,8 @@ import { useDebouncedValue } from "../../hooks/useDebouncedValue";
 import GameCover from "../game/GameCover";
 import LoadingSpinner from "../LoadingSpinner";
 import ProfilePicture from "../ProfilePicture";
+import { useActiveOption } from "../../hooks/useActiveOption";
+import { exactFirst } from "../../lib/exactFirst";
 import { releaseYear } from "../../lib/format";
 import { cn } from "../../lib/cn";
 import { useDismiss } from "../../hooks/useDismiss";
@@ -39,7 +41,7 @@ const GlobalSearch = ({ variant = "bar", onClose }: GlobalSearchProps) => {
     const isOverlay = variant === "overlay";
     const [term, setTerm] = useState("");
     const [open, setOpen] = useState(isOverlay);
-    const [active, setActive] = useState(0);
+    const listId = useId();
 
     const wrapRef = useRef<HTMLDivElement>(null);
     const inputRef = useRef<HTMLInputElement>(null);
@@ -99,50 +101,76 @@ const GlobalSearch = ({ variant = "bar", onClose }: GlobalSearchProps) => {
     /* The previous term's results stay on screen while the new request is out,
        so "nothing found" has to wait for the request, not an empty list. */
     const searching = gamesFetching || peopleFetching;
+    // The rows on screen are for an older term until the searches catch up.
+    const settled = debounced === term.trim() && !searching;
 
-    const gameRows = (games?.data ?? []).slice(0, PER_SECTION);
+    const gameRows = exactFirst(games?.data ?? [], debounced).slice(
+        0,
+        PER_SECTION
+    );
     const peopleRows = (people?.data ?? []).slice(0, PER_SECTION);
+    const libraryTo = `/library?q=${encodeURIComponent(debounced)}`;
 
-    const rows: Row[] = [
-        ...gameRows.map((game) => ({
-            key: `game-${game.id}`,
-            to: `/game/${game.id}`,
-            render: () => (
-                <>
-                    <GameCover
-                        sizes="24px"
-                        coverUrl={game.coverUrl}
-                        title={game.title}
-                        className="aspect-3/4 w-6 shrink-0 overflow-hidden rounded-xs"
-                    />
-                    <span className="min-w-0 flex-1 truncate">
-                        {game.title}
-                    </span>
-                    <span className="shrink-0 font-mono text-label-sm text-content-muted">
-                        {releaseYear(game.releaseDate)}
-                    </span>
-                </>
-            ),
-        })),
-        ...peopleRows.map((profile) => ({
-            key: `user-${profile.id}`,
-            to: `/user/${profile.username}`,
-            render: () => (
-                <>
-                    <ProfilePicture
-                        variant="nav"
-                        username={profile.username}
-                        file={profile.avatarUrl ?? ""}
-                        accent={profile.accent}
-                        link={false}
-                    />
-                    <span className="min-w-0 flex-1 truncate">
-                        {profile.username}
-                    </span>
-                </>
-            ),
-        })),
+    const gameOptions: Row[] = gameRows.map((game) => ({
+        key: `game-${game.id}`,
+        to: `/game/${game.id}`,
+        render: () => (
+            <>
+                <GameCover
+                    sizes="24px"
+                    coverUrl={game.coverUrl}
+                    title={game.title}
+                    className="aspect-3/4 w-6 shrink-0 overflow-hidden rounded-xs"
+                />
+                <span className="min-w-0 flex-1 truncate">{game.title}</span>
+                <span className="shrink-0 font-mono text-label-sm text-content-muted">
+                    {releaseYear(game.releaseDate)}
+                </span>
+            </>
+        ),
+    }));
+    const peopleOptions: Row[] = peopleRows.map((profile) => ({
+        key: `user-${profile.id}`,
+        to: `/user/${profile.username}`,
+        render: () => (
+            <>
+                <ProfilePicture
+                    variant="nav"
+                    username={profile.username}
+                    file={profile.avatarUrl ?? ""}
+                    accent={profile.accent}
+                    link={false}
+                />
+                <span className="min-w-0 flex-1 truncate">
+                    {profile.username}
+                </span>
+            </>
+        ),
+    }));
+    /* Signed out it's always offered: the game typeahead is the one thing a
+       signed-out visitor can't have, so the library is the way through. */
+    const showLibrary = !user || gameOptions.length + peopleOptions.length > 0;
+    const libraryOption: Row = {
+        key: "library",
+        to: libraryTo,
+        render: () => (
+            <span className="text-label text-brand-text">
+                {user
+                    ? `See all games matching “${debounced}”`
+                    : `Search the library for “${debounced}”`}
+            </span>
+        ),
+    };
+    const sections = [
+        { title: "Games", rows: gameOptions },
+        { title: "People", rows: peopleOptions },
+        ...(showLibrary ? [{ title: null, rows: [libraryOption] }] : []),
     ];
+    const rows = sections.flatMap((section) => section.rows);
+    const [active, setActive] = useActiveOption(
+        rows.map((row) => row.key).join(),
+        rows.length
+    );
 
     const go = (to: string) => {
         if (!isOverlay) setOpen(false);
@@ -150,21 +178,29 @@ const GlobalSearch = ({ variant = "bar", onClose }: GlobalSearchProps) => {
         navigate(to);
         onClose?.();
     };
+    const searchLibrary = () =>
+        go(`/library?q=${encodeURIComponent(term.trim())}`);
+
+    const showList = (open || isOverlay) && hasTerm;
+    const optionId = (key: string) => `${listId}-${key}`;
 
     const onKeyDown = (event: React.KeyboardEvent) => {
         if (event.key === "Escape") {
             if (isOverlay) return onClose?.();
             return setOpen(false);
         }
-        if (!open || rows.length === 0) {
-            // Enter with nothing highlighted still runs a library search.
-            if (event.key === "Enter" && term.trim()) {
-                event.preventDefault();
-                go(`/library?q=${encodeURIComponent(term.trim())}`);
-            }
+        if (event.key === "Enter") {
+            event.preventDefault();
+            if (!term.trim()) return;
+            // Never a row from the last search for what's been typed since:
+            // the typed words go to the library instead.
+            const row = showList && settled ? rows[active] : undefined;
+            return row ? go(row.to) : searchLibrary();
+        }
+        if (!showList || rows.length === 0) {
+            if (event.key === "ArrowDown") setOpen(true);
             return;
         }
-
         switch (event.key) {
             case "ArrowDown":
                 event.preventDefault();
@@ -172,59 +208,15 @@ const GlobalSearch = ({ variant = "bar", onClose }: GlobalSearchProps) => {
             case "ArrowUp":
                 event.preventDefault();
                 return setActive((i) => Math.max(0, i - 1));
-            case "Enter": {
-                event.preventDefault();
-                const row = rows[active];
-                return go(
-                    row?.to ?? `/library?q=${encodeURIComponent(term.trim())}`
-                );
-            }
         }
     };
 
-    const Section = ({
-        title,
-        from,
-        items,
-    }: {
-        title: string;
-        from: number;
-        items: Row[];
-    }) =>
-        items.length === 0 ? null : (
-            <li>
-                <p className="px-2.5 pt-2 pb-1 text-label text-content-muted">
-                    {title}
-                </p>
-                <ul>
-                    {items.map((row, i) => (
-                        <li key={row.key}>
-                            <button
-                                type="button"
-                                onMouseEnter={() => setActive(from + i)}
-                                onClick={() => go(row.to)}
-                                className={cn(
-                                    "flex min-h-11 w-full cursor-pointer items-center gap-2.5 rounded-sm px-2.5 py-2 text-left text-body-sm transition-colors sm:min-h-0",
-                                    from + i === active
-                                        ? "bg-surface-hover text-content"
-                                        : "text-content-secondary"
-                                )}
-                            >
-                                {row.render()}
-                            </button>
-                        </li>
-                    ))}
-                </ul>
-            </li>
-        );
-
     const field = (
         <form
+            role="search"
             onSubmit={(event) => {
                 event.preventDefault();
-                if (term.trim()) {
-                    go(`/library?q=${encodeURIComponent(term.trim())}`);
-                }
+                if (term.trim()) searchLibrary();
             }}
             className={cn(
                 "flex items-center gap-2.5 rounded-sm border border-subtle bg-surface-raised lift focus-within:border-brand focus-within:shadow-glow hover:border-strong",
@@ -241,11 +233,20 @@ const GlobalSearch = ({ variant = "bar", onClose }: GlobalSearchProps) => {
                 value={term}
                 onChange={(e) => {
                     setTerm(e.target.value);
-                    setActive(0);
                     setOpen(true);
                 }}
                 onFocus={() => setOpen(true)}
                 onKeyDown={onKeyDown}
+                role="combobox"
+                aria-expanded={showList && rows.length > 0}
+                aria-controls={listId}
+                aria-autocomplete="list"
+                aria-activedescendant={
+                    showList && rows[active]
+                        ? optionId(rows[active].key)
+                        : undefined
+                }
+                autoComplete="off"
                 aria-label="Search games and people"
                 placeholder={
                     isOverlay ? "Games and people" : "Search games and people"
@@ -268,68 +269,96 @@ const GlobalSearch = ({ variant = "bar", onClose }: GlobalSearchProps) => {
         </form>
     );
 
-    const libraryLink = (
-        <li>
-            <button
-                type="button"
-                onClick={() =>
-                    go(`/library?q=${encodeURIComponent(debounced)}`)
-                }
-                className="flex min-h-11 w-full cursor-pointer items-center rounded-sm px-2.5 py-2 text-left text-label text-brand-text hover:bg-surface-hover sm:min-h-0"
-            >
-                Search the library for “{debounced}”
-            </button>
-        </li>
-    );
-
-    const results = !user ? (
-        <>
-            <Section title="People" from={0} items={rows} />
-            {searching && rows.length === 0 && (
-                <li className="flex items-center gap-2 px-2.5 py-3 text-body-sm text-content-muted">
-                    <LoadingSpinner size="xs" label={null} />
-                    Searching…
-                </li>
-            )}
-            {/* Always offered: the game typeahead is the one thing a signed-out
-                visitor cannot have, so the library is the way through to it. */}
-            {libraryLink}
-        </>
-    ) : (
-        <>
-            <Section
-                title="Games"
-                from={0}
-                items={rows.slice(0, gameRows.length)}
-            />
-            <Section
-                title="People"
-                from={gameRows.length}
-                items={rows.slice(gameRows.length)}
-            />
-
-            {searching && rows.length === 0 ? (
-                <li className="flex items-center gap-2 px-2.5 py-3 text-body-sm text-content-muted">
-                    <LoadingSpinner size="xs" label={null} />
-                    Searching…
-                </li>
-            ) : rows.length === 0 ? (
-                <li className="px-2.5 py-3 text-body-sm text-content-muted">
+    const status =
+        searching && rows.length === (showLibrary ? 1 : 0) ? (
+            <p className="flex items-center gap-2 px-2.5 py-3 text-body-sm text-content-muted">
+                <LoadingSpinner size="xs" label={null} />
+                Searching…
+            </p>
+        ) : (
+            rows.length === 0 && (
+                <p className="px-2.5 py-3 text-body-sm text-content-muted">
                     Nothing found for “{debounced}”.
-                </li>
-            ) : (
-                <li className="mt-1 border-t border-subtle pt-1">
-                    <button
-                        type="button"
-                        onClick={() =>
-                            go(`/library?q=${encodeURIComponent(debounced)}`)
-                        }
-                        className="w-full cursor-pointer rounded-sm px-2.5 py-2 text-left text-label text-brand-text hover:bg-surface-hover"
-                    >
-                        See all games matching “{debounced}”
-                    </button>
-                </li>
+                </p>
+            )
+        );
+
+    let index = 0;
+    const results = (
+        <>
+            {rows.length > 0 && (
+                <ul id={listId} role="listbox" aria-label="Search results">
+                    {sections.map((section) => {
+                        if (section.rows.length === 0) return null;
+                        const titleId = `${listId}-${section.title ?? "more"}`;
+                        return (
+                            <li
+                                key={section.title ?? "more"}
+                                role="presentation"
+                                className={cn(
+                                    !section.title &&
+                                        index > 0 &&
+                                        "mt-1 border-t border-subtle pt-1"
+                                )}
+                            >
+                                <ul
+                                    role="group"
+                                    aria-labelledby={
+                                        section.title ? titleId : undefined
+                                    }
+                                    aria-label={
+                                        section.title ? undefined : "More"
+                                    }
+                                >
+                                    {/* As APG's grouped listbox names its
+                                        groups. */}
+                                    {section.title && (
+                                        <li
+                                            id={titleId}
+                                            role="presentation"
+                                            className="px-2.5 pt-2 pb-1 text-label text-content-muted"
+                                        >
+                                            {section.title}
+                                        </li>
+                                    )}
+                                    {section.rows.map((row) => {
+                                        const i = index++;
+                                        return (
+                                            <li
+                                                key={row.key}
+                                                id={optionId(row.key)}
+                                                role="option"
+                                                aria-selected={i === active}
+                                                // Focus stays in the field.
+                                                onMouseDown={(event) =>
+                                                    event.preventDefault()
+                                                }
+                                                onClick={() => go(row.to)}
+                                                // Moving, not entering: a
+                                                // list redrawn under a
+                                                // resting pointer mustn't
+                                                // take the highlight.
+                                                onPointerMove={() =>
+                                                    i !== active && setActive(i)
+                                                }
+                                                className={cn(
+                                                    "flex min-h-11 w-full cursor-pointer items-center gap-2.5 rounded-sm px-2.5 py-2 text-left text-body-sm transition-colors sm:min-h-0",
+                                                    i === active
+                                                        ? "bg-surface-hover text-content"
+                                                        : "text-content-secondary"
+                                                )}
+                                            >
+                                                {row.render()}
+                                            </li>
+                                        );
+                                    })}
+                                </ul>
+                            </li>
+                        );
+                    })}
+                </ul>
             )}
+            {status}
         </>
     );
 
@@ -338,9 +367,9 @@ const GlobalSearch = ({ variant = "bar", onClose }: GlobalSearchProps) => {
             <div ref={wrapRef} className="flex min-h-0 flex-1 flex-col gap-3">
                 {field}
                 {hasTerm ? (
-                    <ul className="-mx-1 min-h-0 flex-1 overflow-y-auto px-1">
+                    <div className="-mx-1 min-h-0 flex-1 overflow-y-auto px-1">
                         {results}
-                    </ul>
+                    </div>
                 ) : (
                     <p className="px-2.5 py-3 text-body-sm text-content-muted">
                         Type at least two characters to search the catalogue.
@@ -354,14 +383,14 @@ const GlobalSearch = ({ variant = "bar", onClose }: GlobalSearchProps) => {
         <div ref={wrapRef} className="relative hidden xl:block xl:w-72">
             {field}
 
-            {open && hasTerm && (
-                <ul
+            {showList && (
+                <div
                     className={popoverClass(
                         "absolute top-[calc(100%+0.4rem)] right-0 left-0 z-40 max-h-96 overflow-y-auto p-1"
                     )}
                 >
                     {results}
-                </ul>
+                </div>
             )}
         </div>
     );

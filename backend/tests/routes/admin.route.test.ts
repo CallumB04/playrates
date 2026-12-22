@@ -14,6 +14,7 @@ import {
   baseSeed,
   buildExternalGame,
   buildGame,
+  buildGameLog,
   buildMessage,
   buildProfile,
   buildThread,
@@ -139,6 +140,8 @@ const ENDPOINTS: { method: "get" | "post" | "patch" | "put"; path: string; body?
   { method: "get", path: "/api/v1/admin/email/messages" },
   { method: "get", path: "/api/v1/admin/health" },
   { method: "get", path: "/api/v1/admin/attention" },
+  { method: "get", path: "/api/v1/admin/wrapped" },
+  { method: "post", path: "/api/v1/admin/wrapped/publish" },
   { method: "get", path: "/api/v1/admin/progress" },
   { method: "get", path: "/api/v1/admin/errors" },
   { method: "get", path: "/api/v1/admin/client-errors" },
@@ -739,6 +742,32 @@ describe("admin feeds", () => {
     });
   });
 
+  it("orders users by how many games they've logged, most first", async () => {
+    const { app } = buildTestApp({
+      seed: {
+        ...seed(),
+        gameLogs: [
+          buildGameLog({ id: 1, user_id: USER_B }),
+          buildGameLog({ id: 2, user_id: USER_B, game_id: 2 }),
+          buildGameLog({ id: 3, user_id: USER_A }),
+        ],
+      },
+    });
+    const response = await request(app)
+      .get("/api/v1/admin/users?sort=logs")
+      .set("Authorization", authHeader(ADMIN));
+    expect(
+      response.body.data.map((u: { username: string; logCount: number }) => [
+        u.username,
+        u.logCount,
+      ]),
+    ).toEqual([
+      ["frienduser", 2],
+      ["devuser", 1],
+      ["calbgyn", 0],
+    ]);
+  });
+
   it("reports health, with the database reachable", async () => {
     const { app } = buildTestApp({ seed: seed() });
     const response = await request(app)
@@ -818,12 +847,49 @@ describe("what needs the admin", () => {
     await request(app)
       .post("/api/v1/admin/patch-notes/41/announce")
       .set("Authorization", authHeader(ADMIN));
-    expect((await attention(app)).body).toEqual({
+    expect((await attention(app)).body).toMatchObject({
       reports: 0,
       serverErrors: 0,
       clientErrors: 0,
       patchNotes: 0,
     });
+  });
+
+  it("flags Wrapped from 1 December until it's sent, and not before", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    try {
+      vi.setSystemTime(new Date("2026-11-30T12:00:00.000Z"));
+      const { app } = buildTestApp({ seed: seed() });
+      expect((await attention(app)).body.wrapped).toBeNull();
+
+      vi.setSystemTime(new Date("2026-12-01T12:00:00.000Z"));
+      expect((await attention(app)).body.wrapped).toEqual({
+        year: 2026,
+        open: false,
+      });
+
+      vi.setSystemTime(new Date("2026-12-10T12:00:00.000Z"));
+      expect((await attention(app)).body.wrapped).toEqual({
+        year: 2026,
+        open: true,
+      });
+      const sent = await request(app)
+        .post("/api/v1/admin/wrapped/publish")
+        .set("Authorization", authHeader(ADMIN));
+      expect(sent.status).toBe(200);
+      expect((await attention(app)).body.wrapped).toBeNull();
+
+      const status = await request(app)
+        .get("/api/v1/admin/wrapped")
+        .set("Authorization", authHeader(ADMIN));
+      expect(status.body).toMatchObject({
+        year: 2026,
+        open: true,
+        publishedAt: "2026-12-10T12:00:00.000Z",
+      });
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });
 

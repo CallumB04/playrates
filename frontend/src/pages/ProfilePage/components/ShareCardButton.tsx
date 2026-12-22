@@ -21,11 +21,11 @@ const ShareCardButton = ({ username }: { username: string }) => {
                 variant="secondary"
                 size="sm"
                 aria-label="Share your Player card"
+                title="Share your Player card"
                 onClick={() => setOpen(true)}
-                className="max-sm:size-11 max-sm:px-0"
+                className="aspect-square px-0 max-sm:size-11"
             >
                 <Share2 size={15} aria-hidden />
-                <span className="hidden sm:inline">Share</span>
             </Button>
             {open && (
                 <ShareSheet

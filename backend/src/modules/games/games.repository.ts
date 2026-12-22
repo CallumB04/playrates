@@ -47,6 +47,13 @@ export interface GamesRepository {
     limit: number,
     showSexualContent: boolean,
   ): Promise<{ rows: GameRowWithPlatforms[]; exact: number }>;
+  /** Each name's best game, as the search box would find it: ord is the
+   *  name's place in the list from 1, tier 0 an exact title. A name with no
+   *  game has no row. */
+  matchTitles(
+    titles: string[],
+    showSexualContent: boolean,
+  ): Promise<{ ord: number; id: number; tier: number }[]>;
   upsertMany(games: ExternalGame[]): Promise<number[]>;
   /** Keeps a game's pictures once fetched, so IGDB is asked once a game. */
   setBackdrops(id: number, backdrops: GameBackdrop[]): Promise<void>;
@@ -102,6 +109,9 @@ export interface GamesRepository {
   setTimesToBeat(rows: ExternalTimeToBeat[]): Promise<number>;
   /** Notes that IGDB was just asked for these games' times. */
   markTimesToBeatChecked(ids: number[]): Promise<void>;
+  /** IGDB ids of games out in the last month or still to come, not read
+   *  from IGDB for two days, the stalest first. */
+  upcomingToRecheck(limit: number): Promise<number[]>;
 }
 
 /**
@@ -143,6 +153,9 @@ const matchTitle = <
 /** What public.search_games returns as the tier of a typo match. */
 const CLOSE_TIER = 3;
 
+/** How far down search_games' ranking a relevance sort reads. */
+const RELEVANCE_DEPTH = 200;
+
 /** Fewer library matches than this, and typo matches join them. */
 const THIN_RESULTS = 8;
 
@@ -158,11 +171,17 @@ const toRow = (g: ExternalGame, now: string) => ({
   box_art_url: g.boxArtUrl,
   banner_url: g.bannerUrl,
   release_date: g.releaseDate,
+  // Left alone where the source didn't say.
+  ...(g.releasePrecision !== undefined
+    ? { release_precision: g.releasePrecision }
+    : {}),
   has_sexual_content: g.hasSexualContent,
   developers: g.developers,
   publishers: g.publishers,
   website: g.website,
   esrb_rating: g.esrbRating,
+  // Left alone where the source didn't say, as the description is.
+  ...(g.pegiRating !== undefined ? { pegi_rating: g.pegiRating } : {}),
   critic_score: g.criticScore,
   igdb_rating_count: g.igdbRatingCount,
   similar_igdb_ids: g.similarIds,
@@ -269,18 +288,24 @@ export const createGamesRepository = (db: Db): GamesRepository => {
      through the link tables, which reads indexes alone: through the slug
      copies it read every match's row, eight seconds for Mac. */
   const linkedTotals = new Map<string, () => Promise<number>>();
-  const linkedTotal = (args: {
-    p_genre: string | null;
-    p_platform: string | null;
-    p_include_sexual: boolean;
-    p_released_until?: string;
-    p_released_after?: string;
-  }): Promise<number> => {
-    const key = JSON.stringify(args);
+  const linkedTotal = (
+    fn: "count_linked_games" | "count_system_games" | "count_games_in_any",
+    args: {
+      p_genre?: string | null;
+      p_genres?: string[];
+      p_systems?: string[];
+      p_platform?: string | null;
+      p_system?: string;
+      p_include_sexual: boolean;
+      p_released_until?: string;
+      p_released_after?: string;
+    },
+  ): Promise<number> => {
+    const key = JSON.stringify([fn, args]);
     let total = linkedTotals.get(key);
     if (!total) {
       total = memoFor(10 * 60_000, async () => {
-        const { data, error } = await db.rpc("count_linked_games", args);
+        const { data, error } = await db.rpc(fn, args);
         if (error) throw error;
         return Number(data ?? 0);
       });
@@ -323,7 +348,7 @@ export const createGamesRepository = (db: Db): GamesRepository => {
     },
 
     async list(query, from, to, excludeLoggedForUser, showSexualContent) {
-      const run = async (closeIds?: number[]) => {
+      const run = async (closeIds?: number[], first = from, last = to) => {
         /* Paged on ids alone, then read in full: PostgREST builds the links of
          every row it skips past, so page 400 built nearly ten thousand to
          show twenty-four. */
@@ -336,8 +361,9 @@ export const createGamesRepository = (db: Db): GamesRepository => {
           query.trending === undefined &&
           !excludeLoggedForUser &&
           !query.releasedAfter &&
-          !query.releasedBefore;
-        const linked = !!query.genre || !!query.platform;
+          !query.releasedBefore &&
+          !query.forTeens;
+        const linked = !!query.genre || !!query.platform || !!query.system;
         /* Only the few thousand games with a time to beat, so none of the
            catalogue's kept totals fit: counted outright, over their index. */
         const timed = query.sort === "shortest" || query.sort === "longest";
@@ -365,11 +391,15 @@ export const createGamesRepository = (db: Db): GamesRepository => {
         /* The game's own copies of its links, which an index serves. An
          inner join on the link tables ran a subquery per game, and a rare
          pair walked the whole catalogue past the timeout. */
+        // Several values in one filter match any of them.
         if (query.genre) {
-          builder = builder.contains("genre_slugs", [query.genre]);
+          builder = builder.overlaps("genre_slugs", query.genre);
         }
         if (query.platform) {
           builder = builder.contains("platform_slugs", [query.platform]);
+        }
+        if (query.system) {
+          builder = builder.overlaps("system_slugs", query.system);
         }
 
         /* "Hide games I have already logged", as an anti-join: games with no
@@ -379,6 +409,15 @@ export const createGamesRepository = (db: Db): GamesRepository => {
           builder = builder
             .eq("own_logs.user_id", excludeLoggedForUser)
             .is("own_logs", null);
+        }
+
+        // A rating not known isn't one for adults.
+        if (query.forTeens) {
+          builder = builder
+            .or(
+              'esrb_rating.is.null,esrb_rating.not.in.("Mature","Adults Only")',
+            )
+            .or("pegi_rating.is.null,pegi_rating.neq.18");
         }
 
         if (query.releasedAfter) {
@@ -456,7 +495,7 @@ export const createGamesRepository = (db: Db): GamesRepository => {
          show some rows twice and skip others. */
         const { data, error, count } = await builder
           .order("id")
-          .range(from, to);
+          .range(first, last);
         if (error) throw error;
         // the select string is built at runtime, so supabase-js cannot infer it
         const ids = ((data ?? []) as unknown as { id: number }[]).map(
@@ -470,12 +509,12 @@ export const createGamesRepository = (db: Db): GamesRepository => {
          has found the real end, so it says where that is, or the last page
          in the pagination is past it and shows nothing. */
         const kept = async (total: Promise<number>) => {
-          if (rows.length > 0 && rows.length < to - from + 1) {
-            return from + rows.length;
+          if (rows.length > 0 && rows.length < last - first + 1) {
+            return first + rows.length;
           }
           // Nothing at all: the end is somewhere before this page.
-          if (rows.length === 0) return Math.min(await total, from);
-          return Math.max(await total, from + rows.length);
+          if (rows.length === 0) return Math.min(await total, first);
+          return Math.max(await total, first + rows.length);
         };
         if (unfiltered && query.count !== false) {
           const total = await kept(
@@ -492,20 +531,75 @@ export const createGamesRepository = (db: Db): GamesRepository => {
           return { rows, total };
         }
         if (justLinked && query.count !== false) {
+          const genres = query.genre ?? [];
+          const systems = query.system ?? [];
+          if (genres.length > 1 || systems.length > 1) {
+            const total = await kept(
+              linkedTotal("count_games_in_any", {
+                p_platform: query.platform ?? null,
+                p_systems: systems,
+                p_genres: genres,
+                p_include_sexual: !!showSexualContent,
+                ...(query.sort === "released" && { p_released_until: today() }),
+                ...(query.sort === "upcoming" && { p_released_after: today() }),
+              }),
+            );
+            return { rows, total };
+          }
+          const window = {
+            p_genre: genres[0] ?? null,
+            p_include_sexual: !!showSexualContent,
+            ...(query.sort === "released" && { p_released_until: today() }),
+            ...(query.sort === "upcoming" && { p_released_after: today() }),
+          };
+          // A console is within its family, so it alone decides the count.
           const total = await kept(
-            linkedTotal({
-              p_genre: query.genre ?? null,
-              p_platform: query.platform ?? null,
-              p_include_sexual: !!showSexualContent,
-              ...(query.sort === "released" && { p_released_until: today() }),
-              ...(query.sort === "upcoming" && { p_released_after: today() }),
-            }),
+            systems[0]
+              ? linkedTotal("count_system_games", {
+                  ...window,
+                  p_system: systems[0],
+                })
+              : linkedTotal("count_linked_games", {
+                  ...window,
+                  p_platform: query.platform ?? null,
+                }),
           );
           return { rows, total };
         }
         // Uncounted, the total is only what this page reached.
-        return { rows, total: count ?? from + rows.length };
+        return { rows, total: count ?? first + rows.length };
       };
+
+      if (query.sort === "relevance" && query.search) {
+        /* Ranked as search_games ranks: the closest titles first, the most
+         played among equals. Its typo matches join only when the outright
+         ones are thin, as below. The filters still apply, so the ranked
+         ids go through the list and come back in rank order. */
+        const { data: hits, error } = await db.rpc("search_games", {
+          p_query: query.search,
+          p_limit: RELEVANCE_DEPTH,
+          p_include_sexual: showSexualContent ?? false,
+        });
+        if (error) throw error;
+        const ranked = (hits ?? []) as { id: number; tier: number }[];
+        const exact = ranked.filter((h) => h.tier < CLOSE_TIER);
+        const kept = exact.length >= THIN_RESULTS ? exact : ranked;
+        if (kept.length === 0) return { rows: [], total: 0 };
+        const rank = new Map(kept.map((h, i) => [h.id, i]));
+        const { rows } = await run(
+          kept.map((h) => h.id),
+          0,
+          RELEVANCE_DEPTH - 1,
+        );
+        const sorted = [...rows].sort(
+          (a, b) => rank.get(a.id)! - rank.get(b.id)!,
+        );
+        return {
+          rows: sorted.slice(from, to + 1),
+          total: sorted.length,
+          ...(exact.length === 0 && { approximate: true }),
+        };
+      }
 
       const result = await run();
       if (!query.search || from > 0 || result.total >= THIN_RESULTS) {
@@ -554,6 +648,16 @@ export const createGamesRepository = (db: Db): GamesRepository => {
         rows: ranked.flatMap((h) => byId.get(h.id) ?? []),
         exact: ranked.filter((h) => h.tier < CLOSE_TIER).length,
       };
+    },
+
+    async matchTitles(titles, showSexualContent) {
+      const { data, error } = await db.rpc("match_game_titles", {
+        p_titles: titles,
+        p_include_sexual: showSexualContent,
+      });
+      if (error) throw error;
+      const rows = (data ?? []) as { ord: number; id: number; tier: number }[];
+      return rows.map((r) => ({ ord: r.ord, id: Number(r.id), tier: r.tier }));
     },
 
     /** Upserts a batch on the IGDB id and replaces their platform, system and
@@ -766,6 +870,25 @@ export const createGamesRepository = (db: Db): GamesRepository => {
         changed += data ?? 0;
       }
       return changed;
+    },
+
+    async upcomingToRecheck(limit) {
+      const day = 24 * 60 * 60 * 1000;
+      const { data, error } = await db
+        .from("games")
+        .select("igdb_id")
+        .not("igdb_id", "is", null)
+        .gte(
+          "release_date",
+          new Date(Date.now() - 30 * day).toISOString().slice(0, 10),
+        )
+        .or(
+          `synced_at.is.null,synced_at.lt.${new Date(Date.now() - 2 * day).toISOString()}`,
+        )
+        .order("synced_at", { ascending: true, nullsFirst: true })
+        .limit(limit);
+      if (error) throw error;
+      return ((data ?? []) as { igdb_id: number }[]).map((r) => r.igdb_id);
     },
 
     async markTimesToBeatChecked(ids) {

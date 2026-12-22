@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { screen, waitFor } from "@testing-library/react";
+import { screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
 import type { GameLogSummary } from "@playrates/shared";
@@ -12,7 +12,6 @@ import {
 } from "../../../test/msw/handlers";
 import { renderWithProviders } from "../../../test/renderWithProviders";
 import ReEntryPlate, { ReEntrySkeleton } from "./ReEntryPlate";
-import ToastStack from "../../../components/feedback/ToastStack";
 
 vi.mock("../../../contexts/AuthContext", () => ({
     useAuth: () => ({ user: buildProfile() }),
@@ -126,190 +125,65 @@ describe("ReEntryPlate", () => {
             screen.getByRole("heading", { name: "Welcome, Kai" })
         ).toBeInTheDocument();
         expect(
-            await screen.findByRole("heading", { name: "Nothing on the go" })
-        ).toBeInTheDocument();
-    });
-
-    it("offers the backlog's most wanted games to start, each in one tap", async () => {
-        renderWithProviders(
-            <ReEntryPlate {...base} isNew={false} shelves={shelves} />
-        );
-        expect(
-            await screen.findByText("Pick one up from your backlog")
-        ).toBeInTheDocument();
-        expect(
-            screen.getByText("4 games waiting, the ones you want most first.")
-        ).toBeInTheDocument();
-        expect(screen.getByRole("link", { name: "See all 4" })).toHaveAttribute(
-            "href",
-            "/user/devuser/games?type=backlog"
-        );
-        // Still a way out to something new.
-        expect(
-            screen.getByRole("link", { name: "Browse the library" })
-        ).toHaveAttribute("href", "/library");
-
-        await userEvent.click(
-            screen.getByRole("button", { name: "Start playing Hades II" })
-        );
-        await waitFor(() => expect(sent).toHaveLength(1));
-        expect(sent[0]).toMatchObject({
-            method: "PATCH",
-            url: `${API}/me/logs/22`,
-            body: { status: "playing" },
-        });
-        // One at a time: the rest wait while it saves.
-        expect(
-            screen.getByRole("button", {
-                name: "Start playing The Witcher 3: Wild Hunt",
+            await screen.findByRole("heading", {
+                name: "Start something new",
             })
-        ).toBeDisabled();
-    });
-
-    it("on a touch screen, shows what a tap does first and starts on the second", async () => {
-        renderWithProviders(
-            <ReEntryPlate {...base} isNew={false} shelves={shelves} />
-        );
-        const cover = await screen.findByRole("button", {
-            name: "Start playing Hades II",
-        });
-        const tap = () =>
-            userEvent.pointer({ keys: "[TouchA]", target: cover });
-
-        await tap();
-        expect(sent).toHaveLength(0);
-        await tap();
-        await waitFor(() => expect(sent).toHaveLength(1));
-        expect(sent[0]).toMatchObject({ url: `${API}/me/logs/22` });
-    });
-
-    it("puts a game started by mistake back on the backlog as it was", async () => {
-        renderWithProviders(
-            <>
-                <ReEntryPlate {...base} isNew={false} shelves={shelves} />
-                <ToastStack />
-            </>
-        );
-        await userEvent.click(
-            await screen.findByRole("button", {
-                name: "Start playing The Witcher 3: Wild Hunt",
-            })
-        );
-        expect(
-            await screen.findByText("Started The Witcher 3: Wild Hunt")
         ).toBeInTheDocument();
-        await userEvent.click(screen.getByRole("button", { name: "Undo" }));
-
-        await waitFor(() => expect(sent).toHaveLength(2));
-        expect(sent[1]).toMatchObject({
-            method: "PATCH",
-            url: `${API}/me/logs/21`,
-            body: { status: "backlog", hype: 4, startDate: null },
-        });
-    });
-
-    it("takes a trending game started by mistake off the shelves again", async () => {
-        renderWithProviders(
-            <>
-                <ReEntryPlate
-                    {...base}
-                    isNew={false}
-                    shelves={{ ...shelves, backlog: 0 }}
-                    trending={[buildGame({ id: 2, title: "Hades II" })]}
-                />
-                <ToastStack />
-            </>
-        );
-        await userEvent.click(
-            await screen.findByRole("button", {
-                name: "Start playing Hades II",
-            })
-        );
-        await userEvent.click(
-            await screen.findByRole("button", { name: "Undo" })
-        );
-        await waitFor(() => expect(sent).toHaveLength(2));
-        // The log the start made, by the id it came back with.
-        expect(sent[1]).toMatchObject({
-            method: "DELETE",
-            url: `${API}/me/logs/10`,
-        });
-    });
-
-    it("says so, and lets them try again, when starting fails", async () => {
-        server.use(
-            http.patch(
-                `${API}/me/logs/:id`,
-                () => new HttpResponse(null, { status: 500 })
-            )
-        );
-        renderWithProviders(
-            <ReEntryPlate {...base} isNew={false} shelves={shelves} />
-        );
-        const start = await screen.findByRole("button", {
-            name: "Start playing Hades II",
-        });
-        await userEvent.click(start);
-        await waitFor(() => expect(start).toBeEnabled());
-        expect(start).toHaveTextContent("Start");
-    });
-
-    it("points at the backlog itself when its games can't be shown", async () => {
-        backlog = [];
-        renderWithProviders(
-            <ReEntryPlate {...base} isNew={false} shelves={shelves} />
-        );
+        // Why it isn't the picker.
         expect(
-            await screen.findByText(/4 games waiting in your backlog/)
+            screen.getByText("Your Playing shelf and backlog are both empty")
         ).toBeInTheDocument();
-        expect(
-            screen.getByRole("link", { name: "Pick from your backlog" })
-        ).toHaveAttribute("href", "/user/devuser/games?type=backlog");
-        expect(
-            screen.getByRole("link", { name: "Browse the library" })
-        ).toHaveAttribute("href", "/library");
     });
 
-    it("with an empty backlog, offers trending games not on a shelf yet", async () => {
-        logged = [
-            {
-                gameId: 1,
-                status: "played",
-                playedStatus: null,
-                rating: null,
-                logs: [],
-            },
+    it("puts the picker over the backlog's art, with nothing on the go", async () => {
+        backlog = [
+            buildShelfEntry([
+                {
+                    ...backlogTop,
+                    game: {
+                        ...backlogTop.game!,
+                        artworkUrl: "https://x.test/b.jpg",
+                    },
+                },
+            ]),
         ];
-        renderWithProviders(
+        const { container } = renderWithProviders(
+            <ReEntryPlate
+                {...base}
+                isNew={false}
+                shelves={{ ...shelves, playing: 0 }}
+            />
+        );
+        expect(
+            await screen.findByRole("button", { name: "Pick my next game" })
+        ).toBeInTheDocument();
+        expect(
+            screen.getByText("You’re not playing anything")
+        ).toBeInTheDocument();
+        expect(screen.getByText("4 games waiting in your backlog")).toBeInTheDocument();
+        // The backlog's games are art behind it, not covers to start.
+        expect(
+            screen.queryByRole("button", { name: /^Start playing/ })
+        ).toBeNull();
+        expect(container.querySelector("img")).not.toBeNull();
+    });
+
+    it("with an empty backlog, sends them to the library over this week's trending art", async () => {
+        const { container } = renderWithProviders(
             <ReEntryPlate
                 {...base}
                 isNew={false}
                 shelves={{ ...shelves, backlog: 0 }}
-                trending={[
-                    buildGame(),
-                    buildGame({ id: 2, title: "Hades II" }),
-                ]}
+                trending={[buildGame({ artworkUrl: "https://x.test/a.jpg" })]}
             />
         );
         expect(
-            await screen.findByText(
-                "Nothing on your backlog either, so here’s what’s trending this week."
-            )
+            await screen.findByText("Start something new")
         ).toBeInTheDocument();
         expect(
-            screen.queryByRole("button", {
-                name: "Start playing The Witcher 3: Wild Hunt",
-            })
-        ).toBeNull();
-
-        await userEvent.click(
-            screen.getByRole("button", { name: "Start playing Hades II" })
-        );
-        await waitFor(() => expect(sent).toHaveLength(1));
-        expect(sent[0]).toMatchObject({
-            method: "POST",
-            body: { gameId: 2, status: "playing" },
-        });
+            screen.getByRole("link", { name: "Browse the library" })
+        ).toHaveAttribute("href", "/library");
+        expect(container.querySelector("img")).not.toBeNull();
     });
 
     it("sends someone with every trending game logged to the library alone", async () => {
@@ -404,7 +278,7 @@ describe("ReEntryPlate", () => {
                 shelves={{ ...shelves, playing: 1 }}
             />
         );
-        expect(screen.queryByText(/On the go/)).toBeNull();
+        expect(screen.queryByText(/^\d+ games?$/)).toBeNull();
     });
 
     it("counts what doesn't fit, and opens the shelf from the count", () => {
@@ -444,6 +318,77 @@ describe("ReEntryPlate", () => {
         ).toHaveAttribute("href", "/user/devuser/games?type=played");
     });
 
+    it("opens your lists from their count, beside the shelves", async () => {
+        server.use(
+            http.get(`${API}/me/lists`, () =>
+                HttpResponse.json([
+                    { id: 1, name: "Replays", colour: null, gameCount: 3 },
+                    { id: 2, name: "Someday", colour: null, gameCount: 0 },
+                ])
+            )
+        );
+        renderWithProviders(
+            <ReEntryPlate {...base} isNew={false} shelves={shelves} />
+        );
+        expect(
+            await screen.findByRole("link", { name: /Lists\s*2/ })
+        ).toHaveAttribute("href", "/user/devuser/lists");
+    });
+
+    it("makes picking the next game the backlog card's call to action", async () => {
+        renderWithProviders(
+            <ReEntryPlate {...base} isNew={false} shelves={shelves} />
+        );
+        expect(
+            await screen.findByRole("button", { name: "Pick my next game" })
+        ).toBeInTheDocument();
+    });
+
+    it("keeps a quiet way to pick another game beside what's being played, while there's a backlog", () => {
+        const { unmount } = renderWithProviders(
+            <ReEntryPlate
+                {...base}
+                isNew={false}
+                playing={[witcher]}
+                shelves={shelves}
+            />
+        );
+        // At the top, on the "Now playing" line.
+        expect(
+            screen.getByRole("button", { name: "Pick another game" })
+                .parentElement
+        ).toHaveTextContent(/Now playing/);
+        unmount();
+
+        renderWithProviders(
+            <ReEntryPlate
+                {...base}
+                isNew={false}
+                playing={[witcher]}
+                shelves={{ ...shelves, backlog: 0 }}
+            />
+        );
+        expect(
+            screen.queryByRole("button", { name: "Pick another game" })
+        ).not.toBeInTheDocument();
+    });
+
+    it("puts it on the line of what's on the go, with more than one", () => {
+        renderWithProviders(
+            <ReEntryPlate
+                {...base}
+                isNew={false}
+                playing={[witcher, hades]}
+                shelves={shelves}
+            />
+        );
+        const pick = screen.getByRole("button", { name: "Pick another game" });
+        expect(pick.parentElement).toHaveTextContent("3 games");
+        expect(
+            screen.getAllByRole("button", { name: "Pick another game" })
+        ).toHaveLength(1);
+    });
+
     describe("while loading", () => {
         it("greets no one until it knows whether they're new", () => {
             renderWithProviders(
@@ -464,7 +409,9 @@ describe("ReEntryPlate", () => {
                     shelves={shelves}
                 />
             );
-            expect(screen.queryByText("Nothing on the go")).toBeNull();
+            expect(
+                screen.queryByText(/Start something new|not playing anything/)
+            ).toBeNull();
             expect(screen.queryByText("Now playing")).toBeNull();
         });
 
@@ -473,7 +420,9 @@ describe("ReEntryPlate", () => {
             renderWithProviders(
                 <ReEntryPlate {...base} isNew={false} shelves={undefined} />
             );
-            expect(screen.queryByText("Nothing on the go")).toBeNull();
+            expect(
+                screen.queryByText(/Start something new|not playing anything/)
+            ).toBeNull();
         });
 
         it("shows no shelf counts before they arrive, rather than zeros", () => {

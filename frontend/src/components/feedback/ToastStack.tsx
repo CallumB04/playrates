@@ -1,5 +1,7 @@
+import { createPortal } from "react-dom";
 import { useNotificationState } from "../../contexts/NotificationContext";
 import Toast from "./Toast";
+import { useDialogOpen } from "../../hooks/useDialogOpen";
 
 /**
  * Reads from context, so no component has to thread a callback through. The
@@ -8,21 +10,33 @@ import Toast from "./Toast";
  * the toast.
  *
  * Full width along the bottom of a phone, a column in the corner from `sm`.
+ * Beside the app rather than in it, so a toast's buttons still answer while
+ * a popup has made the app behind it inert.
  */
 const ToastStack = () => {
     const { toasts, dismiss, remove } = useNotificationState();
+    /* A phone's popup is a sheet from the bottom, its buttons where the
+       toasts sit, so while one is open they go to the top instead. */
+    const overSheet = useDialogOpen();
 
-    return (
+    return createPortal(
         <ol
             aria-label="Notifications"
             data-toast-stack
+            data-placement={overSheet ? "top" : "bottom"}
             className={[
-                "pointer-events-none fixed inset-x-4 z-50 flex flex-col",
+                // Over a popup's backdrop, where a failed save inside it is
+                // said; under menus and the full-screen moments.
+                "pointer-events-none fixed inset-x-4 z-[55] flex flex-col",
                 // Above the tab bar and the home indicator, until lg.
                 "bottom-[calc(--spacing(4)+var(--spacing-tabbar)+env(safe-area-inset-bottom))]",
                 "sm:inset-x-auto sm:right-8 sm:bottom-[calc(--spacing(8)+var(--spacing-tabbar)+env(safe-area-inset-bottom))] sm:w-96",
                 "lg:bottom-8",
-            ].join(" ")}
+                overSheet &&
+                    "max-sm:top-[calc(--spacing(4)+env(safe-area-inset-top))] max-sm:bottom-auto",
+            ]
+                .filter(Boolean)
+                .join(" ")}
         >
             {toasts.map((toast) => (
                 <Toast
@@ -32,7 +46,8 @@ const ToastStack = () => {
                     onRemove={remove}
                 />
             ))}
-        </ol>
+        </ol>,
+        document.body
     );
 };
 

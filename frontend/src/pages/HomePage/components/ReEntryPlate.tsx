@@ -1,23 +1,15 @@
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { Link } from "react-router-dom";
-import { Gamepad2, Pencil } from "lucide-react";
-import { igdbSized, type Game, type UserStats } from "@playrates/shared";
-import { logOnShelf, type GameLogWithGame } from "../../../api";
-import HypeFlames from "../../../components/gamelog/HypeFlames";
-import PlayGlyph from "../../../components/ui/PlayGlyph";
-import LoadingSpinner from "../../../components/LoadingSpinner";
-import { useNotify } from "../../../contexts/NotificationContext";
-import { OFFER_DWELL_MS } from "../../../contexts/notificationQueue";
-import { useDismiss } from "../../../hooks/useDismiss";
-import { useMediaQuery } from "../../../hooks/useMediaQuery";
-import {
-    useLogMutations,
-    useMyGameLogIds,
-    useMyShelf,
-} from "../../../hooks/queries/useGameLogs";
+import { Dices, Gamepad2, List as ListIcon, Pencil } from "lucide-react";
+import { type Game, type UserStats } from "@playrates/shared";
+import { type GameLogWithGame } from "../../../api";
+import { useMyShelf } from "../../../hooks/queries/useGameLogs";
 import GameCover from "../../../components/game/GameCover";
 import ArtBackdrop from "../../../components/game/ArtBackdrop";
+import ArtBand from "../../../components/game/ArtBand";
 import Button from "../../../components/ui/Button";
+import PickNextBand from "../../../components/pickNext/PickNextBand";
+import PickNextButton from "../../../components/pickNext/PickNextButton";
 import Progress from "../../../components/ui/Progress";
 import RatingBadge from "../../../components/ui/RatingBadge";
 import { buttonClass } from "../../../components/ui/buttonClass";
@@ -33,12 +25,12 @@ import {
     formatCount,
     formatHours,
     formatPercent,
-    relativeTime,
-    todayIsoDate,
+    plural,
 } from "../../../lib/format";
 import { completionTone } from "../../../lib/completionTone";
 import { cn } from "../../../lib/cn";
-import { shelfPath } from "../../../lib/profilePaths";
+import { profilePath, shelfPath } from "../../../lib/profilePaths";
+import { useMyLists } from "../../../hooks/queries/useLists";
 
 interface ReEntryPlateProps {
     username: string;
@@ -66,20 +58,13 @@ const EYEBROW = "text-label-sm font-medium tracking-[0.14em] uppercase";
 /** Covers in the row under the game on the go, before the rest are counted. */
 const ON_THE_GO_SHOWN = 5;
 
-const today = () =>
-    new Intl.DateTimeFormat("en-GB", {
-        weekday: "long",
-        day: "numeric",
-        month: "long",
-    }).format(new Date());
-
 const completionOf = (log: GameLogWithGame): number | null =>
     log.achievementsTotal
         ? Math.min(1, (log.achievementsCompleted ?? 0) / log.achievementsTotal)
         : null;
 
 const waiting = (backlog: number) =>
-    `${formatCount(backlog)} ${backlog === 1 ? "game" : "games"}`;
+    `${formatCount(backlog)} ${plural(backlog, "game")}`;
 
 /** A run's figures on one line, each in the page's own colour with a word
  *  saying what it is. Only those it has: a dash would be noise here. */
@@ -135,6 +120,23 @@ const RunFigures = ({ log }: { log: GameLogWithGame }) => {
     );
 };
 
+/** Another game to start beside these, kept quiet: what's being played
+ *  comes first. */
+const PickAnother = () => (
+    <PickNextButton>
+        {(open) => (
+            <button
+                type="button"
+                onClick={open}
+                className="relative inline-flex shrink-0 cursor-pointer items-center gap-1.5 text-label-sm text-content-secondary before:absolute before:-inset-x-1 before:-inset-y-3 before:content-[''] hover:text-content focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
+            >
+                <Dices size={14} aria-hidden />
+                Pick another game
+            </button>
+        )}
+    </PickNextButton>
+);
+
 /** Every game on the go as a small cover, the one shown above ringed: a
  *  row that never moves, so picking another only moves the ring. */
 const OnTheGo = ({
@@ -143,12 +145,15 @@ const OnTheGo = ({
     onTheGo,
     username,
     onOpen,
+    extra,
 }: {
     playing: GameLogWithGame[];
     openId: number;
     onTheGo: number;
     username: string;
     onOpen: (id: number) => void;
+    /** Opposite the heading, on its line. */
+    extra?: ReactNode;
 }) => {
     const overflow = onTheGo > ON_THE_GO_SHOWN;
     const shown = playing.slice(
@@ -156,13 +161,21 @@ const OnTheGo = ({
         overflow ? ON_THE_GO_SHOWN - 1 : ON_THE_GO_SHOWN
     );
     return (
-        <div className="flex items-center justify-between gap-3 sm:flex-col sm:items-stretch sm:justify-start sm:gap-2">
-            <p className="text-label-sm text-content-muted">
-                On the go{" "}
-                <span className="font-mono text-content-secondary">
-                    {formatCount(onTheGo)}
-                </span>
-            </p>
+        <div
+            className={cn(
+                "flex gap-3 sm:flex-col sm:items-stretch sm:justify-start sm:gap-2",
+                extra ? "flex-col gap-2.5" : "items-center justify-between"
+            )}
+        >
+            <div className="flex items-center justify-between gap-4">
+                <p className="text-label-sm text-content-muted">
+                    <span className="font-mono text-content-secondary">
+                        {formatCount(onTheGo)}
+                    </span>{" "}
+                    {plural(onTheGo, "game")}
+                </p>
+                {extra}
+            </div>
             <ul className="flex items-center gap-2">
                 {shown.map((log) => {
                     const open = log.id === openId;
@@ -205,396 +218,82 @@ const OnTheGo = ({
     );
 };
 
-/** Nothing on the go and nothing to suggest: the one thing to do next. */
-const StartSomething = ({
-    username,
-    backlog,
-}: {
-    username: string;
-    backlog: number;
-}) => (
-    <section
-        aria-labelledby="now-playing"
-        className={cardClass(
-            "flex flex-col gap-4 sm:flex-row sm:items-center sm:gap-5"
-        )}
-    >
-        <div className="flex min-w-0 flex-1 items-start gap-3.5 sm:items-center sm:gap-5">
-            <span className="grid size-10 shrink-0 place-items-center rounded-md bg-brand-subtle text-brand-text sm:size-12">
-                <Gamepad2 size={20} aria-hidden />
-            </span>
-            <div className="min-w-0 flex-1">
-                <h2
-                    id="now-playing"
-                    className="text-body font-medium text-content"
-                >
-                    Nothing on the go
-                </h2>
-                <p className="mt-1 text-body-sm text-content-secondary">
-                    {backlog > 0
-                        ? `${waiting(backlog)} waiting in your backlog. Pick one to start, or find something new.`
-                        : "Find something to play, and it’ll show here while you play it."}
-                </p>
-            </div>
-        </div>
-        <div className="flex flex-col gap-2 sm:shrink-0 sm:flex-row">
-            {backlog > 0 && (
-                <Link
-                    to={shelfPath(username, "backlog")}
-                    className={buttonClass("primary", "w-full sm:w-auto")}
-                >
-                    Pick from your backlog
-                </Link>
-            )}
-            <Link
-                to="/library"
-                className={buttonClass(
-                    backlog > 0 ? "secondary" : "primary",
-                    "w-full sm:w-auto"
-                )}
-            >
-                Browse the library
-            </Link>
-        </div>
-    </section>
+/** A game the card suggests, from the backlog or the catalogue. */
+type Suggested = Pick<Game, "id" | "title" | "coverUrl" | "artworkUrl">;
+
+/** How many games' art the card fades through. */
+const ARTS = 8;
+
+/** The words on the left of the card with nothing on the go: what to do,
+ *  and why it's this. */
+const Nothing = ({ title, note }: { title: string; note: string }) => (
+    <>
+        <h2
+            id="now-playing"
+            className="font-display text-lg leading-tight text-content sm:text-2xl"
+        >
+            {title}
+        </h2>
+        <p className="mt-1 text-label text-content-secondary sm:text-body-sm">
+            {note}
+        </p>
+    </>
 );
 
-/** A game the card suggests, from the backlog or the catalogue. */
-type Suggested = Pick<Game, "id" | "title" | "coverUrl" | "artworkUrl"> & {
-    hype?: number | null;
-};
+const LIBRARY = (
+    <Link to="/library" className={buttonClass("primary", "w-full sm:w-auto")}>
+        <Gamepad2 size={16} aria-hidden />
+        Browse the library
+    </Link>
+);
 
-/** How many the card offers: four, of which a phone shows three. */
-const PICKS = 4;
+/** Nothing on the go and nothing to suggest: the one thing to do next. */
+const StartSomething = ({ arts = [] }: { arts?: Suggested[] }) => (
+    <ArtBand
+        labelledBy="now-playing"
+        arts={arts.map((g) => g.artworkUrl)}
+        action={LIBRARY}
+    >
+        <Nothing
+            title="Start something new"
+            note="Your Playing shelf and backlog are both empty"
+        />
+    </ArtBand>
+);
 
-const QUIET_LINK =
-    "relative font-medium text-content-secondary before:absolute before:-inset-x-1 before:-inset-y-3 before:content-[''] hover:text-content";
-
-/** The cover, darkened, under "Start playing": the art itself dims, as a
- *  veil over it would show a light rim round its rounded corners. */
-const DIMMED = "brightness-[0.35]";
-
-/**
- * One game to start: its cover, which starts it, and its hype. A mouse
- * starts it in one click, with what a click does shown on hover; a finger
- * has no hover, so its first tap shows the same and the second starts it.
- */
-const PickTile = ({
-    game,
-    flames,
-    busy,
-    starting,
-    armed,
-    onLight,
-    onArm,
-    onStart,
-    className,
-}: {
-    game: Suggested;
-    flames: boolean;
-    busy: boolean;
-    starting: boolean;
-    armed: boolean;
-    onLight: () => void;
-    onArm: (on: boolean) => void;
-    onStart: () => void;
-    className?: string;
-}) => {
-    const touch = useRef(false);
-    const tile = useRef<HTMLLIElement>(null);
-    // A tap anywhere else puts it back, as a phone has no pointer leaving.
-    useDismiss([tile], () => onArm(false), { enabled: armed });
-    const shown = armed || starting;
-    return (
-        <li
-            ref={tile}
-            onMouseEnter={onLight}
-            onFocus={onLight}
-            className={cn("flex min-w-0 flex-col sm:w-20", className)}
-        >
-            <button
-                type="button"
-                aria-label={`Start playing ${game.title}`}
-                title={game.title}
-                disabled={busy}
-                onPointerDown={(event) => {
-                    touch.current = event.pointerType === "touch";
-                }}
-                onClick={() => {
-                    if (touch.current && !armed) onArm(true);
-                    else onStart();
-                }}
-                onBlur={() => onArm(false)}
-                className="group/cover relative block w-full cursor-pointer overflow-hidden rounded-sm shadow-cover lift focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand disabled:cursor-default"
-            >
-                <GameCover
-                    coverUrl={game.coverUrl}
-                    title={game.title}
-                    className={cn(
-                        "aspect-3/4 w-full transition-[filter] duration-200",
-                        "group-hover/cover:brightness-[0.35] group-focus-visible/cover:brightness-[0.35]",
-                        shown && DIMMED
-                    )}
-                />
-                <span
-                    aria-hidden
-                    className={cn(
-                        "absolute inset-0 flex flex-col items-center justify-center gap-1.5 px-1 text-center text-content-on-media opacity-0 transition-opacity duration-200",
-                        "group-hover/cover:opacity-100 group-focus-visible/cover:opacity-100",
-                        shown && "opacity-100"
-                    )}
-                >
-                    {starting ? (
-                        <LoadingSpinner size="sm" label={null} />
-                    ) : (
-                        <PlayGlyph
-                            size={22}
-                            className="drop-shadow-[0_2px_6px_rgb(0_0_0/0.5)]"
-                        />
-                    )}
-                    <span className="text-[11px] leading-tight font-semibold [text-shadow:0_1px_4px_rgb(0_0_0/0.6)]">
-                        {starting ? "Starting…" : "Start playing"}
-                    </span>
-                </span>
-            </button>
-            {/* Kept with none while any beside it has one, so the covers
-                stay in a row. */}
-            {flames && (
-                <span className="mt-2 flex h-3.5 items-center">
-                    {game.hype ? <HypeFlames hype={game.hype} /> : null}
-                </span>
-            )}
-        </li>
-    );
-};
-
-/** Nothing on the go, with games to start: the art of the one you're
- *  looking at behind them, as Now playing has its own. */
-const StartPicks = ({
-    games,
-    title,
-    note,
-    links,
-    onStart,
-}: {
-    games: Suggested[];
-    title: string;
-    note: string;
-    links: ReactNode;
-    /** Starts it, and gives back how to put it back as it was. */
-    onStart: (game: Suggested) => Promise<() => Promise<unknown>>;
-}) => {
-    const notify = useNotify();
-    const touch = useMediaQuery("(pointer: coarse)");
-    const [litId, setLitId] = useState<number | null>(null);
-    const [startingId, setStartingId] = useState<number | null>(null);
-    const [armedId, setArmedId] = useState<number | null>(null);
-    const lit = games.find((g) => g.id === litId) ?? games[0]!;
-
-    // Fetched now, so the first look at each doesn't wait on its art.
-    const arts = games.map((g) => g.artworkUrl).join(" ");
-    useEffect(() => {
-        for (const url of arts.split(" ").filter(Boolean))
-            new Image().src = igdbSized(url, "screenshot_big");
-    }, [arts]);
-
-    const start = async (game: Suggested) => {
-        setStartingId(game.id);
-        try {
-            const undo = await onStart(game);
-            // Left disabled: the card becomes Now playing as the shelf
-            // comes back. One click starts it, so one click takes it back.
-            notify(`Started ${game.title}`, "success", undefined, {
-                label: "Undo",
-                dwell: OFFER_DWELL_MS,
-                onClick: () =>
-                    void undo().catch(() =>
-                        notify(
-                            "Couldn’t undo that. Try from the game’s page.",
-                            "error"
-                        )
-                    ),
-            });
-        } catch {
-            setStartingId(null);
-            notify("Couldn’t start that one. Try again.", "error");
-        }
-    };
-
-    return (
-        <section
-            aria-labelledby="now-playing"
-            className={cardClass("relative isolate overflow-hidden", {
-                padding: "none",
-            })}
-        >
-            <ArtBackdrop url={lit.artworkUrl} />
-            <div className="relative flex animate-fade-up flex-col gap-4 p-4 sm:flex-row sm:items-center sm:gap-8 sm:p-5">
-                <div className="flex min-w-0 flex-1 flex-col">
-                    <h2
-                        id="now-playing"
-                        className="text-label-sm text-content-muted"
-                    >
-                        Nothing on the go
-                    </h2>
-                    <p className="mt-0.5 font-display text-lg leading-tight text-content sm:text-2xl">
-                        {title}
-                    </p>
-                    <p className="mt-1 text-label text-content-secondary sm:mt-1.5 sm:text-body-sm">
-                        {note}
-                        {/* No hover to show what a cover does. */}
-                        {touch && " Tap one to start it."}
-                    </p>
-                    <p className="mt-2.5 flex flex-wrap gap-x-5 gap-y-2 text-label sm:mt-3">
-                        {links}
-                    </p>
-                </div>
-                <ul className="grid grid-cols-3 gap-3 sm:flex sm:shrink-0 sm:gap-3">
-                    {games.map((game, i) => (
-                        <PickTile
-                            key={game.id}
-                            game={game}
-                            flames={games.some((g) => g.hype)}
-                            busy={startingId !== null}
-                            starting={startingId === game.id}
-                            armed={armedId === game.id}
-                            onLight={() => setLitId(game.id)}
-                            onArm={(on) =>
-                                setArmedId((id) =>
-                                    on ? game.id : id === game.id ? null : id
-                                )
-                            }
-                            onStart={() => void start(game)}
-                            // Three to a phone, so each is big enough to
-                            // tap and to know.
-                            className={i === 3 ? "max-sm:hidden" : undefined}
-                        />
-                    ))}
-                </ul>
-            </div>
-        </section>
-    );
-};
-
-/** The backlog's most wanted, each moved to Playing in one tap. */
-const BacklogPicks = ({
-    username,
-    backlog,
-}: {
-    username: string;
-    backlog: number;
-}) => {
+/** Games waiting on the backlog: the picker, over their art. */
+const BacklogPick = ({ backlog }: { backlog: number }) => {
     const { data, isPending } = useMyShelf("backlog", {
-        limit: PICKS,
+        limit: ARTS,
         sort: "hype",
     });
-    const { patch } = useLogMutations();
-    const logs = (data?.data ?? []).flatMap((entry) => {
-        const log = logOnShelf(entry, "backlog");
-        return log?.game ? [{ log, game: log.game }] : [];
-    });
-
     if (isPending) return <NowPlayingSkeleton />;
-    if (logs.length === 0)
-        return <StartSomething username={username} backlog={backlog} />;
-
-    const hyped = logs.some(({ log }) => log.hype);
     return (
-        <StartPicks
-            games={logs.map(({ log, game }) => ({ ...game, hype: log.hype }))}
-            title="Pick one up from your backlog"
-            note={`${waiting(backlog)} waiting${hyped ? ", the ones you want most first" : ""}.`}
-            onStart={async (game) => {
-                const { log } = logs.find((l) => l.game.id === game.id)!;
-                await patch.mutateAsync({
-                    logId: log.id,
-                    input: {
-                        status: "playing",
-                        startDate: log.startDate ?? todayIsoDate(),
-                    },
-                });
-                // Back on the backlog as it was, its hype with it.
-                return () =>
-                    patch.mutateAsync({
-                        logId: log.id,
-                        input: {
-                            status: "backlog",
-                            startDate: log.startDate,
-                            hype: log.hype ?? null,
-                        },
-                    });
-            }}
-            links={
-                <>
-                    <Link
-                        to={shelfPath(username, "backlog")}
-                        className={QUIET_LINK}
-                    >
-                        See all {formatCount(backlog)}
-                    </Link>
-                    <Link to="/library" className={QUIET_LINK}>
-                        Browse the library
-                    </Link>
-                </>
-            }
-        />
+        <PickNextBand
+            labelledBy="now-playing"
+            arts={(data?.data ?? []).map((entry) => entry.game?.artworkUrl)}
+        >
+            <Nothing
+                title="You’re not playing anything"
+                note={`${waiting(backlog)} waiting in your backlog`}
+            />
+        </PickNextBand>
     );
 };
 
-/** No backlog either: this week's most talked-about games that aren't on
- *  a shelf of yours yet. */
-const TrendingPicks = ({
-    username,
-    trending,
-}: {
-    username: string;
-    trending: Suggested[] | undefined;
-}) => {
-    const { data: mine } = useMyGameLogIds();
-    const { create, remove } = useLogMutations();
-    if (!trending || !mine) return <NowPlayingSkeleton />;
-
-    const logged = new Set(mine.map((log) => log.gameId));
-    const games = trending.filter((g) => !logged.has(g.id)).slice(0, PICKS);
-    if (games.length === 0)
-        return <StartSomething username={username} backlog={0} />;
-
-    return (
-        <StartPicks
-            games={games}
-            title="Start something new"
-            note="Nothing on your backlog either, so here’s what’s trending this week."
-            onStart={async (game) => {
-                const log = await create.mutateAsync({
-                    gameId: game.id,
-                    status: "playing",
-                    startDate: todayIsoDate(),
-                });
-                return () => remove.mutateAsync(log.id);
-            }}
-            links={
-                <Link to="/library" className={QUIET_LINK}>
-                    Browse the library
-                </Link>
-            }
-        />
-    );
-};
-
-/** Nothing on the go: games to start, with their art, at every width. */
+/** Nothing on the go: the picker with a backlog, and without one the
+ *  library, over this week's trending art. */
 const NothingOnTheGo = ({
-    username,
     backlog,
     trending,
 }: {
-    username: string;
     backlog: number;
     trending: Suggested[] | undefined;
 }) =>
     backlog > 0 ? (
-        <BacklogPicks username={username} backlog={backlog} />
+        <BacklogPick backlog={backlog} />
     ) : (
-        <TrendingPicks username={username} trending={trending} />
+        <StartSomething arts={trending?.slice(0, ARTS)} />
     );
 
 /** The card's own outline while what's on the go loads: a cover, a title
@@ -648,7 +347,6 @@ const NowPlaying = ({
     if (!open?.game) {
         return (
             <NothingOnTheGo
-                username={username}
                 backlog={shelves?.backlog ?? 0}
                 trending={trending}
             />
@@ -658,6 +356,7 @@ const NowPlaying = ({
     const game = open.game;
     const PlatformIcon = playedOn.Icon;
     const onTheGo = Math.max(shelves?.playing ?? 0, playing.length);
+    const backlog = (shelves?.backlog ?? 0) > 0;
 
     return (
         <section
@@ -690,27 +389,29 @@ const NowPlaying = ({
                         />
                     </Link>
                     <div className="min-w-0 self-center sm:self-auto">
-                        <h2
-                            id="now-playing"
-                            className="text-label-sm text-content-muted"
-                        >
-                            Now playing
-                        </h2>
+                        <div className="flex items-center justify-between gap-4">
+                            <h2
+                                id="now-playing"
+                                className="text-label-sm text-content-muted"
+                            >
+                                Now playing
+                            </h2>
+                            {/* With more on the go, it sits by their
+                                covers. */}
+                            {backlog && playing.length === 1 && <PickAnother />}
+                        </div>
                         <Link
                             to={`/game/${game.id}`}
                             className="mt-0.5 line-clamp-2 font-display text-xl leading-tight text-content hover:text-brand-text sm:text-2xl"
                         >
                             {game.title}
                         </Link>
-                        <p className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-label-sm text-content-secondary">
-                            {playedOn.name && (
-                                <span className="inline-flex items-center gap-1.5">
-                                    <PlatformIcon size={13} aria-hidden />
-                                    {playedOn.name}
-                                </span>
-                            )}
-                            <span>Updated {relativeTime(open.updatedAt)}</span>
-                        </p>
+                        {playedOn.name && (
+                            <p className="mt-1.5 inline-flex items-center gap-1.5 text-label-sm text-content-secondary">
+                                <PlatformIcon size={13} aria-hidden />
+                                {playedOn.name}
+                            </p>
+                        )}
                     </div>
                     <div className="col-span-2 flex flex-col gap-3.5 sm:col-span-1 sm:col-start-2 sm:flex-row sm:flex-wrap sm:items-center sm:justify-start sm:gap-x-5 sm:gap-y-3">
                         <RunFigures log={open} />
@@ -734,6 +435,7 @@ const NowPlaying = ({
                             onTheGo={onTheGo}
                             username={username}
                             onOpen={setOpenId}
+                            extra={backlog && <PickAnother />}
                         />
                     </div>
                 )}
@@ -742,9 +444,10 @@ const NowPlaying = ({
     );
 };
 
-/** The four shelves as tiles, each a count and its name with a swatch of
- *  the shelf's colour, and each a link to the shelf. On a phone the swatch
- *  sits in the corner, as beside the name it cuts "Wishlist" short. */
+/** The four shelves and the member's lists as tiles, each a count and its
+ *  name and a link to it. From lg the name sits at the far end, so a wide
+ *  tile is used across; on a phone the swatch sits in the corner, as beside
+ *  the name it cuts "Wishlist" short. */
 const Shelves = ({
     username,
     shelves,
@@ -752,61 +455,90 @@ const Shelves = ({
     /** Undefined before the account is known: the tiles, but not yet links. */
     username?: string;
     shelves: Record<string, number> | undefined;
-}) => (
-    <nav
-        aria-label="Your shelves"
-        aria-busy={!shelves}
-        className="grid grid-cols-4 gap-2 lg:gap-3"
-    >
-        {GAME_STATUSES.map((status) => {
-            const { label, accent } = STATUS_PRESENTATION[status];
-            const count = shelves && formatCount(shelves[status] ?? 0);
-            const cell =
-                "group relative flex min-h-11 min-w-0 flex-col justify-center gap-1 rounded-sm bg-surface-raised px-3 py-2.5 transition-colors hover:bg-surface-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand lg:flex-row lg:items-baseline lg:justify-start lg:gap-2.5 lg:px-4 lg:py-3";
-            const body = (
-                <>
-                    {count ? (
-                        <span className="font-display text-2xl leading-none font-semibold tracking-tight text-content tabular-nums lg:text-[28px]">
-                            {count}
-                        </span>
-                    ) : (
-                        // The figure's own height, so nothing shifts
-                        // when it lands.
-                        <span className="flex h-6 items-center lg:h-7">
-                            <Skeleton className="h-5 w-8" />
-                        </span>
+}) => {
+    const lists = useMyLists(undefined, !!username).data;
+    const tiles = [
+        ...GAME_STATUSES.map((status) => ({
+            key: status,
+            label: STATUS_PRESENTATION[status].label,
+            mark: (
+                <span
+                    aria-hidden
+                    className={cn(
+                        "size-2 rounded-[2px]",
+                        STATUS_PRESENTATION[status].accent
                     )}
-                    <span className="flex min-w-0 items-center gap-1.5 text-label-sm text-content-secondary transition-colors group-hover:text-content lg:text-body-sm">
-                        <span
-                            aria-hidden
-                            className={cn(
-                                "absolute top-3 right-3 size-2 shrink-0 rounded-[2px] lg:static",
-                                accent
-                            )}
-                        />
-                        <span className="truncate">{label}</span>
-                    </span>
-                </>
-            );
-            return username ? (
-                <Link
-                    key={status}
-                    to={shelfPath(username, status)}
-                    // Name first when read aloud, as the figure leads
-                    // only for the eye.
-                    aria-label={count ? `${label} ${count}` : label}
-                    className={cell}
-                >
-                    {body}
-                </Link>
-            ) : (
-                <div key={status} className={cell}>
-                    {body}
-                </div>
-            );
-        })}
-    </nav>
-);
+                />
+            ),
+            count: shelves && (shelves[status] ?? 0),
+            to: username && shelfPath(username, status),
+        })),
+        {
+            key: "lists",
+            label: "Lists",
+            mark: (
+                <ListIcon aria-hidden className="size-3 text-content-muted" />
+            ),
+            count: lists?.length,
+            to: username && profilePath(username, "lists"),
+        },
+    ];
+    return (
+        <nav
+            aria-label="Your shelves"
+            aria-busy={!shelves}
+            className="grid grid-cols-4 gap-1.5 sm:grid-cols-5 sm:gap-2 lg:gap-3"
+        >
+            {tiles.map(({ key, label, mark, count, to }) => {
+                const figure =
+                    count === undefined ? undefined : formatCount(count);
+                const cell = cn(
+                    "group relative flex min-h-11 min-w-0 flex-col justify-center gap-1 rounded-sm bg-surface-raised px-2 py-2.5 transition-colors hover:bg-surface-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand sm:px-3 lg:flex-row lg:items-center lg:justify-between lg:gap-3 lg:px-4 lg:py-3",
+                    // Five across a phone leaves a long count no room;
+                    // lists are a tab away on the profile.
+                    key === "lists" && "max-sm:hidden"
+                );
+                const body = (
+                    <>
+                        {figure ? (
+                            <span className="font-display text-xl leading-none font-semibold tracking-tight text-content tabular-nums sm:text-2xl lg:text-[28px]">
+                                {figure}
+                            </span>
+                        ) : (
+                            // The figure's own height, so nothing shifts
+                            // when it lands.
+                            <span className="flex h-5 items-center sm:h-6 lg:h-7">
+                                <Skeleton className="h-5 w-8" />
+                            </span>
+                        )}
+                        <span className="flex min-w-0 items-center gap-1.5 text-label-sm text-content-secondary transition-colors group-hover:text-content lg:text-body-sm">
+                            <span className="absolute top-2.5 right-2 grid shrink-0 place-items-center sm:top-3 sm:right-3 lg:static">
+                                {mark}
+                            </span>
+                            <span className="truncate">{label}</span>
+                        </span>
+                    </>
+                );
+                return to ? (
+                    <Link
+                        key={key}
+                        to={to}
+                        // Name first when read aloud, as the figure leads
+                        // only for the eye.
+                        aria-label={figure ? `${label} ${figure}` : label}
+                        className={cell}
+                    >
+                        {body}
+                    </Link>
+                ) : (
+                    <div key={key} className={cell}>
+                        {body}
+                    </div>
+                );
+            })}
+        </nav>
+    );
+};
 
 /** This year in three figures and twelve bars, beside the greeting. */
 const YearGlance = ({
@@ -862,10 +594,9 @@ const Greeting = ({
 }) => (
     <div className="mb-1 flex flex-wrap items-end justify-between gap-x-10 gap-y-5 lg:mb-2">
         <div>
-            <p className={cn(EYEBROW, "text-content-muted")}>{today()}</p>
             <h1
                 id="home-greeting"
-                className="mt-2 font-display text-[28px] leading-[1.05] text-content sm:text-[44px] lg:text-[52px]"
+                className="font-display text-[28px] leading-[1.05] text-content sm:text-[44px] lg:text-[52px]"
             >
                 {greeting ?? (
                     <Skeleton className="my-[0.05em] h-[0.95em] w-[11ch] max-w-full" />

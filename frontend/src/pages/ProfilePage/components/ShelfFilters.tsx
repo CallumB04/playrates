@@ -1,4 +1,11 @@
-import { useEffect, useId, useMemo, useRef, useState } from "react";
+import {
+    useEffect,
+    useId,
+    useMemo,
+    useRef,
+    useState,
+    type ReactNode,
+} from "react";
 import { ListFilter, Search } from "lucide-react";
 import type { PlayedStatusFilter } from "@playrates/shared";
 import Button from "../../../components/ui/Button";
@@ -16,7 +23,7 @@ import {
 import { useGenres, usePlatformSystems } from "../../../hooks/queries/useGames";
 import { useWindowSize } from "../../../hooks/useWindowSize";
 import { cn } from "../../../lib/cn";
-import { formatCount } from "../../../lib/format";
+import { formatCountOf } from "../../../lib/format";
 import { systemOptions } from "../../../lib/platformIcons";
 
 /** "none" is the played logs carrying no ending, a state of its own rather
@@ -48,17 +55,19 @@ interface ShelfFiltersProps {
     };
     /** Only the played shelf has endings to filter by. */
     ending?: {
-        value: PlayedStatusFilter | undefined;
-        onChange: (value: PlayedStatusFilter | undefined) => void;
+        /** Any of them; none is every ending. */
+        value: PlayedStatusFilter[];
+        onChange: (value: PlayedStatusFilter[]) => void;
     };
     /** The consoles on the shelf, so none on offer comes up empty. */
     consoles: string[];
-    console: string | undefined;
-    onConsoleChange: (value: string | undefined) => void;
+    /** The ones picked: any of them, or none for all. */
+    console: string[];
+    onConsoleChange: (value: string[]) => void;
     /** The genres on the shelf, as slugs, so none on offer comes up empty. */
     genres: string[];
-    genre: string | undefined;
-    onGenreChange: (value: string | undefined) => void;
+    genre: string[];
+    onGenreChange: (value: string[]) => void;
     /** Only on someone else's profile, to a viewer with logs of their own.
      *  `count` is how many it would leave, the other filters applied. */
     common?: {
@@ -68,6 +77,9 @@ interface ShelfFiltersProps {
     };
     /** Every filter off at once: one URL change, not one per filter. */
     onClear: () => void;
+    /** The shelf's sort, taken into the sheet on a phone, where a row of
+     *  its own pushed the games another field further down. */
+    sort?: ReactNode;
 }
 
 /**
@@ -87,6 +99,7 @@ const ShelfFilters = ({
     onGenreChange,
     common,
     onClear,
+    sort,
 }: ShelfFiltersProps) => {
     const [open, setOpen] = useState(false);
     const wrapper = useRef<HTMLDivElement>(null);
@@ -143,17 +156,21 @@ const ShelfFilters = ({
 
     const active =
         (search.active ? 1 : 0) +
-        (ending?.value ? 1 : 0) +
-        (consoleSlug ? 1 : 0) +
-        (genre ? 1 : 0) +
+        (ending?.value.length ? 1 : 0) +
+        (consoleSlug.length > 0 ? 1 : 0) +
+        (genre.length > 0 ? 1 : 0) +
         (common?.on ? 1 : 0);
     // One console or none is nothing to choose between, unless a link chose.
-    const showConsoles = shelfSystems.length > 1 || !!consoleSlug;
+    const showConsoles = shelfSystems.length > 1 || consoleSlug.length > 0;
     // The same for genres, counting "All genres".
-    const showGenres = genreOptions.length > 2 || !!genre;
+    const showGenres = genreOptions.length > 2 || genre.length > 0;
+
+    const sorted = phone && !!sort;
+    const name = sorted ? "Sort and filter" : "Filters";
 
     const body = (
         <div className="flex flex-col gap-4">
+            {sorted && sort}
             <Field label="Title">
                 {({ id }) => (
                     <div className="relative">
@@ -179,12 +196,9 @@ const ShelfFilters = ({
                         <Dropdown
                             id={id}
                             options={ENDINGS}
-                            value={ending.value ?? ""}
-                            onChange={(next) =>
-                                ending.onChange(
-                                    (next || undefined) as
-                                        PlayedStatusFilter | undefined
-                                )
+                            values={ending.value}
+                            onValuesChange={(next) =>
+                                ending.onChange(next as PlayedStatusFilter[])
                             }
                         />
                     )}
@@ -199,10 +213,8 @@ const ShelfFilters = ({
                                 shelfSystems,
                                 "All platforms"
                             )}
-                            value={consoleSlug ?? ""}
-                            onChange={(next) =>
-                                onConsoleChange(next || undefined)
-                            }
+                            values={consoleSlug}
+                            onValuesChange={onConsoleChange}
                         />
                     )}
                 </Field>
@@ -213,10 +225,8 @@ const ShelfFilters = ({
                         <Dropdown
                             id={id}
                             options={genreOptions}
-                            value={genre ?? ""}
-                            onChange={(next) =>
-                                onGenreChange(next || undefined)
-                            }
+                            values={genre}
+                            onValuesChange={onGenreChange}
                         />
                     )}
                 </Field>
@@ -225,10 +235,11 @@ const ShelfFilters = ({
                 <Toggle
                     checked={common.on}
                     onChange={common.onChange}
-                    label={
+                    label="Only show games you have both logged"
+                    detail={
                         common.count === undefined
-                            ? "Only show games you have both logged"
-                            : `Only show games you have both logged (${formatCount(common.count)})`
+                            ? undefined
+                            : formatCountOf(common.count, "game")
                     }
                 />
             )}
@@ -257,7 +268,7 @@ const ShelfFilters = ({
                 }}
                 aria-expanded={open}
                 aria-haspopup="dialog"
-                aria-label={active > 0 ? `Filters, ${active} on` : "Filters"}
+                aria-label={active > 0 ? `${name}, ${active} on` : name}
                 className={fieldClass(
                     cn(
                         "flex cursor-pointer items-center gap-2 whitespace-nowrap max-sm:justify-center",
@@ -270,7 +281,7 @@ const ShelfFilters = ({
                     aria-hidden
                     className="text-content-secondary"
                 />
-                Filters
+                {name}
                 {active > 0 && (
                     <span className="-mr-1 grid size-5 place-items-center rounded-full bg-action font-mono text-label-sm text-action-ink tabular-nums">
                         <span className="cap-box">{active}</span>
@@ -283,7 +294,7 @@ const ShelfFilters = ({
                     <Popup
                         onClose={() => setOpen(false)}
                         titleId={titleId}
-                        title="Filters"
+                        title={name}
                         footer={
                             <div className="flex flex-col gap-2">
                                 <Button

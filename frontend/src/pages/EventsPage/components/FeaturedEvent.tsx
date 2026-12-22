@@ -48,7 +48,9 @@ const FeaturedEvent = ({ event }: { event: EventSummary }) => (
                     {event.name}
                 </h2>
             </div>
-            <div className="flex items-center gap-4 sm:gap-6">
+            {/* The status drops under the date whole, rather than its end
+                time breaking into a column beside it. */}
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-3 sm:gap-6">
                 <EventDate
                     iso={event.startsAt}
                     past={event.timing === "past"}

@@ -105,7 +105,12 @@ export const useUserStats = (username: string, year?: number, enabled = true) =>
 
 /** Writes invalidate the lists, the game's stats and the site totals, so no
  *  caller has to know what else went stale. */
-export const useLogMutations = () => {
+export const useLogMutations = ({
+    quiet = false,
+}: {
+    /** The caller says itself when a save fails, all at once. */
+    quiet?: boolean;
+} = {}) => {
     const queryClient = useQueryClient();
 
     const invalidate = () => {
@@ -117,8 +122,8 @@ export const useLogMutations = () => {
         // a review card shows its log's rating and hours
         queryClient.invalidateQueries({ queryKey: ["reviews"] });
         /* A log can earn XP, move a task or a streak, tick off a setup step
-           or level you up, and your level rides on your profile. */
-        queryClient.invalidateQueries({ queryKey: queryKeys.progress.all });
+           or level you up, and your level rides on your profile. Progress
+           itself refreshes once a run of saves is over (app/queryClient). */
         queryClient.invalidateQueries({ queryKey: ["profiles"] });
         // the games you share with people, and whose ratings match yours
         queryClient.invalidateQueries({ queryKey: queryKeys.friends.shared });
@@ -128,6 +133,7 @@ export const useLogMutations = () => {
     const create = useMutation({
         mutationFn: (input: GameLogCreate) => createLog(input),
         onSuccess: invalidate,
+        meta: { quiet },
     });
 
     const update = useMutation({

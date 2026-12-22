@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { Game, Genre, Platform } from "@playrates/shared";
+import type { Game, Genre, Platform, PlatformSystem } from "@playrates/shared";
 import { buildGameFacts, hasFacts } from "./gameFacts";
 
 const PLATFORMS: Platform[] = [
@@ -44,6 +44,52 @@ describe("buildGameFacts", () => {
         expect(both.genres).toEqual([{ slug: "indie", name: "Indie" }]);
     });
 
+    it("names the consoles within families of more than one, in catalogue order", () => {
+        const systems: PlatformSystem[] = [
+            {
+                slug: "playstation5",
+                displayName: "PlayStation 5",
+                platformSlug: "playstation",
+                sortOrder: 10,
+            },
+            {
+                slug: "playstation4",
+                displayName: "PlayStation 4",
+                platformSlug: "playstation",
+                sortOrder: 20,
+            },
+            {
+                slug: "steam",
+                displayName: "Steam",
+                platformSlug: "steam",
+                sortOrder: 10,
+            },
+        ];
+        const consoles = buildGameFacts(
+            game({ systems: ["steam", "playstation4", "playstation5"] }),
+            PLATFORMS,
+            GENRES,
+            systems
+        ).consoles;
+
+        expect(consoles).toEqual([
+            {
+                slug: "playstation5",
+                name: "PlayStation 5",
+                platform: "playstation",
+            },
+            {
+                slug: "playstation4",
+                name: "PlayStation 4",
+                platform: "playstation",
+            },
+        ]);
+    });
+
+    it("has no consoles to name before the systems have loaded", () => {
+        expect(facts({ systems: ["playstation5"] }).consoles).toEqual([]);
+    });
+
     it("falls back to the slug when a genre is not in the lookup", () => {
         expect(facts({ genres: ["roguelike"] }).genres).toEqual([
             { slug: "roguelike", name: "roguelike" },
@@ -68,10 +114,17 @@ describe("buildGameFacts", () => {
         expect(hasFacts(facts())).toBe(true);
     });
 
-    it("prints the age rating in words", () => {
+    it("names each board's age rating it knows", () => {
         expect(facts({ esrbRating: "Everyone 10+" }).rated).toBe(
-            "Everyone 10+"
+            "ESRB Everyone 10+"
         );
+        expect(facts({ esrbRating: "Mature", pegiRating: "18" }).rated).toBe(
+            "ESRB Mature · PEGI 18"
+        );
+        expect(facts({ esrbRating: null, pegiRating: "7" }).rated).toBe(
+            "PEGI 7"
+        );
+        expect(facts({ esrbRating: null, pegiRating: null }).rated).toBeNull();
     });
 });
 

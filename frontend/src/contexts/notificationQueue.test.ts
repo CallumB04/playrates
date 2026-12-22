@@ -180,6 +180,26 @@ describe("notificationQueue", () => {
             expect(ids(run([offer, follow(1500)]))).toEqual([2, 99]);
         });
 
+        it("brings its button along, so a badge from a save is one toast", () => {
+            const share = { label: "Share", onClick: () => {}, dwell: 20_000 };
+            const toasts = run([
+                push(1),
+                {
+                    kind: "push",
+                    id: 99,
+                    text: "New badge",
+                    type: "success",
+                    at: 1500,
+                    join: "New badge",
+                    action: share,
+                },
+            ]);
+
+            expect(ids(toasts)).toEqual([1]);
+            expect(toasts[0]!.action).toBe(share);
+            expect(toasts[0]!.dwell).toBe(20_000);
+        });
+
         it("stands alone with nothing to join", () => {
             expect(ids(run([follow(0)]))).toEqual([99]);
         });

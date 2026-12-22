@@ -5,6 +5,7 @@ import type {
     AdminActivityCounts,
     AdminActivityEvent,
     AdminAttention,
+    AdminWrapped,
     AdminStaying,
     AdminGameEvent,
     AdminEmailMessage,
@@ -21,6 +22,7 @@ import type {
     AdminRange,
     AdminUserDetail,
     AdminUserSummary,
+    AdminUsersQuery,
     Announcement,
     ClientErrorEntry,
     CursorPage,
@@ -101,7 +103,7 @@ export const fetchAdminActivity = async (
 
 export interface AdminUsersFilters {
     q?: string;
-    sort?: "recent" | "joined" | "active";
+    sort?: AdminUsersQuery["sort"];
     page?: number;
 }
 
@@ -218,6 +220,12 @@ export const sendTestPatchNote = async ({
 
 export const retractAnnouncement = async (id: number): Promise<Announcement> =>
     (await api.post<Announcement>(`/admin/announcements/${id}/retract`)).data;
+
+export const fetchAdminWrapped = async (): Promise<AdminWrapped> =>
+    (await api.get<AdminWrapped>("/admin/wrapped")).data;
+
+export const publishWrapped = async (): Promise<AdminWrapped> =>
+    (await api.post<AdminWrapped>("/admin/wrapped/publish")).data;
 
 export const fetchAdminAttention = async (): Promise<AdminAttention> =>
     (await api.get<AdminAttention>("/admin/attention")).data;

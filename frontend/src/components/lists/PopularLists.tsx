@@ -3,7 +3,7 @@ import { Heart } from "lucide-react";
 import AsideCard from "../ui/AsideCard";
 import CoverGrid from "../game/CoverGrid";
 import { usePopularLists } from "../../hooks/queries/useLists";
-import { formatCount } from "../../lib/format";
+import { formatCount, plural } from "../../lib/format";
 import { listPath } from "../../lib/profilePaths";
 
 const SHOWN = 5;
@@ -35,7 +35,7 @@ const PopularLists = () => {
                                 <span className="block truncate text-label-sm text-content-muted">
                                     by {list.owner.username} ·{" "}
                                     {formatCount(list.gameCount)}{" "}
-                                    {list.gameCount === 1 ? "game" : "games"}
+                                    {plural(list.gameCount, "game")}
                                 </span>
                             </span>
                             <span
@@ -47,7 +47,10 @@ const PopularLists = () => {
                                     aria-hidden
                                     className="fill-love text-love"
                                 />
-                                {formatCount(list.voteCount)}
+                                {/* Held to one width, so the hearts line up. */}
+                                <span className="min-w-[2ch] text-right tabular-nums">
+                                    {formatCount(list.voteCount)}
+                                </span>
                             </span>
                         </Link>
                     </li>

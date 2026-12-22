@@ -20,12 +20,26 @@ export interface ProfilesRepository {
    *  wrote once the trigger had run. */
   eraseTraces(id: string): Promise<void>;
   count(): Promise<number>;
+  /** Who finished joining since then, newest first. */
+  joinedSince(since: string, limit: number): Promise<ProfileRow[]>;
 }
 
 export const createProfilesRepository = (db: Db): ProfilesRepository => ({
   async eraseTraces(id) {
     const { error } = await db.rpc("erase_account_traces", { p_id: id });
     if (error) throw error;
+  },
+
+  async joinedSince(since, limit) {
+    const { data, error } = await db
+      .from("profiles")
+      .select("*")
+      .gte("created_at", since)
+      .not("onboarded_at", "is", null)
+      .order("created_at", { ascending: false })
+      .limit(limit);
+    if (error) throw error;
+    return (data ?? []) as ProfileRow[];
   },
 
   async findById(id) {

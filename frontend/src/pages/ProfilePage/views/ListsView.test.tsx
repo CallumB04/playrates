@@ -19,6 +19,7 @@ const summary = (
     visibility,
     colour: null,
     ranked: false,
+    kind: "list",
     gameCount: 3,
     voteCount: 1,
     votedByViewer: false,

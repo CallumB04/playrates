@@ -1,9 +1,10 @@
+import Tag from "../ui/Tag";
 import { Link } from "react-router-dom";
 import { Heart } from "lucide-react";
 import type { GameListSummary } from "@playrates/shared";
 import CoverGrid from "../game/CoverGrid";
 import { accentHue, avatarGradient } from "../../lib/profileAccent";
-import { formatCount } from "../../lib/format";
+import { formatCount, plural } from "../../lib/format";
 import { listPath } from "../../lib/profilePaths";
 import { cn } from "../../lib/cn";
 import { PRIVACY_OPTIONS } from "../../pages/ProfilePage/components/privacyOptions";
@@ -67,14 +68,14 @@ const ListCard = ({
                 <p className="mt-auto flex items-center gap-3 pt-2 text-label-sm text-content-muted tabular-nums">
                     <span>
                         {formatCount(list.gameCount)}{" "}
-                        {list.gameCount === 1 ? "game" : "games"}
+                        {plural(list.gameCount, "game")}
                     </span>
                     {showVisibility && privacy && (
-                        <span className="inline-flex items-center gap-1 rounded-full bg-surface-sunken px-2 py-0.5 text-content-secondary">
+                        <Tag tone="muted" className="gap-1">
                             <privacy.icon size={11} aria-hidden />
                             <span className="sr-only">Who can see it: </span>
                             {privacy.label}
-                        </span>
+                        </Tag>
                     )}
                     <span className="ml-auto inline-flex items-center gap-1">
                         <Heart
@@ -84,7 +85,7 @@ const ListCard = ({
                         />
                         {formatCount(list.voteCount)}
                         <span className="sr-only">
-                            {list.voteCount === 1 ? " love" : " loves"}
+                            {plural(list.voteCount, " love")}
                         </span>
                     </span>
                 </p>

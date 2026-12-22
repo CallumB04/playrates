@@ -402,7 +402,7 @@ const BadgeRow = ({
                         </span>
                     )}
                 </span>
-                <span className="block truncate text-[12px] leading-snug text-content-muted">
+                <span className="line-clamp-2 text-[12px] leading-snug text-content-muted sm:line-clamp-1">
                     {next
                         ? badgeText(badge, next.metal)
                         : badgeText(badge, held!.metal)}

@@ -1,4 +1,4 @@
-import { SITE_ORIGIN } from "@playrates/shared";
+import { SITE_ORIGIN, THREAD_TOPICS, topicPath } from "@playrates/shared";
 import type { SitemapEntry } from "./sitemap.repository.js";
 
 /** Well under the protocol's 50,000, so a page stays a quick read. */
@@ -9,8 +9,10 @@ export const STATIC_PATHS = [
   "/",
   "/library",
   "/community",
+  ...THREAD_TOPICS.map(topicPath),
   "/people",
   "/contact",
+  "/parents",
   "/privacy",
   "/terms",
 ];

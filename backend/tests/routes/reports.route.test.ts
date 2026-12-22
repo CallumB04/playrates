@@ -65,6 +65,19 @@ describe("reporting", () => {
     ]);
   });
 
+  it("takes a report that a member may be under 13", async () => {
+    const { app, state } = buildTestApp({ seed: seed() });
+
+    const response = await report(app, USER_B, {
+      targetType: "profile",
+      targetId: USER_A,
+      reason: "underage",
+    });
+
+    expect(response.status).toBe(201);
+    expect(state.contentReports[0]).toMatchObject({ reason: "underage" });
+  });
+
   it("refuses a report on something that isn't there", async () => {
     const { app } = buildTestApp({ seed: seed() });
 

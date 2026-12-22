@@ -7,6 +7,7 @@ const entries: GameListEntry[] = [1, 2, 3, 4, 5].map((id, i) => ({
     game: buildGame({ id, title: `Game ${id}` }),
     rank: i + 1,
     addedAt: "2026-01-01T00:00:00Z",
+    tier: null,
 }));
 const ids = (covers: { id: number }[]) => covers.map((c) => c.id);
 
@@ -29,6 +30,7 @@ describe("coversFor", () => {
                 ...e,
                 rank: entries.length - i,
                 addedAt: `2026-01-0${i + 1}T00:00:00Z`,
+                tier: null,
             }))
             .reverse();
         expect(ids(coversFor([], reordered))).toEqual([1, 2, 3, 4]);

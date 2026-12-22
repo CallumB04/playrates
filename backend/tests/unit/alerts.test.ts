@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import type { ServerErrorReport } from "../../src/config/errorSink.js";
 import { createLogger } from "../../src/lib/logger.js";
 import { createAlerts, SPIKE_AT } from "../../src/modules/admin/alerts.js";
 import type { NewEmailMessage } from "../../src/modules/email/email.repository.js";
@@ -26,6 +27,7 @@ const setup = ({
   const settings = new Map<string, unknown>();
   let clock = NOW;
   const counted: string[] = [];
+  const recorded: ServerErrorReport[] = [];
   const alerts = createAlerts({
     admin: {
       async adminIds() {
@@ -66,10 +68,14 @@ const setup = ({
     },
     site: "https://playrates.test",
     logger: createLogger(),
+    record: async (report) => {
+      recorded.push(report);
+    },
     now: () => clock,
   });
   return {
     alerts,
+    recorded,
     sent,
     logged,
     counted,
@@ -118,10 +124,34 @@ describe("job alerts", () => {
     expect(sent).toHaveLength(1);
   });
 
-  it("sends nothing when every part ran", async () => {
-    const { alerts, sent } = setup();
+  it("keeps each failed part for Health, even when the email can't go", async () => {
+    const { alerts, recorded } = setup({ failSends: true });
+
+    await alerts.jobFailed("trending", [
+      { part: "Times to beat", error: new Error("statement timeout") },
+      { part: "News audience sync", error: "Resend is down" },
+    ]);
+
+    expect(recorded).toEqual([
+      expect.objectContaining({
+        code: "job_failed",
+        method: "CRON",
+        path: "/cron/trending",
+        message: "The morning job, Times to beat: statement timeout",
+        stack: expect.stringContaining("statement timeout"),
+      }),
+      expect.objectContaining({
+        message: "The morning job, News audience sync: Resend is down",
+        stack: null,
+      }),
+    ]);
+  });
+
+  it("sends and keeps nothing when every part ran", async () => {
+    const { alerts, sent, recorded } = setup();
     await alerts.jobFailed("nudges", []);
     expect(sent).toEqual([]);
+    expect(recorded).toEqual([]);
   });
 
   it("never throws, even when the email can't go", async () => {

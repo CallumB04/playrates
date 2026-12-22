@@ -10,6 +10,7 @@ import Button from "../ui/Button";
 import AccountMenu from "./AccountMenu";
 import NavMenus from "./navMenu/NavMenus";
 import NotificationMenu from "./NotificationMenu";
+import ChestMenu from "../chest/ChestMenu";
 import GlobalSearch from "./GlobalSearch";
 import MobileSearch from "./MobileSearch";
 import { cn } from "../../lib/cn";
@@ -40,7 +41,7 @@ const Header = () => {
 
     return (
         <>
-            <header className="sticky top-0 z-40 w-full border-b border-subtle bg-surface/75 backdrop-blur-lg">
+            <header className="relative z-40 w-full border-b border-subtle bg-surface/75 backdrop-blur-lg tall:sticky tall:top-0">
                 <div className="mx-auto flex h-navbar w-full max-w-[1240px] items-center justify-between gap-3 px-5 sm:gap-6 sm:px-8 lg:px-12">
                     <div className="flex items-center gap-2 self-stretch sm:gap-4 lg:gap-6">
                         <Link
@@ -78,6 +79,7 @@ const Header = () => {
 
                         {user ? (
                             <>
+                                <ChestMenu />
                                 <NotificationMenu />
                                 {/* From lg only: below it the bar's Profile
                                     and More tabs hold all of this. */}

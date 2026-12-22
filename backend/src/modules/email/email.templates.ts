@@ -1,3 +1,4 @@
+import type { SiteWrapped } from "../wrapped/wrapped.mapper.js";
 import {
   SHOP_ITEMS,
   EMAIL_COLOURS,
@@ -7,6 +8,7 @@ import {
   emailGameRows,
   emailLayout,
   emailLink,
+  emailNote,
   emailParagraph,
   emailPerson,
   emailPlainLink,
@@ -18,6 +20,9 @@ import {
   parseAnnouncementBody,
   paragraphsOf,
   PATCH_NOTE_KIND_NAMES,
+  WRAPPED_CLOSES_DAY,
+  WRAPPED_FIRST_YEAR,
+  WRAPPED_MIN_GAMES,
   sortedItems,
   type EmailGame,
   type PatchNote,
@@ -60,20 +65,20 @@ const SANS = EMAIL_SANS;
 
 /** Why each kind of email came, in its footer. */
 export const EMAIL_REASONS: Record<EmailScope, string> = {
-  all: "You're getting this because you just joined PlayRates.",
+  all: "You’re getting this because you just joined PlayRates.",
   friend_requests:
-    "You're getting this because you have friend request emails on.",
-  replies: "You're getting this because you have reply emails on.",
+    "You’re getting this because you have friend request emails on.",
+  replies: "You’re getting this because you have reply emails on.",
   milestones:
-    "You're getting this because you have reaction and love emails on.",
+    "You’re getting this because you have reaction and love emails on.",
   gifts_invites:
-    "You're getting this because you have gift and invite emails on.",
+    "You’re getting this because you have gift and invite emails on.",
   wishlist_releases:
-    "You're getting this because you have wishlist release emails on.",
-  news: "You're getting this because you have news emails on.",
+    "You’re getting this because you have wishlist release emails on.",
+  news: "You’re getting this because you have news emails on.",
   reminders:
-    "You're getting this because you turned on streak and task reminder emails.",
-  digest: "You're getting this because you have the weekly digest on.",
+    "You’re getting this because you turned on streak and task reminder emails.",
+  digest: "You’re getting this because you have the weekly digest on.",
 };
 
 const footerLinks = (scope: EmailScope, links: EmailLinks) => [
@@ -94,7 +99,6 @@ const build = ({
   subject,
   preview,
   title,
-  eyebrow,
   lead,
   body,
   lines,
@@ -105,8 +109,6 @@ const build = ({
   preview: string;
   /** Plain text: escaped here. */
   title: string;
-  /** Plain text: escaped here. */
-  eyebrow?: string;
   /** Trusted HTML above the title. */
   lead?: string;
   /** Trusted HTML, built from the pieces in the shared layout. */
@@ -120,7 +122,6 @@ const build = ({
     html: emailLayout({
       preview: escapeHtml(preview),
       title: escapeHtml(title),
-      eyebrow: eyebrow ? escapeHtml(eyebrow) : undefined,
       lead,
       body,
       reason: EMAIL_REASONS[scope],
@@ -206,13 +207,17 @@ export const replyEmail = (
       ? "replied in your thread"
       : reason === "conversation"
         ? "also replied in"
-        : "replied to you in";
+        : reason === "following"
+          ? "replied in"
+          : "replied to you in";
   const title =
     reason === "thread"
       ? `${data.actor} replied in your thread`
       : reason === "conversation"
         ? `${data.actor} also replied`
-        : `${data.actor} replied to you`;
+        : reason === "following"
+          ? `${data.actor} replied in a thread you follow`
+          : `${data.actor} replied to you`;
   return build({
     scope: "replies",
     links,
@@ -324,7 +329,6 @@ export const inviteJoinedEmail = (
     links,
     subject: `${data.username} joined PlayRates from your invite`,
     preview: `You’ve earned ${reward} for the invite.`,
-    eyebrow: "Invite reward",
     title: `${data.username} joined from your invite`,
     body: [
       emailParagraph(escapeHtml(line)),
@@ -348,7 +352,6 @@ export const inviteActiveEmail = (
     links,
     subject: `${data.username} got going on PlayRates`,
     preview: `You’ve earned ${reward} for inviting them.`,
-    eyebrow: "Invite reward",
     title: `${data.username} got going`,
     body: [
       emailParagraph(escapeHtml(line)),
@@ -398,7 +401,6 @@ export const wishlistReleaseEmail = (
     links,
     subject: title,
     preview: intro,
-    eyebrow: "Out today",
     title,
     body: [
       single ? emailGame(game(single)) : emailGameRows(data.games.map(game)),
@@ -506,7 +508,6 @@ export const milestoneEmail = (
     links,
     subject: clip(title, 90),
     preview: excerpt || title,
-    eyebrow: "Milestone",
     title,
     body: [
       s.kind === "review"
@@ -557,7 +558,6 @@ export const streakEmail = (
     links,
     subject: title,
     preview: body,
-    eyebrow: "Streak",
     title,
     body: [
       emailStats([
@@ -595,7 +595,6 @@ export const taskEmail = (
     links,
     subject: clip(title, 80),
     preview: progress,
-    eyebrow: "Task",
     title,
     body: [
       emailStats([
@@ -607,6 +606,141 @@ export const taskEmail = (
       emailPlainLink(href),
     ].join("\n"),
     lines: [progress, reward, "", `See your tasks: ${href}`],
+  });
+};
+
+/* -------------------------------------------------------------- wrapped */
+
+/* The Wrapped pictures' night, kept in both themes: the card is a slide
+   from the story, not a panel that follows the reader's theme. */
+const NIGHT = {
+  ground: "#0f0e12",
+  ink: "#f4f2f8",
+  soft: "#b9b3c7",
+  muted: "#7d778b",
+  bar: "#3b2f73",
+  peak: "#9a83ff",
+} as const;
+const MONO =
+  "'Geist Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace";
+const MONTH_LETTERS = "JFMAMJJASOND";
+const MONTH_NAMES = [
+  "January",
+  "February",
+  "March",
+  "April",
+  "May",
+  "June",
+  "July",
+  "August",
+  "September",
+  "October",
+  "November",
+  "December",
+];
+const BAR_MAX = 64;
+const count = (n: number) => n.toLocaleString("en-GB");
+
+/** The site's year, month by month, the busiest one lit. */
+const monthBars = (months: number[]) => {
+  const top = Math.max(...months);
+  const cells = months
+    .map((n, i) => {
+      // A month with nothing still gets a sliver, so the row reads as twelve.
+      const height = Math.max(3, Math.round((n / top) * BAR_MAX));
+      const colour = n === top ? NIGHT.peak : NIGHT.bar;
+      return `<td width="8%" valign="bottom" align="center" style="padding:0 2px;"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr><td height="${height}" bgcolor="${colour}" style="height:${height}px;background-color:${colour};border-radius:4px 4px 2px 2px;font-size:0;line-height:0;">&nbsp;</td></tr></table><p style="margin:8px 0 0;font-family:${MONO};font-size:10px;line-height:12px;color:${NIGHT.muted};">${MONTH_LETTERS[i]}</p></td>`;
+    })
+    .join("");
+  return `<table role="presentation" aria-hidden="true" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:26px 0 0;"><tr>${cells}</tr></table>`;
+};
+
+const nightStat = (value: string, label: string) =>
+  `<td valign="top" style="padding:0 18px 0 0;"><p style="margin:0;font-family:${MONO};font-size:22px;line-height:28px;font-weight:600;letter-spacing:-0.02em;color:${NIGHT.ink};">${value}</p><p style="margin:2px 0 0;font-family:${SANS};font-size:12px;line-height:16px;color:${NIGHT.muted};">${label}</p></td>`;
+
+/** Everyone's year on one card: what's true for all who get the email. */
+const siteYearCard = (year: number, site: SiteWrapped, links: EmailLinks) => {
+  const top = Math.max(...site.months);
+  const busiest = top > 0 ? MONTH_NAMES[site.months.indexOf(top)] : null;
+  const game = site.topGame;
+  const gameHref = game ? url(links, `/game/${game.id}`) : "";
+  const gameRow =
+    game && game.members > 1
+      ? `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:24px 0 0;border-top:1px solid #2a282f;"><tr>${
+          game.coverUrl && /^https:\/\//.test(game.coverUrl)
+            ? `<td width="44" valign="middle" style="padding:18px 14px 0 0;"><a href="${escapeHtml(gameHref)}" target="_blank" style="text-decoration:none;"><img src="${escapeHtml(game.coverUrl)}" width="44" height="62" alt="${escapeHtml(game.title)}" style="display:block;width:44px;height:62px;border:0;border-radius:6px;object-fit:cover;background-color:#2a282f;"></a></td>`
+            : ""
+        }<td valign="middle" style="padding:18px 0 0;"><p style="margin:0;font-family:${SANS};font-size:12px;line-height:16px;color:${NIGHT.muted};">The game most of you played</p><p style="margin:3px 0 0;font-family:${SANS};font-size:16px;line-height:22px;font-weight:600;"><a href="${escapeHtml(gameHref)}" target="_blank" style="color:${NIGHT.ink};text-decoration:none;">${escapeHtml(game.title)}</a></p><p style="margin:2px 0 0;font-family:${SANS};font-size:13px;line-height:18px;color:${NIGHT.soft};">${count(game.members)} of you played it</p></td></tr></table>`
+      : "";
+  return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:6px 0 28px;"><tr><td bgcolor="${NIGHT.ground}" style="background-color:${NIGHT.ground};background-image:radial-gradient(ellipse at 50% 0%, rgba(106,68,240,0.55) 0%, rgba(106,68,240,0) 62%), radial-gradient(ellipse at 100% 100%, rgba(255,92,168,0.22) 0%, rgba(255,92,168,0) 50%);border-radius:16px;padding:28px 28px 24px;"><p style="margin:0;font-family:${SANS};font-size:15px;line-height:20px;font-weight:600;color:${NIGHT.peak};">PlayRates in ${year}</p><p style="margin:14px 0 0;font-family:${SANS};font-size:64px;line-height:64px;font-weight:800;letter-spacing:-0.04em;color:${NIGHT.ink};">${count(site.hoursPlayed)}</p><p style="margin:8px 0 0;font-family:${SANS};font-size:16px;line-height:22px;font-weight:500;color:${NIGHT.soft};">hours played, between all of you</p><table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:22px 0 0;"><tr>${nightStat(count(site.members), "members")}${nightStat(count(site.gamesPlayed), "games played")}${nightStat(count(site.gamesFinished), "finished")}</tr></table>${monthBars(site.months)}${
+    busiest
+      ? `<p style="margin:10px 0 0;font-family:${SANS};font-size:13px;line-height:18px;color:${NIGHT.soft};">Busiest month: ${busiest}</p>`
+      : ""
+  }${gameRow}</td></tr></table>`;
+};
+
+/** From the person who made it, set apart from the rest. */
+const thankYou = (paragraphs: string[], name: string) =>
+  `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:0 0 28px;"><tr><td style="border-left:3px solid ${C.iris};padding:2px 0 2px 18px;">${paragraphs
+    .map(
+      (text) =>
+        `<p class="pr-body" style="margin:0 0 12px;font-family:${SANS};font-size:16px;line-height:26px;color:${C.body};">${escapeHtml(text)}</p>`,
+    )
+    .join(
+      "",
+    )}<p class="pr-ink" style="margin:4px 0 0;font-family:${SANS};font-size:16px;line-height:22px;font-weight:600;color:${C.ink};">${escapeHtml(name)}</p></td></tr></table>`;
+
+const THANK_YOU = [
+  "Thank you for being part of the first couple of months of PlayRates. It started as just a hobby project for me, but it’s turned into a growing community, and I’m so excited to see it keep growing.",
+  "I’ve got lots planned for 2027, and I hope you’ll stick around and help me turn PlayRates into a gaming community for everyone.",
+  "Merry Christmas, and see you in the new year!",
+];
+
+/** One broadcast to everyone with news on, so it says nothing that's
+ *  only true of some: no one's own figures, only the whole site's. */
+export const wrappedNewsEmail = (
+  data: { year: number; site: SiteWrapped },
+  links: EmailLinks,
+): RenderedEmail => {
+  const intro =
+    "See everything you played on PlayRates this year, and share it with your friends. Here’s how the whole of PlayRates did too.";
+  const fewer = `Fewer than ${WRAPPED_MIN_GAMES} games logged this year? Add the ones you played before ${WRAPPED_CLOSES_DAY} January and yours will fill in too.`;
+  const href = url(links, "/");
+  const { site } = data;
+  const first = data.year === WRAPPED_FIRST_YEAR;
+  return build({
+    scope: "news",
+    links,
+    subject: `PlayRates Wrapped ${data.year} is ready`,
+    preview: intro,
+    title: `PlayRates Wrapped ${data.year} is ready`,
+    body: [
+      emailParagraph(escapeHtml(intro)),
+      site.gamesPlayed > 0 ? siteYearCard(data.year, site, links) : "",
+      first ? thankYou(THANK_YOU, "Callum") : "",
+      emailButton(escapeHtml(href), "See your PlayRates Wrapped"),
+      emailNote(escapeHtml(fewer)),
+      emailPlainLink(escapeHtml(href)),
+    ]
+      .filter(Boolean)
+      .join("\n"),
+    lines: [
+      intro,
+      "",
+      ...(site.gamesPlayed > 0
+        ? [
+            `PlayRates in ${data.year}: ${count(site.hoursPlayed)} hours played between ${count(site.members)} members, ${count(site.gamesPlayed)} games played and ${count(site.gamesFinished)} finished.`,
+            ...(site.topGame && site.topGame.members > 1
+              ? [`The game most of you played: ${site.topGame.title}.`]
+              : []),
+            "",
+          ]
+        : []),
+      ...(first ? [...THANK_YOU.flatMap((t) => [t, ""]), "Callum", ""] : []),
+      `See your PlayRates Wrapped: ${href}`,
+      "",
+      fewer,
+    ],
   });
 };
 
@@ -644,7 +778,6 @@ export const welcomeEmail = (
     links,
     subject: "Welcome to PlayRates",
     preview: "Your account is ready. Here’s where to start.",
-    eyebrow: "Welcome",
     title: `Welcome to PlayRates, ${name}`,
     body: [
       emailParagraph("Your account is ready. Three things to try first:"),
@@ -664,14 +797,6 @@ export const welcomeEmail = (
 };
 
 /* --------------------------------------------------------- announcement */
-
-const TONE_LABELS: Record<AnnouncementTone, string> = {
-  update: "Update",
-  info: "Info",
-  warning: "Heads up",
-  celebration: "Celebration",
-  event: "Event",
-};
 
 const absolute = (links: EmailLinks, href: string) =>
   href.startsWith("/") ? `${links.site}${href}` : href;
@@ -707,7 +832,6 @@ export const announcementEmail = (
       .map((p) => p.text)
       .join("")
       .slice(0, 120),
-    eyebrow: TONE_LABELS[data.tone],
     title: data.title,
     body: [
       emailParagraph(html),
@@ -774,7 +898,6 @@ export const patchNotesEmail = (
     links,
     subject: data.subject,
     preview: "What’s new and what’s fixed on PlayRates.",
-    eyebrow: "Patch notes",
     title,
     body: [
       note
@@ -798,7 +921,7 @@ export type AlertContent =
   | { kind: "job"; job: string; failures: { part: string; message: string }[] }
   | { kind: "spike"; errors: "server" | "client"; count: number };
 
-const ALERT_REASON = "You're getting this because you're a PlayRates admin.";
+const ALERT_REASON = "You’re getting this because you’re a PlayRates admin.";
 
 /** To the admins only, so no way out: it stops when they stop being one. */
 export const alertEmail = (
@@ -819,7 +942,7 @@ export const alertEmail = (
         ]
       : [
           "More than usual. The newest are on the Health page, with their stacks.",
-          "You won't hear about this again for six hours.",
+          "You won’t hear about this again for six hours.",
         ];
   const html = [
     ...lines.map((line, i) =>
@@ -836,7 +959,6 @@ export const alertEmail = (
     subject: `PlayRates alert: ${title.charAt(0).toLowerCase()}${title.slice(1)}`,
     html: emailLayout({
       preview: escapeHtml(lines[0]!),
-      eyebrow: "Alert",
       title: escapeHtml(title),
       body: html,
       reason: ALERT_REASON,

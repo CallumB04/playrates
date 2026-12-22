@@ -2,6 +2,41 @@ import { z } from "zod";
 import type { ReactionCount, ReactionKey } from "./reactions.js";
 import type { ProfileAccent } from "./profileAccent.js";
 import { PaginationSchema } from "./common.js";
+import {
+  RichTextDocSchema,
+  countImages,
+  toExcerpt,
+  toPlainText,
+  type RichTextDoc,
+} from "./richText.js";
+
+export const REVIEW_MAX_CHARS = 5000;
+
+/** A review's words with their formatting: a community message without
+ *  pictures, at a review's length. */
+export const ReviewRichBodySchema = RichTextDocSchema.superRefine(
+  (doc, ctx) => {
+    if (countImages(doc) > 0) {
+      ctx.addIssue({
+        code: "custom",
+        message: "A review cannot hold pictures",
+      });
+    }
+    if (toPlainText(doc).length > REVIEW_MAX_CHARS) {
+      ctx.addIssue({
+        code: "custom",
+        message: `A review must be at most ${REVIEW_MAX_CHARS} characters`,
+      });
+    }
+  },
+);
+
+/** The plain body that goes beside a formatted one. Everything that shows a
+ *  review away from its own page (cards, emails, link previews, an older
+ *  tab) reads this, so a marked spoiler never shows there. Cut to fit,
+ *  since a run of short spoilers grows into longer placeholders. */
+export const reviewBodyOf = (doc: RichTextDoc): string =>
+  toExcerpt(doc, REVIEW_MAX_CHARS, { hideSpoilers: true });
 
 export const ReviewInputSchema = z
   .object({
@@ -9,7 +44,13 @@ export const ReviewInputSchema = z
       .string()
       .trim()
       .min(1, "A review cannot be empty")
-      .max(5000, "A review must be at most 5000 characters"),
+      .max(
+        REVIEW_MAX_CHARS,
+        `A review must be at most ${REVIEW_MAX_CHARS} characters`,
+      ),
+    /** The same review with its formatting. Given, it decides the body:
+     *  the server writes `body` from it. */
+    richBody: ReviewRichBodySchema.optional(),
     isPublic: z.boolean().default(true),
     /** Hides the body until a reader asks to see it. */
     containsSpoilers: z.boolean().default(false),
@@ -23,7 +64,11 @@ export interface Review {
   gameId: number;
   /** The log it reviews: one console's run of the game. */
   logId: number;
+  /** Plain text, with any marked spoilers as "[spoiler]". */
   body: string;
+  /** The review as written, formatting and spoiler marks included. Null for
+   *  one written as plain text, and absent from an API older than it. */
+  richBody?: RichTextDoc | null;
   isPublic: boolean;
   containsSpoilers: boolean;
   createdAt: string;

@@ -19,7 +19,7 @@ import {
     useSendTestPatchNote,
 } from "../../../hooks/queries/useAdmin";
 import { cn } from "../../../lib/cn";
-import { formatCount, formatDate } from "../../../lib/format";
+import { formatCount, formatDate, plural } from "../../../lib/format";
 import { share } from "../lib/adminFormat";
 import { emailedTo, sentNotice, testNotice } from "../lib/broadcastCopy";
 import SectionHeader from "../components/SectionHeader";
@@ -228,7 +228,7 @@ const PatchNotesSection = ({ reach }: { reach: number | undefined }) => {
                             <span className="font-mono text-warning">
                                 {unsent}
                             </span>{" "}
-                            {unsent === 1 ? "entry hasn’t" : "entries haven’t"}{" "}
+                            {plural(unsent, "entry hasn’t", "entries haven’t")}{" "}
                             gone out yet.
                         </p>
                     )}

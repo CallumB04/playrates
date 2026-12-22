@@ -4,11 +4,21 @@ import {
   listTrail,
   newThreadTrail,
   reviewTrail,
+  threadTrail,
+  topicTrail,
+  wrappedTrail,
 } from "@playrates/shared";
 
 const names = (trail: { name: string }[]) => trail.map((c) => c.name);
 
 describe("breadcrumb trails", () => {
+  it("puts a year's Wrapped under its owner", () => {
+    expect(wrappedTrail("ana", 2026)).toEqual([
+      { name: "ana", path: "/user/ana" },
+      { name: "Wrapped 2026", path: "/user/ana/wrapped/2026" },
+    ]);
+  });
+
   it("puts a list under its owner's lists, ending on the list", () => {
     expect(listTrail("ana", { id: 7, name: "Best of" })).toEqual([
       { name: "ana", path: "/user/ana" },
@@ -46,6 +56,24 @@ describe("breadcrumb trails", () => {
     expect(newThreadTrail({ id: 3, title: "Hades" })[0]).toEqual({
       name: "Hades",
       path: "/game/3",
+    });
+  });
+
+  it("puts a topic under the community, and its threads and new ones under it", () => {
+    expect(topicTrail("retro")).toEqual([
+      { name: "Community", path: "/community" },
+      { name: "Retro and collecting", path: "/community/topic/retro" },
+    ]);
+    expect(
+      names(threadTrail({ id: 4, title: "Shelves", topic: "retro" })),
+    ).toEqual(["Community", "Retro and collecting", "Shelves"]);
+    expect(names(threadTrail({ id: 4, title: "Shelves" }))).toEqual([
+      "Community",
+      "Shelves",
+    ]);
+    expect(newThreadTrail("lfg")[0]).toEqual({
+      name: "Looking for group",
+      path: "/community/topic/lfg",
     });
   });
 });

@@ -19,30 +19,35 @@ export const moveTo = (
 /** What narrows a wishlist, as the shelves' own filters narrow them on
  *  the server. `common` is the viewer's logged games, to keep only those. */
 export interface WishlistFilters {
-    console?: string;
+    /** Any of these consoles; none is every console. */
+    consoles?: readonly string[];
     q?: string;
-    genre?: string;
+    /** Any of these genres. */
+    genres?: readonly string[];
     common?: ReadonlySet<number>;
 }
 
 export const wishlistFiltered = ({
-    console: consoleSlug,
+    consoles,
     q,
-    genre,
+    genres,
     common,
-}: WishlistFilters) => !!(consoleSlug || q?.trim() || genre || common);
+}: WishlistFilters) =>
+    !!(consoles?.length || q?.trim() || genres?.length || common);
 
 export const narrowWishlist = <T extends WishlistEntry>(
     entries: T[],
-    { console: consoleSlug, q, genre, common }: WishlistFilters
+    { consoles, q, genres, common }: WishlistFilters
 ): T[] => {
     const term = q?.trim().toLocaleLowerCase();
     return entries.filter(
         (e) =>
-            (!consoleSlug || e.consoles.includes(consoleSlug)) &&
+            (!consoles?.length ||
+                e.consoles.some((c) => !!c && consoles.includes(c))) &&
             (!term ||
                 (e.game?.title ?? "").toLocaleLowerCase().includes(term)) &&
-            (!genre || (e.genres ?? []).includes(genre)) &&
+            (!genres?.length ||
+                (e.genres ?? []).some((g) => genres.includes(g))) &&
             (!common || common.has(e.gameId))
     );
 };
@@ -57,10 +62,32 @@ export const WISHLIST_SORT_LABELS: Record<WishlistSort, string> = {
     title: "Title",
 };
 
+/** Each sort's two ways round, as the button names them: its usual way,
+ *  then flipped. */
+export const WISHLIST_DIRECTION_LABELS: Record<
+    WishlistSort,
+    { desc: string; asc: string }
+> = {
+    rank: { desc: "Top first", asc: "Bottom first" },
+    added: { desc: "Newest first", asc: "Oldest first" },
+    released: { desc: "Newest first", asc: "Oldest first" },
+    title: { desc: "A to Z", asc: "Z to A" },
+};
+
 /** The wishlist in another order than its owner's, without losing the
  *  ranks: each entry keeps the place it has in theirs. Newest first for
- *  dates, as the shelves do; a game with no date goes last. */
+ *  dates, as the shelves do; a game with no date goes last. "asc" turns
+ *  any of them round, the owner's order too. */
 export const sortWishlist = (
+    entries: WishlistEntry[],
+    sort: WishlistSort,
+    direction: "asc" | "desc" = "desc"
+): WishlistEntry[] => {
+    const sorted = sortWishlistOneWay(entries, sort);
+    return direction === "asc" ? [...sorted].reverse() : sorted;
+};
+
+const sortWishlistOneWay = (
     entries: WishlistEntry[],
     sort: WishlistSort
 ): WishlistEntry[] => {

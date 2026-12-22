@@ -60,6 +60,7 @@ export const useMarkSeen = () =>
     useMutation({
         mutationKey: ["progress", "seen"],
         mutationFn: markProgressSeen,
+        meta: { bookkeeping: true },
     });
 
 export const useSwapQuest = () => {

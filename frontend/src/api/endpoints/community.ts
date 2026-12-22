@@ -11,6 +11,7 @@ import type {
     ThreadCard,
     ThreadDetail,
     ThreadSort,
+    ThreadTopic,
     TrendingThread,
     VoteResult,
     ReactionKey,
@@ -20,6 +21,7 @@ import { compactParams } from "./games";
 
 export interface ThreadListFilters {
     gameId?: number;
+    topic?: ThreadTopic;
     /** A username: threads they started or replied to. */
     participant?: string;
     /** Matched against titles, the game and every message. */

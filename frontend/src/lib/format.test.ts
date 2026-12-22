@@ -7,13 +7,17 @@ import {
     formatDate,
     formatFraction,
     formatHours,
+    formatCountOf,
     formatLogCount,
+    plural,
     formatMonthYear,
     formatMonthYearShort,
     formatPercent,
     formatAverageRating,
     formatRating,
     formatRatingOutOfTen,
+    formatRelease,
+    formatWait,
     formatReleaseShort,
     relativeTime,
     releaseYear,
@@ -140,6 +144,25 @@ describe("formatReleaseShort", () => {
         expect(formatReleaseShort(undefined)).toBe("TBA");
         expect(formatReleaseShort("")).toBe("TBA");
     });
+
+    /* IGDB parks "2027" on 31 Dec: shown as a day, most upcoming games
+       came out on New Year's Eve. */
+    it("says only as much as is known, never the period's last day", () => {
+        expect(formatReleaseShort("2027-12-31", "year")).toBe("2027");
+        expect(formatReleaseShort("2027-03-31", "quarter")).toBe("Q1 2027");
+        expect(formatReleaseShort("2027-09-30", "quarter")).toBe("Q3 2027");
+        expect(formatReleaseShort("2027-03-31", "month")).toBe("Mar 2027");
+        expect(formatReleaseShort("2027-03-12", "day")).toBe("12 Mar");
+    });
+});
+
+describe("formatRelease", () => {
+    it("spells out as much of the date as is known", () => {
+        expect(formatRelease("2026-11-06")).toBe("6 Nov 2026");
+        expect(formatRelease("2027-03-31", "month")).toBe("March 2027");
+        expect(formatRelease("2027-03-31", "quarter")).toBe("Q1 2027");
+        expect(formatRelease("2027-12-31", "year")).toBe("2027");
+    });
 });
 
 describe("formatHours", () => {
@@ -192,6 +215,19 @@ describe("todayIsoDate", () => {
         expect(todayIsoDate(new Date("2026-03-04T12:00:00Z"))).toBe(
             "2026-03-04"
         );
+    });
+});
+
+describe("plural", () => {
+    it("says one for one and the plural for any other count, nought included", () => {
+        expect(plural(1, "game")).toBe("game");
+        expect(plural(0, "game")).toBe("games");
+        expect(plural(2, "person", "people")).toBe("people");
+    });
+
+    it("puts the count before its word", () => {
+        expect(formatCountOf(1, "reply", "replies")).toBe("1 reply");
+        expect(formatCountOf(2400, "review")).toBe("2,400 reviews");
     });
 });
 
@@ -343,5 +379,18 @@ describe("cn", () => {
 
     it("returns an empty string when nothing survives", () => {
         expect(cn(false, undefined)).toBe("");
+    });
+});
+
+describe("formatWait", () => {
+    it("says hours and minutes, then minutes alone", () => {
+        expect(formatWait((5 * 60 + 12) * 60_000)).toBe("5h 12m");
+        expect(formatWait(60 * 60_000)).toBe("1h 0m");
+        expect(formatWait(12 * 60_000)).toBe("12m");
+    });
+
+    it("never says nothing is left while something is", () => {
+        expect(formatWait(5_000)).toBe("1m");
+        expect(formatWait(0)).toBe("1m");
     });
 });

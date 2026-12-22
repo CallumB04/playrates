@@ -1,0 +1,133 @@
+-- Wrapped counts a log in the year it was played, keeps adult games out
+-- unless asked, and is the API's alone to call. 2031, so a seeded local
+-- database has no one else in the year.
+begin;
+create extension if not exists pgtap with schema extensions;
+set search_path = public, extensions;
+select plan(24);
+
+insert into auth.users (id, email, raw_user_meta_data) values
+    ('c2100000-0000-4000-8000-000000000001', 'wr1@test.test', '{"username":"wr_one"}'),
+    ('c2200000-0000-4000-8000-000000000002', 'wr2@test.test', '{"username":"wr_two"}'),
+    ('c2300000-0000-4000-8000-000000000003', 'wr3@test.test', '{"username":"wr_three"}'),
+    ('c2400000-0000-4000-8000-000000000004', 'wr4@test.test', '{"username":"wr_four"}');
+
+insert into platforms (slug, display_name, sort_order)
+values ('wrfam', 'Wrapped family', 990) on conflict do nothing;
+insert into platform_systems (slug, platform_slug, display_name, sort_order)
+values ('wr-a', 'wrfam', 'Wrapped A', 1), ('wr-b', 'wrfam', 'Wrapped B', 2)
+on conflict do nothing;
+insert into genres (slug, name) values ('wr-rpg', 'Wrapped RPG'), ('wr-race', 'Wrapped Racing')
+on conflict do nothing;
+
+insert into games (id, slug, title, cover_url, box_art_url, has_sexual_content)
+overriding system value
+values
+    (990201, 'wr-first', 'WR First', 'https://x.test/1.jpg', null, false),
+    (990202, 'wr-second', 'WR Second', null, 'https://x.test/2-box.jpg', false),
+    (990203, 'wr-started', 'WR Started', null, null, false),
+    (990204, 'wr-old', 'WR Old', null, null, false),
+    (990205, 'wr-adult', 'WR Adult', null, null, true),
+    (990206, 'wr-shelf', 'WR Shelf', null, null, false),
+    (990207, 'wr-feb', 'WR Feb', null, null, false),
+    (990208, 'wr-aug', 'WR Aug', null, null, false);
+
+insert into game_genres (game_id, genre_slug) values
+    (990201, 'wr-rpg'), (990202, 'wr-rpg'), (990203, 'wr-race');
+
+insert into game_logs (user_id, game_id, status, played_status, rating, hours_played,
+                       start_date, finish_date, system_slug, created_at)
+values
+    -- Member one: two finished, one started, one shelved by its creation
+    -- date, an old finish edited this year, and an adult game.
+    ('c2100000-0000-4000-8000-000000000001', 990201, 'played', 'finished', 9, 10,
+     '2031-03-01', '2031-03-10', 'wr-a', '2030-01-01'),
+    ('c2100000-0000-4000-8000-000000000001', 990202, 'played', 'mastered', 9, 20,
+     null, '2031-11-02', 'wr-b', '2030-01-01'),
+    ('c2100000-0000-4000-8000-000000000001', 990203, 'playing', null, 7, 5,
+     '2031-03-05', null, 'wr-a', '2030-01-01'),
+    ('c2100000-0000-4000-8000-000000000001', 990204, 'played', 'finished', 8, 300,
+     null, '2019-01-01', 'wr-a', '2031-06-01'),
+    ('c2100000-0000-4000-8000-000000000001', 990205, 'played', 'finished', 10, 100,
+     null, '2031-05-01', 'wr-b', '2030-01-01'),
+    ('c2100000-0000-4000-8000-000000000001', 990206, 'backlog', null, null, null,
+     null, null, null, '2031-07-01'),
+    -- Member two: a February and an August, tied.
+    ('c2200000-0000-4000-8000-000000000002', 990207, 'playing', null, null, 5,
+     '2031-08-01', null, null, '2030-01-01'),
+    ('c2200000-0000-4000-8000-000000000002', 990208, 'playing', null, null, null,
+     '2031-02-01', null, null, '2030-01-01'),
+    -- Member three: more hours than member one without the adult game.
+    ('c2300000-0000-4000-8000-000000000003', 990201, 'playing', null, null, 50,
+     '2031-04-01', null, null, '2030-01-01');
+-- Member four has a log in the year and no hours, so isn't compared.
+insert into game_logs (user_id, game_id, status, created_at)
+values ('c2400000-0000-4000-8000-000000000004', 990206, 'backlog', '2031-09-01');
+
+create temporary table w as
+select user_wrapped('c2100000-0000-4000-8000-000000000001', 2031, false) as j,
+       user_wrapped('c2100000-0000-4000-8000-000000000001', 2031, true) as adult,
+       user_wrapped('c2200000-0000-4000-8000-000000000002', 2031, false) as two,
+       user_wrapped('c2400000-0000-4000-8000-000000000004', 2031, false) as four;
+
+select is((select (j->>'gamesLogged')::int from w), 4,
+    'counts games played in the year, not one finished in 2019 and made this year');
+select is((select (j->>'gamesFinished')::int from w), 2,
+    'counts finished and mastered games');
+select is((select (j->>'hoursPlayed')::numeric from w), 35.0,
+    'adds up the year''s hours only');
+select is((select j->'months' from w), '[0,0,2,0,0,0,1,0,0,0,1,0]'::jsonb,
+    'counts games by the month they were played');
+select is((select (j->>'busiestMonth')::int from w), 3, 'finds the busiest month');
+select is((select (two->>'busiestMonth')::int from w), 2,
+    'gives a tied busiest month to the earlier');
+select is((select j->'topRated'->0->>'title' from w), 'WR Second',
+    'breaks a tied rating by hours');
+select is((select jsonb_array_length(j->'topRated') from w), 3,
+    'rates only the games with a rating');
+select is((select j->'topPlatform' from w),
+    '{"slug":"wr-a","name":"Wrapped A","games":2}'::jsonb,
+    'names the system with the most games');
+select is((select j->'topGenre'->>'slug' from w), 'wr-rpg',
+    'names the genre with the most games');
+select is((select j->'longest'->>'title' from w), 'WR Second',
+    'finds the game with the most hours');
+select is((select j->'firstFinished'->>'title' from w), 'WR First',
+    'finds the first game finished');
+select is((select j->'lastFinished'->>'box_art_url' from w), 'https://x.test/2-box.jpg',
+    'finds the last game finished, with its box art');
+select is((select j->'firstFinished'->>'started_on' from w), '2031-03-01',
+    'says when the first game finished was started');
+select is((select j->'lastFinished'->>'finished_on' from w), '2031-11-02',
+    'says when the last game was finished');
+
+select ok((select not (j::text like '%WR Adult%') from w),
+    'leaves an adult game out unless asked');
+select is((select (adult->>'gamesFinished')::int from w), 3,
+    'counts an adult game when asked');
+
+select is((select (j->>'hoursBeat')::int from w), 33,
+    'beats the share of members with hours who played fewer');
+select is((select (j->>'hoursCompared')::int from w), 3,
+    'compares only members with hours in the year');
+select is((select (adult->>'hoursBeat')::int from w), 66,
+    'compares like for like when adult games count');
+select ok((select (four->'hoursBeat') = 'null'::jsonb and four->'longest' = 'null'::jsonb from w),
+    'says nothing about hours to a member without any');
+
+select is((select jsonb_array_length(j->'played') from w), 4,
+    'lists every game of the year, adult ones left out');
+select is((select (j->'played'->0) - 'cover_url' - 'box_art_url' from w),
+    '{"id": 990202, "title": "WR Second", "hours": 20, "rating": 9.00,
+      "finished": true, "months": [11], "systems": ["wr-b"], "genres": ["wr-rpg"]}'::jsonb,
+    'lists them most hours first, with their months, consoles and genres');
+
+select ok(
+    not has_function_privilege('authenticated',
+        'public.user_wrapped(uuid, int, boolean)', 'execute')
+    and not has_function_privilege('anon',
+        'public.user_wrapped(uuid, int, boolean)', 'execute'),
+    'the browser cannot call it');
+
+select * from finish();
+rollback;

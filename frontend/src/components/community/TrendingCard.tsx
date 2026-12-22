@@ -5,8 +5,8 @@ import GameCover from "../game/GameCover";
 import { cn } from "../../lib/cn";
 import ActivitySparkline from "./ActivitySparkline";
 import ArtBackdrop from "../game/ArtBackdrop";
-import { MessageCount, PeopleCount } from "./ThreadStats";
-import { threadPath } from "./paths";
+import { MessageCount, PeopleCount, TopicTile } from "./ThreadStats";
+import { subjectLabel, threadPath } from "./paths";
 
 /* A colour for each place: the brand's for the leader, and #2 and #3 a
    colour of their own, so the leader still stands out. */
@@ -40,6 +40,7 @@ interface TrendingCardProps {
  *  and the home page's three. */
 const TrendingCard = ({ thread, tone }: TrendingCardProps) => {
     const game = thread.subject.kind === "game" ? thread.subject.game : null;
+    const topic = thread.subject.kind === "topic" ? thread.subject.topic : null;
     const colours = TONES[tone];
     const Mark = colours.icon;
 
@@ -64,6 +65,12 @@ const TrendingCard = ({ thread, tone }: TrendingCardProps) => {
                         className="aspect-3/4 w-12 shrink-0 self-start overflow-hidden rounded-xs shadow-cover"
                     />
                 )}
+                {topic && (
+                    <TopicTile
+                        topic={topic}
+                        className="w-12 shrink-0 self-start"
+                    />
+                )}
                 <span className="flex min-w-0 flex-1 flex-col gap-1">
                     <span className="flex min-w-0 items-center gap-1.5 text-label-sm text-content-muted">
                         <Mark
@@ -79,9 +86,9 @@ const TrendingCard = ({ thread, tone }: TrendingCardProps) => {
                         >
                             #{thread.rank}
                         </span>
-                        {game && (
+                        {(game || topic) && (
                             <span className="truncate text-content-secondary">
-                                {game.title}
+                                {subjectLabel(thread.subject)}
                             </span>
                         )}
                     </span>

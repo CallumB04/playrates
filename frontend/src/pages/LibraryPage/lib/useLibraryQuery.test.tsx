@@ -24,7 +24,8 @@ describe("useLibraryQuery", () => {
             page: 1,
             search: "",
             platform: "",
-            genre: "",
+            system: [],
+            genre: [],
             excludeLogged: false,
             sort: "logged",
         });
@@ -32,16 +33,56 @@ describe("useLibraryQuery", () => {
 
     it("reads every filter back out of the URL", () => {
         const { result } = renderQuery(
-            "/library?page=3&q=lantern&platform=steam&genre=indie&hideLogged=1&sort=title"
+            "/library?page=3&q=lantern&platform=nintendo&system=snes&genre=indie&hideLogged=1&sort=title"
         );
 
         expect(result.current.query).toEqual({
             page: 3,
             search: "lantern",
-            platform: "steam",
-            genre: "indie",
+            platform: "nintendo",
+            system: ["snes"],
+            genre: ["indie"],
             excludeLogged: true,
             sort: "title",
+        });
+    });
+
+    it("takes several consoles and genres, and reads one as before", () => {
+        const { result } = renderQuery(
+            "/library?platform=nintendo&system=nintendo-ds,nintendo-3ds&genre=rpg"
+        );
+        expect(result.current.query.system).toEqual([
+            "nintendo-ds",
+            "nintendo-3ds",
+        ]);
+        expect(result.current.query.genre).toEqual(["rpg"]);
+
+        act(() => result.current.setQuery({ genre: ["rpg", "puzzle"] }));
+        expect(result.current.location.search).toBe(
+            "?platform=nintendo&system=nintendo-ds%2Cnintendo-3ds&genre=rpg%2Cpuzzle"
+        );
+    });
+
+    it("keeps the console when only the console changes", () => {
+        const { result } = renderQuery("/library?platform=nintendo");
+
+        act(() => result.current.setQuery({ system: ["snes"] }));
+
+        expect(result.current.location.search).toBe(
+            "?platform=nintendo&system=snes"
+        );
+    });
+
+    it("drops the console when the family changes", () => {
+        const { result } = renderQuery(
+            "/library?platform=nintendo&system=snes"
+        );
+
+        act(() => result.current.setQuery({ platform: "sega" }));
+
+        expect(result.current.query).toMatchObject({
+            platform: "sega",
+            system: [],
         });
     });
 
@@ -108,7 +149,7 @@ describe("useLibraryQuery", () => {
             result.current.setQuery({
                 search: "lantern",
                 platform: "steam",
-                genre: "indie",
+                genre: ["indie"],
                 excludeLogged: true,
                 sort: "released",
             })
@@ -118,7 +159,8 @@ describe("useLibraryQuery", () => {
             page: 1,
             search: "lantern",
             platform: "steam",
-            genre: "indie",
+            system: [],
+            genre: ["indie"],
             excludeLogged: true,
             sort: "released",
         });

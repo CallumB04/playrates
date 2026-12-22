@@ -14,6 +14,24 @@ export const BooleanQuerySchema = z
   .union([z.boolean(), z.enum(["true", "false", "1", "0"])])
   .transform((v) => v === true || v === "true" || v === "1");
 
+/** The most values one filter takes at once. */
+export const MAX_FILTER_VALUES = 12;
+
+/**
+ * A filter that takes one value or several, comma-separated in one
+ * parameter ("ds,3ds"), matching any of them. One value alone is what
+ * older tabs send, so it reads as before. Empty is no filter.
+ */
+export const listQuery = <T extends z.ZodTypeAny>(item: T) =>
+  z.preprocess((value) => {
+    if (value === undefined || value === null) return undefined;
+    const parts = (Array.isArray(value) ? value : [value])
+      .flatMap((v) => String(v).split(","))
+      .map((v) => v.trim())
+      .filter(Boolean);
+    return parts.length > 0 ? [...new Set(parts)] : undefined;
+  }, z.array(item).min(1).max(MAX_FILTER_VALUES).optional());
+
 export type Pagination = z.infer<typeof PaginationSchema>;
 
 export const GameIdParamSchema = z.object({

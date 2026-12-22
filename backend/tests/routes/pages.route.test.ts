@@ -1,7 +1,8 @@
 import { readFileSync } from "node:fs";
-import { FIXED_PAGES } from "@playrates/shared";
+import { FIXED_PAGES, WRAPPED_FIRST_YEAR } from "@playrates/shared";
 import { describe, expect, it } from "vitest";
 import request from "supertest";
+import { wrappedPublishedKey } from "../../src/modules/wrapped/wrapped.ready.js";
 import { buildTestApp, USER_A, USER_B } from "../helpers/buildTestApp.js";
 import {
   baseSeed,
@@ -39,8 +40,12 @@ describe("rendered pages", () => {
     expect(response.text).toContain(
       "The Witcher 3: Wild Hunt (2015) on Steam. Critic score 92/100. Rated 8.5/10 from 4 ratings on PlayRates.",
     );
+    // Its own card, drawn, and its size, so a preview lays out at once.
+    expect(response.text).toMatch(
+      /<meta property="og:image" content="https:\/\/playrates\.app\/api\/v1\/share\/game\/1\.jpg\?v=[0-9a-f]{12}" \/>/,
+    );
     expect(response.text).toContain(
-      '<meta property="og:image" content="https://example.test/cover.jpg" />',
+      '<meta property="og:image:width" content="1200" />',
     );
     expect(response.text).toContain('"@type":"AggregateRating"');
     expect(response.text).toContain(
@@ -528,6 +533,7 @@ describe("every other page", () => {
         reviews: [buildReview({ id: 1 })],
         events: [buildEvent()],
         awardShows: [buildAwardShow()],
+        settings: { [wrappedPublishedKey(WRAPPED_FIRST_YEAR)]: "2026-12-10" },
       },
     });
 
@@ -538,7 +544,10 @@ describe("every other page", () => {
         .replace("/:view?", "/games")
         .replace(":gameID", "1")
         .replace(":threadId", "1")
+        .replace(":topic", "retro")
         .replace(":reviewId", "1")
+        // A year whose Wrapped has opened; 2024 never had one.
+        .replace("/wrapped/:year", `/wrapped/${WRAPPED_FIRST_YEAR}`)
         .replace(":year", "2024")
         .replace("/genre/:slug", "/genre/indie")
         .replace("/platform/:slug", `/platform/${buildPlatform().slug}`)
@@ -582,6 +591,7 @@ describe("list and Gaming 25 pages for readers that never run the app", () => {
             visibility: "everyone",
             colour: null,
             ranked: true,
+            kind: "ranked" as const,
             cover_game_ids: [],
             created_at: "2026-10-01T00:00:00.000Z",
             updated_at: "2026-10-02T00:00:00.000Z",
@@ -619,6 +629,52 @@ describe("list and Gaming 25 pages for readers that never run the app", () => {
       body.indexOf("2. Celeste"),
     );
     expect(body).not.toContain("Hidden One");
+  });
+
+  it("writes out a tier list by tier, S down, then the games not in one", async () => {
+    const item = (game_id: number, position: number, tier: string | null) => ({
+      list_id: 1,
+      game_id,
+      position,
+      added_at: "2026-10-01T00:00:00.000Z",
+      tier,
+    });
+    const { app } = buildTestApp({
+      seed: {
+        ...baseSeed(),
+        games: [
+          buildGame({ id: 1, title: "Outer Wilds" }),
+          buildGame({ id: 2, title: "Celeste" }),
+          buildGame({ id: 3, title: "Hades" }),
+        ],
+        gameLists: [
+          {
+            id: 1,
+            user_id: USER_A,
+            name: "Indies",
+            description: "",
+            visibility: "everyone",
+            colour: null,
+            ranked: false,
+            kind: "tier" as const,
+            cover_game_ids: [],
+            created_at: "2026-10-01T00:00:00.000Z",
+            updated_at: "2026-10-02T00:00:00.000Z",
+          },
+        ],
+        gameListItems: [item(2, 0, "s"), item(1, 1, "b"), item(3, 2, null)],
+      },
+    });
+
+    const html = (await request(app).get("/user/devuser/lists/1")).text;
+    const body = html.slice(html.indexOf('<div id="root">'));
+    const at = (text: string) => body.indexOf(text);
+
+    expect(body).toContain("A tier list by");
+    expect(at("S tier")).toBeLessThan(at("Celeste"));
+    expect(at("Celeste")).toBeLessThan(at("B tier"));
+    expect(at("B tier")).toBeLessThan(at("Outer Wilds"));
+    expect(at("Unplaced")).toBeLessThan(at("Hades"));
   });
 });
 
@@ -688,6 +744,7 @@ describe("structured data", () => {
               visibility,
               colour: null,
               ranked: false,
+              kind: "list" as const,
               cover_game_ids: [],
               created_at: "2026-10-01T00:00:00.000Z",
               updated_at: "2026-10-02T00:00:00.000Z",

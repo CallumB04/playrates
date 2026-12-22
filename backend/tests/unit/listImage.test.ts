@@ -1,9 +1,11 @@
 import { describe, expect, it } from "vitest";
-import type { GameListEntry } from "@playrates/shared";
+import type { GameListEntry, Tier } from "@playrates/shared";
 import {
   mosaicFor,
   ownerTheme,
   shareGames,
+  TIER_ROW_MAX,
+  tierRows,
 } from "../../src/modules/lists/lists.image.js";
 
 const entries = (...ids: number[]): GameListEntry[] =>
@@ -11,6 +13,7 @@ const entries = (...ids: number[]): GameListEntry[] =>
     game: { id, title: `Game ${id}` } as GameListEntry["game"],
     rank: i + 1,
     addedAt: "2026-10-01T00:00:00Z",
+    tier: null,
   }));
 
 const ids = (list: GameListEntry[]) => list.map((e) => e.game.id);
@@ -73,5 +76,38 @@ describe("ownerTheme", () => {
     expect(await ownerTheme(profiles(null), "devuser")).toBe("default");
     expect(await ownerTheme(profiles("vapor"), "devuser")).toBe("default");
     expect(await ownerTheme(undefined, "devuser")).toBe("default");
+  });
+});
+
+describe("a tier list's picture", () => {
+  const entry = (id: number, tier: Tier | null): GameListEntry => ({
+    game: { id, title: `Game ${id}` } as GameListEntry["game"],
+    rank: id,
+    addedAt: "2026-12-01T00:00:00Z",
+    tier,
+  });
+
+  it("shows each tier's games, and leaves the unplaced off", () => {
+    const rows = tierRows([entry(1, "s"), entry(2, "a"), entry(3, null)], 5);
+    expect(rows.map((r) => r.games.map((e) => e.game.id))).toEqual([
+      [1],
+      [2],
+      [],
+      [],
+      [],
+      [],
+    ]);
+  });
+
+  it("gives the last place in a full row to how many more there are", () => {
+    const many = [1, 2, 3, 4, 5, 6, 7].map((id) => entry(id, "s"));
+    const [s] = tierRows(many, 5);
+    expect(s!.games.map((e) => e.game.id)).toEqual([1, 2, 3, 4]);
+    expect(s!.more).toBe(3);
+    expect(tierRows(many.slice(0, 5), 5)[0]!.more).toBe(0);
+  });
+
+  it("fits several covers beside each plate", () => {
+    expect(TIER_ROW_MAX).toBeGreaterThanOrEqual(8);
   });
 });

@@ -5,7 +5,13 @@
  * stack); CI fails when that file and the migrations disagree.
  */
 
-import type { EmailMessageStatus, GameBackdrop } from "@playrates/shared";
+import type {
+  EmailMessageStatus,
+  GameBackdrop,
+  ReleasePrecision,
+  GameRequestStatus,
+  ThreadTopic,
+} from "@playrates/shared";
 
 export interface ProfileRow {
   id: string;
@@ -26,6 +32,10 @@ export interface ProfileRow {
   timezone: string;
   /** When true, this profile reads as offline to everyone. */
   hide_online: boolean;
+  /** Who may send a friend request: everyone, friends_of_friends or nobody. */
+  friend_requests_from?: string;
+  /** False keeps their name off the public leaderboards. */
+  show_on_leaderboards?: boolean;
   /** When true, the profile page asks search engines not to index it. */
   hide_from_search: boolean;
   /** everyone, friends or private: who sees past this person's profile card. */
@@ -51,6 +61,16 @@ export interface ProfileRow {
   discord: string | null;
   /** Always a steamcommunity.com profile address, whatever was typed. */
   steam: string | null;
+  /** Gamer IDs and channels; optional for rows read before they were added.
+   *  Each channel is always that site's address. */
+  psn?: string | null;
+  xbox?: string | null;
+  switch_code?: string | null;
+  riot?: string | null;
+  epic?: string | null;
+  tiktok?: string | null;
+  youtube?: string | null;
+  twitch?: string | null;
   /** Each About field's visibility where it differs from the default. */
   about_visibility: Record<string, string>;
   /** Sparse email switches; a key not there is on. */
@@ -104,11 +124,15 @@ export interface GameRow {
   /** The portrait cover. Preferred whenever the API hands a game out. */
   box_art_url: string | null;
   release_date: string | null;
+  /** How much of release_date is known; null reads as a day. */
+  release_precision?: ReleasePrecision | null;
   has_sexual_content: boolean;
   developers: string[];
   publishers: string[];
   website: string | null;
   esrb_rating: string | null;
+  /** PEGI's age, "3" to "18". Optional for rows read before it was added. */
+  pegi_rating?: string | null;
   is_trending: boolean;
   /** Where IGDB put it among what is trending; null when it isn't. */
   trending_rank: number | null;
@@ -140,10 +164,11 @@ export interface GameRow {
   alt_names: string[];
   /** Their search keys, space apart; kept by a trigger, never written. */
   search_alt?: string;
-  /** Copies of the game's genre and platform links, which the library
-   *  filters on; kept by a trigger, never written. */
+  /** Copies of the game's genre, platform and system links, which the
+   *  library filters on; kept by a trigger, never written. */
   genre_slugs?: string[];
   platform_slugs?: string[];
+  system_slugs?: string[];
   /** PlayRates logs for this game, maintained by a trigger. */
   log_count: number;
   /** Mean PlayRates rating, also maintained by a trigger. */
@@ -219,6 +244,9 @@ export interface ReviewRow {
   is_public: boolean;
   /** Hides the body until a reader asks to see it. */
   contains_spoilers: boolean;
+  /** The review with its formatting; `body` is its plain text. Null for a
+   *  review written as plain text. */
+  rich_body: unknown;
   created_at: string;
   updated_at: string;
 }
@@ -264,17 +292,23 @@ export interface UserLogStatsRow {
 export interface FriendshipRow {
   user_a_id: string;
   user_b_id: string;
-  status: "pending" | "accepted";
+  status: "pending" | "accepted" | "declined";
   requested_by: string;
   created_at: string;
   updated_at: string;
+}
+
+export interface BlockRow {
+  blocker_id: string;
+  blocked_id: string;
+  created_at: string;
 }
 
 /** Row shape of the friend_edges view. */
 export interface FriendEdgeRow {
   user_id: string;
   friend_id: string;
-  status: "pending" | "accepted";
+  status: "pending" | "accepted" | "declined";
   requested_by: string;
   created_at: string;
   updated_at: string;
@@ -296,13 +330,25 @@ export interface NotificationRow {
 
 export interface CommunityThreadRow {
   id: number;
-  subject_kind: "game" | "patch_notes";
+  subject_kind: "game" | "patch_notes" | "topic";
   /** Set exactly when subject_kind is 'game'. */
   game_id: number | null;
+  /** Set exactly when subject_kind is 'topic'. Absent before the column. */
+  topic?: ThreadTopic | null;
   title: string;
   author_id: string | null;
   created_at: string;
   last_activity_at: string;
+}
+
+export interface GameRequestRow {
+  id: number;
+  user_id: string;
+  title: string;
+  note: string | null;
+  status: GameRequestStatus;
+  created_at: string;
+  resolved_at: string | null;
 }
 
 export interface CommunityMessageRow {

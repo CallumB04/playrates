@@ -135,7 +135,7 @@ export const createAwardsService = ({
     const row = await games.findById(gameId);
     if (!row) throw AppError.notFound("Game");
     if (row.has_sexual_content) {
-      throw AppError.validation("An adult game can't be a nominee");
+      throw AppError.validation("An adult game can’t be a nominee");
     }
   };
 
@@ -282,10 +282,12 @@ export const createAwardsService = ({
         const p = byId.get(id);
         if (!p) return null;
         const isYou = p.id === viewerId;
-        const seen = canSeeProfile(toProfileVisibility(p.profile_visibility), {
-          isOwner: isYou,
-          isFriend: friendIds.has(p.id),
-        });
+        const seen =
+          (isYou || p.show_on_leaderboards !== false) &&
+          canSeeProfile(toProfileVisibility(p.profile_visibility), {
+            isOwner: isYou,
+            isFriend: friendIds.has(p.id),
+          });
         return seen
           ? {
               username: p.username,

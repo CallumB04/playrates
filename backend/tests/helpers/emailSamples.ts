@@ -13,12 +13,29 @@ import {
   taskEmail,
   welcomeEmail,
   wishlistReleaseEmail,
+  wrappedNewsEmail,
   type EmailLinks,
   type RenderedEmail,
 } from "../../src/modules/email/email.templates.js";
+import type { SiteWrapped } from "../../src/modules/wrapped/wrapped.mapper.js";
 
 const box = (id: string) =>
   `https://images.igdb.com/igdb/image/upload/t_cover_big_2x/${id}.jpg`;
+
+/** The whole site's year, as public.site_wrapped might find it. */
+export const SAMPLE_SITE_YEAR: SiteWrapped = {
+  members: 1284,
+  gamesPlayed: 15032,
+  gamesFinished: 6120,
+  hoursPlayed: 402118,
+  months: [820, 910, 1040, 980, 1010, 1190, 1320, 1250, 1100, 1480, 1630, 2302],
+  topGame: {
+    id: 259435,
+    title: "Hades II",
+    coverUrl: box("coaknx"),
+    members: 412,
+  },
+};
 
 /** Real covers, so a preview looks like the email a member gets. */
 export const SAMPLE_GAMES = {
@@ -212,6 +229,13 @@ export const emailSamples = (links: EmailLinks): EmailSample[] => [
       },
       links,
     ),
+  },
+  {
+    key: "wrapped-ready",
+    name: "Wrapped is ready",
+    trigger:
+      "Wrapped opens for the year: one broadcast to everyone with news emails on",
+    email: wrappedNewsEmail({ year: 2026, site: SAMPLE_SITE_YEAR }, links),
   },
   {
     key: "wishlist-one",

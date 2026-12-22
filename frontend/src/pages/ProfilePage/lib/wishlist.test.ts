@@ -61,6 +61,12 @@ describe("sortWishlist", () => {
         expect(sortWishlist(list, "rank")).toBe(list);
     });
 
+    it("turns any order round, the owner's too", () => {
+        expect(ids(sortWishlist(list, "rank", "asc"))).toEqual([3, 2, 1]);
+        expect(ids(sortWishlist(list, "title", "asc"))).toEqual([2, 1, 3]);
+        expect(ids(sortWishlist(list, "added", "asc"))).toEqual([3, 1, 2]);
+    });
+
     it("puts the newest first, and a game with no date last", () => {
         expect(ids(sortWishlist(list, "added"))).toEqual([2, 1, 3]);
         expect(ids(sortWishlist(list, "released"))).toEqual([3, 1, 2]);
@@ -107,11 +113,24 @@ describe("narrowWishlist", () => {
             ...e,
             genres: i === 1 ? ["indie"] : [],
         }));
-        expect(ids(narrowWishlist(withGenres, { genre: "indie" }))).toEqual([
+        expect(ids(narrowWishlist(withGenres, { genres: ["indie"] }))).toEqual([
             2,
         ]);
         // An API from before genres sends none, so nothing matches.
-        expect(ids(narrowWishlist(list, { genre: "indie" }))).toEqual([]);
+        expect(ids(narrowWishlist(list, { genres: ["indie"] }))).toEqual([]);
+    });
+
+    it("narrows to any of several consoles, or genres", () => {
+        const withGenres = list.map((e, i) => ({
+            ...e,
+            genres: i === 0 ? ["rpg"] : i === 1 ? ["indie"] : [],
+        }));
+        expect(
+            ids(narrowWishlist(withGenres, { genres: ["rpg", "indie"] }))
+        ).toEqual([1, 2]);
+        expect(ids(narrowWishlist(list, { consoles: [] })).length).toBe(
+            list.length
+        );
     });
 
     it("keeps only what the viewer has logged too", () => {
@@ -123,12 +142,12 @@ describe("narrowWishlist", () => {
     it("counts as filtered with any filter on", () => {
         expect(wishlistFiltered({})).toBe(false);
         expect(wishlistFiltered({ q: "  " })).toBe(false);
-        expect(wishlistFiltered({ genre: "indie" })).toBe(true);
+        expect(wishlistFiltered({ genres: ["indie"] })).toBe(true);
     });
 
     it("narrows by console and search together", () => {
         expect(
-            ids(narrowWishlist(list, { q: "zelda", console: "steam" }))
+            ids(narrowWishlist(list, { q: "zelda", consoles: ["steam"] }))
         ).toEqual([3]);
     });
 });

@@ -6,6 +6,7 @@ import GameControls from "./GameControls";
 import GameEventFeed from "./GameEventFeed";
 import PullPanel from "./PullPanel";
 import IgdbUsage from "./IgdbUsage";
+import GameRequestsPanel from "./GameRequestsPanel";
 
 const GamesPage = () => {
     const [catalogue, setCatalogue] = useState(false);
@@ -31,6 +32,7 @@ const GamesPage = () => {
                     <GameControls />
                     <PullPanel />
                 </div>
+                <GameRequestsPanel />
                 <GameEventFeed />
             </div>
             {catalogue && (

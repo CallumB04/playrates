@@ -77,14 +77,18 @@ describe("AdminLayout", () => {
         expect(more).toHaveAttribute("aria-expanded", "false");
     });
 
-    it("tells a phone what waits in the other views", async () => {
-        waiting({ reports: 2, patchNotes: 1 });
+    it("gives a phone every view in a row, with what waits in each", async () => {
+        waiting({ reports: 2 });
         renderWithProviders(<AdminLayout />, { route: "/admin/reports" });
+        const row = screen.getByRole("navigation", { name: "Admin sections" });
 
         expect(
-            await screen.findByRole("button", {
-                name: /Reports.*1 waiting elsewhere/,
+            await within(row).findByRole("link", {
+                name: /^Reports\W+2 open reports$/,
             })
-        ).toBeInTheDocument();
+        ).toHaveAttribute("aria-current", "page");
+        expect(
+            within(row).getByRole("link", { name: "Design library" })
+        ).toHaveAttribute("href", "/admin/design");
     });
 });

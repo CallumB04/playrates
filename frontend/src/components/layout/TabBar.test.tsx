@@ -31,6 +31,21 @@ beforeEach(() => {
 afterEach(() => vi.restoreAllMocks());
 
 describe("TabBar", () => {
+    it("names each tab to a screen reader, the icons standing alone on screen", () => {
+        const tabs = bar();
+        for (const word of [
+            "Home",
+            "Library",
+            "Community",
+            "Events",
+            "Profile",
+            "More",
+        ]) {
+            const text = tabs.getByText(word);
+            expect(text).toHaveClass("sr-only");
+        }
+    });
+
     it("marks where you are, sections and their pages alike", () => {
         const tabs = bar("/community/thread/4");
         expect(tabs.getByRole("link", { name: "Community" })).toHaveAttribute(

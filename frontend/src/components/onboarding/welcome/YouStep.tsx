@@ -19,8 +19,8 @@ const YouStep = ({ titleId, preview, onNext }: StepProps) => {
     const profile = useAuth().user!;
     const pictureLabelId = useId();
     const [firstName, setFirstName] = useState(profile.firstName ?? "");
-    // Public by default, like the rest of a profile; hidden is one tap.
-    const [showName, setShowName] = useState(true);
+    // Hidden until they say otherwise: a real name is theirs to give out.
+    const [showName, setShowName] = useState(false);
     const [avatar, setAvatar] = useState<AvatarChoice>({ kind: "unchanged" });
     const updateProfile = useUpdateProfile();
     const updateAvatar = useUpdateAvatar();

@@ -12,6 +12,8 @@ import {
   MyListsQuerySchema,
   PaginationSchema,
   SetListGamesSchema,
+  SetListTiersSchema,
+  type SetListTiersInput,
   UpdateListSchema,
   UsernameParamSchema,
   type CreateListInput,
@@ -26,6 +28,7 @@ import { validate } from "../../middleware/validate.js";
 import type { ProfilesRepository } from "../profiles/profiles.repository.js";
 import { ownerTheme, renderListImage } from "./lists.image.js";
 import type { ListsService } from "./lists.service.js";
+import { drawn } from "../share/draw.js";
 
 interface Deps {
   service: ListsService;
@@ -125,20 +128,23 @@ export const createListsRouter = ({
       const list = await service.get(listId);
       if (list.visibility !== "everyone") throw AppError.notFound("List");
       if (redirectToVersion(req, res, listImageVersion(list.updatedAt))) return;
-      const png = await renderListImage(
-        list,
-        fetch,
-        await ownerTheme(profiles, list.owner.username),
+      const theme = await ownerTheme(profiles, list.owner.username);
+      const { picture, complete } = await drawn(() =>
+        renderListImage(list, fetch, theme),
       );
       res
         .type("png")
         .setHeader(
           "Cache-Control",
-          v ? VERSIONED_CACHE : PICTURE_CACHE.unversioned,
+          !complete
+            ? PICTURE_CACHE.incomplete
+            : v
+              ? VERSIONED_CACHE
+              : PICTURE_CACHE.unversioned,
         )
         // Made to be shown anywhere, not only on the site's own origin.
         .setHeader("Cross-Origin-Resource-Policy", "cross-origin")
-        .send(png);
+        .send(picture);
     },
   );
 
@@ -228,6 +234,16 @@ export const createMyListsRouter = ({ service, requireAuth }: Deps): Router => {
       const { listId } = req.valid!.params as { listId: number };
       const { gameIds } = req.valid!.body as { gameIds: number[] };
       res.json(await service.setGames(callerId(req), listId, gameIds));
+    },
+  );
+
+  router.put(
+    "/:listId/tiers",
+    validate({ params: ListIdParamSchema, body: SetListTiersSchema }),
+    async (req, res) => {
+      const { listId } = req.valid!.params as { listId: number };
+      const body = req.valid!.body as SetListTiersInput;
+      res.json(await service.setTiers(callerId(req), listId, body));
     },
   );
 

@@ -46,7 +46,7 @@ describe("the Steam client's achievements", () => {
   it("fails as Steam not answering on anything else", async () => {
     const client = createSteamClient("key", answering(500, {}));
     await expect(client.achievements("76561198000000001", 10)).rejects.toThrow(
-      "Steam isn't answering",
+      "Steam isn’t answering",
     );
   });
 });

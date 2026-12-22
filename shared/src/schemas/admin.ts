@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { PaginationSchema } from "./common.js";
 import type { ProfileAccent } from "./profileAccent.js";
+import type { AdminWrappedWaiting } from "./wrapped.js";
 import {
   announcementBodyBadLinks,
   announcementBodyText,
@@ -346,7 +347,7 @@ export interface AdminActivityEvent {
 
 // Users --------------------------------------------------------------------------
 
-export const ADMIN_USER_SORTS = ["recent", "joined", "active"] as const;
+export const ADMIN_USER_SORTS = ["recent", "joined", "active", "logs"] as const;
 
 export const AdminUsersQuerySchema = PaginationSchema.extend({
   q: z.string().trim().max(24).optional(),
@@ -771,6 +772,9 @@ export interface AdminAttention {
   clientErrors: number;
   /** Patch notes entries posted since the newest one that went out. */
   patchNotes: number;
+  /** From 1 December, a year's Wrapped not sent yet. Absent from an API
+   *  older than the manual send. */
+  wrapped?: AdminWrappedWaiting | null;
 }
 
 /** Of those a window has closed for, how many came back in it. */

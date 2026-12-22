@@ -1,4 +1,7 @@
+import { readList, writeList } from "../../../lib/listParam";
 import { useMemo } from "react";
+import { Dices } from "lucide-react";
+import PickNextButton from "../../../components/pickNext/PickNextButton";
 import { useSearchParams } from "react-router-dom";
 import {
     GAME_LOG_SORTS,
@@ -19,7 +22,7 @@ import { useWindowSize } from "../../../hooks/useWindowSize";
 import { usePagination } from "../../../hooks/usePagination";
 import { useUrlSearchTerm } from "../../../hooks/useUrlSearchTerm";
 import { GAME_STATUSES, type GameStatus } from "../../../constants/gameStatus";
-import SteamImportButton from "../../../components/steam/SteamImportButton";
+import ImportGamesButton from "../../../components/import/ImportGamesButton";
 import ShelfPanel from "../components/ShelfPanel";
 import ShelfSort from "../components/ShelfSort";
 import ShelfFilters from "../components/ShelfFilters";
@@ -82,15 +85,14 @@ const GamesView = ({
     )
         ? (rawSort as WishlistSort)
         : "rank";
-    const consoleSlug = params.get("platform") || undefined;
-    const genre = params.get("genre") || undefined;
-
-    const rawPlayed = params.get("ending");
-    const playedStatus: PlayedStatusFilter | undefined =
-        rawPlayed === "none" ||
-        PLAYED_STATUSES.includes(rawPlayed as (typeof PLAYED_STATUSES)[number])
-            ? (rawPlayed as PlayedStatusFilter)
-            : undefined;
+    // Each takes one value or several, any of them: a DS and a 3DS.
+    const consoleSlugs = readList(params, "platform");
+    const genres = readList(params, "genre");
+    const playedStatus = readList(params, "ending").filter(
+        (ending): ending is PlayedStatusFilter =>
+            ending === "none" ||
+            PLAYED_STATUSES.includes(ending as (typeof PLAYED_STATUSES)[number])
+    );
 
     // Kept from shelf to shelf: "which of my Zelda games are in the backlog?"
     const {
@@ -112,9 +114,9 @@ const GamesView = ({
     const narrowing = {
         // Only the played shelf has endings to filter by.
         playedStatus: activeSection === "played" ? playedStatus : undefined,
-        system: consoleSlug,
+        system: consoleSlugs,
         q,
-        genre,
+        genre: genres,
     };
     // Each tab pages independently.
     const { data: logsPage, isLoading } = useUserShelf(
@@ -149,18 +151,21 @@ const GamesView = ({
     );
     const consoles =
         (isWishlist ? wishlistPage?.consoles : shelfConsoles) ?? [];
-    const genres = (isWishlist ? wishlistPage?.genres : shelfGenres) ?? [];
+    const shelfGenreList =
+        (isWishlist ? wishlistPage?.genres : shelfGenres) ?? [];
     const { data: platforms } = usePlatforms();
 
     const wishlist = useMemo(() => wishlistPage?.data ?? [], [wishlistPage]);
     const wishlistFilters = useMemo<WishlistFilters>(
         () => ({
-            console: consoleSlug,
+            consoles: consoleSlugs,
             q,
-            genre,
+            genres,
             common: common && myLogGameIds ? myLogGameIds : undefined,
         }),
-        [consoleSlug, q, genre, common, myLogGameIds]
+        // Joined: the lists are new on every render.
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+        [consoleSlugs.join(), q, genres.join(), common, myLogGameIds]
     );
     const entries = useMemo(
         () =>
@@ -198,29 +203,15 @@ const GamesView = ({
         setParams(updated);
     };
 
-    const setEnding = (next: PlayedStatusFilter | undefined) => {
+    const setList = (key: string) => (next: readonly string[]) => {
         const updated = new URLSearchParams(params);
-        if (next) updated.set("ending", next);
-        else updated.delete("ending");
+        writeList(updated, key, next);
         updated.delete("page");
         setParams(updated);
     };
-
-    const setConsole = (next: string | undefined) => {
-        const updated = new URLSearchParams(params);
-        if (next) updated.set("platform", next);
-        else updated.delete("platform");
-        updated.delete("page");
-        setParams(updated);
-    };
-
-    const setGenre = (next: string | undefined) => {
-        const updated = new URLSearchParams(params);
-        if (next) updated.set("genre", next);
-        else updated.delete("genre");
-        updated.delete("page");
-        setParams(updated);
-    };
+    const setEnding = setList("ending");
+    const setConsole = setList("platform");
+    const setGenre = setList("genre");
 
     const setCommon = (on: boolean) => {
         const updated = new URLSearchParams(params);
@@ -269,6 +260,27 @@ const GamesView = ({
         setParams(updated);
     };
 
+    const sortControl = (inForm?: boolean) =>
+        isWishlist ? (
+            <WishlistSortControl
+                sort={wishlistSort}
+                direction={direction}
+                isMyAccount={isMyAccount}
+                onChange={setWishlistSort}
+                onDirection={(next) => setOrder({ direction: next })}
+                inForm={inForm}
+            />
+        ) : (
+            <ShelfSort
+                sort={sort}
+                direction={direction}
+                isMyAccount={isMyAccount}
+                shelf={activeSection}
+                onChange={setOrder}
+                inForm={inForm}
+            />
+        );
+
     return (
         <>
             <ShelfPanel
@@ -297,10 +309,10 @@ const GamesView = ({
                 isMyAccount={isMyAccount}
                 sort={sort}
                 filtered={
-                    !!consoleSlug ||
-                    !!genre ||
+                    consoleSlugs.length > 0 ||
+                    genres.length > 0 ||
                     !!common ||
-                    (activeSection === "played" && !!playedStatus)
+                    (activeSection === "played" && playedStatus.length > 0)
                 }
                 search={q}
                 list={
@@ -309,6 +321,7 @@ const GamesView = ({
                             wishlist={wishlist}
                             filters={wishlistFilters}
                             sort={wishlistSort}
+                            direction={direction}
                             isMyAccount={isMyAccount}
                             buildTileActions={buildTileActions}
                         />
@@ -319,6 +332,26 @@ const GamesView = ({
                    width: squeezed beside them, "Time played" and "Time to
                    beat" both read "Time…". */
                     <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto sm:flex-nowrap sm:gap-3">
+                        {/* The picker, small, beside a shelf that has games on
+                            it already; an empty one offers it in full. */}
+                        {isMyAccount &&
+                            activeSection === "playing" &&
+                            entries.length > 0 &&
+                            (stats?.byStatus.backlog ?? 0) > 0 && (
+                                <PickNextButton>
+                                    {(open) => (
+                                        <button
+                                            type="button"
+                                            onClick={open}
+                                            aria-label="Pick my next game from my backlog"
+                                            title="Pick my next game"
+                                            className="flex size-11 shrink-0 cursor-pointer items-center justify-center rounded-sm border border-subtle bg-surface-raised text-content-secondary lift hover:border-strong hover:text-content"
+                                        >
+                                            <Dices size={16} aria-hidden />
+                                        </button>
+                                    )}
+                                </PickNextButton>
+                            )}
                         <ShelfFilters
                             search={{
                                 term,
@@ -334,10 +367,10 @@ const GamesView = ({
                                     : undefined
                             }
                             consoles={consoles}
-                            console={consoleSlug}
+                            console={consoleSlugs}
                             onConsoleChange={setConsole}
-                            genres={genres}
-                            genre={genre}
+                            genres={shelfGenreList}
+                            genre={genres}
                             onGenreChange={setGenre}
                             common={
                                 offerCommon
@@ -349,42 +382,32 @@ const GamesView = ({
                                     : undefined
                             }
                             onClear={clearFilters}
+                            sort={sortControl(true)}
                         />
-                        {isWishlist ? (
-                            <WishlistSortControl
-                                sort={wishlistSort}
-                                isMyAccount={isMyAccount}
-                                onChange={setWishlistSort}
-                            />
-                        ) : (
-                            <ShelfSort
-                                sort={sort}
-                                direction={direction}
-                                isMyAccount={isMyAccount}
-                                shelf={activeSection}
-                                onChange={setOrder}
-                            />
-                        )}
+                        {/* On a phone it's in the filters' sheet. */}
+                        <div className="contents max-sm:hidden">
+                            {sortControl()}
+                        </div>
                     </div>
                 }
             />
             {/* Once the shelves have something on them: an empty one offers
             the import in its own empty state. */}
             {isMyAccount && entries.length > 0 && (
-                <SteamImportButton>
+                <ImportGamesButton>
                     {(open) => (
                         <p className="mt-3 text-right text-body-sm text-content-secondary">
-                            Got more on Steam?{" "}
+                            Got more elsewhere?{" "}
                             <button
                                 type="button"
                                 onClick={open}
                                 className="relative cursor-pointer font-medium text-brand-text underline-offset-2 before:absolute before:-inset-x-1 before:-inset-y-3 before:content-[''] hover:underline"
                             >
-                                Import your library
+                                Import games
                             </button>
                         </p>
                     )}
-                </SteamImportButton>
+                </ImportGamesButton>
             )}
         </>
     );

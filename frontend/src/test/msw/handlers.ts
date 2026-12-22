@@ -14,6 +14,7 @@ import {
     type ShelfEntry,
 } from "@playrates/shared";
 import type { GameLogWithGame } from "../../api";
+import { buildWrapped } from "../wrapped";
 
 const API = "http://localhost:3000/api/v1";
 
@@ -230,7 +231,7 @@ export const buildProgress = (overrides: Partial<Progress> = {}): Progress => ({
         themes: ["default"],
         fonts: ["default"],
         colours: ["default"],
-        reactions: ["upvote"],
+        reactions: ["upvote", "fire", "love", "lol", "gg"],
         showcaseSlots: 4,
         pinnedListSlots: 1,
         pinnedReviewSlots: 0,
@@ -261,6 +262,9 @@ export const buildProgress = (overrides: Partial<Progress> = {}): Progress => ({
 export const handlers = [
     // A fresh member's progress, for anything that shows it in passing.
     http.post(`${API}/me/progress`, () => HttpResponse.json(buildProgress())),
+
+    // No Steam key, as on the local stack: the import offers nothing.
+    http.get(`${API}/me/steam`, () => HttpResponse.json({ available: false })),
 
     http.get(`${API}/stats`, () =>
         HttpResponse.json({ userCount: 2, gameCount: 6, logCount: 1 })
@@ -325,6 +329,18 @@ export const handlers = [
         const username = new URL(request.url).searchParams.get("username");
         return HttpResponse.json({ available: username !== "devuser" });
     }),
+
+    // Too thin a year for a story, so Wrapped's cards stay out of the way of
+    // every page test that runs while one is offered.
+    http.get(`${API}/users/:username/wrapped/:year`, ({ params }) =>
+        HttpResponse.json(
+            buildWrapped({
+                username: String(params.username),
+                year: Number(params.year),
+                eligible: false,
+            })
+        )
+    ),
 
     http.get(`${API}/profiles/:username`, ({ params }) =>
         HttpResponse.json(buildProfile({ username: String(params.username) }))

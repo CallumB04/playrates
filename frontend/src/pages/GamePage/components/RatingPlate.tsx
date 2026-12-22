@@ -2,7 +2,7 @@ import { useId, useState, type KeyboardEvent, type PointerEvent } from "react";
 import RatingBadge from "../../../components/ui/RatingBadge";
 import { cardClass } from "../../../components/ui/cardClass";
 import { popoverClass } from "../../../components/ui/popover";
-import { formatCount, formatRating } from "../../../lib/format";
+import { formatCount, formatRating, plural } from "../../../lib/format";
 import { cn } from "../../../lib/cn";
 import {
     BUCKET_COUNT,
@@ -75,9 +75,10 @@ const RatingPlate = ({ average, ratingCount, buckets }: RatingPlateProps) => {
                 <p className="mt-1.5 text-body-sm text-content-muted">
                     {ratingCount === 0
                         ? "No ratings yet"
-                        : `${formatCount(ratingCount)} ${
-                              ratingCount === 1 ? "rating" : "ratings"
-                          }${median !== null ? ` · median ${formatRating(median)}` : ""}`}
+                        : `${formatCount(ratingCount)} ${plural(
+                              ratingCount,
+                              "rating"
+                          )}${median !== null ? ` · median ${formatRating(median)}` : ""}`}
                 </p>
             </div>
 

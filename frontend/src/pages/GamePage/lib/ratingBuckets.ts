@@ -1,4 +1,4 @@
-import { formatCount, formatPercent } from "../../../lib/format";
+import { formatCount, formatPercent, plural } from "../../../lib/format";
 
 /** Twenty buckets of 0.5: bucket i holds the ratings in (i/2, (i+1)/2], so the
  *  first is 0.5 — the lowest rating there is — and the twentieth is 10. */
@@ -43,7 +43,7 @@ export const bucketReadout = (
         people:
             count === 0
                 ? "No one yet"
-                : `${formatCount(count)} ${count === 1 ? "person" : "people"}`,
+                : `${formatCount(count)} ${plural(count, "person", "people")}`,
         share: count > 0 && share < 0.005 ? "<1%" : formatPercent(share),
     };
 };

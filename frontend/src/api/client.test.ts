@@ -226,6 +226,15 @@ describe("urlFor", () => {
         vi.doUnmock("../lib/env");
     });
 
+    it("sends several values for one filter as a comma list, and none as nothing", async () => {
+        const { urlFor: build } = await import("./client");
+        const url = new URL(
+            build("/games", { system: ["ds", "3ds"], genre: [] })
+        );
+        expect(url.searchParams.get("system")).toBe("ds,3ds");
+        expect(url.searchParams.has("genre")).toBe(false);
+    });
+
     describe("offline", () => {
         afterEach(() => vi.restoreAllMocks());
 

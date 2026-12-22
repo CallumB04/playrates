@@ -78,7 +78,12 @@ export interface FriendsRepository {
   find(x: string, y: string): Promise<FriendshipRow | null>;
   create(requesterId: string, targetId: string): Promise<FriendshipWithUsers>;
   accept(x: string, y: string): Promise<FriendshipWithUsers>;
+  /** Kept rather than deleted, so it can't simply be sent again. */
+  decline(x: string, y: string): Promise<void>;
+  /** A declined request sent back the other way, by whoever declined it. */
+  reopen(requesterId: string, targetId: string): Promise<FriendshipWithUsers>;
   remove(x: string, y: string): Promise<void>;
+  hasMutualFriend(x: string, y: string): Promise<boolean>;
 }
 
 export const createFriendsRepository = (db: Db): FriendsRepository => ({
@@ -178,6 +183,38 @@ export const createFriendsRepository = (db: Db): FriendsRepository => ({
       .single();
     if (error) throw error;
     return data as FriendshipWithUsers;
+  },
+
+  async decline(x, y) {
+    const [a, b] = orderPair(x, y);
+    const { error } = await db
+      .from("friendships")
+      .update({ status: "declined" })
+      .eq("user_a_id", a)
+      .eq("user_b_id", b);
+    if (error) throw error;
+  },
+
+  async reopen(requesterId, targetId) {
+    const [a, b] = orderPair(requesterId, targetId);
+    const { data, error } = await db
+      .from("friendships")
+      .update({ status: "pending", requested_by: requesterId })
+      .eq("user_a_id", a)
+      .eq("user_b_id", b)
+      .select(SELECT_WITH_USERS)
+      .single();
+    if (error) throw error;
+    return data as FriendshipWithUsers;
+  },
+
+  async hasMutualFriend(x, y) {
+    const { data, error } = await db.rpc("have_mutual_friend", {
+      p_a: x,
+      p_b: y,
+    });
+    if (error) throw error;
+    return data === true;
   },
 
   async remove(x, y) {

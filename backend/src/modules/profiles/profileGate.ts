@@ -3,6 +3,7 @@ import { AppError } from "../../lib/AppError.js";
 import type { ProfileRow } from "../../types/database.types.js";
 import type { FriendsRepository } from "../friends/friends.repository.js";
 import type { ProfilesRepository } from "./profiles.repository.js";
+import type { BlocksRepository } from "../friends/blocks.repository.js";
 import { toProfileVisibility } from "./profiles.mapper.js";
 
 /**
@@ -16,10 +17,22 @@ export type ProfileGate = (
 ) => Promise<ProfileRow>;
 
 export const createProfileGate =
-  (profiles: ProfilesRepository, friends: FriendsRepository): ProfileGate =>
+  (
+    profiles: ProfilesRepository,
+    friends: FriendsRepository,
+    blocks: Pick<BlocksRepository, "between">,
+  ): ProfileGate =>
   async (username, viewerId) => {
     const profile = await profiles.findByUsername(username);
     if (!profile) throw AppError.notFound("Profile");
+    // Past the card, a block reads as no such person, either way round.
+    if (
+      viewerId &&
+      viewerId !== profile.id &&
+      (await blocks.between(profile.id, viewerId))
+    ) {
+      throw AppError.notFound("Profile");
+    }
 
     const visibility = toProfileVisibility(profile.profile_visibility);
     const isOwner = profile.id === viewerId;

@@ -36,19 +36,21 @@ const toAuthor = (
     : null;
 
 const toSubject = (row: ThreadCardRow): ThreadSubject =>
-  row.subject_kind === "game" && row.game_id !== null
-    ? {
-        kind: "game",
-        game: {
-          id: row.game_id,
-          title: row.game_title ?? "Unknown game",
-          slug: row.game_slug ?? "",
-          coverUrl: row.game_cover_url,
-          artworkUrl: row.game_banner_url ?? row.game_cover_url,
-          hasSexualContent: row.game_has_sexual_content,
-        },
-      }
-    : { kind: "patch_notes" };
+  row.subject_kind === "topic" && row.topic
+    ? { kind: "topic", topic: row.topic }
+    : row.subject_kind === "game" && row.game_id !== null
+      ? {
+          kind: "game",
+          game: {
+            id: row.game_id,
+            title: row.game_title ?? "Unknown game",
+            slug: row.game_slug ?? "",
+            coverUrl: row.game_cover_url,
+            artworkUrl: row.game_banner_url ?? row.game_cover_url,
+            hasSexualContent: row.game_has_sexual_content,
+          },
+        }
+      : { kind: "patch_notes" };
 
 export const toThreadCard = (row: ThreadCardRow): ThreadCard => ({
   id: row.id,

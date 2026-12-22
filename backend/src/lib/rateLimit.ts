@@ -1,9 +1,12 @@
 import rateLimit, {
+  ipKeyGenerator,
   type ClientRateLimitInfo,
   type Options,
   type Store,
 } from "express-rate-limit";
+import type { Request } from "express";
 import { sharedRedis } from "../config/redis.js";
+import { AppError } from "./AppError.js";
 
 /** Just what the store needs of a Redis client, so a test can stand in. */
 export interface CounterBackend {
@@ -62,6 +65,13 @@ export class RedisStore implements Store {
   }
 }
 
+/** A school, an office or a phone network puts many people behind one
+ *  address, so a signed-in request counts against its account. */
+export const callerKey = (req: Request): string => {
+  const account = req.caller?.payload.sub;
+  return account ? `u:${account}` : `ip:${ipKeyGenerator(req.ip ?? "")}`;
+};
+
 /** A ceiling per client per minute. Build one per app rather than per
  *  module, so each app built (every test builds its own) counts afresh.
  *  `name` keeps each limiter's count apart when they share Redis. */
@@ -74,6 +84,9 @@ export const perMinute = (name: string, limit: number) => {
     legacyHeaders: false,
     // A Redis outage lets requests through rather than taking the site down.
     passOnStoreError: true,
+    keyGenerator: callerKey,
+    // Retry-After is already set; the answer takes the usual envelope.
+    handler: (_req, _res, next) => next(AppError.rateLimited()),
     store: redis ? new RedisStore(redis, `rl:${name}:`) : undefined,
   });
 };

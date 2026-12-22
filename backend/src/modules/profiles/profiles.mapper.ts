@@ -7,8 +7,10 @@ import type {
   MyProfile,
   Profile,
   ProfileAccent,
+  FriendRequestsFrom,
 } from "@playrates/shared";
 import {
+  FRIEND_REQUESTS_FROM,
   levelFor,
   wornFrame,
   ABOUT_FACTS,
@@ -16,7 +18,7 @@ import {
   ABOUT_KEYS,
   ageOn,
   canSeeProfile,
-  DEFAULT_ABOUT_VISIBILITY,
+  aboutDefaultFor,
   DEFAULT_BACKGROUND_POSITION,
   FALLBACK_ACCENT,
   PROFILE_VISIBILITIES,
@@ -49,6 +51,13 @@ export const toProfileVisibility = (
     ? (value as ProfileVisibility)
     : "private";
 
+export const toFriendRequestsFrom = (
+  value: string | undefined,
+): FriendRequestsFrom =>
+  (FRIEND_REQUESTS_FROM as readonly string[]).includes(value ?? "")
+    ? (value as FriendRequestsFrom)
+    : "everyone";
+
 /** Who is looking at a profile, as far as its About fields care. */
 export interface AboutViewer {
   isOwner: boolean;
@@ -64,6 +73,14 @@ const ABOUT_COLUMNS: Record<AboutField, keyof ProfileRow> = {
   website: "website",
   discord: "discord",
   steam: "steam",
+  psn: "psn",
+  xbox: "xbox",
+  switchCode: "switch_code",
+  riot: "riot",
+  epic: "epic",
+  tiktok: "tiktok",
+  youtube: "youtube",
+  twitch: "twitch",
 };
 
 /** Each field's visibility: what was stored, the default for the rest. A
@@ -76,7 +93,7 @@ export const aboutVisibilityOf = (row: ProfileRow): AboutVisibility => {
       key,
       key in stored
         ? toProfileVisibility(stored[key])
-        : DEFAULT_ABOUT_VISIBILITY[key],
+        : aboutDefaultFor(key, toProfileVisibility(row.profile_visibility)),
     ]),
   ) as AboutVisibility;
 };
@@ -189,6 +206,8 @@ export const toMyProfile = (row: ProfileRow, now = Date.now()): MyProfile => ({
   adultConfirmedAt: row.adult_confirmed_at ?? null,
   timezone: row.timezone,
   hideOnline: row.hide_online,
+  friendRequestsFrom: toFriendRequestsFrom(row.friend_requests_from),
+  showOnLeaderboards: row.show_on_leaderboards !== false,
   onboardedAt: row.onboarded_at,
   usernameChosenAt: row.username_chosen_at,
   isAdmin: row.is_admin,

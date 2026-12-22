@@ -281,7 +281,12 @@ export const createMyGameLogsRouter = ({
     res.json(
       await service.listForUser(
         callerId(req),
-        { status, playedStatus, sort, direction },
+        {
+          status,
+          playedStatus: playedStatus ? [playedStatus] : undefined,
+          sort,
+          direction,
+        },
         pagination,
       ),
     );
@@ -358,7 +363,12 @@ export const createUserGameLogsRouter = ({
       res.json(
         await service.listForUsername(
           username,
-          { status, playedStatus, sort, direction },
+          {
+            status,
+            playedStatus: playedStatus ? [playedStatus] : undefined,
+            sort,
+            direction,
+          },
           pagination,
           req.auth?.userId,
         ),

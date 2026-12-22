@@ -1,4 +1,8 @@
-import { isEmptyDoc, type RichTextDoc } from "@playrates/shared";
+import {
+    isEmptyDoc,
+    type RichTextDoc,
+    type ThreadTopic,
+} from "@playrates/shared";
 
 /** A thread started and not yet posted, kept on this device. */
 export interface ThreadDraft {
@@ -8,6 +12,8 @@ export interface ThreadDraft {
         coverUrl: string | null;
         releaseDate?: string | null;
     } | null;
+    /** Instead of a game. Absent from drafts kept before topics. */
+    topic?: ThreadTopic | null;
     title: string;
     body: RichTextDoc | null;
 }
@@ -45,6 +51,7 @@ export const clearThreadDraft = (): void => {
 /** Whether a draft has anything in it worth keeping. */
 export const hasContent = (draft: ThreadDraft): boolean =>
     !!draft.game ||
+    !!draft.topic ||
     draft.title.trim() !== "" ||
     (!!draft.body && !isEmptyDoc(draft.body));
 

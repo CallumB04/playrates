@@ -34,7 +34,7 @@ export const GAMING_25_CATEGORIES = [
 
   { key: "remake_it_already", label: "Remake it already" },
   { key: "best_world", label: "Best world" },
-  { key: "didnt_expect_to_love", label: "Didn't expect to love" },
+  { key: "didnt_expect_to_love", label: "Didn’t expect to love" },
   { key: "best_indie", label: "Best indie" },
   { key: "everyone_should_play", label: "Everyone should play" },
 ] as const;
@@ -70,7 +70,7 @@ export const SetGaming25PickSchema = z
 /* Raised whenever the picture's design or wording changes. Its URL is
    cached for good, so without this a grid nobody has touched would keep
    its old picture. */
-const GAMING_25_IMAGE_REVISION = 3;
+const GAMING_25_IMAGE_REVISION = 4;
 
 /** The picture's version: what it's drawn from, and how it's drawn. */
 export const gaming25ImageVersion = (updatedAt: string | null): string =>

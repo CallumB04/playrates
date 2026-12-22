@@ -4,6 +4,8 @@ import { cn } from "../../../lib/cn";
 import StepBar from "../../journey/StepBar";
 import { ONBOARDING_POPUP } from "../../journey/popupWidth";
 import { useMarkOnboarded } from "../../../hooks/queries/useProfiles";
+import { useAuth } from "../../../contexts/AuthContext";
+import { keepOnboarded } from "../onboardedLocally";
 import { setWelcomeOpen } from "../../../lib/welcomeOpen";
 import { openSetupStep } from "../../../lib/setupSheet";
 import {
@@ -16,6 +18,7 @@ import {
 } from "./steps";
 import type { StepProps } from "./stepProps";
 import YouStep from "./YouStep";
+import PrivacyStep from "./PrivacyStep";
 import GamesStep from "./GamesStep";
 import RateStep from "./RateStep";
 import TourStep from "./TourStep";
@@ -57,7 +60,11 @@ const WelcomeFlow = ({
     const [step, setStep] = useState<WelcomeStep>(() =>
         preview ? "you" : stepFrom(stored())
     );
-    const { mutate: markOnboarded } = useMarkOnboarded();
+    const { mutateAsync: sendOnboarded } = useMarkOnboarded();
+    const userId = useAuth().user?.id;
+    const markOnboarded = useCallback(() => {
+        if (userId) keepOnboarded(userId, () => sendOnboarded());
+    }, [userId, sendOnboarded]);
 
     useEffect(() => {
         setWelcomeOpen(true);
@@ -77,6 +84,12 @@ const WelcomeFlow = ({
         }
         onClose();
     }, [preview, markOnboarded, onClose]);
+
+    // Each step's heading takes focus, or a screen reader stays on the
+    // button that has just gone and hears nothing of the new step.
+    useEffect(() => {
+        document.getElementById(titleId)?.focus({ preventScroll: true });
+    }, [step, titleId]);
 
     const onNext = useCallback(() => setStep(nextStep(step)), [step]);
     const props: StepProps = {
@@ -113,6 +126,7 @@ const WelcomeFlow = ({
                     className="flex min-h-0 flex-1 animate-swap-in flex-col"
                 >
                     {step === "you" && <YouStep {...props} />}
+                    {step === "privacy" && <PrivacyStep {...props} />}
                     {step === "games" && <GamesStep {...props} />}
                     {step === "rate" && <RateStep {...props} />}
                     {step === "tour" && <TourStep {...props} />}

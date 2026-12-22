@@ -8,6 +8,7 @@ const tierOf = (g: { title: string; alt_names: string[] }, term: string) =>
 import { AppError } from "../../src/lib/AppError.js";
 import { logRank, type GameStatus, type PlayedStatus } from "@playrates/shared";
 import type { Repositories } from "../../src/repositories.js";
+import { foldTitle } from "../../src/modules/gameRequests/gameRequests.repository.js";
 import type { AuthAdmin } from "../../src/config/authAdmin.js";
 import type { EventImageStore } from "../../src/config/eventImageStore.js";
 import type { AvatarStore } from "../../src/config/avatarStore.js";
@@ -23,9 +24,11 @@ import type {
   ServerErrorRow,
   ClientErrorRow,
   ContentReportRow,
+  GameRequestRow,
   CommunityMessageRow,
   CommunityThreadRow,
   FriendshipRow,
+  BlockRow,
   GameLogRow,
   GameRow,
   GenreRow,
@@ -73,6 +76,7 @@ import {
   type Gaming25PickState,
   type Gaming25Row,
 } from "./inMemoryGaming25.js";
+import { createInMemoryWrapped } from "./inMemoryWrapped.js";
 import {
   createInMemoryLists,
   type ListItem,
@@ -122,6 +126,8 @@ export interface SeedData {
   gameLogs?: GameLogRow[];
   reviews?: ReviewRow[];
   friendships?: FriendshipRow[];
+  blocks?: BlockRow[];
+  threadFollows?: { user_id: string; thread_id: number; following: boolean }[];
   notifications?: NotificationRow[];
   platforms?: PlatformRow[];
   platformSystems?: PlatformSystemRow[];
@@ -135,6 +141,7 @@ export interface SeedData {
   serverErrors?: ServerErrorRow[];
   clientErrors?: ClientErrorRow[];
   contentReports?: ContentReportRow[];
+  gameRequests?: GameRequestRow[];
   favouriteGames?: { user_id: string; game_id: number; position: number }[];
   wishlistRanks?: { user_id: string; game_id: number; position: number }[];
   gameLists?: ListRow[];
@@ -151,6 +158,8 @@ export interface SeedData {
   showcaseEvents?: number[];
   showcaseReveals?: RevealRow[];
   showcaseHype?: { user_id: string; reveal_id: number }[];
+  /** Admin settings, by key: a published Wrapped, say. */
+  settings?: Record<string, unknown>;
 }
 
 export interface InMemoryState {
@@ -163,6 +172,8 @@ export interface InMemoryState {
   reviews: ReviewRow[];
   reviewVotes: { review_id: number; user_id: string; reaction?: string }[];
   friendships: FriendshipRow[];
+  blocks: BlockRow[];
+  threadFollows: { user_id: string; thread_id: number; following: boolean }[];
   notifications: NotificationRow[];
   /** When each member last opened the bell (profiles.notifications_seen_at). */
   notificationsSeenAt: Map<string, string>;
@@ -197,6 +208,7 @@ export interface InMemoryState {
   clientErrors: ClientErrorRow[];
   announcements: AnnouncementRow[];
   contentReports: ContentReportRow[];
+  gameRequests: GameRequestRow[];
   favouriteGames: { user_id: string; game_id: number; position: number }[];
   wishlistRanks: { user_id: string; game_id: number; position: number }[];
   gameLists: ListRow[];
@@ -213,8 +225,10 @@ export interface InMemoryState {
   showcaseEvents: number[];
   showcaseReveals: RevealRow[];
   showcaseHype: { user_id: string; reveal_id: number }[];
+  settings: Map<string, unknown>;
   xpEvents: XpEventState[];
   tokenEvents: TokenEventState[];
+  dailyChests: { user_id: string; day: string; step: number; tokens: number }[];
   userBadges: {
     user_id: string;
     badge: string;
@@ -298,6 +312,8 @@ export const createInMemoryRepos = (
     reviews: [...(seed.reviews ?? [])],
     reviewVotes: [],
     friendships: [...(seed.friendships ?? [])],
+    blocks: [...(seed.blocks ?? [])],
+    threadFollows: [...(seed.threadFollows ?? [])],
     notifications: [...(seed.notifications ?? [])],
     platforms: [...(seed.platforms ?? [])],
     platformSystems: [...(seed.platformSystems ?? [])],
@@ -316,6 +332,7 @@ export const createInMemoryRepos = (
     clientErrors: [...(seed.clientErrors ?? [])],
     announcements: [],
     contentReports: [...(seed.contentReports ?? [])],
+    gameRequests: [...(seed.gameRequests ?? [])],
     favouriteGames: [...(seed.favouriteGames ?? [])],
     wishlistRanks: [...(seed.wishlistRanks ?? [])],
     gameLists: (seed.gameLists ?? []).map((l) => ({ ...l })),
@@ -332,8 +349,10 @@ export const createInMemoryRepos = (
     showcaseEvents: [...(seed.showcaseEvents ?? [])],
     showcaseReveals: (seed.showcaseReveals ?? []).map((r) => ({ ...r })),
     showcaseHype: [...(seed.showcaseHype ?? [])],
+    settings: new Map(Object.entries(seed.settings ?? {})),
     xpEvents: [],
     tokenEvents: [],
+    dailyChests: [],
     userBadges: [],
     userItems: [],
     shieldsUsed: [],
@@ -479,6 +498,9 @@ export const createInMemoryRepos = (
       box_art_url: external.boxArtUrl,
       banner_url: external.bannerUrl,
       release_date: external.releaseDate,
+      ...(external.releasePrecision !== undefined
+        ? { release_precision: external.releasePrecision }
+        : {}),
       has_sexual_content: external.hasSexualContent,
       developers: external.developers,
       publishers: external.publishers,
@@ -508,6 +530,7 @@ export const createInMemoryRepos = (
   };
 
   let nextReportId = 1;
+  let nextGameRequestId = 1;
   const repos: Repositories = {
     sitemap: {
       async countGames() {
@@ -644,6 +667,58 @@ export const createInMemoryRepos = (
           Object.assign(r, { status, resolved_by: by, resolved_at: now() });
       },
     },
+    gameRequests: {
+      async create({ userId, title, note }) {
+        const open = state.gameRequests.find(
+          (r) =>
+            r.user_id === userId &&
+            r.status === "open" &&
+            foldTitle(r.title) === foldTitle(title),
+        );
+        if (open) return open;
+        const row: GameRequestRow = {
+          id: nextGameRequestId++,
+          user_id: userId,
+          title,
+          note,
+          status: "open",
+          created_at: new Date().toISOString(),
+          resolved_at: null,
+        };
+        state.gameRequests.push(row);
+        return row;
+      },
+      async list(status, from, to) {
+        const matched = state.gameRequests
+          .filter((r) => r.status === status)
+          .sort(
+            (a, b) => b.created_at.localeCompare(a.created_at) || b.id - a.id,
+          )
+          .map((r) => ({
+            ...r,
+            requester:
+              state.profiles.find((p) => p.id === r.user_id)?.username ?? null,
+          }));
+        return { rows: matched.slice(from, to + 1), total: matched.length };
+      },
+      async openTitleCounts() {
+        const counts = new Map<string, number>();
+        for (const r of state.gameRequests) {
+          if (r.status !== "open") continue;
+          const key = foldTitle(r.title);
+          counts.set(key, (counts.get(key) ?? 0) + 1);
+        }
+        return counts;
+      },
+      async resolve(id, status) {
+        const r = state.gameRequests.find(
+          (x) => x.id === id && x.status === "open",
+        );
+        if (!r) return null;
+        Object.assign(r, { status, resolved_at: now() });
+        return r;
+      },
+    },
     accountExport: {
       async collect(userId) {
         return {
@@ -654,6 +729,10 @@ export const createInMemoryRepos = (
           reviewVotes: state.reviewVotes.filter((v) => v.user_id === userId),
           friendships: state.friendships.filter(
             (f) => f.user_a_id === userId || f.user_b_id === userId,
+          ),
+          blocks: state.blocks.filter((b) => b.blocker_id === userId),
+          threadFollows: state.threadFollows.filter(
+            (f) => f.user_id === userId,
           ),
           notifications: state.notifications.filter(
             (n) => n.user_id === userId,
@@ -671,6 +750,7 @@ export const createInMemoryRepos = (
           reportsFiled: state.contentReports.filter(
             (r) => r.reporter_id === userId,
           ),
+          gameRequests: state.gameRequests.filter((r) => r.user_id === userId),
           favouriteGames: state.favouriteGames.filter(
             (f) => f.user_id === userId,
           ),
@@ -697,6 +777,7 @@ export const createInMemoryRepos = (
           showcaseHype: state.showcaseHype.filter((h) => h.user_id === userId),
           xpEvents: state.xpEvents.filter((e) => e.user_id === userId),
           tokenEvents: state.tokenEvents.filter((e) => e.user_id === userId),
+          dailyChests: state.dailyChests.filter((c) => c.user_id === userId),
           badges: state.userBadges.filter((b) => b.user_id === userId),
           items: state.userItems.filter((i) => i.user_id === userId),
           pushDevices: state.pushSubscriptions
@@ -754,6 +835,12 @@ export const createInMemoryRepos = (
             (p) => p.username.toLowerCase() === username.toLowerCase(),
           ) ?? null
         );
+      },
+      async joinedSince(since, limit) {
+        return state.profiles
+          .filter((p) => p.created_at >= since && p.onboarded_at !== null)
+          .sort((a, b) => b.created_at.localeCompare(a.created_at))
+          .slice(0, limit);
       },
       async search(query, from, to) {
         const matched = state.profiles.filter((p) =>
@@ -824,6 +911,14 @@ export const createInMemoryRepos = (
           );
           rows = rows.filter((g) => ids.has(g.id));
         }
+        if (query.system) {
+          const ids = new Set(
+            state.gameSystems
+              .filter((gs) => query.system!.includes(gs.system_slug))
+              .map((gs) => gs.game_id),
+          );
+          rows = rows.filter((g) => ids.has(g.id));
+        }
         if (excludeLoggedForUser) {
           const logged = new Set(
             state.gameLogs
@@ -831,6 +926,15 @@ export const createInMemoryRepos = (
               .map((l) => l.game_id),
           );
           rows = rows.filter((g) => !logged.has(g.id));
+        }
+
+        if (query.forTeens) {
+          rows = rows.filter(
+            (g) =>
+              g.esrb_rating !== "Mature" &&
+              g.esrb_rating !== "Adults Only" &&
+              g.pegi_rating !== "18",
+          );
         }
 
         if (query.releasedAfter) {
@@ -892,6 +996,14 @@ export const createInMemoryRepos = (
           },
           upcoming: (a: GameRow, b: GameRow) =>
             (a.release_date ?? "").localeCompare(b.release_date ?? ""),
+          // As search_games ranks: the closer match, then the more played.
+          relevance: (a: GameRow, b: GameRow) =>
+            query.search
+              ? Math.min(tierOf(a, query.search)!, 2) -
+                  Math.min(tierOf(b, query.search)!, 2) ||
+                (b.igdb_rating_count ?? -1) - (a.igdb_rating_count ?? -1)
+              : b.log_count - a.log_count ||
+                (b.igdb_rating_count ?? 0) - (a.igdb_rating_count ?? 0),
           // IGDB's rating count is the hidden second key, not a sort.
           // The trending set keeps IGDB's order, then the usual one.
           logged: (a: GameRow, b: GameRow) =>
@@ -926,6 +1038,18 @@ export const createInMemoryRepos = (
           .slice(0, limit)
           .map(({ g }) => withPlatforms(g));
         return { rows, exact: rows.length };
+      },
+      async matchTitles(titles, showSexualContent) {
+        return titles.flatMap((title, i) => {
+          const best = state.games
+            .filter((g) => showSexualContent || !g.has_sexual_content)
+            .flatMap((g) => {
+              const tier = tierOf(g, title);
+              return tier === null ? [] : [{ g, tier }];
+            })
+            .sort((a, b) => a.tier - b.tier || a.g.id - b.g.id)[0];
+          return best ? [{ ord: i + 1, id: best.g.id, tier: best.tier }] : [];
+        });
       },
       async upsertMany(games) {
         const ids: number[] = [];
@@ -1055,6 +1179,22 @@ export const createInMemoryRepos = (
           changed += 1;
         }
         return changed;
+      },
+      async upcomingToRecheck(limit) {
+        const day = 24 * 60 * 60 * 1000;
+        const from = new Date(Date.now() - 30 * day).toISOString().slice(0, 10);
+        const stale = new Date(Date.now() - 2 * day).toISOString();
+        return state.games
+          .filter(
+            (g) =>
+              g.igdb_id !== null &&
+              g.release_date !== null &&
+              g.release_date >= from &&
+              (g.synced_at === null || g.synced_at < stale),
+          )
+          .sort((a, b) => (a.synced_at ?? "").localeCompare(b.synced_at ?? ""))
+          .slice(0, limit)
+          .map((g) => g.igdb_id!);
       },
       async markTimesToBeatChecked(ids) {
         const now = new Date().toISOString();
@@ -1186,8 +1326,9 @@ export const createInMemoryRepos = (
         const rows = state.gameLogs.filter((l) => {
           if (l.user_id !== userId) return false;
           if (query.status && l.status !== query.status) return false;
-          if (query.playedStatus === "none") return l.played_status === null;
-          if (query.playedStatus) return l.played_status === query.playedStatus;
+          const ended = query.playedStatus?.[0];
+          if (ended === "none") return l.played_status === null;
+          if (ended) return l.played_status === ended;
           return true;
         });
 
@@ -1263,7 +1404,9 @@ export const createInMemoryRepos = (
             return logs.some(
               (l) =>
                 l.status === "played" &&
-                (l.played_status ?? "none") === query.playedStatus,
+                query.playedStatus!.includes(
+                  (l.played_status ?? "none") as never,
+                ),
             );
           })
           .map((logs) => ({ logs, game: findGame(logs[0]!.game_id) }))
@@ -1277,7 +1420,8 @@ export const createInMemoryRepos = (
               !query.system ||
               logs.some(
                 (l) =>
-                  l.system_slug === query.system &&
+                  !!l.system_slug &&
+                  query.system!.includes(l.system_slug) &&
                   (!query.status || l.status === query.status),
               ),
           )
@@ -1287,7 +1431,7 @@ export const createInMemoryRepos = (
               state.gameGenres.some(
                 (g) =>
                   g.game_id === logs[0]!.game_id &&
-                  g.genre_slug === query.genre,
+                  query.genre!.includes(g.genre_slug),
               ),
           )
           .filter(({ logs }) => {
@@ -1524,6 +1668,7 @@ export const createInMemoryRepos = (
             status: l.status,
             played_status: l.played_status,
             rating: l.rating,
+            hype: l.hype ?? null,
           }));
       },
       /* Mirrors user_log_stats(): shelf counts are games, with a game on
@@ -1533,7 +1678,9 @@ export const createInMemoryRepos = (
           (l) =>
             l.user_id === userId &&
             (year === undefined ||
-              new Date(l.updated_at).getUTCFullYear() === year),
+              Number(
+                (l.finish_date ?? l.start_date ?? l.created_at).slice(0, 4),
+              ) === year),
         );
         const games = byGame(rows);
 
@@ -1872,10 +2019,94 @@ export const createInMemoryRepos = (
         row.status = "accepted";
         return withUsers(row);
       },
+      async decline(x, y) {
+        const [a, b] = orderPair(x, y);
+        const row = state.friendships.find(
+          (f) => f.user_a_id === a && f.user_b_id === b,
+        );
+        if (row) row.status = "declined";
+      },
+      async reopen(requesterId, targetId) {
+        const [a, b] = orderPair(requesterId, targetId);
+        const row = state.friendships.find(
+          (f) => f.user_a_id === a && f.user_b_id === b,
+        );
+        if (!row) throw new Error("friendship not found");
+        row.status = "pending";
+        row.requested_by = requesterId;
+        return withUsers(row);
+      },
       async remove(x, y) {
         const [a, b] = orderPair(x, y);
         state.friendships = state.friendships.filter(
           (f) => !(f.user_a_id === a && f.user_b_id === b),
+        );
+      },
+      async hasMutualFriend(x, y) {
+        const friendsOf = (id: string) =>
+          new Set(
+            state.friendships
+              .filter(
+                (f) =>
+                  f.status === "accepted" &&
+                  (f.user_a_id === id || f.user_b_id === id),
+              )
+              .map((f) => (f.user_a_id === id ? f.user_b_id : f.user_a_id)),
+          );
+        const theirs = friendsOf(y);
+        return [...friendsOf(x)].some((id) => theirs.has(id));
+      },
+    },
+
+    blocks: {
+      async listBy(blockerId) {
+        return state.blocks
+          .filter((b) => b.blocker_id === blockerId)
+          .sort((a, b) => b.created_at.localeCompare(a.created_at))
+          .map((b) => ({
+            created_at: b.created_at,
+            blocked: state.profiles.find((p) => p.id === b.blocked_id) ?? null,
+          }));
+      },
+      async add(blockerId, blockedId) {
+        if (
+          !state.blocks.some(
+            (b) => b.blocker_id === blockerId && b.blocked_id === blockedId,
+          )
+        ) {
+          state.blocks.push({
+            blocker_id: blockerId,
+            blocked_id: blockedId,
+            created_at: now(),
+          });
+        }
+      },
+      async remove(blockerId, blockedId) {
+        state.blocks = state.blocks.filter(
+          (b) => !(b.blocker_id === blockerId && b.blocked_id === blockedId),
+        );
+      },
+      async has(blockerId, blockedId) {
+        return state.blocks.some(
+          (b) => b.blocker_id === blockerId && b.blocked_id === blockedId,
+        );
+      },
+      async between(x, y) {
+        return state.blocks.some(
+          (b) =>
+            (b.blocker_id === x && b.blocked_id === y) ||
+            (b.blocker_id === y && b.blocked_id === x),
+        );
+      },
+      async hiddenFrom(userId) {
+        return new Set(
+          state.blocks.flatMap((b) =>
+            b.blocker_id === userId
+              ? [b.blocked_id]
+              : b.blocked_id === userId
+                ? [b.blocker_id]
+                : [],
+          ),
         );
       },
     },
@@ -2040,6 +2271,13 @@ export const createInMemoryRepos = (
           created_at: new Date().toISOString(),
         });
       },
+      async bumpFollowedThread(userId, dedupeKey, data) {
+        await this.bumpThreadActivity(userId, dedupeKey, data);
+        const row = state.notifications.find(
+          (n) => n.user_id === userId && n.dedupe_key === dedupeKey,
+        );
+        return Number(row?.data.count ?? 1);
+      },
       async raiseMilestone(userId, kind, dedupeKey, milestone, data) {
         const existing = state.notifications.find(
           (n) => n.user_id === userId && n.dedupe_key === dedupeKey,
@@ -2140,7 +2378,41 @@ export const createInMemoryRepos = (
 
     community: createInMemoryCommunity(state),
     lists: createInMemoryLists(state),
+    chests: {
+      async last(userId) {
+        const mine = state.dailyChests
+          .filter((c) => c.user_id === userId)
+          .sort((a, b) => b.day.localeCompare(a.day));
+        const top = mine[0];
+        return top
+          ? { day: top.day, step: top.step, tokens: top.tokens }
+          : null;
+      },
+      // As open_daily_chest: one a day, paid once.
+      async open(userId, chest) {
+        const had = state.dailyChests.find(
+          (c) => c.user_id === userId && c.day === chest.day,
+        );
+        if (had) {
+          return {
+            day: had.day,
+            step: had.step,
+            tokens: had.tokens,
+            fresh: false,
+          };
+        }
+        state.dailyChests.push({ user_id: userId, ...chest });
+        state.tokenEvents.push({
+          user_id: userId,
+          source: "chest",
+          key: `chest:${chest.day}`,
+          amount: chest.tokens,
+        });
+        return { ...chest, fresh: true };
+      },
+    },
     gaming25: createInMemoryGaming25(state),
+    wrapped: createInMemoryWrapped(state),
     events: createInMemoryEvents(state),
     awards: createInMemoryAwards(state),
     showcase: createInMemoryShowcase(state),
@@ -2228,6 +2500,9 @@ export const createInMemoryRepos = (
         (v) => v.user_id !== userId,
       );
       state.reviewVotes = state.reviewVotes.filter((v) => v.user_id !== userId);
+      state.gameRequests = state.gameRequests.filter(
+        (r) => r.user_id !== userId,
+      );
       state.favouriteGames = state.favouriteGames.filter(
         (f) => f.user_id !== userId,
       );
@@ -2259,6 +2534,7 @@ export const createInMemoryRepos = (
       // Their ledgers, badges and what they bought go with them.
       state.xpEvents = state.xpEvents.filter((e) => e.user_id !== userId);
       state.tokenEvents = state.tokenEvents.filter((e) => e.user_id !== userId);
+      state.dailyChests = state.dailyChests.filter((c) => c.user_id !== userId);
       state.userBadges = state.userBadges.filter((b) => b.user_id !== userId);
       state.userItems = state.userItems.filter((i) => i.user_id !== userId);
       for (const p of state.profiles) {

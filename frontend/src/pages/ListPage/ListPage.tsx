@@ -33,6 +33,7 @@ import StatusBadge from "../../components/ui/StatusBadge";
 import { displayStatusFor } from "../../constants/gameStatus";
 import { usePageMeta } from "../../hooks/usePageMeta";
 import Breadcrumbs from "../../components/ui/Breadcrumbs";
+import Tag from "../../components/ui/Tag";
 import Button from "../../components/ui/Button";
 import { buttonClass } from "../../components/ui/buttonClass";
 import ConfirmPopup from "../../components/ui/ConfirmPopup";
@@ -53,12 +54,19 @@ import RankedGameRow from "../../components/ranked/RankedGameRow";
 import ReportDialog from "../../components/ReportDialog";
 import { ItemSheetFor } from "../../components/shop/ItemSheet";
 import ShareList from "../../components/lists/ShareList";
+import TierBoard from "../../components/lists/tiers/TierBoard";
 import { usePins } from "../ProfilePage/lib/usePinReviews";
 import { accentHue, avatarGradient } from "../../lib/profileAccent";
-import { formatCount, formatDate, releaseYear } from "../../lib/format";
+import { formatCount, formatDate, plural, releaseYear } from "../../lib/format";
 import { listPath, profilePath } from "../../lib/profilePaths";
 import { cn } from "../../lib/cn";
 import { whyCannotLove } from "../../lib/voting";
+
+const KIND_NAME = {
+    list: "List",
+    ranked: "Ranked list",
+    tier: "Tier list",
+} as const;
 
 /** Why a list didn't come back: gone, or not this viewer's to see, which
  *  the API says the same way. */
@@ -206,32 +214,41 @@ const LoadedList = ({ list }: { list: GameListDetail }) => {
                     )}
                     <div className="flex min-w-0 flex-1 flex-col">
                         <div className="flex flex-wrap items-center gap-2 text-label-sm text-content-muted">
-                            <span>{list.ranked ? "Ranked list" : "List"}</span>
+                            <span>{KIND_NAME[list.kind]}</span>
                             {isOwner ? (
                                 <ListVisibilitySelect list={list} />
                             ) : (
                                 Hidden && (
-                                    <span className="inline-flex items-center gap-1 rounded-full bg-surface-sunken px-2 py-0.5">
+                                    <Tag tone="muted" className="gap-1">
                                         <Hidden size={11} aria-hidden />
                                         Friends
-                                    </span>
+                                    </Tag>
                                 )
                             )}
                         </div>
-                        <h1 className="mt-1 font-display text-[22px] leading-tight font-semibold break-words text-content sm:text-[30px]">
+                        <h1 className="mt-1 font-display text-[22px] leading-tight font-semibold text-balance break-words text-content sm:text-[30px]">
                             {list.name}
                         </h1>
-                        <p className="mt-1.5 text-label text-content-muted">
-                            by{" "}
-                            <Link
-                                to={profilePath(list.owner.username, "lists")}
-                                className="font-medium text-content hover:text-brand-text"
-                            >
-                                {list.owner.username}
-                            </Link>{" "}
-                            · {formatCount(list.gameCount)}{" "}
-                            {list.gameCount === 1 ? "game" : "games"} · updated{" "}
-                            {formatDate(list.updatedAt)}
+                        {/* Each part whole: a line never ends "updated 1"
+                            with the month on the next. */}
+                        <p className="mt-1.5 flex flex-wrap gap-x-1.5 text-label text-content-muted [&>span]:whitespace-nowrap">
+                            <span>
+                                by{" "}
+                                <Link
+                                    to={profilePath(
+                                        list.owner.username,
+                                        "lists"
+                                    )}
+                                    className="font-medium text-content hover:text-brand-text"
+                                >
+                                    {list.owner.username}
+                                </Link>
+                            </span>
+                            <span>
+                                · {formatCount(list.gameCount)}{" "}
+                                {plural(list.gameCount, "game")}
+                            </span>
+                            <span>· updated {formatDate(list.updatedAt)}</span>
                         </p>
                         {list.description && (
                             <p className="mt-3 text-body-sm leading-relaxed whitespace-pre-line text-content-secondary max-sm:hidden">
@@ -260,7 +277,10 @@ const LoadedList = ({ list }: { list: GameListDetail }) => {
                             onToggle={() => vote.mutateAsync()}
                             className="max-sm:flex-1 max-sm:justify-center"
                         />
-                        <div className="ml-auto flex flex-wrap items-center justify-end gap-1">
+                        {/* Under the Love button on a phone, one even row of
+                            icons over their words, as four side by side
+                            didn't fit. */}
+                        <div className="ml-auto flex flex-wrap items-center justify-end gap-1 max-sm:ml-0 max-sm:grid max-sm:w-full max-sm:auto-cols-fr max-sm:grid-flow-col max-sm:[&>*]:min-h-14 max-sm:[&>*]:flex-col max-sm:[&>*]:gap-1 max-sm:[&>*]:px-1 max-sm:[&>*]:text-label-sm">
                             <ShareList
                                 list={list}
                                 viewerUsername={user?.username}
@@ -451,6 +471,12 @@ const ListGames = ({
                         : undefined
                 }
             />
+        );
+    }
+
+    if (list.kind === "tier") {
+        return (
+            <TierBoard list={list} isOwner={isOwner} onRemove={removeGame} />
         );
     }
 

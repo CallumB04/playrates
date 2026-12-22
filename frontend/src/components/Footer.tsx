@@ -25,16 +25,22 @@ const COLUMNS: { heading: string; links: FooterLink[] }[] = [
                 to: `/games/best/${new Date().getFullYear()}`,
                 label: `Best of ${new Date().getFullYear()}`,
             },
-            { href: DISCORD_INVITE_URL, label: "Discord" },
-            { href: TIKTOK_URL, label: "TikTok" },
         ],
     },
     {
         heading: "Info",
         links: [
             { to: "/contact", label: "Contact" },
+            { to: "/parents", label: "For parents" },
             { to: "/privacy", label: "Privacy" },
             { to: "/terms", label: "Terms" },
+        ],
+    },
+    {
+        heading: "Socials",
+        links: [
+            { href: DISCORD_INVITE_URL, label: "Discord" },
+            { href: TIKTOK_URL, label: "TikTok" },
         ],
     },
 ];
@@ -70,7 +76,8 @@ const Footer = () => (
 
                 <nav
                     aria-label="Footer"
-                    className="grid grid-cols-2 gap-x-12 sm:gap-x-16"
+                    // Two to a row on a phone, where three would crowd.
+                    className="grid grid-cols-2 gap-x-12 gap-y-6 sm:grid-cols-3 sm:gap-x-16"
                 >
                     {COLUMNS.map((column) => (
                         <div key={column.heading}>

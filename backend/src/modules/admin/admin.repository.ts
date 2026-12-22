@@ -194,6 +194,7 @@ const USER_SORT: Record<AdminUsersQuery["sort"], keyof AdminUserDirectoryRow> =
     recent: "last_seen_at",
     joined: "created_at",
     active: "active_day_count",
+    logs: "log_count",
   };
 
 /** Newest first, with the username of whoever hit each one. */

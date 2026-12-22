@@ -1,8 +1,10 @@
 import {
   CARD_THEME_KEYS,
+  TIERS,
   type CardThemeKey,
   type GameListDetail,
   type GameListEntry,
+  type Tier,
 } from "@playrates/shared";
 import {
   coverData,
@@ -10,10 +12,9 @@ import {
   host,
   loadFonts,
   toPng,
-  mark,
-  THEMES,
   type Node,
-} from "../gaming25/gaming25.image.js";
+} from "../share/draw.js";
+import { ACCENTS, avatar, canvas, ground, signature } from "../share/art.js";
 import type { ProfilesRepository } from "../profiles/profiles.repository.js";
 
 const WIDTH = 1080;
@@ -85,6 +86,159 @@ export const mosaicFor = (count: number): Mosaic => {
   };
 };
 
+// The board's rows: as on the site, its tiers in their own hues, the
+// letter dark on each. The tray of unplaced games stays off the picture.
+const TIER_HUE: Record<Tier, string> = {
+  s: "#ff8591",
+  a: "#ffb575",
+  b: "#ffdb75",
+  c: "#dcef7c",
+  d: "#98e09c",
+  f: "#8dbaff",
+};
+const TIER_INK = "#1a1220";
+const BOARD = { width: WIDTH - SIDE * 2, height: 820, gap: 10, plate: 88 };
+const TIER_COVER = (() => {
+  const height = Math.floor(
+    (BOARD.height - BOARD.gap * (TIERS.length - 1)) / TIERS.length - 16,
+  );
+  return { width: Math.floor(height / COVER_RATIO), height };
+})();
+const TIER_GAP = 10;
+/** As many covers as fit beside the plate. */
+export const TIER_ROW_MAX = Math.floor(
+  (BOARD.width - BOARD.plate - 16 + TIER_GAP) / (TIER_COVER.width + TIER_GAP),
+);
+
+export interface TierRowShown {
+  tier: Tier;
+  games: GameListEntry[];
+  /** Left off the end, said as "+3". */
+  more: number;
+}
+
+/** Each tier's games as the picture shows them: as many as fit, the
+ *  last place going to "+N" when there are more. */
+export const tierRows = (
+  games: GameListEntry[],
+  max: number = TIER_ROW_MAX,
+): TierRowShown[] =>
+  TIERS.map((tier) => {
+    const all = games.filter((entry) => entry.tier === tier);
+    if (all.length <= max) return { tier, games: all, more: 0 };
+    return {
+      tier,
+      games: all.slice(0, max - 1),
+      more: all.length - (max - 1),
+    };
+  });
+
+const tierCover = (entry: GameListEntry, art: string | null): Node =>
+  el(
+    "div",
+    {
+      width: TIER_COVER.width,
+      height: TIER_COVER.height,
+      borderRadius: 8,
+      overflow: "hidden",
+      backgroundColor: CELL,
+      boxShadow: "0 10px 22px rgba(0,0,0,0.45)",
+      alignItems: "center",
+      justifyContent: "center",
+    },
+    art
+      ? [
+          el(
+            "img",
+            {
+              width: TIER_COVER.width,
+              height: TIER_COVER.height,
+              objectFit: "cover",
+            },
+            [],
+            { src: art, width: TIER_COVER.width, height: TIER_COVER.height },
+          ),
+        ]
+      : el(
+          "div",
+          {
+            padding: 8,
+            textAlign: "center",
+            fontSize: 15,
+            fontWeight: 700,
+            lineHeight: 1.15,
+            color: TEXT_SOFT,
+          },
+          entry.game.title,
+        ),
+  );
+
+const tierBoard = (rows: TierRowShown[], art: Map<number, string | null>) =>
+  el(
+    "div",
+    {
+      flexDirection: "column",
+      width: BOARD.width,
+      borderRadius: 20,
+      overflow: "hidden",
+      border: "1.5px solid rgba(255,255,255,0.09)",
+      backgroundColor: "rgba(255,255,255,0.025)",
+    },
+    rows.map((row, i) =>
+      el(
+        "div",
+        {
+          height:
+            (BOARD.height - BOARD.gap * (TIERS.length - 1)) / TIERS.length,
+          marginTop: i === 0 ? 0 : BOARD.gap,
+          alignItems: "stretch",
+          backgroundColor: `${TIER_HUE[row.tier]}0a`,
+        },
+        [
+          el(
+            "div",
+            {
+              width: BOARD.plate,
+              alignItems: "center",
+              justifyContent: "center",
+              // The hue softened as the board on the site has it: no
+              // gloss, the letter in ink.
+              backgroundColor: `${TIER_HUE[row.tier]}bf`,
+              fontSize: 48,
+              fontWeight: 700,
+              color: TIER_INK,
+            },
+            row.tier.toUpperCase(),
+          ),
+          el("div", { alignItems: "center", gap: TIER_GAP, paddingLeft: 16 }, [
+            ...row.games.map((entry) =>
+              tierCover(entry, art.get(entry.game.id) ?? null),
+            ),
+            ...(row.more > 0
+              ? [
+                  el(
+                    "div",
+                    {
+                      width: TIER_COVER.width,
+                      height: TIER_COVER.height,
+                      borderRadius: 8,
+                      alignItems: "center",
+                      justifyContent: "center",
+                      border: "1.5px solid rgba(255,255,255,0.14)",
+                      fontSize: 26,
+                      fontWeight: 700,
+                      color: TEXT_SOFT,
+                    },
+                    `+${row.more}`,
+                  ),
+                ]
+              : []),
+          ]),
+        ],
+      ),
+    ),
+  );
+
 const titleSize = (name: string) =>
   name.length <= 18 ? 84 : name.length <= 34 ? 68 : 56;
 
@@ -99,7 +253,7 @@ const rankBadge = (rank: number, accent: string) =>
       minWidth: 46,
       paddingLeft: 14,
       paddingRight: 14,
-      borderRadius: 23,
+      borderRadius: 6,
       alignItems: "center",
       justifyContent: "center",
       backgroundColor: "rgba(10,9,14,0.84)",
@@ -160,43 +314,41 @@ const coverNode = (
   );
 };
 
-const avatarNode = (avatar: string | null, username: string, glow: string) =>
-  avatar
-    ? el("img", { width: 72, height: 72, borderRadius: 36 }, [], {
-        src: avatar,
-        width: 72,
-        height: 72,
-      })
-    : el(
-        "div",
-        {
-          width: 72,
-          height: 72,
-          borderRadius: 36,
-          alignItems: "center",
-          justifyContent: "center",
-          backgroundImage: `linear-gradient(145deg, rgba(${glow},0.9), rgba(${glow},0.35))`,
-          fontSize: 34,
-          fontWeight: 800,
-          color: "#ffffff",
-        },
-        username.slice(0, 1).toUpperCase(),
-      );
-
 /** A public list as a picture to post: its name, its owner, its covers. */
 export const renderListImage = async (
   list: GameListDetail,
   fetchImpl: Fetch = fetch,
   themeKey: CardThemeKey = "default",
 ): Promise<Buffer> => {
-  const theme = THEMES[themeKey];
+  const { accent } = ACCENTS[themeKey];
+  const tiered = list.kind === "tier";
+  const rows = tiered ? tierRows(list.games) : [];
   const mosaic = mosaicFor(list.games.length);
-  const shown = shareGames(list, mosaic.columns * mosaic.rows);
-  const [covers, avatar, fontData] = await Promise.all([
+  const shown = tiered
+    ? rows.flatMap((row) => row.games)
+    : shareGames(list, mosaic.columns * mosaic.rows);
+  const lead = shown[0]?.game;
+  const [covers, picture, back, fontData] = await Promise.all([
     Promise.all(
       shown.map((entry) => coverData(entry.game.coverUrl, fetchImpl)),
     ),
     coverData(list.owner.avatarUrl, fetchImpl),
+    ground(
+      { width: WIDTH, height: HEIGHT },
+      {
+        art: lead ? (lead.artworkUrl ?? lead.coverUrl) : null,
+        dim: 0.5,
+        shade: {
+          to: "down",
+          stops: [
+            [0, 0.82],
+            [0.4, 0.9],
+            [1, 0.96],
+          ],
+        },
+      },
+      fetchImpl,
+    ),
     loadFonts(),
   ]);
   const slots = Array.from(
@@ -205,117 +357,135 @@ export const renderListImage = async (
   );
   const count = list.gameCount;
 
-  const tree: Node = el(
-    "div",
-    {
-      position: "relative",
-      width: WIDTH,
-      height: HEIGHT,
-      flexDirection: "column",
-      paddingTop: 56,
-      paddingLeft: SIDE,
-      paddingRight: SIDE,
-      paddingBottom: 40,
-      backgroundColor: theme.ground,
-      backgroundImage: `radial-gradient(ellipse at 50% 0%, rgba(${theme.glow},0.34) 0%, rgba(${theme.glow},0) 62%)`,
-      fontFamily: "Geist",
-    },
-    [
-      el("div", { alignItems: "center", justifyContent: "space-between" }, [
-        el("div", { alignItems: "center", gap: 18 }, [
-          avatarNode(avatar, list.owner.username, theme.glow),
-          el("div", { flexDirection: "column" }, [
-            el(
-              "div",
-              { fontSize: 22, fontWeight: 500, color: TEXT_MUTED },
-              "A list by",
-            ),
-            el(
-              "div",
-              { fontSize: 32, fontWeight: 700, color: TEXT, marginTop: 2 },
-              list.owner.username,
-            ),
-          ]),
-        ]),
-        mark(72),
-      ]),
-      el(
-        "div",
-        {
-          marginTop: 44,
-          fontSize: titleSize(list.name),
-          fontWeight: 800,
-          letterSpacing: titleSize(list.name) * -0.035,
-          lineHeight: 1.04,
-          color: TEXT,
-          lineClamp: 2,
-        },
-        list.name,
-      ),
-      el(
-        "div",
-        {
-          marginTop: 18,
-          alignItems: "center",
-          gap: 14,
-          fontSize: 26,
-          fontWeight: 500,
-          color: TEXT_SOFT,
-        },
-        [
-          `${count.toLocaleString("en-GB")} ${count === 1 ? "game" : "games"}`,
-          ...(list.ranked
-            ? [
-                el("div", { color: TEXT_MUTED }, "·"),
-                el("div", { color: theme.accent, fontWeight: 700 }, "Ranked"),
-              ]
-            : []),
-        ],
-      ),
-      el(
-        "div",
-        { flexGrow: 1, alignItems: "center", justifyContent: "center" },
-        [
-          el(
-            "div",
-            {
-              width:
-                mosaic.cover.width * mosaic.columns + GAP * (mosaic.columns - 1),
-              flexWrap: "wrap",
-              gap: GAP,
-            },
-            slots.map((i) =>
-              coverNode(
-                mosaic,
-                shown[i] ?? null,
-                covers[i] ?? null,
-                list.ranked,
-                theme.accent,
+  const tree: Node = canvas({ width: WIDTH, height: HEIGHT }, back, [
+    el(
+      "div",
+      {
+        position: "absolute",
+        left: 0,
+        top: 0,
+        width: WIDTH,
+        height: HEIGHT,
+        flexDirection: "column",
+        paddingTop: 64,
+        paddingLeft: SIDE,
+        paddingRight: SIDE,
+        paddingBottom: 48,
+      },
+      [
+        el("div", { alignItems: "center", justifyContent: "space-between" }, [
+          el("div", { alignItems: "center", gap: 18 }, [
+            avatar(picture, list.owner.username, 72, {
+              colour: accent,
+              width: 3,
+            }),
+            el("div", { flexDirection: "column" }, [
+              el(
+                "div",
+                { fontSize: 22, fontWeight: 500, color: TEXT_MUTED },
+                tiered ? "A tier list by" : "A list by",
               ),
+              el(
+                "div",
+                { fontSize: 32, fontWeight: 700, color: TEXT, marginTop: 2 },
+                list.owner.username,
+              ),
+            ]),
+          ]),
+          signature(44),
+        ]),
+        el(
+          "div",
+          {
+            marginTop: 44,
+            fontSize: titleSize(list.name),
+            fontWeight: 800,
+            letterSpacing: titleSize(list.name) * -0.035,
+            lineHeight: 1.04,
+            color: TEXT,
+            lineClamp: 2,
+          },
+          list.name,
+        ),
+        el(
+          "div",
+          {
+            marginTop: 18,
+            alignItems: "center",
+            gap: 14,
+            fontSize: 26,
+            fontWeight: 500,
+            color: TEXT_SOFT,
+          },
+          [
+            `${count.toLocaleString("en-GB")} ${count === 1 ? "game" : "games"}`,
+            ...(list.ranked || tiered
+              ? [
+                  el("div", { color: TEXT_MUTED }, "·"),
+                  el(
+                    "div",
+                    { color: accent, fontWeight: 700 },
+                    tiered ? "Tier list" : "Ranked",
+                  ),
+                ]
+              : []),
+          ],
+        ),
+        el(
+          "div",
+          { flexGrow: 1, alignItems: "center", justifyContent: "center" },
+          tiered
+            ? [
+                tierBoard(
+                  rows,
+                  new Map(
+                    shown.map((entry, i) => [entry.game.id, covers[i] ?? null]),
+                  ),
+                ),
+              ]
+            : [
+                el(
+                  "div",
+                  {
+                    width:
+                      mosaic.cover.width * mosaic.columns +
+                      GAP * (mosaic.columns - 1),
+                    flexWrap: "wrap",
+                    gap: GAP,
+                  },
+                  slots.map((i) =>
+                    coverNode(
+                      mosaic,
+                      shown[i] ?? null,
+                      covers[i] ?? null,
+                      list.ranked,
+                      accent,
+                    ),
+                  ),
+                ),
+              ],
+        ),
+        el(
+          "div",
+          {
+            justifyContent: "space-between",
+            alignItems: "center",
+            fontSize: 22,
+            fontWeight: 500,
+            color: TEXT_MUTED,
+          },
+          [
+            el("div", {}, "Make yours on PlayRates"),
+            el(
+              "div",
+              { color: TEXT_SOFT },
+              `${host}/user/${list.owner.username}/lists/${list.id}`,
             ),
-          ),
-        ],
-      ),
-      el(
-        "div",
-        {
-          justifyContent: "space-between",
-          alignItems: "center",
-          fontSize: 22,
-          fontWeight: 500,
-          color: TEXT_MUTED,
-        },
-        [
-          el("div", {}, "Make yours on PlayRates"),
-          el(
-            "div",
-            { color: TEXT_SOFT },
-            `${host}/user/${list.owner.username}/lists/${list.id}`,
-          ),
-        ],
-      ),
-    ],
-  );
+          ],
+        ),
+      ],
+    ),
+  ]);
 
   return toPng(tree, { width: WIDTH, height: HEIGHT }, fontData);
 };

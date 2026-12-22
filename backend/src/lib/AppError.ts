@@ -14,6 +14,8 @@ export type ErrorCode =
   | "already_reported"
   | "already_exists"
   | "self_friend"
+  | "self_block"
+  | "requests_closed"
   | "not_configured"
   | "platform_taken"
   | "several_logs"

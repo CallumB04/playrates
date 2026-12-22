@@ -5,6 +5,7 @@ import { useUserFavourites } from "../../../hooks/queries/useFavourites";
 import AboutCard from "../components/AboutCard";
 import EmptyPlate from "../../../components/ui/EmptyPlate";
 import Gaming25Preview from "../../../components/gaming25/Gaming25Preview";
+import WrappedCard from "../../../components/wrapped/LazyWrappedCard";
 import LevelCard from "../../../components/progress/LevelCard";
 import FavouriteGames from "../components/FavouriteGames";
 import PinnedLists from "../components/PinnedLists";
@@ -54,7 +55,11 @@ const ProfileView = ({
         <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_340px] lg:gap-6">
             {/* First on a phone: who someone is comes before what they like. */}
             <div className="flex min-w-0 flex-col gap-4 lg:order-2 lg:gap-6">
-                <LevelCard username={profile.username} isOwner={isOwner} />
+                <WrappedCard
+                    username={profile.username}
+                    isOwner={isOwner}
+                    canSee={canSee}
+                />
                 <Gaming25Preview
                     username={profile.username}
                     canSee={canSee}
@@ -65,6 +70,7 @@ const ProfileView = ({
                     isOwner={isOwner}
                     onEditProfile={onEditProfile}
                 />
+                <LevelCard username={profile.username} isOwner={isOwner} />
             </div>
             {/* In the order its owner chose, in Edit profile. */}
             <div className="flex min-w-0 flex-col gap-4 lg:gap-6">

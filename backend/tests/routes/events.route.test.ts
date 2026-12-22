@@ -506,6 +506,24 @@ describe("an awards night's leaderboard", () => {
     expect(owner.people[0]).toMatchObject({ username: "devuser", isYou: true });
   });
 
+  it("counts someone who turned leaderboards off without naming them, except to themselves", async () => {
+    const base = seed({
+      awardNominees: winners,
+      awardPicks: [{ user_id: USER_A, category_id: 10, nominee_id: 100 }],
+    });
+    const profiles = base.profiles.map((p) =>
+      p.id === USER_A ? { ...p, show_on_leaderboards: false } : p,
+    );
+    const { app } = buildTestApp({ seed: { ...base, profiles } });
+
+    expect((await board(app, USER_B)).body.tiers[0].people).toEqual([
+      { hidden: true },
+    ]);
+    expect((await board(app, USER_A)).body.tiers[0].people[0]).toMatchObject({
+      username: "devuser",
+    });
+  });
+
   it("names only a few at each score, and keeps to the top five scores", async () => {
     const people = Array.from({ length: 12 }, (_, i) =>
       buildProfile({

@@ -7,6 +7,8 @@ interface ConfirmPopupProps {
     /** The sentence under the title. Name the thing being acted on. */
     body: ReactNode;
     confirmLabel: string;
+    /** The way back, "Cancel" unless it says more ("Keep editing"). */
+    cancelLabel?: string;
     tone?: "danger" | "neutral";
     isPending?: boolean;
     onConfirm: () => void;
@@ -21,6 +23,7 @@ const ConfirmPopup = ({
     title,
     body,
     confirmLabel,
+    cancelLabel = "Cancel",
     tone = "danger",
     isPending = false,
     onConfirm,
@@ -43,7 +46,7 @@ const ConfirmPopup = ({
                         onClick={onClose}
                         disabled={isPending}
                     >
-                        Cancel
+                        {cancelLabel}
                     </Button>
                     <Button
                         variant={tone === "danger" ? "danger" : "primary"}

@@ -121,11 +121,10 @@ const GamePage = () => {
     );
 
     const logCount = log?.logs.length ?? 0;
-    // In full only once there are two to add up, or a backlog's hype to show.
-    const { data: bundle } = useMyLogBundle(
-        gameId,
-        logCount > 1 || log?.status === "backlog"
-    );
+    // In full once there's a log: whether it has a review decides between
+    // "Edit review" and "Write a review", and the editor reads it anyway.
+    const { data: bundle } = useMyLogBundle(gameId, logCount > 0);
+    const hasReview = !!bundle?.logs.some((l) => l.review);
     const canAddPlatform =
         !!log &&
         remainingSystems(
@@ -135,8 +134,15 @@ const GamePage = () => {
 
     const facts = useMemo(
         () =>
-            game ? buildGameFacts(game, platforms ?? [], genres ?? []) : null,
-        [game, platforms, genres]
+            game
+                ? buildGameFacts(
+                      game,
+                      platforms ?? [],
+                      genres ?? [],
+                      systems ?? []
+                  )
+                : null,
+        [game, platforms, genres, systems]
     );
 
     const quickLog = async (status: "backlog" | "wishlist") => {
@@ -273,6 +279,7 @@ const GamePage = () => {
                     <GameReviews
                         reviews={reviews?.data ?? []}
                         logCount={logCount}
+                        hasReview={hasReview}
                         onWriteReview={
                             user
                                 ? () => flow.review(gameId)

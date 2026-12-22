@@ -9,6 +9,7 @@ import type {
     GameListDetail,
     ListSort,
     MyListOption,
+    SetListTiersInput,
     UpdateListInput,
 } from "@playrates/shared";
 import {
@@ -23,6 +24,7 @@ import {
     queryKeys,
     removeListGame,
     setListGames,
+    setListTiers,
     toggleListVote,
     updateList,
 } from "../../api";
@@ -140,6 +142,38 @@ export const useSetListGames = (listId: number) => {
             return { before };
         },
         onError: (_error, _ids, context) => {
+            if (context?.before) client.setQueryData(key, context.before);
+        },
+        onSuccess: (list) => settle(list),
+    });
+};
+
+/** A tier list's games in their tiers, shown at once and put back if the
+ *  save fails. */
+export const useSetListTiers = (listId: number) => {
+    const client = useQueryClient();
+    const settle = useSettle();
+    const key = queryKeys.lists.detail(listId);
+    return useMutation({
+        mutationFn: (games: SetListTiersInput["games"]) =>
+            setListTiers(listId, games),
+        onMutate: async (games) => {
+            await client.cancelQueries({ queryKey: key });
+            const before = client.getQueryData<GameListDetail>(key);
+            if (before) {
+                const byId = new Map(before.games.map((e) => [e.game.id, e]));
+                client.setQueryData<GameListDetail>(key, {
+                    ...before,
+                    gameCount: games.length,
+                    games: games.flatMap(({ gameId, tier }, i) => {
+                        const entry = byId.get(gameId);
+                        return entry ? [{ ...entry, tier, rank: i + 1 }] : [];
+                    }),
+                });
+            }
+            return { before };
+        },
+        onError: (_error, _games, context) => {
             if (context?.before) client.setQueryData(key, context.before);
         },
         onSuccess: (list) => settle(list),

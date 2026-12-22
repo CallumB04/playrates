@@ -16,6 +16,7 @@ const list: GameListDetail = {
     visibility: "everyone",
     colour: null,
     ranked: false,
+    kind: "list",
     gameCount: 0,
     voteCount: 0,
     votedByViewer: false,

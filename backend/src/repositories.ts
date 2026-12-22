@@ -1,4 +1,8 @@
 import {
+  createChestsRepository,
+  type ChestsRepository,
+} from "./modules/chests/chests.repository.js";
+import {
   createFavouritesRepository,
   type FavouritesRepository,
 } from "./modules/favourites/favourites.repository.js";
@@ -36,6 +40,10 @@ import {
   type FriendsRepository,
 } from "./modules/friends/friends.repository.js";
 import {
+  createBlocksRepository,
+  type BlocksRepository,
+} from "./modules/friends/blocks.repository.js";
+import {
   createPlatformsRepository,
   type PlatformsRepository,
 } from "./modules/platforms/platforms.js";
@@ -64,6 +72,10 @@ import {
   type ReportsRepository,
 } from "./modules/reports/reports.repository.js";
 import {
+  createGameRequestsRepository,
+  type GameRequestsRepository,
+} from "./modules/gameRequests/gameRequests.repository.js";
+import {
   createSitemapRepository,
   type SitemapRepository,
 } from "./modules/pages/sitemap.repository.js";
@@ -88,6 +100,10 @@ import {
   type ShowcaseRepository,
 } from "./modules/events/showcase/showcase.repository.js";
 import {
+  createWrappedRepository,
+  type WrappedRepository,
+} from "./modules/wrapped/wrapped.repository.js";
+import {
   createCommunityRepository,
   type CommunityRepository,
 } from "./modules/community/community.repository.js";
@@ -100,6 +116,7 @@ export interface Repositories {
   gameLogs: GameLogsRepository;
   reviews: ReviewsRepository;
   friends: FriendsRepository;
+  blocks: BlocksRepository;
   notifications: NotificationsRepository;
   community: CommunityRepository;
   platforms: PlatformsRepository;
@@ -108,9 +125,11 @@ export interface Repositories {
   admin: AdminRepository;
   accountExport: AccountExportRepository;
   reports: ReportsRepository;
+  gameRequests: GameRequestsRepository;
   sitemap: SitemapRepository;
   favourites: FavouritesRepository;
   lists: ListsRepository;
+  chests: ChestsRepository;
   gaming25: Gaming25Repository;
   progress: ProgressRepository;
   email: EmailRepository;
@@ -118,6 +137,7 @@ export interface Repositories {
   events: EventsRepository;
   awards: AwardsRepository;
   showcase: ShowcaseRepository;
+  wrapped: WrappedRepository;
 }
 
 export const createRepositories = (db: Db): Repositories => ({
@@ -126,6 +146,7 @@ export const createRepositories = (db: Db): Repositories => ({
   gameLogs: createGameLogsRepository(db),
   reviews: createReviewsRepository(db),
   friends: createFriendsRepository(db),
+  blocks: createBlocksRepository(db),
   notifications: createNotificationsRepository(db),
   community: createCommunityRepository(db),
   platforms: createPlatformsRepository(db),
@@ -134,9 +155,11 @@ export const createRepositories = (db: Db): Repositories => ({
   admin: createAdminRepository(db),
   accountExport: createAccountExportRepository(db),
   reports: createReportsRepository(db),
+  gameRequests: createGameRequestsRepository(db),
   sitemap: createSitemapRepository(db),
   favourites: createFavouritesRepository(db),
   lists: createListsRepository(db),
+  chests: createChestsRepository(db),
   gaming25: createGaming25Repository(db),
   progress: createProgressRepository(db),
   email: createEmailRepository(db),
@@ -144,4 +167,5 @@ export const createRepositories = (db: Db): Repositories => ({
   events: createEventsRepository(db),
   awards: createAwardsRepository(db),
   showcase: createShowcaseRepository(db),
+  wrapped: createWrappedRepository(db),
 });

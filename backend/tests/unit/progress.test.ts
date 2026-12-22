@@ -21,6 +21,7 @@ import {
   shiftWeek,
   streakOf,
   themeUnlocked,
+  startOfLocalDay,
 } from "../../src/modules/progress/progress.logic.js";
 
 describe("levelFor", () => {
@@ -312,5 +313,30 @@ describe("unlocks", () => {
     expect(themeUnlocked("holo", owned)).toBe(false);
     expect(themeUnlocked("night", owned)).toBe(true);
     expect(themeUnlocked("retro", owned)).toBe(false);
+  });
+});
+
+describe("startOfLocalDay", () => {
+  it("is midnight where the member lives", () => {
+    expect(startOfLocalDay("2026-12-13", "UTC")).toBe(
+      "2026-12-13T00:00:00.000Z",
+    );
+    expect(startOfLocalDay("2026-12-13", "Asia/Tokyo")).toBe(
+      "2026-12-12T15:00:00.000Z",
+    );
+    expect(startOfLocalDay("2026-12-13", "America/New_York")).toBe(
+      "2026-12-13T05:00:00.000Z",
+    );
+  });
+
+  it("holds across the clocks changing", () => {
+    // The morning after London goes to summer time, and the one after
+    // it comes back.
+    expect(startOfLocalDay("2026-03-30", "Europe/London")).toBe(
+      "2026-03-29T23:00:00.000Z",
+    );
+    expect(startOfLocalDay("2026-10-26", "Europe/London")).toBe(
+      "2026-10-26T00:00:00.000Z",
+    );
   });
 });

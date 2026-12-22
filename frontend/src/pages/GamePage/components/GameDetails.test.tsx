@@ -8,6 +8,7 @@ const FACTS: GameFacts = {
     released: "24 Feb 2017",
     rated: null,
     platforms: [{ slug: "steam", name: "Steam" }],
+    consoles: [],
     genres: [{ slug: "role-playing-rpg", name: "Role-playing (RPG)" }],
     developers: ["FromSoftware"],
     publishers: ["Bandai Namco"],
@@ -25,6 +26,30 @@ describe("GameDetails", () => {
         expect(
             screen.getByRole("link", { name: "Role-playing (RPG)" })
         ).toHaveAttribute("href", "/games/genre/role-playing-rpg");
+    });
+
+    it("links each console to the library filtered to it", () => {
+        renderWithProviders(
+            <GameDetails
+                facts={{
+                    ...FACTS,
+                    consoles: [
+                        {
+                            slug: "playstation5",
+                            name: "PlayStation 5",
+                            platform: "playstation",
+                        },
+                    ],
+                }}
+            />
+        );
+
+        expect(
+            screen.getByRole("link", { name: "PlayStation 5" })
+        ).toHaveAttribute(
+            "href",
+            "/library?platform=playstation&system=playstation5"
+        );
     });
 
     it("opens the website away from the page, without handing it the opener", () => {
@@ -49,6 +74,7 @@ describe("GameDetails", () => {
                     released: null,
                     rated: null,
                     platforms: [],
+                    consoles: [],
                     genres: [],
                     developers: [],
                     publishers: [],

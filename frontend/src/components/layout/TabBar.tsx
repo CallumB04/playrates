@@ -24,7 +24,11 @@ import MoreSheet from "./MoreSheet";
 import { useInviteFor } from "../progress/useInviteFor";
 
 const TAB =
-    "group relative flex min-w-0 flex-1 cursor-pointer items-center justify-center transition-colors";
+    "group relative flex min-w-0 flex-1 cursor-pointer flex-col items-center justify-center gap-0.5 transition-colors";
+
+/* Each icon's word, for a screen reader only: on screen the words made the
+   bar look busy, and the icons are the ones every phone uses. */
+const WORD = "sr-only";
 
 /** The tile behind the icon that marks where you are. */
 const Mark = ({
@@ -36,7 +40,7 @@ const Mark = ({
 }) => (
     <span
         className={cn(
-            "grid size-11 place-items-center rounded-md transition-colors duration-200",
+            "grid h-10 w-14 place-items-center rounded-md transition-colors duration-200",
             active ? "bg-surface-active" : "group-hover:bg-surface-hover"
         )}
     >
@@ -75,15 +79,15 @@ const NavTab = ({
         <Mark active={active}>
             <Icon size={22} strokeWidth={active ? 2.25 : 1.9} aria-hidden />
         </Mark>
-        <span className="sr-only">{label}</span>
+        <span className={WORD}>{label}</span>
     </Link>
 );
 
 /**
  * The phone and tablet's main navigation, below `lg` where the header has no
- * room for its links. Destinations, not actions, as icons alone: six fit a
- * small phone at well over a thumb's width each, and their names are read
- * out. The rest of what the old menu held is behind More.
+ * room for its links. Destinations, not actions, as icons alone: six fit
+ * a small phone at well over a thumb's width each. The rest of what
+ * the old menu held is behind More.
  */
 const TabBar = () => {
     const { user, isLoading } = useAuth();
@@ -178,7 +182,7 @@ const TabBar = () => {
                                     </AvatarFrame>
                                 </span>
                             </Mark>
-                            <span className="sr-only">Profile</span>
+                            <span className={WORD}>Profile</span>
                         </Link>
                     ) : isLoading ? (
                         // The profile still on its way: the tab it will be,
@@ -187,7 +191,7 @@ const TabBar = () => {
                             <Mark active={false}>
                                 <Skeleton round className="size-6" />
                             </Mark>
-                            <span className="sr-only">Profile</span>
+                            <span className={WORD}>Profile</span>
                         </span>
                     ) : (
                         <button
@@ -202,7 +206,7 @@ const TabBar = () => {
                                     aria-hidden
                                 />
                             </Mark>
-                            <span className="sr-only">Log in</span>
+                            <span className={WORD}>Log in</span>
                         </button>
                     )}
 
@@ -226,7 +230,7 @@ const TabBar = () => {
                                 )}
                             </span>
                         </Mark>
-                        <span className="sr-only">More</span>
+                        <span className={WORD}>More</span>
                         {setup && (
                             <span className="sr-only">
                                 , profile setup unfinished

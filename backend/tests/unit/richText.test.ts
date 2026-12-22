@@ -5,7 +5,11 @@ import {
   countImages,
   imageSources,
   firstHeading,
+  fromPlainText,
   isEmptyDoc,
+  reviewBodyOf,
+  ReviewRichBodySchema,
+  toExcerpt,
   toPlainText,
   type RichTextDoc,
 } from "@playrates/shared";
@@ -254,5 +258,101 @@ describe("rich text helpers", () => {
           .success,
       ).toBe(false);
     });
+  });
+});
+
+describe("fromPlainText", () => {
+  it("makes a paragraph of each line, blank lines included", () => {
+    expect(fromPlainText("  One\n\nTwo  ")).toEqual({
+      type: "doc",
+      content: [
+        { type: "paragraph", content: [text("One")] },
+        { type: "paragraph" },
+        { type: "paragraph", content: [text("Two")] },
+      ],
+    });
+  });
+
+  it("gives nothing for whitespace", () => {
+    expect(fromPlainText(" \n ")).toBeNull();
+  });
+
+  it("reads back as the text it came from", () => {
+    const doc = fromPlainText("Line one\r\nLine two")!;
+    expect(RichTextDocSchema.safeParse(doc).success).toBe(true);
+    expect(toPlainText(doc)).toBe("Line one\nLine two");
+  });
+});
+
+describe("toExcerpt with hidden spoilers", () => {
+  const doc = {
+    type: "doc",
+    content: [
+      {
+        type: "paragraph",
+        content: [
+          text("The twist: "),
+          text("he was ", [{ type: "spoiler" }]),
+          text("dead", [{ type: "spoiler" }, { type: "bold" }]),
+          text(" all along."),
+        ],
+      },
+    ],
+  } as RichTextDoc;
+
+  it("shows one placeholder for a run of spoiled words", () => {
+    expect(toExcerpt(doc, 140, { hideSpoilers: true })).toBe(
+      "The twist: [spoiler] all along.",
+    );
+  });
+
+  it("shows the spoiler where it isn't asked to hide it", () => {
+    expect(toExcerpt(doc)).toBe("The twist: he was dead all along.");
+  });
+
+  it("never lets a spoiler through a cut", () => {
+    expect(toExcerpt(doc, 16, { hideSpoilers: true })).not.toMatch(/dead|was/);
+  });
+});
+
+describe("a review's formatted body", () => {
+  const words = (value: string) =>
+    ({
+      type: "doc",
+      content: [{ type: "paragraph", content: [text(value)] }],
+    }) as RichTextDoc;
+
+  it("refuses pictures", () => {
+    const doc = {
+      ...words("Look"),
+      content: [...words("Look").content, image()],
+    };
+    expect(ReviewRichBodySchema.safeParse(doc).success).toBe(false);
+  });
+
+  it("holds a review's length and no more", () => {
+    expect(
+      ReviewRichBodySchema.safeParse(words("a".repeat(5000))).success,
+    ).toBe(true);
+    expect(
+      ReviewRichBodySchema.safeParse(words("a".repeat(5001))).success,
+    ).toBe(false);
+  });
+
+  it("writes a plain body that fits, however many spoilers grow it", () => {
+    const many = {
+      type: "doc",
+      content: [
+        {
+          type: "paragraph",
+          content: Array.from({ length: 1200 }, (_, i) =>
+            i % 2 ? text("a", [{ type: "spoiler" }]) : text(" b "),
+          ),
+        },
+      ],
+    } as RichTextDoc;
+    const body = reviewBodyOf(many);
+    expect(body.length).toBeLessThanOrEqual(5000);
+    expect(body).not.toMatch(/\ba\b/);
   });
 });

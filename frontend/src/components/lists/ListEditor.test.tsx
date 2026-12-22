@@ -4,11 +4,14 @@ import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
 import type { GameListDetail } from "@playrates/shared";
 import { server } from "../../test/msw/server";
-import { buildGame } from "../../test/msw/handlers";
+import { buildGame, buildProfile } from "../../test/msw/handlers";
 import { renderWithProviders } from "../../test/renderWithProviders";
 import ListEditor from "./ListEditor";
 
 const API = "http://localhost:3000/api/v1";
+
+const auth = vi.hoisted(() => ({ user: null as unknown }));
+vi.mock("../../contexts/AuthContext", () => ({ useAuth: () => auth }));
 
 const games = [1, 2, 3, 4, 5].map((id) =>
     buildGame({ id, title: `Game ${id}`, slug: `game-${id}` })
@@ -21,6 +24,7 @@ const list: GameListDetail = {
     visibility: "everyone",
     colour: null,
     ranked: true,
+    kind: "ranked",
     gameCount: games.length,
     voteCount: 0,
     votedByViewer: false,
@@ -35,12 +39,14 @@ const list: GameListDetail = {
         game,
         rank: i + 1,
         addedAt: "2026-01-01T00:00:00Z",
+        tier: null,
     })),
 };
 
 let sent: Record<string, unknown> | null;
 
 beforeEach(() => {
+    auth.user = buildProfile({ profileVisibility: "everyone" });
     sent = null;
     server.use(
         http.patch(`${API}/me/lists/9`, async ({ request }) => {
@@ -109,6 +115,19 @@ describe("ListEditor", () => {
         expect(sent).toMatchObject({ coverGameIds: null });
     });
 
+    it("turns a list into a tier list, saying its games start unplaced", async () => {
+        const onClose = vi.fn();
+        renderWithProviders(<ListEditor list={list} onClose={onClose} />);
+        const user = userEvent.setup({ delay: null });
+
+        await user.click(screen.getByRole("radio", { name: /Tier list/ }));
+        expect(screen.getByText(/Every game starts unplaced/)).toBeVisible();
+        await user.click(screen.getByRole("button", { name: /^Save/ }));
+
+        await waitFor(() => expect(onClose).toHaveBeenCalled());
+        expect(sent).toMatchObject({ kind: "tier" });
+    });
+
     it("makes a new list with the game it was started from", async () => {
         const onSaved = vi.fn();
         renderWithProviders(
@@ -128,9 +147,15 @@ describe("ListEditor", () => {
             name: "Cosy games",
             visibility: "friends",
             colour: null,
-            ranked: false,
+            kind: "list",
             gameIds: [3],
         });
+    });
+
+    it("starts a new list at the profile's own visibility, never wider", () => {
+        auth.user = buildProfile({ profileVisibility: "private" });
+        renderWithProviders(<ListEditor onClose={vi.fn()} />);
+        expect(screen.getByRole("radio", { name: /Only me/ })).toBeChecked();
     });
 
     it("opens straight on the covers when asked to", () => {

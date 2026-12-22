@@ -1,5 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { headlineOf } from "@playrates/shared";
+import {
+    headlineOf,
+    REVIEW_MAX_CHARS,
+    type RichTextDoc,
+} from "@playrates/shared";
 import { ApiError } from "../api";
 import { useGame, usePlatformSystems } from "../hooks/queries/useGames";
 import {
@@ -15,10 +19,12 @@ import { readLastSystem, writeLastSystem } from "../lib/drafts";
 import { useNotify } from "../contexts/NotificationContext";
 import { OFFER_DWELL_MS } from "../contexts/notificationQueue";
 import Popup from "./ui/Popup";
+import ConfirmPopup from "./ui/ConfirmPopup";
 import Button from "./ui/Button";
 import Toggle from "./ui/Toggle";
 import Field from "./ui/Field";
-import { Input, NumberInput, Textarea } from "./ui/Input";
+import { Input, NumberInput } from "./ui/Input";
+import ReviewEditor from "./gamelog/ReviewEditor";
 import RatingMeter from "./ui/RatingMeter";
 import HypeMeter from "./gamelog/HypeMeter";
 import Dropdown from "./ui/Dropdown";
@@ -37,12 +43,16 @@ import {
     filledDetails,
     HOURS_HINT,
     logReducer,
+    reviewLength,
     toGameLogInput,
+    toReviewInput,
     unreadableHours,
     validateDraft,
     type LogAction,
 } from "./gamelog/logEditorReducer";
 import {
+    addPlatform,
+    hasChanges,
     isDirty,
     NEW_TAB,
     justFinished,
@@ -57,8 +67,6 @@ import { ChevronDown, ChevronRight, Maximize2, Plus, X } from "lucide-react";
 import { cn } from "../lib/cn";
 import { formatPercent, formatRating, releaseYear } from "../lib/format";
 import { completionTone } from "../lib/completionTone";
-
-const REVIEW_MAX = 5000;
 
 interface CreateOrEditGameLogPopupProps {
     gameId: number;
@@ -83,7 +91,7 @@ const CreateOrEditGameLogPopup = ({
     onClose,
 }: CreateOrEditGameLogPopupProps) => {
     const notify = useNotify();
-    const reviewRef = useRef<HTMLTextAreaElement>(null);
+    const reviewRef = useRef<HTMLDivElement>(null);
     const playedOn = usePlayedOn();
 
     const { data: game } = useGame(gameId);
@@ -104,8 +112,12 @@ const CreateOrEditGameLogPopup = ({
     const [error, setError] = useState<string | null>(null);
     const [consoleError, setConsoleError] = useState<string | null>(null);
     const [confirmingDelete, setConfirmingDelete] = useState(false);
+    const [confirmingDiscard, setConfirmingDiscard] = useState(false);
     const [detailsOpen, setDetailsOpen] = useState(false);
     const [reviewExpanded, setReviewExpanded] = useState(false);
+    /* The editor reads its starting text once, so it starts again from the
+       draft after the expanded one has written to it. */
+    const [reviewVersion, setReviewVersion] = useState(0);
     const [categoriesOpen, setCategoriesOpen] = useState(false);
 
     useEffect(() => {
@@ -152,7 +164,6 @@ const CreateOrEditGameLogPopup = ({
     useEffect(() => {
         if (!focusReview || !hydrated) return;
         reviewRef.current?.scrollIntoView({ block: "center" });
-        reviewRef.current?.focus({ preventScroll: true });
     }, [focusReview, hydrated]);
 
     // Only what this game is actually on: the full list runs to every machine
@@ -204,24 +215,27 @@ const CreateOrEditGameLogPopup = ({
         }).name;
     const consoleName = tab ? nameOf(tab) : null;
 
-    /* "+" asks which console, then opens a log on it. One new log at a
-       time: choosing again while it's open moves that one instead. */
+    /* "+" asks which console, then opens a log on it, or names the log
+       that has none. One new log at a time: choosing again while it's open
+       moves that one instead. */
     const addOn = (slug: string) => {
         setConsoleError(null);
-        const on = {
+        const next = addPlatform(tabs, {
             system: slug,
             platform: familyOf(systems ?? [], slug) ?? "",
-        };
-        setTabs((all) =>
-            all.some((t) => t.key === NEW_TAB)
-                ? all.map((t) =>
-                      t.key === NEW_TAB
-                          ? { ...t, draft: { ...t.draft, ...on } }
-                          : t
-                  )
-                : [...all, newTab(on)]
-        );
-        setActive(NEW_TAB);
+        });
+        setTabs(next.tabs);
+        setActive(next.active);
+    };
+    // Every way out but Save asks first: a stray Escape or swipe lost
+    // whole reviews.
+    const canClose = () => {
+        if (!tabs.some(hasChanges)) return true;
+        setConfirmingDiscard(true);
+        return false;
+    };
+    const leave = () => {
+        if (canClose()) onClose();
     };
     const discardNewTab = () => {
         const rest = tabs.filter((t) => t.key !== NEW_TAB);
@@ -301,16 +315,12 @@ const CreateOrEditGameLogPopup = ({
             created ||= t.logId === null;
             if (t.draft.system) writeLastSystem(t.draft.system);
 
-            const body = t.draft.reviewBody.trim();
+            const review = toReviewInput(t.draft);
             try {
-                if (body) {
+                if (review) {
                     await mutations.saveReview.mutateAsync({
                         logId: saved.id,
-                        input: {
-                            body,
-                            isPublic: t.draft.reviewIsPublic,
-                            containsSpoilers: t.draft.reviewSpoilers,
-                        },
+                        input: review,
                     });
                 } else if (t.hadReview) {
                     await mutations.removeReview.mutateAsync(saved.id);
@@ -390,8 +400,9 @@ const CreateOrEditGameLogPopup = ({
         tab.logId !== null &&
         bundle?.logs.find((l) => l.id === tab.logId);
 
-    const setReviewBody = (value: string) =>
-        dispatch({ type: "set", field: "reviewBody", value });
+    const setReviewDoc = (value: RichTextDoc) =>
+        dispatch({ type: "review", value });
+    const length = reviewLength(draft);
     const reviewPlaceholder =
         several && consoleName
             ? `Your review of the ${consoleName} version`
@@ -412,8 +423,15 @@ const CreateOrEditGameLogPopup = ({
                 }
                 label={draft.reviewIsPublic ? "Public" : "Private"}
             />
-            <span className="text-label-sm text-content-muted">
-                {draft.reviewBody.length} / {REVIEW_MAX}
+            <span
+                className={cn(
+                    "text-label-sm tabular-nums",
+                    length > REVIEW_MAX_CHARS
+                        ? "text-danger"
+                        : "text-content-muted"
+                )}
+            >
+                {length} / {REVIEW_MAX_CHARS}
             </span>
         </>
     );
@@ -422,7 +440,8 @@ const CreateOrEditGameLogPopup = ({
 
     return (
         <Popup
-            onClose={onClose}
+            onClose={leave}
+            canClose={canClose}
             titleId="log-editor-title"
             width="w-full sm:max-w-[880px]"
             long
@@ -552,7 +571,7 @@ const CreateOrEditGameLogPopup = ({
                     <div className="flex w-full gap-2.5 sm:ml-auto sm:w-auto">
                         <Button
                             variant="secondary"
-                            onClick={onClose}
+                            onClick={leave}
                             disabled={busy}
                             className="flex-1 sm:flex-none"
                         >
@@ -658,16 +677,16 @@ const CreateOrEditGameLogPopup = ({
                                 </button>
                             </div>
                         </div>
-                        <Textarea
-                            ref={reviewRef}
-                            rows={3}
-                            maxLength={REVIEW_MAX}
-                            aria-label="Review"
-                            value={draft.reviewBody}
-                            onChange={(e) => setReviewBody(e.target.value)}
-                            className="min-h-[74px] leading-relaxed"
-                            placeholder={reviewPlaceholder}
-                        />
+                        <div ref={reviewRef}>
+                            <ReviewEditor
+                                key={`${hydrated}:${active}:${reviewVersion}`}
+                                label="Review"
+                                initial={draft.reviewDoc}
+                                onChange={setReviewDoc}
+                                placeholder={reviewPlaceholder}
+                                autoFocus={focusReview && hydrated}
+                            />
+                        </div>
                     </div>
                 )}
 
@@ -949,12 +968,14 @@ const CreateOrEditGameLogPopup = ({
             {reviewExpanded && (
                 <ExpandedReview
                     gameTitle={game?.title}
-                    value={draft.reviewBody}
-                    onChange={setReviewBody}
-                    maxLength={REVIEW_MAX}
+                    value={draft.reviewDoc}
+                    onChange={setReviewDoc}
                     placeholder={reviewPlaceholder}
                     controls={reviewControls}
-                    onClose={() => setReviewExpanded(false)}
+                    onClose={() => {
+                        setReviewExpanded(false);
+                        setReviewVersion((v) => v + 1);
+                    }}
                 />
             )}
 
@@ -972,6 +993,16 @@ const CreateOrEditGameLogPopup = ({
                         setCategoriesOpen(false);
                     }}
                     onClose={() => setCategoriesOpen(false)}
+                />
+            )}
+            {confirmingDiscard && (
+                <ConfirmPopup
+                    title="Discard your changes?"
+                    body={`What you’ve changed in your log of ${game?.title ?? "this game"} won’t be saved.`}
+                    confirmLabel="Discard"
+                    cancelLabel="Keep editing"
+                    onConfirm={onClose}
+                    onClose={() => setConfirmingDiscard(false)}
                 />
             )}
             {confirmingDelete && deletable && (
