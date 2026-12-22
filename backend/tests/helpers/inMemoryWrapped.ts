@@ -198,7 +198,7 @@ export const createInMemoryWrapped = (
         gamesFinished: perGame.filter((g) => g.finished).length,
         hoursPlayed: hours,
         months,
-        busiestMonth: most > 0 ? months.indexOf(most) + 1 : null,
+        busiestMonth: most > 0 && !byLogged ? months.indexOf(most) + 1 : null,
         topRated: perGame
           .filter((g) => g.rating !== null)
           .sort(
