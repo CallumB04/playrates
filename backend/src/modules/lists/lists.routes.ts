@@ -28,6 +28,7 @@ import { validate } from "../../middleware/validate.js";
 import type { ProfilesRepository } from "../profiles/profiles.repository.js";
 import { ownerTheme, renderListImage } from "./lists.image.js";
 import type { ListsService } from "./lists.service.js";
+import { drawn } from "../share/draw.js";
 
 interface Deps {
   service: ListsService;
@@ -127,20 +128,23 @@ export const createListsRouter = ({
       const list = await service.get(listId);
       if (list.visibility !== "everyone") throw AppError.notFound("List");
       if (redirectToVersion(req, res, listImageVersion(list.updatedAt))) return;
-      const png = await renderListImage(
-        list,
-        fetch,
-        await ownerTheme(profiles, list.owner.username),
+      const theme = await ownerTheme(profiles, list.owner.username);
+      const { picture, complete } = await drawn(() =>
+        renderListImage(list, fetch, theme),
       );
       res
         .type("png")
         .setHeader(
           "Cache-Control",
-          v ? VERSIONED_CACHE : PICTURE_CACHE.unversioned,
+          !complete
+            ? PICTURE_CACHE.incomplete
+            : v
+              ? VERSIONED_CACHE
+              : PICTURE_CACHE.unversioned,
         )
         // Made to be shown anywhere, not only on the site's own origin.
         .setHeader("Cross-Origin-Resource-Policy", "cross-origin")
-        .send(png);
+        .send(picture);
     },
   );
 

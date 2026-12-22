@@ -13,6 +13,7 @@ import {
   renderProfileCard,
   renderReviewCard,
 } from "./cards.js";
+import { drawn as drawPicture } from "./draw.js";
 
 const Query = z.object({ v: z.string().max(64).optional() });
 const Id = z.object({ id: z.coerce.number().int().positive() });
@@ -52,16 +53,20 @@ export const createShareRouter = ({ service }: { service: Cards }): Router => {
   ) => {
     if (!drawn) throw AppError.notFound("Picture");
     if (redirectToVersion(req, res, drawn.version)) return;
-    const png = await render(drawn.card);
+    const { picture, complete } = await drawPicture(() => render(drawn.card));
     res
       .type("jpeg")
       .setHeader(
         "Cache-Control",
-        req.query.v ? PICTURE_CACHE.versioned : PICTURE_CACHE.unversioned,
+        !complete
+          ? PICTURE_CACHE.incomplete
+          : req.query.v
+            ? PICTURE_CACHE.versioned
+            : PICTURE_CACHE.unversioned,
       )
       // Made to be shown anywhere, not only on the site's own origin.
       .setHeader("Cross-Origin-Resource-Policy", "cross-origin")
-      .send(png);
+      .send(picture);
   };
 
   router.get(

@@ -16,6 +16,7 @@ import { perMinute } from "../../lib/rateLimit.js";
 import { validate } from "../../middleware/validate.js";
 import { renderGaming25 } from "./gaming25.image.js";
 import type { Gaming25Service } from "./gaming25.service.js";
+import { drawn } from "../share/draw.js";
 
 interface Deps {
   service: Gaming25Service;
@@ -127,18 +128,18 @@ export const createGaming25Router = ({ service }: Deps): Router => {
           grid.cardTheme,
         );
         if (redirectToVersion(req, res, current)) return;
-        const picture = await renderGaming25(
-          grid,
-          layout,
-          fetch,
-          grid.cardTheme,
-          format,
+        const { picture, complete } = await drawn(() =>
+          renderGaming25(grid, layout, fetch, grid.cardTheme, format),
         );
         res
           .type(format === "png" ? "png" : "jpeg")
           .setHeader(
             "Cache-Control",
-            v ? PICTURE_CACHE.versioned : PICTURE_CACHE.unversioned,
+            !complete
+              ? PICTURE_CACHE.incomplete
+              : v
+                ? PICTURE_CACHE.versioned
+                : PICTURE_CACHE.unversioned,
           )
           // Made to be shown anywhere, not only on the site's own origin.
           .setHeader("Cross-Origin-Resource-Policy", "cross-origin")

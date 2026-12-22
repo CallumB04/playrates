@@ -1,3 +1,4 @@
+import { AsyncLocalStorage } from "node:async_hooks";
 import { readFile } from "node:fs/promises";
 import { createRequire } from "node:module";
 import { SITE_ORIGIN, igdbSized, type IgdbSize } from "@playrates/shared";
@@ -17,31 +18,59 @@ export const coverSize = (url: string): string => igdbSized(url, "cover_big");
 export type Fetch = typeof fetch;
 
 const COVER_TIMEOUT_MS = 4000;
+const COVER_TRIES = 2;
+
+const drawing = new AsyncLocalStorage<{ complete: boolean }>();
+
+/**
+ * Draws a picture and says whether all its art came. One missing a cover
+ * that was only slow is worth showing now, but not worth keeping: a
+ * versioned picture is cached for a year.
+ */
+export const drawn = async (
+  render: () => Promise<Buffer>,
+): Promise<{ picture: Buffer; complete: boolean }> => {
+  const state = { complete: true };
+  const picture = await drawing.run(state, render);
+  return { picture, complete: state.complete };
+};
+
+// Worth asking again; any other refusal (a cover IGDB has taken down) is
+// an answer, and the picture is as whole as it will ever be.
+const passing = (status: number) =>
+  status === 408 || status === 429 || status >= 500;
 
 // What satori can draw. Anything else, a member's WebP picture included,
 // draws as nothing, so it goes in as a PNG.
 const DRAWABLE = /^image\/(png|jpe?g|gif)$/;
 
-/** A picture's bytes and type, or null when it can't be had in time. */
+/** A picture's bytes and type, or null when it can't be had in time. A slow
+ *  or failed one is asked for once more. */
 export const fetchPicture = async (
   url: string | null | undefined,
   fetchImpl: Fetch,
   size: IgdbSize = "cover_big",
 ): Promise<{ bytes: Buffer; type: string } | null> => {
   if (!url?.startsWith("https://")) return null;
-  try {
-    const res = await fetchImpl(igdbSized(url, size), {
-      signal: AbortSignal.timeout(COVER_TIMEOUT_MS),
-    });
-    if (!res.ok) return null;
-    const type = (res.headers.get("content-type") ?? "image/jpeg")
-      .split(";")[0]!
-      .trim();
-    if (!type.startsWith("image/")) return null;
-    return { bytes: Buffer.from(await res.arrayBuffer()), type };
-  } catch {
-    return null;
+  for (let attempt = 0; attempt < COVER_TRIES; attempt++) {
+    try {
+      const res = await fetchImpl(igdbSized(url, size), {
+        signal: AbortSignal.timeout(COVER_TIMEOUT_MS),
+      });
+      if (passing(res.status)) continue;
+      if (!res.ok) return null;
+      const type = (res.headers.get("content-type") ?? "image/jpeg")
+        .split(";")[0]!
+        .trim();
+      if (!type.startsWith("image/")) return null;
+      return { bytes: Buffer.from(await res.arrayBuffer()), type };
+    } catch {
+      // Too slow, or the connection dropped: round again.
+    }
   }
+  const state = drawing.getStore();
+  if (state) state.complete = false;
+  return null;
 };
 
 /** A cover as a data URI, or null when it can't be had in time: a missing

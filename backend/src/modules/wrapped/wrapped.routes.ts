@@ -12,6 +12,7 @@ import { perMinute } from "../../lib/rateLimit.js";
 import { validate } from "../../middleware/validate.js";
 import { renderWrapped } from "./wrapped.image.js";
 import type { WrappedService } from "./wrapped.service.js";
+import { drawn } from "../share/draw.js";
 
 interface Deps {
   service: WrappedService;
@@ -59,12 +60,18 @@ export const createWrappedRouter = ({ service }: Deps): Router => {
         const shown = await service.publicWrapped(username, year);
         if (!shown) throw AppError.notFound("Wrapped");
         if (redirectToVersion(req, res, wrappedVersion(shown.wrapped))) return;
-        const picture = await renderWrapped(shown, layout, fetch, format);
+        const { picture, complete } = await drawn(() =>
+          renderWrapped(shown, layout, fetch, format),
+        );
         res
           .type(format === "png" ? "png" : "jpeg")
           .setHeader(
             "Cache-Control",
-            v ? PICTURE_CACHE.versioned : PICTURE_CACHE.unversioned,
+            !complete
+              ? PICTURE_CACHE.incomplete
+              : v
+                ? PICTURE_CACHE.versioned
+                : PICTURE_CACHE.unversioned,
           )
           // Made to be shown anywhere, not only on the site's own origin.
           .setHeader("Cross-Origin-Resource-Policy", "cross-origin")

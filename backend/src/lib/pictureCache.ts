@@ -6,4 +6,7 @@ export const PICTURE_CACHE = {
   /** An unversioned one is a link preview's, refreshed every few minutes. */
   unversioned:
     "public, max-age=300, s-maxage=300, stale-while-revalidate=86400",
+  /** One drawn without a cover that was slow to come: long enough to spare
+   *  a rush of redraws, then drawn again. */
+  incomplete: "public, max-age=60, s-maxage=60",
 } as const;
