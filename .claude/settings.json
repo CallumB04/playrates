@@ -1,13 +1,14 @@
 {
+    "effortLevel": "medium",
     "hooks": {
         "Stop": [
             {
                 "hooks": [
                     {
                         "type": "command",
-                        "command": "cd \"${CLAUDE_PROJECT_DIR:-.}\" || exit 0\n[ -z \"$(git status --porcelain -- frontend backend shared api 2>/dev/null)\" ] && exit 0\nout=$(npm run typecheck 2>&1) || { printf '%s' \"$out\" | tail -30 | jq -Rs '{decision:\"block\",reason:(\"typecheck failed: fix before finishing:\\n\"+.)}'; exit 0; }\nout=$(npm run lint 2>&1) || { printf '%s' \"$out\" | tail -30 | jq -Rs '{decision:\"block\",reason:(\"lint failed: fix before finishing:\\n\"+.)}'; exit 0; }\nout=$(npm run test:coverage 2>&1) || { printf '%s' \"$out\" | tail -30 | jq -Rs '{decision:\"block\",reason:(\"tests or coverage failed: fix before finishing:\\n\"+.)}'; exit 0; }\nout=$(npm run build 2>&1) || { printf '%s' \"$out\" | tail -30 | jq -Rs '{decision:\"block\",reason:(\"build failed: fix before finishing:\\n\"+.)}'; exit 0; }\nout=$(npm run size -w frontend 2>&1) || { printf '%s' \"$out\" | tail -30 | jq -Rs '{decision:\"block\",reason:(\"the first-load JS budget failed: fix before finishing:\\n\"+.)}'; exit 0; }\nexit 0",
-                        "timeout": 420,
-                        "statusMessage": "Verifying typecheck, lint, tests, coverage and build..."
+                        "command": "\"${CLAUDE_PROJECT_DIR:-.}\"/.claude/finish-check.sh",
+                        "timeout": 300,
+                        "statusMessage": "Checking types, lint and the tests for what changed..."
                     }
                 ]
             }

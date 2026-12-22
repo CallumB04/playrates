@@ -50,12 +50,27 @@ A change is finished when all of these pass, not after someone asks:
 `shared` is consumed as built output: after editing `shared/src`, run
 `npm run build -w @playrates/shared` or the other workspaces see the old code.
 
+## Do what was asked, list the rest
+
+Build what the request says, and nothing beside it. Something else worth
+doing, found on the way (a better layout, a refactor, a second bug), goes in
+a short list at the end for Callum to pick from. Two exceptions: what the
+request can't work without, and a mistake of your own.
+
+A change to how the site looks that nobody asked for is always a proposal
+first: the `ui-proposals` skill shows it as a numbered before and after, with
+nothing in the repo changed until its number gets a yes.
+
 ## How much to check
+
+Work at medium effort unless told otherwise (`.claude/settings.json` sets it).
 
 While working, run the tests for what you changed (`npx vitest run <path>` in
 that workspace). Run the full list above once, at the end. Don't repeat a
 check that passed unless something it covers has changed since: after a late
-fix, that means the checks the fix could break, not the whole list. A change
+fix, that means the checks the fix could break, not the whole list. When a
+turn ends, `.claude/finish-check.sh` runs types, lint and the tests for what
+changed; CI runs the full list on every push and pull request. A change
 to words or docs needs only the checks that read them.
 
 Measure speed, or compare old with new, when the task is about that or the
