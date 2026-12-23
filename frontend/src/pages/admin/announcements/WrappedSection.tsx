@@ -42,6 +42,11 @@ const WrappedSection = () => {
 
     const state = wrappedState(wrapped);
     const title = `PlayRates Wrapped ${wrapped.year}`;
+    // Published, but the email failed. Nothing sends it but this button.
+    const unsent = state === "published" && wrapped.open && !wrapped.emailed;
+    const emailCount = reach
+        ? formatCountOf(reach.emailed.length, "member gets", "members get")
+        : null;
 
     return (
         <section
@@ -74,7 +79,7 @@ const WrappedSection = () => {
                                 Published {formatDate(wrapped.publishedAt)}
                                 {wrapped.emailed
                                     ? ", with the news email."
-                                    : ". The news email hasn’t gone yet, and is tried again each evening."}
+                                    : ". The news email hasn’t gone."}
                             </span>
                         ) : state === "ready" ? (
                             <span className="font-medium text-warning">
@@ -95,12 +100,14 @@ const WrappedSection = () => {
             <div className="flex flex-col gap-2 sm:flex-row">
                 <Button
                     onClick={() => setConfirming(true)}
-                    disabled={state !== "ready"}
+                    disabled={state !== "ready" && !unsent}
                     className="w-full sm:w-auto"
                 >
-                    {state === "published"
-                        ? "Published"
-                        : `Publish Wrapped ${wrapped.year}`}
+                    {unsent
+                        ? "Send the email"
+                        : state === "published"
+                          ? "Published"
+                          : `Publish Wrapped ${wrapped.year}`}
                 </Button>
                 {user && wrapped.open && (
                     <Link
@@ -117,24 +124,40 @@ const WrappedSection = () => {
 
             {confirming && (
                 <ConfirmPopup
-                    title={`Publish ${title}?`}
+                    title={unsent ? `Email ${title}?` : `Publish ${title}?`}
                     body={`${
-                        reach
-                            ? `${formatCountOf(reach.notified.length, "member gets", "members get")} a notification and ${formatCountOf(reach.emailed.length, "member gets", "members get")} the email, right away.`
-                            : "Everyone with a Wrapped gets a notification and everyone with news emails on gets the email, right away."
+                        unsent
+                            ? `${emailCount ?? "Everyone with news emails on gets"} the email, right away.`
+                            : reach
+                              ? `${formatCountOf(reach.notified.length, "member gets", "members get")} a notification and ${emailCount} the email, right away.`
+                              : "Everyone with a Wrapped gets a notification and everyone with news emails on gets the email, right away."
                     } It can’t be taken back.`}
-                    confirmLabel="Publish"
+                    confirmLabel={unsent ? "Send" : "Publish"}
                     tone="neutral"
                     isPending={publish.isPending}
                     onConfirm={() =>
                         publish.mutate(undefined, {
-                            onSuccess: () => {
+                            onSuccess: (after) => {
                                 setConfirming(false);
-                                notify(`${title} is out`, "success");
+                                if (after.emailed) {
+                                    notify(
+                                        unsent
+                                            ? "Email sent"
+                                            : `${title} is out`,
+                                        "success"
+                                    );
+                                } else {
+                                    notify("The email didn’t send", "error");
+                                }
                             },
                             onError: () => {
                                 setConfirming(false);
-                                notify("It didn’t publish", "error");
+                                notify(
+                                    unsent
+                                        ? "The email didn’t send"
+                                        : "It didn’t publish",
+                                    "error"
+                                );
                             },
                         })
                     }

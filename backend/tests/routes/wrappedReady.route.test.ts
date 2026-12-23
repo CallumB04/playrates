@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import request from "supertest";
 import type { Express } from "express";
+import { JOB_NAMES } from "../../src/modules/admin/alerts.js";
 import {
   authHeader,
   buildTestApp,
@@ -94,12 +95,15 @@ const setup = () => {
       ],
     },
   });
-  const cron = async (app: Express = built.app) =>
-    (
-      await request(app)
-        .get("/api/v1/cron/wrapped")
-        .set("Authorization", "Bearer test-cron-secret")
-    ).body;
+  /** Every scheduled job, as a day of them would run. */
+  const allJobs = async () => {
+    for (const job of Object.keys(JOB_NAMES)) {
+      const response = await request(built.app)
+        .get(`/api/v1/cron/${job}`)
+        .set("Authorization", "Bearer test-cron-secret");
+      expect(response.status, job).toBe(200);
+    }
+  };
   const send = async (app: Express = built.app) =>
     request(app)
       .post("/api/v1/admin/wrapped/publish")
@@ -109,7 +113,7 @@ const setup = () => {
       .filter((n) => n.kind === "wrapped_ready")
       .map((n) => n.user_id)
       .sort();
-  return { ...built, cron, send, told };
+  return { ...built, allJobs, send, told };
 };
 
 describe("telling members their Wrapped is ready", () => {
@@ -117,14 +121,9 @@ describe("telling members their Wrapped is ready", () => {
 
   it("tells nobody until an admin sends it, then each eligible member at once", async () => {
     at(OPEN);
-    const { cron, send, told, email } = setup();
+    const { allJobs, send, told, email } = setup();
 
-    expect((await cron()).wrapped).toEqual({
-      year: 2026,
-      members: 0,
-      raised: 0,
-      emailed: false,
-    });
+    await allJobs();
     expect(told()).toEqual([]);
     expect(email.broadcasts).toHaveLength(0);
 
@@ -189,23 +188,16 @@ describe("telling members their Wrapped is ready", () => {
 
   it("tells each eligible member seen lately once, and not again the next day", async () => {
     at(OPEN);
-    const { app, cron, send, told, state } = setup();
+    const { app, allJobs, send, told, state } = setup();
     await send();
-
-    expect((await cron()).wrapped).toEqual({
-      year: 2026,
-      members: 0,
-      raised: 0,
-      emailed: false,
-    });
     expect(told()).toEqual([USER_A, USER_B].sort());
     expect(state.notifications.find((n) => n.user_id === USER_A)).toMatchObject(
       { data: { year: 2026 }, dedupe_key: "wrapped:2026" },
     );
 
-    expect((await cron()).wrapped.raised).toBe(0);
     vi.setSystemTime(new Date(NEXT_DAY));
-    expect((await cron()).wrapped).toMatchObject({ members: 0, raised: 0 });
+    await allJobs();
+    await send();
     expect(told()).toHaveLength(2);
 
     const bell = await request(app)
@@ -256,18 +248,6 @@ describe("telling members their Wrapped is ready", () => {
     expect(after.told()).not.toContain(LIGHT);
   });
 
-  it("raises nothing outside the days Wrapped is offered", async () => {
-    at("2026-12-09T17:00:00.000Z");
-    const { cron, told } = setup();
-    expect((await cron()).wrapped).toEqual({
-      year: null,
-      members: 0,
-      raised: 0,
-      emailed: false,
-    });
-    expect(told()).toEqual([]);
-  });
-
   it("still tells members in January, about the year before, counting who was seen since", async () => {
     at("2027-01-15T17:00:00.000Z");
     const { send, told, state } = setup();
@@ -278,9 +258,8 @@ describe("telling members their Wrapped is ready", () => {
 
   it("broadcasts one news email for the year, and not again the next day", async () => {
     at(OPEN);
-    const { cron, send, email } = setup();
+    const { allJobs, send, email } = setup();
     await send();
-    await cron();
 
     expect(email.broadcasts).toHaveLength(1);
     expect(email.broadcasts[0]!.subject).toBe(
@@ -296,13 +275,14 @@ describe("telling members their Wrapped is ready", () => {
     expect(email.sent).toHaveLength(0);
 
     vi.setSystemTime(new Date(NEXT_DAY));
-    expect((await cron()).wrapped.emailed).toBe(false);
+    await allJobs();
+    await send();
     expect(email.broadcasts).toHaveLength(1);
   });
 
-  it("tries the broadcast again the next day when it fails", async () => {
+  it("leaves a broadcast that failed for the admin to send again, never a job", async () => {
     at(OPEN);
-    const { send, cron, email } = setup();
+    const { send, allJobs, email, told } = setup();
     email.failSends = true;
     // The bells went and the send is kept; only the email is still to go.
     const sent = await send();
@@ -312,7 +292,14 @@ describe("telling members their Wrapped is ready", () => {
 
     email.failSends = false;
     vi.setSystemTime(new Date(NEXT_DAY));
-    expect((await cron()).wrapped.emailed).toBe(true);
+    await allJobs();
+    expect(email.broadcasts).toHaveLength(0);
+
+    expect((await send()).body).toMatchObject({
+      publishedAt: OPEN,
+      emailed: true,
+    });
     expect(email.broadcasts).toHaveLength(1);
+    expect(told()).toHaveLength(2);
   });
 });

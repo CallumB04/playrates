@@ -688,7 +688,6 @@ export const buildRoutes = ({
       provider,
       repo: repos.games,
       progress,
-      wrapped: wrappedReady,
       emails,
       admin: repos.admin,
       alerts,

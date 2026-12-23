@@ -35,7 +35,7 @@ describe("vercel.json", () => {
   });
 
   it("runs the jobs that message people once a day", () => {
-    for (const job of ["releases", "nudges", "wrapped"]) {
+    for (const job of ["releases", "nudges"]) {
       const runs = vercel.crons.filter((c) => c.path.endsWith(`job=${job}`));
       expect(runs, job).toHaveLength(1);
       expect(runs[0]!.schedule).toMatch(/^\d+ \d+ \* \* \*$/);

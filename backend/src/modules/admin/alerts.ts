@@ -38,7 +38,6 @@ export const JOB_NAMES = {
   "times-to-beat": "The times to beat job",
   audience: "The news audience job",
   nudges: "The reminders job",
-  wrapped: "The Wrapped job",
   tidy: "The tidy-up job",
 } as const;
 

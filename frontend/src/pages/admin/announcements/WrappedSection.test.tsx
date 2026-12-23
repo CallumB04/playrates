@@ -127,7 +127,14 @@ describe("WrappedSection", () => {
         server.use(
             http.get(`${API}/admin/wrapped`, () =>
                 HttpResponse.json(
-                    status(sent ? { publishedAt: "2026-12-12T09:00:00Z" } : {})
+                    status(
+                        sent
+                            ? {
+                                  publishedAt: "2026-12-12T09:00:00Z",
+                                  emailed: true,
+                              }
+                            : {}
+                    )
                 )
             ),
             http.post(`${API}/admin/wrapped/publish`, () => {
@@ -160,8 +167,44 @@ describe("WrappedSection", () => {
             await screen.findByRole("button", { name: "Published" })
         ).toBeDisabled();
         expect(sent).toBe(true);
+    });
+
+    it("lets the admin send the email when it failed as they published", async () => {
+        let emailed = false;
+        server.use(
+            http.get(`${API}/admin/wrapped`, () =>
+                HttpResponse.json(
+                    status({ publishedAt: "2026-12-12T09:00:00Z", emailed })
+                )
+            ),
+            http.post(`${API}/admin/wrapped/publish`, () => {
+                emailed = true;
+                return HttpResponse.json(
+                    status({ publishedAt: "2026-12-12T09:00:00Z", emailed })
+                );
+            })
+        );
+        renderWithProviders(<WrappedSection />);
+        const user = userEvent.setup();
+
         expect(
-            screen.getByText(/news email hasn’t gone yet/)
+            await screen.findByText(/news email hasn’t gone/)
         ).toBeInTheDocument();
+        await user.click(
+            screen.getByRole("button", { name: "Send the email" })
+        );
+        const ask = await screen.findByRole("dialog", {
+            name: "Email PlayRates Wrapped 2026?",
+        });
+        expect(
+            await within(ask).findByText(
+                "2 members get the email, right away. It can’t be taken back."
+            )
+        ).toBeInTheDocument();
+        await user.click(within(ask).getByRole("button", { name: "Send" }));
+
+        expect(
+            await screen.findByRole("button", { name: "Published" })
+        ).toBeDisabled();
     });
 });
