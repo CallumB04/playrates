@@ -467,6 +467,29 @@ describe("who each email went to", () => {
     ]);
   });
 
+  /* Failing after it had gone read as not sent, and the next run sent it
+     again. */
+  it("sends no broadcast when it can't read who it's for", async () => {
+    const { repos } = createInMemoryRepos({ profiles: [buildProfile()] });
+    const fakes = createEmailFakes();
+    const service = createEmailService({
+      repo: {
+        ...repos.email,
+        memberEmails: async () => {
+          throw new Error("database timeout");
+        },
+      },
+      profiles: repos.profiles,
+      ...fakes.deps,
+      settings: TEST_EMAIL_SETTINGS,
+      logger: createLogger(),
+    });
+    await expect(
+      service.broadcastNews({ kind: "wrapped", year: 2026, site: SAMPLE_SITE_YEAR }),
+    ).rejects.toThrow("database timeout");
+    expect(fakes.recorder.broadcasts).toEqual([]);
+  });
+
   it("logs the admin's own test under their name", async () => {
     const { service, state } = setup();
     await service.sendNewsTest(

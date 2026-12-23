@@ -62,7 +62,10 @@ export interface Announced {
 export const createWrappedReady = (
   repo: Pick<WrappedRepository, "readyMembers" | "siteYear" | "forYear">,
   notifications: Pick<NotificationsRepository, "raiseOnce" | "holdersOf">,
-  settings: Pick<AdminRepository, "getSetting" | "setSetting">,
+  settings: Pick<
+    AdminRepository,
+    "getSetting" | "setSetting" | "claimSetting" | "clearSetting"
+  >,
   emails: Pick<EmailService, "broadcastNews" | "newsAudience" | "sentTo">,
   profiles: Pick<ProfilesRepository, "findById">,
   logger?: Pick<Logger, "error">,
@@ -110,15 +113,25 @@ export const createWrappedReady = (
       }
 
       // After the bells, so anyone the email brings in finds theirs waiting.
-      // Remembered only once it went: without Resend it tries again tomorrow.
       const site = await repo.siteYear(year);
-      const { emailed } = await emails.broadcastNews({
-        kind: "wrapped",
-        year,
-        site,
-      });
-      if (emailed) await settings.setSetting(key, now.toISOString());
-      return { year, members: members.length, raised, emailed };
+      const done = { year, members: members.length, raised };
+      // Claimed before it goes, so a publish and the evening's run at once,
+      // or the run delivered twice, send one between them. Given back if it
+      // didn't go: without Resend it tries again tomorrow.
+      if (!(await settings.claimSetting(key, now.toISOString()))) {
+        return { ...done, emailed: false };
+      }
+      let emailed = false;
+      try {
+        ({ emailed } = await emails.broadcastNews({
+          kind: "wrapped",
+          year,
+          site,
+        }));
+      } finally {
+        if (!emailed) await settings.clearSetting(key);
+      }
+      return { ...done, emailed };
     },
 
     /** A bell for one member who has just logged a game, if that gives them

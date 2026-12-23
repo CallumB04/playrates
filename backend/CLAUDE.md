@@ -139,11 +139,16 @@ finishes signing up. Without VAPID keys nothing is pushed or offered.
 
 ## Scheduled jobs
 
-Vercel's plan allows two crons: `trending` (05:00 UTC) and `nudges` (17:00
-UTC) in `modules/games/cron.routes.ts`. New daily work becomes another part
-of one of them, through `partOf`, so one part failing doesn't stop the rest
-and the admins are emailed about it. The routes answer 404 without the right
-`CRON_SECRET`, compared in constant time.
+Each job is a route in `modules/games/cron.routes.ts`, a schedule in
+`vercel.json` (UTC) and a name in `JOB_NAMES` (`modules/admin/alerts.ts`); a
+test fails if one is missing. The function has 300 seconds. A failure emails
+the admins. The routes answer 404 without the right `CRON_SECRET`, compared
+in constant time.
+
+Vercel can deliver a run twice, or miss one, and never retries. So a job is
+safe to run twice at once: anything it sends is claimed first (`claimOnce`,
+`raiseOnce`, `claimSetting`). Usage is billed, so a job runs as often as its
+data changes, not more.
 
 ## When something goes wrong
 

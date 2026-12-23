@@ -140,6 +140,10 @@ export interface AdminRepository {
 
   getSetting<T>(key: string): Promise<T | null>;
   setSetting(key: string, value: unknown): Promise<void>;
+  /** Sets it only if it isn't set. Whether this call did: of two at once,
+   *  one. */
+  claimSetting(key: string, value: unknown): Promise<boolean>;
+  clearSetting(key: string): Promise<void>;
 
   serverErrors(
     before: number | undefined,
@@ -415,6 +419,20 @@ export const createAdminRepository = (db: Db): AdminRepository => ({
     const { error } = await db
       .from("admin_settings")
       .upsert({ key, value }, { onConflict: "key" });
+    if (error) throw error;
+  },
+
+  async claimSetting(key, value) {
+    const { data, error } = await db
+      .from("admin_settings")
+      .upsert({ key, value }, { onConflict: "key", ignoreDuplicates: true })
+      .select("key");
+    if (error) throw error;
+    return (data ?? []).length > 0;
+  },
+
+  async clearSetting(key) {
+    const { error } = await db.from("admin_settings").delete().eq("key", key);
     if (error) throw error;
   },
 

@@ -1,9 +1,9 @@
 import { timingSafeEqual } from "node:crypto";
-import { Router, type Request } from "express";
+import { Router, type Request, type Response } from "express";
 import { AppError } from "../../lib/AppError.js";
 import type { GamesProvider } from "../../providers/games/GamesProvider.js";
 import type { AdminRepository } from "../admin/admin.repository.js";
-import type { Alerts, JobFailure } from "../admin/alerts.js";
+import type { Alerts, JobFailure, JobName } from "../admin/alerts.js";
 import type { EmailService } from "../email/email.service.js";
 import type { ProgressService } from "../progress/progress.service.js";
 import type { WrappedReady } from "../wrapped/wrapped.ready.js";
@@ -34,16 +34,6 @@ const sameSecret = (given: string | undefined, expected: string): boolean => {
   return a.length === b.length && timingSafeEqual(a, b);
 };
 
-/** Runs one part of a job, noting a failure and letting the rest go on. */
-const partOf =
-  (req: Request, failures: JobFailure[]) =>
-  <T>(name: string, work: Promise<T>): Promise<T | null> =>
-    work.catch((error: unknown) => {
-      req.log?.error({ err: error }, `cron: ${name} failed`);
-      failures.push({ part: name, error });
-      return null;
-    });
-
 export const createCronRouter = ({
   provider,
   repo,
@@ -56,6 +46,31 @@ export const createCronRouter = ({
 }: Deps): Router => {
   const router = Router();
 
+  /** One run of a job. A part that fails is noted and the rest go on; then
+   *  the admins are told, and the answer is a 500, so it shows as failed in
+   *  Vercel's list too. */
+  const jobOf = (req: Request, res: Response, job: JobName) => {
+    const failures: JobFailure[] = [];
+    return {
+      part: <T>(name: string, work: Promise<T>): Promise<T | null> =>
+        work.catch((error: unknown) => {
+          req.log?.error({ err: error }, `cron: ${name} failed`);
+          failures.push({ part: name, error });
+          return null;
+        }),
+      finish: async (done: Record<string, unknown>) => {
+        await alerts.jobFailed(job, failures);
+        res
+          .status(failures.length > 0 ? 500 : 200)
+          .json(
+            failures.length > 0
+              ? { ...done, failed: failures.map((f) => f.part) }
+              : done,
+          );
+      },
+    };
+  };
+
   router.use((req, _res, next) => {
     if (
       !secret ||
@@ -66,55 +81,70 @@ export const createCronRouter = ({
     next();
   });
 
-  /* The daily job, and the daily email work with it: Vercel's free plan
-     has two crons. Each part fails alone, so a Resend outage doesn't stop
-     the trending list. */
+  /* Each job is its own cron, so a slow or failing one leaves the others
+     alone. Vercel can deliver a run twice or drop one, and never retries:
+     whatever a job sends is claimed first, so twice sends once. */
   router.get("/trending", async (req, res) => {
-    const startedAt = Date.now();
-    const failures: JobFailure[] = [];
-    const part = partOf(req, failures);
-
+    const { part, finish } = jobOf(req, res, "trending");
     const trending = await part(
       "Trending list",
       refreshTrending(provider, repo),
     );
+    await finish({ ...trending });
+  });
+
+  router.get("/releases", async (req, res) => {
+    const { part, finish } = jobOf(req, res, "releases");
     // Before the wishlist emails, so they go by the dates as they stand.
     const releases = await part(
       "Upcoming release dates",
       refreshUpcomingReleases(provider, repo),
-    );
-    const timesToBeat = await part(
-      "Times to beat",
-      refreshTimesToBeat(provider, repo),
     );
     const day = new Date().toISOString().slice(0, 10);
     const wishlist = await part(
       "Wishlist release emails",
       emails.sendWishlistReleases(day),
     );
-    // Inside the function's 60 seconds, with room to answer.
-    const audience = await part(
-      "News audience sync",
-      emails.reconcileAudience({ limit: 150, deadline: startedAt + 50_000 }),
-    );
-    await alerts.jobFailed("trending", failures);
-    if (failures[0]?.part === "Trending list") throw failures[0].error;
-    res.json({ ...trending, ...releases, ...timesToBeat, wishlist, audience });
+    await finish({ ...releases, wishlist });
   });
 
-  // Streaks about to go and tasks nearly done, in the inbox once a day,
-  // and Wrapped in its season. And the daily tidy, which the free plan has
-  // no third cron for.
-  router.get("/nudges", async (req, res) => {
-    const failures: JobFailure[] = [];
-    const part = partOf(req, failures);
+  router.get("/times-to-beat", async (req, res) => {
+    const { part, finish } = jobOf(req, res, "times-to-beat");
+    const timesToBeat = await part(
+      "Times to beat",
+      refreshTimesToBeat(provider, repo),
+    );
+    await finish({ ...timesToBeat });
+  });
 
+  router.get("/audience", async (req, res) => {
+    const { part, finish } = jobOf(req, res, "audience");
+    // Inside the function's 300 seconds, with room to answer.
+    const audience = await part(
+      "News audience sync",
+      emails.reconcileAudience({ limit: 400, deadline: Date.now() + 240_000 }),
+    );
+    await finish({ audience });
+  });
+
+  // Streaks about to go and tasks nearly done, in the inbox once a day.
+  router.get("/nudges", async (req, res) => {
+    const { part, finish } = jobOf(req, res, "nudges");
     const nudged = await part("Streak and task reminders", progress.nudge());
+    await finish({ ...nudged });
+  });
+
+  // Only has work in Wrapped's season, when publishing couldn't email.
+  router.get("/wrapped", async (req, res) => {
+    const { part, finish } = jobOf(req, res, "wrapped");
     const wrappedReady = await part("Wrapped is ready", wrapped.announce());
+    await finish({ wrapped: wrappedReady });
+  });
+
+  router.get("/tidy", async (req, res) => {
+    const { part, finish } = jobOf(req, res, "tidy");
     const pruned = await part("Tidying old logs", admin.pruneOldRows());
-    await alerts.jobFailed("nudges", failures);
-    if (!nudged) throw failures[0]!.error;
-    res.json({ ...nudged, wrapped: wrappedReady, pruned });
+    await finish({ pruned });
   });
 
   return router;

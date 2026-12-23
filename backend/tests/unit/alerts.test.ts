@@ -95,7 +95,9 @@ describe("job alerts", () => {
       "admin-1@playrates.test",
       "admin-2@playrates.test",
     ]);
-    expect(sent[0]!.subject).toBe("PlayRates alert: the morning job failed");
+    expect(sent[0]!.subject).toBe(
+      "PlayRates alert: the trending games job failed",
+    );
     expect(sent[0]!.text).toContain("Trending list: IGDB timed out");
   });
 
@@ -137,11 +139,11 @@ describe("job alerts", () => {
         code: "job_failed",
         method: "CRON",
         path: "/cron/trending",
-        message: "The morning job, Times to beat: statement timeout",
+        message: "The trending games job, Times to beat: statement timeout",
         stack: expect.stringContaining("statement timeout"),
       }),
       expect.objectContaining({
-        message: "The morning job, News audience sync: Resend is down",
+        message: "The trending games job, News audience sync: Resend is down",
         stack: null,
       }),
     ]);
@@ -220,7 +222,7 @@ describe("alertEmail", () => {
     const email = alertEmail(
       {
         kind: "job",
-        job: "The morning job",
+        job: "The trending games job",
         failures: [{ part: "Trending list", message: "<script>x</script>" }],
       },
       "https://playrates.test",

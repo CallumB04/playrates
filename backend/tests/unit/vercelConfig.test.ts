@@ -1,10 +1,11 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
+import { JOB_NAMES } from "../../src/modules/admin/alerts.js";
 
 const vercel = JSON.parse(
   readFileSync(new URL("../../../vercel.json", import.meta.url), "utf8"),
 ) as {
-  crons: { path: string }[];
+  crons: { path: string; schedule: string }[];
   rewrites: { source: string; destination: string }[];
   functions: Record<string, unknown>;
 };
@@ -21,6 +22,23 @@ describe("vercel.json", () => {
       const match = /^\/api\/cron\?job=([a-z-]+)$/.exec(path);
       expect(match, path).not.toBeNull();
       expect(cronRoutes).toContain(`router.get("/${match![1]}"`);
+    }
+  });
+
+  it("schedules every job the API has, each with a name for its alerts", () => {
+    const routes = [...cronRoutes.matchAll(/router\.get\("\/([a-z-]+)"/g)].map(
+      (m) => m[1]!,
+    );
+    const scheduled = vercel.crons.map((c) => c.path.split("job=")[1]!);
+    expect(new Set(scheduled)).toEqual(new Set(routes));
+    expect(new Set(Object.keys(JOB_NAMES))).toEqual(new Set(routes));
+  });
+
+  it("runs the jobs that message people once a day", () => {
+    for (const job of ["releases", "nudges", "wrapped"]) {
+      const runs = vercel.crons.filter((c) => c.path.endsWith(`job=${job}`));
+      expect(runs, job).toHaveLength(1);
+      expect(runs[0]!.schedule).toMatch(/^\d+ \d+ \* \* \*$/);
     }
   });
 

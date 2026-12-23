@@ -11,17 +11,37 @@
             "includeFiles": "{frontend/dist/index.html,node_modules/@fontsource/geist/files/geist-latin-*-normal.woff,node_modules/@fontsource/geist-mono/files/geist-mono-latin-*-normal.woff,node_modules/harfbuzzjs/hb.wasm}"
         },
         "api/cron.ts": {
-            "maxDuration": 60
+            "maxDuration": 300
         }
     },
     "crons": [
         {
+            "path": "/api/cron?job=tidy",
+            "schedule": "0 3 * * *"
+        },
+        {
             "path": "/api/cron?job=trending",
-            "schedule": "0 5 * * *"
+            "schedule": "0 5,13 * * *"
+        },
+        {
+            "path": "/api/cron?job=releases",
+            "schedule": "10 5 * * *"
+        },
+        {
+            "path": "/api/cron?job=times-to-beat",
+            "schedule": "20 5 * * *"
+        },
+        {
+            "path": "/api/cron?job=audience",
+            "schedule": "30 5 * * *"
         },
         {
             "path": "/api/cron?job=nudges",
             "schedule": "0 17 * * *"
+        },
+        {
+            "path": "/api/cron?job=wrapped",
+            "schedule": "10 17 * * *"
         }
     ],
     "rewrites": [
