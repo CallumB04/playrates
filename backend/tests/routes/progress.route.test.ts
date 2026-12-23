@@ -995,14 +995,6 @@ describe("nudges", () => {
     expect((await cron(app, "test-cron-secret")).body).toEqual({
       members: 4,
       raised: 1,
-      wrapped: { year: null, members: 0, raised: 0, emailed: false },
-      pruned: {
-        serverErrors: 0,
-        clientErrors: 0,
-        gameEvents: 0,
-        emailMessages: 0,
-        notifications: 0,
-      },
     });
     expect((await cron(app, "test-cron-secret")).body.raised).toBe(0);
 
@@ -1050,6 +1042,24 @@ describe("nudges", () => {
     });
     expect(email.sent[0]!.text).toContain("a shield will keep it going");
     expect(email.sent[0]!.headers?.["List-Unsubscribe"]).toBeDefined();
+  });
+
+  it("emails and raises a reminder once when the job is delivered twice at the same moment", async () => {
+    const { app, state, email } = atFriday();
+    const a = state.profiles.find((p) => p.id === USER_A)!;
+    a.timezone = "Europe/London";
+    a.email_prefs = { reminders: true };
+
+    await Promise.all([
+      cron(app, "test-cron-secret"),
+      cron(app, "test-cron-secret"),
+    ]);
+    await email.flush();
+
+    expect(email.sent).toHaveLength(1);
+    expect(
+      state.notifications.filter((n) => n.kind === "streak_at_risk"),
+    ).toHaveLength(1);
   });
 
   it("pushes a reminder once, and only to those who asked for reminders", async () => {

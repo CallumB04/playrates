@@ -5,6 +5,7 @@ import {
   baseSeed,
   buildExternalGame,
   buildGame,
+  buildGameLog,
   buildProfile,
 } from "../helpers/fixtures.js";
 import {
@@ -30,9 +31,13 @@ const seed = () => ({
   gamePlatforms: [],
 });
 
-const run = (app: Parameters<typeof request>[0], secret = "test-cron-secret") =>
+const run = (
+  app: Parameters<typeof request>[0],
+  secret = "test-cron-secret",
+  job = "trending",
+) =>
   request(app)
-    .get("/api/v1/cron/trending")
+    .get(`/api/v1/cron/${job}`)
     .set("Authorization", `Bearer ${secret}`);
 
 describe("trending from IGDB", () => {
@@ -75,14 +80,25 @@ describe("trending from IGDB", () => {
   });
 });
 
-describe("when the morning job fails", () => {
+describe("when a job fails", () => {
   const ADMIN = "33333333-3333-3333-3333-333333333333";
 
   it("emails the admins which part, and still runs the rest", async () => {
+    const today = new Date().toISOString().slice(0, 10);
     const base = seed();
     const { app, email } = buildTestApp({
       seed: {
         ...base,
+        games: [
+          buildGame({
+            id: 1,
+            title: "Out Today",
+            igdb_id: 10,
+            release_date: today,
+            synced_at: "2020-01-01T00:00:00.000Z",
+          }),
+        ],
+        gameLogs: [buildGameLog({ game_id: 1, status: "wishlist" })],
         profiles: [
           ...base.profiles,
           buildProfile({ id: ADMIN, username: "admin", is_admin: true }),
@@ -90,19 +106,49 @@ describe("when the morning job fails", () => {
       },
       provider: {
         ...provider([]),
-        trendingIds: vi.fn(async () => {
+        getByIds: vi.fn(async () => {
           throw new Error("IGDB timed out");
         }),
       },
     });
 
-    const response = await run(app);
+    const response = await run(app, undefined, "releases");
 
     expect(response.status).toBe(500);
+    expect(response.body).toEqual({
+      wishlist: { sent: 1 },
+      failed: ["Upcoming release dates"],
+    });
     const alert = email.sent.find((m) => m.subject.startsWith("PlayRates alert"));
-    expect(alert?.subject).toBe("PlayRates alert: the morning job failed");
-    expect(alert?.text).toContain("Trending list: IGDB timed out");
+    expect(alert?.subject).toBe("PlayRates alert: the release dates job failed");
+    expect(alert?.text).toContain("Upcoming release dates: IGDB timed out");
     expect(alert?.text).not.toContain("Wishlist release emails:");
+  });
+});
+
+describe("the tidy-up and news audience jobs", () => {
+  it("clears old logs", async () => {
+    const { app } = buildTestApp({ seed: seed() });
+    expect((await run(app, undefined, "tidy")).body).toEqual({
+      pruned: {
+        serverErrors: 0,
+        clientErrors: 0,
+        gameEvents: 0,
+        emailMessages: 0,
+        notifications: 0,
+      },
+    });
+  });
+
+  it("brings Resend's list into line with who wants news", async () => {
+    const { app, email } = buildTestApp({ seed: seed() });
+    const response = await run(app, undefined, "audience");
+    expect(response.body.audience).toMatchObject({ pending: 0, removed: 0 });
+    expect(response.body.audience.upserted).toBe(email.contacts.size);
+    expect(email.contacts.size).toBeGreaterThan(0);
+
+    const again = await run(app, undefined, "audience");
+    expect(again.body.audience).toMatchObject({ upserted: 0, pending: 0 });
   });
 });
 
@@ -168,13 +214,13 @@ describe("times to beat from IGDB", () => {
     ]),
   });
 
-  it("writes them in the morning job, and says how many changed", async () => {
+  it("writes them in their daily job, and says how many changed", async () => {
     const { app, state } = buildTestApp({
       seed: timesSeed(),
       provider: withTimes(),
     });
 
-    const response = await run(app);
+    const response = await run(app, undefined, "times-to-beat");
 
     // Endless keeps its rushed time; Not out gets nothing.
     expect(response.body).toMatchObject({ timesToBeat: 4 });
@@ -183,12 +229,12 @@ describe("times to beat from IGDB", () => {
       time_to_beat_completely: 18_000,
       time_to_beat_sort: 7_200,
     });
-    expect((await run(app)).body).toMatchObject({ timesToBeat: 0 });
+    expect((await run(app, undefined, "times-to-beat")).body).toMatchObject({ timesToBeat: 0 });
   });
 
   it("hands a game's times out in hours, with a zero as no time", async () => {
     const { app } = buildTestApp({ seed: timesSeed(), provider: withTimes() });
-    await run(app);
+    await run(app, undefined, "times-to-beat");
 
     const game = await request(app).get("/api/v1/games/1");
 
@@ -204,7 +250,7 @@ describe("times to beat from IGDB", () => {
 
   it("sorts the library by them, leaving out games without a settled time", async () => {
     const { app } = buildTestApp({ seed: timesSeed(), provider: withTimes() });
-    await run(app);
+    await run(app, undefined, "times-to-beat");
 
     const titles = async (sort: string) =>
       (await request(app).get(`/api/v1/games?sort=${sort}`)).body.data.map(
@@ -344,7 +390,7 @@ describe("upcoming release dates", () => {
       provider: { ...provider([]), getByIds },
     });
 
-    const response = await run(app);
+    const response = await run(app, undefined, "releases");
 
     expect(response.body).toMatchObject({ releases: 1 });
     // Not one out years ago, nor one read from IGDB just now.

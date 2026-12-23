@@ -320,6 +320,16 @@ export const createInMemoryAdmin = (state: InMemoryState): AdminRepository => {
       settings.set(key, value);
     },
 
+    async claimSetting(key, value) {
+      if (settings.has(key)) return false;
+      settings.set(key, value);
+      return true;
+    },
+
+    async clearSetting(key) {
+      settings.delete(key);
+    },
+
     async serverErrors(before, limit) {
       return page(state.serverErrors, before, limit).map((row) => ({
         ...row,

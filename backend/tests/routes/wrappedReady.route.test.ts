@@ -97,7 +97,7 @@ const setup = () => {
   const cron = async (app: Express = built.app) =>
     (
       await request(app)
-        .get("/api/v1/cron/nudges")
+        .get("/api/v1/cron/wrapped")
         .set("Authorization", "Bearer test-cron-secret")
     ).body;
   const send = async (app: Express = built.app) =>

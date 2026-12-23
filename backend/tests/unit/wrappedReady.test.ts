@@ -43,6 +43,14 @@ const build = (members: string[], { emailed = true, sent = true } = {}) => {
       async setSetting(key, value) {
         settings.set(key, value);
       },
+      async claimSetting(key, value) {
+        if (settings.has(key)) return false;
+        settings.set(key, value);
+        return true;
+      },
+      async clearSetting(key) {
+        settings.delete(key);
+      },
     },
     {
       async broadcastNews(content) {
@@ -113,6 +121,20 @@ describe("createWrappedReady", () => {
     ]);
     expect(settings.get(wrappedBroadcastKey(2026))).toBe(
       "2026-12-10T17:00:00.000Z",
+    );
+  });
+
+  it("broadcasts once between runs that overlap", async () => {
+    const { ready, broadcasts } = build(["member-0"]);
+    const at = new Date("2026-12-10T17:00:00Z");
+    const runs = await Promise.all([
+      ready.announce(at),
+      ready.announce(at),
+      ready.publish(at),
+    ]);
+    expect(broadcasts).toHaveLength(1);
+    expect(runs.slice(0, 2).map((r) => "raised" in r && r.emailed)).toContain(
+      true,
     );
   });
 

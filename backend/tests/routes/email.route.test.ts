@@ -218,11 +218,31 @@ describe("emails from what happens in the app", () => {
       },
     });
     const response = await request(app)
-      .get("/api/v1/cron/trending")
+      .get("/api/v1/cron/releases")
       .set("Authorization", "Bearer test-cron-secret");
     expect(response.status).toBe(200);
     expect(response.body.wishlist).toEqual({ sent: 1 });
     expect(email.sent[0]!.subject).toBe("Out Today is out today");
+  });
+
+  it("emails a release once when the job is delivered twice at the same moment", async () => {
+    const today = new Date().toISOString().slice(0, 10);
+    const { app, email } = buildTestApp({
+      seed: {
+        ...baseSeed(),
+        games: [buildGame({ id: 1, title: "Out Today", release_date: today })],
+        gameLogs: [buildGameLog({ status: "wishlist" })],
+      },
+    });
+    const run = () =>
+      request(app)
+        .get("/api/v1/cron/releases")
+        .set("Authorization", "Bearer test-cron-secret");
+    const both = await Promise.all([run(), run()]);
+    await run();
+
+    expect(both.map((r) => r.status)).toEqual([200, 200]);
+    expect(email.sent).toHaveLength(1);
   });
 });
 

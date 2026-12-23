@@ -620,13 +620,15 @@ export const createEmailService = ({
           unsubscribe: RESEND_UNSUBSCRIBE,
           settings: settingsUrl,
         });
+        // Read first: once it has gone, nothing may fail and have it resent.
+        const recipients = await newsRecipients();
         const broadcastId = await audience.broadcast({
           name: email.subject,
           ...email,
         });
         await logBroadcast(
           content.kind,
-          (await newsRecipients()).map((member) => ({
+          recipients.map((member) => ({
             userId: member.id,
             message: { to: member.email, ...email },
           })),

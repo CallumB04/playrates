@@ -18,7 +18,7 @@ export interface JobFailure {
  *  until they next opened Health. Never throws: it runs where something
  *  has already gone wrong. */
 export interface Alerts {
-  jobFailed(job: string, failures: JobFailure[]): Promise<void>;
+  jobFailed(job: JobName, failures: JobFailure[]): Promise<void>;
   /** After an error is kept: says so, once, when they are coming fast. */
   errorRecorded(kind: ErrorKind): Promise<void>;
 }
@@ -33,10 +33,17 @@ const QUIET_MS = 6 * HOUR_MS;
 // Counting on every error would double the load while errors pour in.
 const CHECK_EVERY_MS = 60_000;
 
-export const JOB_NAMES: Record<string, string> = {
-  trending: "The morning job",
-  nudges: "The evening job",
-};
+export const JOB_NAMES = {
+  trending: "The trending games job",
+  releases: "The release dates job",
+  "times-to-beat": "The times to beat job",
+  audience: "The news audience job",
+  nudges: "The reminders job",
+  wrapped: "The Wrapped job",
+  tidy: "The tidy-up job",
+} as const;
+
+export type JobName = keyof typeof JOB_NAMES;
 
 export const createAlerts = ({
   admin,
@@ -97,7 +104,7 @@ export const createAlerts = ({
           code: "job_failed",
           method: "CRON",
           path: `/cron/${job}`,
-          message: `${JOB_NAMES[job] ?? job}, ${part}: ${errorText(error)}`,
+          message: `${JOB_NAMES[job]}, ${part}: ${errorText(error)}`,
           requestId: null,
           userId: null,
           stack: error instanceof Error ? (error.stack ?? null) : null,
@@ -106,7 +113,7 @@ export const createAlerts = ({
       try {
         await send({
           kind: "job",
-          job: JOB_NAMES[job] ?? job,
+          job: JOB_NAMES[job],
           failures: failures.map((f) => ({
             part: f.part,
             message: errorText(f.error),
