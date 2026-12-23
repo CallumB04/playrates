@@ -6,7 +6,6 @@ import type { AdminRepository } from "../admin/admin.repository.js";
 import type { Alerts, JobFailure, JobName } from "../admin/alerts.js";
 import type { EmailService } from "../email/email.service.js";
 import type { ProgressService } from "../progress/progress.service.js";
-import type { WrappedReady } from "../wrapped/wrapped.ready.js";
 import type { GamesRepository } from "./games.repository.js";
 import { refreshTimesToBeat } from "./timeToBeat.js";
 import { refreshTrending } from "./trending.js";
@@ -16,7 +15,6 @@ interface Deps {
   provider: GamesProvider;
   repo: GamesRepository;
   progress: Pick<ProgressService, "nudge">;
-  wrapped: WrappedReady;
   emails: Pick<EmailService, "sendWishlistReleases" | "reconcileAudience">;
   admin: Pick<AdminRepository, "pruneOldRows">;
   alerts: Pick<Alerts, "jobFailed">;
@@ -38,7 +36,6 @@ export const createCronRouter = ({
   provider,
   repo,
   progress,
-  wrapped,
   emails,
   admin,
   alerts,
@@ -132,13 +129,6 @@ export const createCronRouter = ({
     const { part, finish } = jobOf(req, res, "nudges");
     const nudged = await part("Streak and task reminders", progress.nudge());
     await finish({ ...nudged });
-  });
-
-  // Only has work in Wrapped's season, when publishing couldn't email.
-  router.get("/wrapped", async (req, res) => {
-    const { part, finish } = jobOf(req, res, "wrapped");
-    const wrappedReady = await part("Wrapped is ready", wrapped.announce());
-    await finish({ wrapped: wrappedReady });
   });
 
   router.get("/tidy", async (req, res) => {

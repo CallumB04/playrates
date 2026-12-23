@@ -24,7 +24,7 @@ export const WRAPPED_READY_BATCH = 500;
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
-/** One per member and year, so the daily run never tells anyone twice. */
+/** One per member and year, so nobody is told twice. */
 export const wrappedReadyKey = (year: number): string => `wrapped:${year}`;
 
 /** Where an admin's publishing is remembered. Until it's there, a year's
@@ -53,9 +53,9 @@ export interface Announced {
 
 /**
  * Tells members their Wrapped is ready, once, when an admin publishes it: a
- * bell for each one eligible, and one news broadcast. The evening's run only
- * finishes a publish whose email didn't go. Anyone who becomes eligible later
- * is told as they log the game that does it. The broadcast isn't per
+ * bell for each one eligible, and one news broadcast. Only an admin's press
+ * sends it, never a scheduled job. Anyone who becomes eligible later is told
+ * as they log the game that does it. The broadcast isn't per
  * member, so it's outside the daily email cap and reaches everyone with
  * news on.
  */
@@ -115,9 +115,8 @@ export const createWrappedReady = (
       // After the bells, so anyone the email brings in finds theirs waiting.
       const site = await repo.siteYear(year);
       const done = { year, members: members.length, raised };
-      // Claimed before it goes, so a publish and the evening's run at once,
-      // or the run delivered twice, send one between them. Given back if it
-      // didn't go: without Resend it tries again tomorrow.
+      // Claimed before it goes, so two presses at once send one between
+      // them. Given back if it didn't go, for the admin to send again.
       if (!(await settings.claimSetting(key, now.toISOString()))) {
         return { ...done, emailed: false };
       }
@@ -157,8 +156,8 @@ export const createWrappedReady = (
       ]);
     },
 
-    /** The admin's publishing: remembered, then announced at once rather
-     *  than at the evening's run. Publishing again changes nothing. */
+    /** The admin's publishing: remembered, then announced at once.
+     *  Publishing again only sends an email that didn't go. */
     async publish(now = new Date()) {
       const year = wrappedYearAt(now);
       if (year === null) {
@@ -172,7 +171,7 @@ export const createWrappedReady = (
         await settings.setSetting(key, now.toISOString());
       }
       // A failed email is logged, not thrown: the bells have gone and the
-      // publishing is kept, and the evening's run tries the email again.
+      // publishing is kept, and the admin can press again for the email.
       try {
         await ready.announce(now);
       } catch (error) {
