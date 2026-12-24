@@ -206,7 +206,7 @@ const Patches = ({
                 <ShowMoreToggle
                     open={false}
                     onToggle={() => setAll(true)}
-                    moreLabel={`Show ${formatCountOf(more, "earlier update")}`}
+                    moreLabel={`Show ${formatCountOf(more, "earlier version")}`}
                     className="self-start"
                 />
             )}

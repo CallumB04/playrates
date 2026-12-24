@@ -112,7 +112,7 @@ describe("PatchNotesThread", () => {
                     ) & Node.DOCUMENT_POSITION_FOLLOWING
             ).toBeTruthy();
             await userEvent.click(
-                screen.getByRole("button", { name: "Show 2 earlier updates" })
+                screen.getByRole("button", { name: "Show 2 earlier versions" })
             );
             expect(lines()).toHaveLength(5);
         });

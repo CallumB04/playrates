@@ -103,6 +103,12 @@ export const createCommunityService = (
     (hidden: Set<string>) =>
     <T extends { author_id: string | null }>(row: T): boolean =>
       !row.author_id || !hidden.has(row.author_id);
+  /** The same, inside a thread. The patch notes are PlayRates' own, so
+   *  blocking whoever writes them doesn't take them away. */
+  const visibleIn = (
+    thread: Pick<ThreadCardRow, "subject_kind">,
+    hidden: Set<string>,
+  ) => (thread.subject_kind === "patch_notes" ? () => true : visibleTo(hidden));
 
   /** Cards without the faces of anyone hidden from the viewer. */
   const cardsOf = async (
@@ -169,7 +175,7 @@ export const createCommunityService = (
     ]);
     if (
       (thread.game_has_sexual_content && !profile?.show_sexual_content) ||
-      !visibleTo(hidden)(thread)
+      !visibleIn(thread, hidden)(thread)
     ) {
       throw AppError.notFound("Thread");
     }
@@ -529,7 +535,7 @@ export const createCommunityService = (
         viewerId &&
           notifications.markReadByKey(viewerId, followedThreadKey(threadId)),
       ]);
-      const rows = messages.filter(visibleTo(hidden));
+      const rows = messages.filter(visibleIn(thread, hidden));
       const viewer = await viewerFor(viewerId, thread, rows, {
         hidden,
         profile,
@@ -819,8 +825,11 @@ export const createCommunityService = (
       reaction?: string,
     ): Promise<VoteResult> {
       const message = await requireMessage(messageId);
-      await requireVisibleThread(message.thread_id, userId);
-      if (!visibleTo(await hiddenFor(userId))(message)) {
+      const { thread: within, hidden } = await requireVisibleThread(
+        message.thread_id,
+        userId,
+      );
+      if (!visibleIn(within, hidden)(message)) {
         throw AppError.notFound("Message");
       }
       if (message.author_id === userId) {

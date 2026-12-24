@@ -317,6 +317,43 @@ describe("community cards across a block", () => {
     }
   });
 
+  it.each(BOTH_WAYS)(
+    "still shows the patch notes the other wrote, for %s",
+    async (_, viewer, author) => {
+      const { app } = buildTestApp({
+        seed: seed({
+          communityThreads: [
+            buildThread({
+              id: 9,
+              subject_kind: "patch_notes",
+              game_id: null,
+              author_id: author,
+            }),
+          ],
+          communityMessages: [
+            buildMessage({
+              id: 90,
+              thread_id: 9,
+              author_id: author,
+              is_opening: true,
+            }),
+            buildMessage({ id: 91, thread_id: 9, author_id: author }),
+          ],
+        }),
+      });
+      for (const path of ["", "?limit=10"]) {
+        const body = await get(app, `/community/threads/9${path}`, viewer);
+        expect(body.messages.map((m: { id: number }) => m.id)).toEqual([
+          90, 91,
+        ]);
+      }
+      const reacted = await request(app)
+        .post("/api/v1/community/messages/91/vote")
+        .set("Authorization", authHeader(viewer));
+      expect(reacted.status).toBe(200);
+    },
+  );
+
   it("tells nobody about a thread the block keeps from them", async () => {
     const { app, state, email } = buildTestApp({
       seed: {
