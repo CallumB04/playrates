@@ -1,7 +1,6 @@
-import { lazy, Suspense, useState } from "react";
+import { Suspense, useState } from "react";
 import { useLocation } from "react-router-dom";
-
-const LazyFeedbackPopup = lazy(() => import("./FeedbackPopup"));
+import { LazyFeedbackPopup } from "./lazyFeedbackPopup";
 
 /** The feedback box, held by whatever opens it so it outlives a menu
  *  closing. It keeps the page it was opened on. */

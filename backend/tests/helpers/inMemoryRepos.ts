@@ -708,7 +708,7 @@ export const createInMemoryRepos = (
               profiles: {
                 username: p.username,
                 avatar_url: p.avatar_url,
-                accent: p.accent,
+                accent: p.accent ?? "indigo",
               },
             };
           }),
