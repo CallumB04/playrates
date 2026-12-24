@@ -6,6 +6,7 @@ import {
   badgeTokens,
   badgeXp,
   CARD_THEME_KEYS,
+  dealQuests,
   FRAME_KEYS,
   HABIT_WEEKS,
   levelFor,
@@ -17,7 +18,7 @@ import {
   NAME_FONT_KEYS,
   NO_FRAME,
   questCount,
-  questsFor,
+  questsOf,
   REACTION_KEYS,
   REFERRAL,
   SETUP_REWARD,
@@ -55,6 +56,7 @@ import {
   type Shop,
   type StreakWeek,
   type StyleInput,
+  type TaskFacts,
   type XpRule,
 } from "@playrates/shared";
 import { AppError } from "../../lib/AppError.js";
@@ -100,8 +102,10 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 interface Deal {
   quests: QuestDef[];
   swaps: QuestSwap[];
-  habits: Record<string, number>;
 }
+
+/** Joined within this long before a period, it's still their first. */
+const NEWCOMER_MS = 14 * 24 * 60 * 60 * 1000;
 
 const ALL_BADGES = BADGES as readonly BadgeDef[];
 
@@ -233,30 +237,58 @@ export const createProgressService = (
     };
   };
 
-  /** This period's tasks: dealt from what the member did in the weeks
-   *  before it, which can't change during it, then any swap. */
-  const dealOf = async (userId: string, period: Period): Promise<Deal> => {
+  /** What a deal is made from: the weeks before the period, and what suits
+   *  the member now. No facts for a period that began before the new tasks
+   *  did, which is dealt from the old ones. */
+  const dealtFrom = async (
+    userId: string,
+    period: Period,
+  ): Promise<{ habits: Record<string, number>; facts: TaskFacts | null }> => {
     const habitsFrom = new Date(
       Date.parse(period.start) - HABIT_WEEKS * 7 * DAY_MS,
     ).toISOString();
-    const [habits, swaps] = await Promise.all([
-      repo.countSources(userId, habitsFrom, period.start),
-      period.kind === "week" ? repo.swaps(userId, period.key) : [],
+    const [habits, row] = await Promise.all([
+      repo.countTasks(userId, habitsFrom, period.start),
+      repo.taskFacts(userId),
     ]);
+    const start = Date.parse(period.start);
+    if (start < Date.parse(row.newFrom)) return { habits, facts: null };
+    const { joinedAt, newFrom: _, ...counts } = row;
     return {
-      quests: questsFor(userId, period, { habits, swaps }),
-      swaps,
       habits,
+      facts: {
+        ...counts,
+        newcomer: Date.parse(joinedAt) >= start - NEWCOMER_MS,
+      },
     };
   };
 
-  /** The dealt tasks, counted from the ledger. */
+  /** This period's tasks: dealt on the first visit and kept, then any
+   *  swap. */
+  const dealOf = async (userId: string, period: Period): Promise<Deal> => {
+    const [kept, swaps] = await Promise.all([
+      repo.taskDeal(userId, period.key),
+      period.kind === "week" ? repo.swaps(userId, period.key) : [],
+    ]);
+    const keys =
+      kept ??
+      (await repo.keepDeal(
+        userId,
+        period.key,
+        dealQuests(userId, period, await dealtFrom(userId, period)).map(
+          (q) => q.key,
+        ),
+      ));
+    return { quests: questsOf(keys, swaps), swaps };
+  };
+
+  /** The dealt tasks, counted. */
   const questStates = async (
     userId: string,
     period: Period,
     deal: Deal,
   ): Promise<QuestState[]> => {
-    const counts = await repo.countSources(userId, period.start, period.end);
+    const counts = await repo.countTasks(userId, period.start, period.end);
     return deal.quests.map((q, slot) => {
       const count = questCount(q, counts);
       return {
@@ -601,12 +633,12 @@ export const createProgressService = (
       if (swapsLeft(deal) === 0) throw used();
       const current = deal.quests[slot];
       if (!current) throw AppError.notFound("Task");
-      const counts = await repo.countSources(userId, week.start, week.end);
+      const counts = await repo.countTasks(userId, week.start, week.end);
       if (questCount(current, counts) >= current.target) {
         throw AppError.conflict("conflict", "That task is done already");
       }
       const next = swapQuest(userId, week, deal.quests, slot, {
-        habits: deal.habits,
+        ...(await dealtFrom(userId, week)),
         counts,
       });
       if (!next)
@@ -631,7 +663,7 @@ export const createProgressService = (
       now = new Date(),
     ): Promise<{ members: number; raised: number }> {
       const since = new Date(now.getTime() - NUDGE_ACTIVE_DAYS * DAY_MS);
-      const members = await repo.nudgeCandidates(
+      const members = await repo.nudgeMembers(
         since.toISOString(),
         now.toISOString(),
       );

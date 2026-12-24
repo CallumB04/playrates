@@ -790,8 +790,40 @@ export const periodsFor = (
 
 /* ---------------------------------------------------------------- quests */
 
-/** The XP sources a quest counts. Each matching ledger row in the period
- *  is one step, whatever XP it carried after the daily caps. */
+/** What a member has when their tasks are dealt, so none asks for something
+ *  they can't do or wouldn't. */
+export interface TaskFacts {
+  /** Played games without a rating. */
+  unrated: number;
+  /** Ratings they've ever given. */
+  rated: number;
+  /** Games marked played that don't say how it went. */
+  unsaid: number;
+  playing: number;
+  /** Mastered at least one. */
+  mastered: boolean;
+  /** Has a review, a post or a list for someone to react to. */
+  shared: boolean;
+  friends: number;
+  /** Joined this month, or just before it. */
+  newcomer: boolean;
+}
+
+/** Nobody in particular: every task that suits anyone. */
+export const NO_FACTS: TaskFacts = {
+  unrated: 0,
+  rated: 0,
+  unsaid: 0,
+  playing: 0,
+  mastered: false,
+  shared: false,
+  friends: 0,
+  newcomer: false,
+};
+
+/** The sources a quest counts: the XP ledger's, and three the ledger has no
+ *  row for (`log`, `ending` and `list_add`, see count_task_sources). Each
+ *  match in the period is one step, whatever XP it carried. */
 export interface QuestDef {
   key: string;
   label: string;
@@ -799,9 +831,151 @@ export interface QuestDef {
   sources: readonly string[];
   target: number;
   xp: number;
+  /** Who it can be dealt to; anyone without it. */
+  suits?: (facts: TaskFacts) => boolean;
+  /** Who it should come up less often for. */
+  rarely?: (facts: TaskFacts) => boolean;
 }
 
+/** From here a member has friends enough that "make a friend" is rare. */
+const SEVERAL_FRIENDS = 5;
+
 export const QUESTS = [
+  {
+    key: "w_log1",
+    label: "Log a game or update a log",
+    period: "week",
+    sources: ["log"],
+    target: 1,
+    xp: 50,
+  },
+  {
+    key: "w_rate1",
+    label: "Rate a game",
+    period: "week",
+    sources: ["rate"],
+    target: 1,
+    xp: 45,
+    suits: (f) => f.unrated > 0,
+  },
+  {
+    key: "w_share1",
+    label: "Post in the community or write a review",
+    period: "week",
+    sources: ["thread", "reply", "review_short", "review_long"],
+    target: 1,
+    xp: 50,
+  },
+  {
+    key: "w_shelve1",
+    label: "Add a game to your backlog or wishlist",
+    period: "week",
+    sources: ["shelve"],
+    target: 1,
+    xp: 30,
+  },
+  {
+    key: "w_listed1",
+    label: "Add a game to a list",
+    period: "week",
+    sources: ["list_add"],
+    target: 1,
+    xp: 60,
+  },
+  {
+    key: "w_ending2",
+    label: "Say how it went for 2 games you’ve played",
+    period: "week",
+    sources: ["ending"],
+    target: 2,
+    xp: 45,
+    suits: (f) => f.unsaid >= 2,
+  },
+  {
+    key: "m_finish1",
+    label: "Finish a game",
+    period: "month",
+    sources: ["finish"],
+    target: 1,
+    xp: 150,
+    suits: (f) => f.playing > 0,
+  },
+  {
+    key: "m_review1",
+    label: "Write a review",
+    period: "month",
+    sources: ["review_short", "review_long"],
+    target: 1,
+    xp: 150,
+  },
+  {
+    key: "m_post1",
+    label: "Post in the community",
+    period: "month",
+    sources: ["thread", "reply"],
+    target: 1,
+    xp: 125,
+  },
+  {
+    key: "m_play2",
+    label: "Log 2 games you’ve played",
+    period: "month",
+    sources: ["play"],
+    target: 2,
+    xp: 125,
+    suits: (f) => !f.newcomer,
+  },
+  // Someone new has years of games to add.
+  {
+    key: "m_play8",
+    label: "Log 8 games you’ve played",
+    period: "month",
+    sources: ["play"],
+    target: 8,
+    xp: 125,
+    suits: (f) => f.newcomer,
+  },
+  {
+    key: "m_rate2",
+    label: "Rate 2 games",
+    period: "month",
+    sources: ["rate"],
+    target: 2,
+    xp: 125,
+    suits: (f) => f.unrated >= 2,
+  },
+  {
+    key: "m_upvotes3",
+    label: "Get 3 reactions or loves on your reviews, posts or lists",
+    period: "month",
+    sources: ["review_upvote", "post_upvote", "list_upvote"],
+    target: 3,
+    xp: 125,
+    suits: (f) => f.shared,
+  },
+  {
+    key: "m_friend",
+    label: "Make a friend",
+    period: "month",
+    sources: ["friend"],
+    target: 1,
+    xp: 125,
+    rarely: (f) => f.friends >= SEVERAL_FRIENDS,
+  },
+  {
+    key: "m_master1",
+    label: "Master a game",
+    period: "month",
+    sources: ["master"],
+    target: 1,
+    xp: 175,
+    suits: (f) => f.mastered,
+  },
+] as const satisfies readonly QuestDef[];
+
+/** The tasks before v1.2.1, for the names of ones already done and for the
+ *  week and month it arrived in, which keep the set they started with. */
+export const OLD_QUESTS: readonly QuestDef[] = [
   {
     key: "w_rate3",
     label: "Rate 3 games",
@@ -922,9 +1096,12 @@ export const QUESTS = [
     target: 1,
     xp: 175,
   },
-] as const satisfies readonly QuestDef[];
+];
 
-export type QuestKey = (typeof QUESTS)[number]["key"];
+/** Every task there is or has been, for looking one up by its key. */
+export const questDef = (key: string): QuestDef | undefined =>
+  (QUESTS as readonly QuestDef[]).find((q) => q.key === key) ??
+  OLD_QUESTS.find((q) => q.key === key);
 
 /** A small, stable hash, so a member's quests are the same all period. */
 const hash = (text: string): number => {
@@ -952,12 +1129,14 @@ const draw = (
   pool: readonly QuestDef[],
   seed: string,
   habits: SourceCounts,
+  facts: TaskFacts,
 ): QuestDef | undefined => {
   let best: QuestDef | undefined;
   let bestScore = -1;
   for (const q of pool) {
     const u = (hash(`${seed}:${q.key}`) + 1) / 4294967297;
-    const weight = 1 + Math.log2(1 + habitOf(q, habits));
+    const weight =
+      (1 + Math.log2(1 + habitOf(q, habits))) * (q.rarely?.(facts) ? 0.25 : 1);
     const score = u ** (1 / weight);
     if (score > bestScore) {
       best = q;
@@ -985,35 +1164,57 @@ export interface QuestSwap {
   quest: string;
 }
 
+/** The tasks a member could be dealt this period. */
+const poolFor = (
+  kind: Period["kind"],
+  facts: TaskFacts | null,
+): readonly QuestDef[] =>
+  (facts ? (QUESTS as readonly QuestDef[]) : OLD_QUESTS).filter(
+    (q) => q.period === kind && (!facts || !q.suits || q.suits(facts)),
+  );
+
 /**
- * This period's tasks for a member: 3 a week, 3 a month. Two lean towards
- * what they've done over the last few weeks and the third is something
- * they haven't, so the set fits them without being only more of the same.
- * The habits are read from before the period starts, so the set holds
- * still all period; a swap made this period then takes its slot.
+ * This period's tasks for a member: 3 a week, 3 a month, each one they can
+ * do. Two lean towards what they've done over the last few weeks and the
+ * third is something they haven't, so the set fits them without being only
+ * more of the same. Someone who has never rated a game is asked to first.
+ * What suits a member changes as they do it, so the set is dealt once and
+ * kept (task_deals). Without facts it deals from the old tasks.
  */
-export const questsFor = (
+export const dealQuests = (
   userId: string,
   period: Period,
-  {
-    habits = {},
-    swaps = [],
-  }: { habits?: SourceCounts; swaps?: QuestSwap[] } = {},
+  { habits = {}, facts }: { habits?: SourceCounts; facts: TaskFacts | null },
 ): QuestDef[] => {
-  const pool = (QUESTS as readonly QuestDef[]).filter(
-    (q) => q.period === period.kind,
-  );
+  const pool = poolFor(period.kind, facts);
   const usual = pool.filter((q) => habitOf(q, habits) > 0);
   const other = pool.filter((q) => habitOf(q, habits) === 0);
   const dealt: QuestDef[] = [];
-  for (const slot of [0, 1, 2]) {
+  if (facts && facts.rated === 0) {
+    const first = pool.find((q) => q.key === "w_rate1");
+    if (first) dealt.push(first);
+  }
+  for (let slot = dealt.length; slot < 3; slot++) {
     const left = (list: QuestDef[]) => list.filter((q) => !dealt.includes(q));
     const [first, second] = slot < 2 ? [usual, other] : [other, usual];
     const from = left(first).length > 0 ? left(first) : left(second);
-    dealt.push(draw(from, `${userId}:${period.key}:${slot}`, habits)!);
+    dealt.push(
+      draw(from, `${userId}:${period.key}:${slot}`, habits, facts ?? NO_FACTS)!,
+    );
   }
+  return dealt;
+};
+
+/** A kept deal as its tasks, with any swap made since in its slot. */
+export const questsOf = (
+  keys: readonly string[],
+  swaps: readonly QuestSwap[] = [],
+): QuestDef[] => {
+  const dealt = keys
+    .map(questDef)
+    .filter((q): q is QuestDef => q !== undefined);
   for (const swap of swaps) {
-    const quest = pool.find((q) => q.key === swap.quest);
+    const quest = questDef(swap.quest);
     if (quest && dealt[swap.slot] && !dealt.includes(quest))
       dealt[swap.slot] = quest;
   }
@@ -1033,10 +1234,15 @@ export const swapQuest = (
   {
     habits = {},
     counts = {},
-  }: { habits?: SourceCounts; counts?: SourceCounts } = {},
+    facts,
+  }: {
+    habits?: SourceCounts;
+    counts?: SourceCounts;
+    facts: TaskFacts | null;
+  },
 ): QuestDef | null => {
-  const fresh = (QUESTS as readonly QuestDef[]).filter(
-    (q) => q.period === period.kind && !dealt.some((d) => d.key === q.key),
+  const fresh = poolFor(period.kind, facts).filter(
+    (q) => !dealt.some((d) => d.key === q.key),
   );
   const open = fresh.filter((q) => questCount(q, counts) < q.target);
   return (
@@ -1044,6 +1250,7 @@ export const swapQuest = (
       open.length > 0 ? open : fresh,
       `${userId}:${period.key}:swap:${slot}`,
       habits,
+      facts ?? NO_FACTS,
     ) ?? null
   );
 };

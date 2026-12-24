@@ -3,7 +3,8 @@ import request from "supertest";
 import type { Express } from "express";
 import {
   playerCardVersion,
-  QUESTS,
+  OLD_QUESTS,
+  questDef,
   REFERRAL,
   SETUP_REWARD,
   xpForLevel,
@@ -185,7 +186,7 @@ describe("progress", () => {
       key: string;
       target: number;
     };
-    const def = QUESTS.find((q) => q.key === quest.key)!;
+    const def = questDef(quest.key)!;
     for (let i = 0; i < quest.target; i++)
       await xp(USER_A, def.sources[0]!, `step:${i}`);
 
@@ -204,7 +205,7 @@ describe("progress", () => {
     const { progress, xp, repos } = setup();
     await xp(USER_A, "rate", "rate:1");
     const quest = (await progress()).quests.week[0] as { key: string };
-    const def = QUESTS.find((q) => q.key === quest.key)!;
+    const def = questDef(quest.key)!;
     for (let i = 0; i < def.target; i++)
       await xp(USER_A, def.sources[0]!, `again:${i}`);
     const first = await progress();
@@ -384,7 +385,7 @@ describe("tasks", () => {
     const { progress, xp } = setup();
     const before = await progress();
     const task = before.quests.week[0] as { key: string; target: number };
-    const def = QUESTS.find((q) => q.key === task.key)!;
+    const def = questDef(task.key)!;
     for (let i = 0; i < task.target; i++)
       await xp(USER_A, def.sources[0]!, `step:${i}`);
 
@@ -400,7 +401,7 @@ describe("tokens said once", () => {
     const { progress, xp } = setup();
     const before = await progress();
     const task = before.quests.week[0] as { key: string };
-    const def = QUESTS.find((q) => q.key === task.key)!;
+    const def = questDef(task.key)!;
     for (let i = 0; i < def.target; i++)
       await xp(USER_A, def.sources[0]!, `step:${i}`);
 
@@ -821,6 +822,52 @@ describe("account data", () => {
   });
 });
 
+describe("dealing tasks", () => {
+  afterEach(() => vi.useRealTimers());
+
+  it("keeps the set it dealt as what suits a member changes", async () => {
+    const { progress, state } = setup();
+    state.taskFacts.set(USER_A, { unrated: 1 });
+    const before = (await progress()).quests.week.map(
+      (q: { key: string }) => q.key,
+    );
+    expect(before[0]).toBe("w_rate1");
+    state.taskFacts.set(USER_A, { unrated: 0, rated: 1 });
+    expect(
+      (await progress()).quests.week.map((q: { key: string }) => q.key),
+    ).toEqual(before);
+  });
+
+  it("starts the new tasks with a new week, not halfway through one", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2026-10-28T12:00:00Z"));
+    const { app, progress, state } = setup();
+    state.taskFacts.set(USER_A, { newFrom: "2026-10-27T09:00:00Z" });
+    const old = OLD_QUESTS.map((q) => q.key);
+    const isOld = (q: { key: string }) => old.includes(q.key);
+
+    expect((await progress()).quests.week.every(isOld)).toBe(true);
+    // A swap that week is for another of the same.
+    const swapped = await request(app)
+      .post("/api/v1/me/progress/quests/swap")
+      .set(as(USER_A))
+      .send({ slot: 0 });
+    expect(swapped.body.week.every(isOld)).toBe(true);
+
+    vi.setSystemTime(new Date("2026-11-03T12:00:00Z"));
+    const next = await progress();
+    expect(next.quests.week.some(isOld)).toBe(false);
+  });
+
+  it("asks someone who has just joined for more of their games", async () => {
+    const { progress, state } = setup();
+    state.taskFacts.set(USER_A, { joinedAt: new Date().toISOString() });
+    await progress();
+    const month = state.taskDeals.find((d) => d.period.startsWith("m"))!;
+    expect(month.quests).not.toContain("m_play2");
+  });
+});
+
 describe("swapping a task", () => {
   const swap = (app: Express, slot: number) =>
     request(app)
@@ -852,7 +899,7 @@ describe("swapping a task", () => {
   it("keeps a task that's done", async () => {
     const { app, progress, xp } = setup();
     const task = (await progress()).quests.week[0] as { key: string };
-    const def = QUESTS.find((q) => q.key === task.key)!;
+    const def = questDef(task.key)!;
     for (let i = 0; i < def.target; i++)
       await xp(USER_A, def.sources[0]!, `step:${i}`);
 

@@ -1331,6 +1331,32 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"task_deals": {
+                  Row: {
+                    "dealt_at": string,"period": string,"quests": (string)[],"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "dealt_at"?: string,"period": string,"quests": (string)[],"user_id": string
+                  }
+                  Update: {
+                    "dealt_at"?: string,"period"?: string,"quests"?: (string)[],"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "task_deals_user_id_fkey"
+      columns: ["user_id"]
+isOneToOne: false
+      referencedRelation: "admin_user_directory"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "task_deals_user_id_fkey"
+      columns: ["user_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"task_swaps": {
                   Row: {
                     "period": string,"quest": string,"slot": number,"swapped_at": string,"user_id": string
@@ -2048,6 +2074,9 @@ isOneToOne: false
 "count_system_games":
 { Args: { "p_genre": string,"p_include_sexual": boolean,"p_released_after"?: string,"p_released_until"?: string,"p_system": string }; Returns: number
                            },
+"count_task_sources":
+{ Args: { "p_from": string,"p_to": string,"p_user": string }; Returns: Json
+                           },
 "count_xp_sources":
 { Args: { "p_from": string,"p_to": string,"p_user": string }; Returns: Json
                            },
@@ -2119,6 +2148,11 @@ isOneToOne: false
 "nudge_candidates":
 { Args: { "p_now"?: string,"p_since": string }; Returns: {
               "month_counts": Json,"month_habits": Json,"shields": (string)[],"spare": number,"swaps": Json,"timezone": string,"user_id": string,"week_counts": Json,"week_habits": Json,"weeks": (string)[]
+            }[]
+                           },
+"nudge_members":
+{ Args: { "p_now"?: string,"p_since": string }; Returns: {
+              "deals": Json,"month_counts": Json,"shields": (string)[],"spare": number,"swaps": Json,"timezone": string,"user_id": string,"week_counts": Json,"weeks": (string)[]
             }[]
                            },
 "open_daily_chest":
@@ -2266,6 +2300,11 @@ isOneToOne: false
 "take_email_slots":
 { Args: { "p_cap": number,"p_count": number,"p_kind": string,"p_transactional": boolean }; Returns: {
               "granted": number,"id": number
+            }[]
+                           },
+"task_facts":
+{ Args: { "p_user": string }; Returns: {
+              "friends": number,"joined_at": string,"mastered": boolean,"new_from": string,"playing": number,"rated": number,"shared": boolean,"unrated": number,"unsaid": number
             }[]
                            },
 "taste_matches":

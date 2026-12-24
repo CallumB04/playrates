@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { questsFor, periodsFor } from "@playrates/shared";
+import { periodsFor } from "@playrates/shared";
 import { nudgesFor } from "../../src/modules/progress/progress.nudges.js";
 import type { NudgeCandidate } from "../../src/modules/progress/progress.repository.js";
 
@@ -11,8 +11,7 @@ const member = (over: Partial<NudgeCandidate> = {}): NudgeCandidate => ({
   spare: 0,
   weekCounts: {},
   monthCounts: {},
-  weekHabits: {},
-  monthHabits: {},
+  deals: {},
   swaps: [],
   ...over,
 });
@@ -69,14 +68,12 @@ describe("the streak nudge", () => {
 describe("the task nudge", () => {
   const busy = { weeks: ["2026-10-26", "2026-10-19"] };
 
-  it("names the task furthest along as its period ends", () => {
-    const { week } = periodsFor(SATURDAY, "Europe/London");
-    const weekHabits = { rate: 50 };
-    const dealt = questsFor("member-1", week, { habits: weekHabits });
-    expect(dealt.map((q) => q.key)).toContain("w_rate3");
+  const { week } = periodsFor(SATURDAY, "Europe/London");
+  const deals = { [week.key]: ["w_log1", "w_ending2", "w_rate3"] };
 
+  it("names the task furthest along as its period ends", () => {
     const drafts = nudgesFor(
-      member({ ...busy, weekHabits, weekCounts: { rate: 2 } }),
+      member({ ...busy, deals, weekCounts: { rate: 2, ending: 1 } }),
       SATURDAY,
     );
     expect(drafts).toEqual([
@@ -94,19 +91,32 @@ describe("the task nudge", () => {
     ]);
   });
 
-  it("waits until the period has two days left", () => {
-    const { week } = periodsFor(FRIDAY, "Europe/London");
-    const counts = Object.fromEntries(
-      questsFor("member-1", week).flatMap((q) =>
-        q.sources.map((s) => [s, q.target - 1]),
-      ),
+  it("goes by the task swapped in", () => {
+    const [draft] = nudgesFor(
+      member({
+        ...busy,
+        deals: { [week.key]: ["w_log1", "w_share1", "w_shelve1"] },
+        swaps: [{ period: week.key, slot: 0, quest: "w_ending2" }],
+        weekCounts: { ending: 1 },
+      }),
+      SATURDAY,
     );
+    expect(draft?.data).toMatchObject({ quest: "w_ending2", count: 1 });
+  });
+
+  it("waits until the period has two days left", () => {
     expect(
-      kinds(member({ ...busy, weekCounts: counts }), FRIDAY),
+      kinds(member({ ...busy, deals, weekCounts: { rate: 2 } }), FRIDAY),
     ).not.toContain("task_nearly_done");
   });
 
+  it("says nothing to someone who hasn't been dealt any", () => {
+    expect(
+      kinds(member({ ...busy, weekCounts: { rate: 2 } }), SATURDAY),
+    ).toEqual([]);
+  });
+
   it("leaves untouched tasks alone", () => {
-    expect(kinds(member(busy), SATURDAY)).toEqual([]);
+    expect(kinds(member({ ...busy, deals }), SATURDAY)).toEqual([]);
   });
 });

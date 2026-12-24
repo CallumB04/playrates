@@ -38,6 +38,7 @@ export interface AccountData {
   items: unknown[];
   backgrounds: unknown[];
   streakShieldsUsed: unknown[];
+  taskDeals: unknown[];
   taskSwaps: unknown[];
   pushDevices: ReturnType<typeof toExportedPushDevice>[];
   emailsSent: unknown[];
@@ -124,6 +125,7 @@ export const createAccountExportRepository = (
         items,
         backgrounds,
         streakShieldsUsed,
+        taskDeals,
         taskSwaps,
         pushDevices,
         emailsSent,
@@ -164,6 +166,7 @@ export const createAccountExportRepository = (
         everything("user_items", "item", own("user_id")),
         everything("user_backgrounds", "url", own("user_id")),
         everything("streak_shields_used", "week", own("user_id")),
+        everything("task_deals", "period", own("user_id")),
         everything("task_swaps", "period", own("user_id")),
         everything(
           "push_subscriptions",
@@ -221,6 +224,7 @@ export const createAccountExportRepository = (
         items,
         backgrounds,
         streakShieldsUsed,
+        taskDeals,
         taskSwaps,
         pushDevices: (
           pushDevices as Parameters<typeof toExportedPushDevice>[0][]

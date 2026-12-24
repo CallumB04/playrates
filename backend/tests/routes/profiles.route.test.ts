@@ -692,6 +692,7 @@ describe("exporting an account", () => {
         price: 50,
       });
       state.shieldsUsed.push({ user_id, week: "2026-11-02" });
+      state.taskDeals.push({ user_id, period: "w", quests: ["w_log1"] });
       state.taskSwaps.push({ user_id, period: "w", slot: 0, quest: "rate" });
     }
 
@@ -702,6 +703,7 @@ describe("exporting an account", () => {
     for (const rows of [
       body.backgrounds,
       body.streakShieldsUsed,
+      body.taskDeals,
       body.taskSwaps,
     ])
       expect(rows.map((r: { user_id: string }) => r.user_id)).toEqual([USER_A]);

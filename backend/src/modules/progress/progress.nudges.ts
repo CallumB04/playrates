@@ -2,7 +2,7 @@ import {
   nearlyDone,
   periodsFor,
   questCount,
-  questsFor,
+  questsOf,
   TASK_TOKENS,
   type Period,
   type QuestDef,
@@ -75,18 +75,18 @@ export const nudgesFor = (
     });
   }
 
-  for (const [period, counts, habits, swaps] of [
+  for (const [period, counts, swaps] of [
     [
       periods.week,
       member.weekCounts,
-      member.weekHabits,
       member.swaps.filter((s) => s.period === periods.week.key),
     ],
-    [periods.month, member.monthCounts, member.monthHabits, []],
+    [periods.month, member.monthCounts, []],
   ] as const) {
     if (Date.parse(period.end) - now.getTime() > TASK_NUDGE_WITHIN_MS) continue;
     const closest = closestTask(
-      questsFor(member.userId, period, { habits, swaps: [...swaps] }),
+      // None dealt, none seen: there's nothing to remind them of.
+      questsOf(member.deals[period.key] ?? [], swaps),
       counts,
     );
     if (!closest) continue;

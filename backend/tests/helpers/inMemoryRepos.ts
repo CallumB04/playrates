@@ -1,3 +1,4 @@
+import type { TaskFactsRow } from "../../src/modules/progress/progress.repository.js";
 import type { ExternalGame } from "../../src/providers/games/GamesProvider.js";
 import { createMemoryReactionRepo } from "./inMemoryReactions.js";
 import { matchTier } from "../../src/lib/gameMatch.js";
@@ -238,6 +239,9 @@ export interface InMemoryState {
   }[];
   userItems: { user_id: string; item: string; quantity: number }[];
   shieldsUsed: { user_id: string; week: string }[];
+  taskDeals: { user_id: string; period: string; quests: string[] }[];
+  /** What suits a member, over a member with nothing. */
+  taskFacts: Map<string, Partial<TaskFactsRow>>;
   taskSwaps: { user_id: string; period: string; slot: number; quest: string }[];
   userBackgrounds: {
     user_id: string;
@@ -356,6 +360,8 @@ export const createInMemoryRepos = (
     userBadges: [],
     userItems: [],
     shieldsUsed: [],
+    taskDeals: [],
+    taskFacts: new Map(),
     taskSwaps: [],
     userBackgrounds: [],
     progressMetrics: new Map(),
@@ -788,6 +794,7 @@ export const createInMemoryRepos = (
           streakShieldsUsed: state.shieldsUsed.filter(
             (s) => s.user_id === userId,
           ),
+          taskDeals: state.taskDeals.filter((d) => d.user_id === userId),
           taskSwaps: state.taskSwaps.filter((s) => s.user_id === userId),
           pushDevices: state.pushSubscriptions
             .filter((p) => p.userId === userId)

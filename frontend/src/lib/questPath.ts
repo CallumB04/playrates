@@ -1,4 +1,4 @@
-import { QUESTS } from "@playrates/shared";
+import { questDef } from "@playrates/shared";
 import { profilePath, shelfPath } from "./profilePaths";
 
 /** Where a task is done, by the XP it counts: the first step towards it. */
@@ -7,8 +7,11 @@ const BY_SOURCE: Record<string, (username: string) => string> = {
     review_short: (u) => shelfPath(u, "played"),
     master: (u) => shelfPath(u, "played"),
     finish: (u) => shelfPath(u, "playing"),
+    ending: (u) => shelfPath(u, "played"),
+    log: () => "/library",
     shelve: () => "/library",
     play: () => "/library",
+    list_add: (u) => profilePath(u, "lists"),
     list: (u) => profilePath(u, "lists"),
     thread: () => "/community",
     friend: () => "/community",
@@ -17,7 +20,7 @@ const BY_SOURCE: Record<string, (username: string) => string> = {
 
 /** The page a task sends you to, or null for one it can't place. */
 export const questPath = (key: string, username: string): string | null => {
-    const source = QUESTS.find((q) => q.key === key)?.sources[0];
+    const source = questDef(key)?.sources[0];
     const to = source ? BY_SOURCE[source] : undefined;
     return to ? to(username) : null;
 };
