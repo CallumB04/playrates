@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from "react";
 import { useLocation } from "react-router-dom";
-import { Plus } from "lucide-react";
+import { ChevronDown, Plus } from "lucide-react";
 import type {
     CommunityMessage,
     PatchNote,
@@ -10,15 +10,21 @@ import BrandPattern from "../../ui/BrandPattern";
 import Button from "../../ui/Button";
 import { cardClass } from "../../ui/cardClass";
 import { EmptyNote } from "../../ui/EmptyPlate";
+import ShowMoreToggle from "../../ui/ShowMoreToggle";
 import { useAdminPatchNotes } from "../../../hooks/queries/useAdmin";
 import { cn } from "../../../lib/cn";
 import { formatCountOf, formatDate } from "../../../lib/format";
 import MessageItem, { type MessageActions } from "../MessageItem";
 import PatchNoteNotify from "../PatchNoteNotify";
-import { chaptersOf, linkedRelease, reaching, type Chapter } from "./chapters";
+import {
+    chaptersOf,
+    headlineOf,
+    linkedRelease,
+    reaching,
+    type Chapter,
+} from "./chapters";
 import PatchNoteEditor from "./PatchNoteEditor";
 import PatchNoteView from "./PatchNoteView";
-import ReleaseJump from "./ReleaseJump";
 import { splitReleaseTitle } from "./releaseTitle";
 
 const CHAPTERS_AT_ONCE = 5;
@@ -28,7 +34,12 @@ const PATCHES_SHOWN = 3;
  *  wrote it can do to it. */
 type DrawRelease = (
     message: CommunityMessage,
-    extra: { header: ReactNode; size: "large" | "small"; className?: string }
+    extra: {
+        header: ReactNode;
+        size: "large" | "small";
+        full?: boolean;
+        className?: string;
+    }
 ) => ReactNode;
 
 const titleOf = (message: CommunityMessage) =>
@@ -74,90 +85,171 @@ const ReleaseCover = ({
     );
 };
 
+/** A small release, as one line: its number, the first thing in it and when.
+ *  It opens where it stands. */
+const PatchRow = ({
+    patch,
+    fresh,
+    linked,
+    draw,
+}: {
+    patch: CommunityMessage;
+    /** The newest release there is, so it's open already. */
+    fresh: boolean;
+    linked: boolean;
+    draw: DrawRelease;
+}) => {
+    const [chosen, setChosen] = useState<boolean | null>(null);
+    const open = chosen ?? (fresh || linked);
+    const { version, name } = titleOf(patch);
+    return (
+        <li
+            // The open release carries its own.
+            id={open ? undefined : `message-${patch.id}`}
+            className="scroll-mt-24 border-b border-subtle"
+        >
+            <div className="group relative grid grid-cols-[minmax(0,1fr)_auto_auto] items-baseline gap-x-3 gap-y-0.5 py-3.5 sm:grid-cols-[5.5rem_minmax(0,1fr)_auto_auto] sm:gap-x-6">
+                <h3
+                    className={cn(
+                        "font-display font-semibold text-content tabular-nums",
+                        fresh ? "text-[22px] leading-tight" : "text-base"
+                    )}
+                >
+                    <button
+                        type="button"
+                        aria-expanded={open}
+                        onClick={() => setChosen(!open)}
+                        // The whole line presses it.
+                        className="cursor-pointer rounded-xs text-left before:absolute before:inset-0 before:content-[''] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-brand"
+                    >
+                        {version ?? name}
+                    </button>
+                </h3>
+                <p
+                    className={cn(
+                        "text-body-sm text-content-secondary max-sm:order-last max-sm:col-span-full max-sm:line-clamp-2 sm:truncate",
+                        open && "max-sm:hidden sm:invisible"
+                    )}
+                >
+                    {headlineOf(patch.patchNote)}
+                </p>
+                <time
+                    dateTime={patch.createdAt}
+                    className="text-label-sm text-content-muted"
+                >
+                    {formatDate(patch.createdAt)}
+                </time>
+                <ChevronDown
+                    size={16}
+                    aria-hidden
+                    className={cn(
+                        "self-center text-content-muted transition-transform duration-200 group-hover:text-content",
+                        open && "rotate-180"
+                    )}
+                />
+            </div>
+            {open && (
+                <div className="pb-5">
+                    {draw(patch, {
+                        size: "small",
+                        // Said by the line above.
+                        header: <></>,
+                        full: !fresh,
+                    })}
+                </div>
+            )}
+        </li>
+    );
+};
+
 const Patches = ({
     patches,
+    newest,
     linked,
     draw,
 }: {
     patches: CommunityMessage[];
+    /** Whether the first of these is the newest release of all. */
+    newest: boolean;
     linked: number | null;
     draw: DrawRelease;
 }) => {
     const [all, setAll] = useState(false);
-    const shown = all
-        ? patches.length
-        : reaching(
-              PATCHES_SHOWN,
-              patches.findIndex((p) => p.id === linked)
-          );
+    const shown = reaching(
+        // One over is just shown: a button costs as much room.
+        all || patches.length <= PATCHES_SHOWN + 1
+            ? patches.length
+            : PATCHES_SHOWN,
+        patches.findIndex((p) => p.id === linked)
+    );
     const more = patches.length - shown;
 
     return (
-        <div className="flex flex-col">
-            {patches.slice(0, shown).map((patch) => {
-                const { version, name } = titleOf(patch);
-                return (
-                    <div key={patch.id} className="border-t border-subtle py-5">
-                        {draw(patch, {
-                            size: "small",
-                            header: patch.patchNote && (
-                                <header className="flex flex-wrap items-baseline gap-x-3 gap-y-0.5">
-                                    <h3 className="font-display text-base font-semibold text-content tabular-nums">
-                                        {version ?? name}
-                                        {version && name && (
-                                            <span className="ml-2.5 font-medium">
-                                                {name}
-                                            </span>
-                                        )}
-                                    </h3>
-                                    <time
-                                        dateTime={patch.createdAt}
-                                        className="text-label-sm text-content-muted"
-                                    >
-                                        {formatDate(patch.createdAt)}
-                                    </time>
-                                </header>
-                            ),
-                        })}
-                    </div>
-                );
-            })}
+        <div
+            className={cn(
+                "flex min-w-0 flex-col gap-3",
+                newest && "max-lg:order-first"
+            )}
+        >
+            <ol className="flex flex-col border-t border-subtle">
+                {patches.slice(0, shown).map((patch, i) => (
+                    <PatchRow
+                        key={patch.id}
+                        patch={patch}
+                        fresh={newest && i === 0}
+                        linked={patch.id === linked}
+                        draw={draw}
+                    />
+                ))}
+            </ol>
             {more > 0 && (
-                <div className="border-t border-subtle pt-4">
-                    <Button
-                        variant="secondary"
-                        className="w-full sm:w-auto"
-                        onClick={() => setAll(true)}
-                    >
-                        Show {formatCountOf(more, "earlier update")}
-                    </Button>
-                </div>
+                <ShowMoreToggle
+                    open={false}
+                    onToggle={() => setAll(true)}
+                    moreLabel={`Show ${formatCountOf(more, "earlier update")}`}
+                    className="self-start"
+                />
             )}
         </div>
     );
 };
 
+/** One big release and the small ones since, newest first all the way down:
+ *  the small ones as lines, then the big one in full. */
 const ReleaseChapter = ({
     chapter: { major, patches },
+    newest,
     ground,
     linked,
     draw,
 }: {
     chapter: Chapter;
+    newest: boolean;
     ground: string;
     linked: number | null;
     draw: DrawRelease;
 }) => {
     const { version, name } = titleOf(major);
     return (
-        <section className="grid items-start gap-x-10 gap-y-5 lg:grid-cols-[17rem_minmax(0,1fr)]">
+        <section className="grid items-start gap-x-10 gap-y-6 lg:grid-cols-[17rem_minmax(0,1fr)]">
             <ReleaseCover message={major} ground={ground} />
-            <div className="flex min-w-0 flex-col gap-6 lg:pt-1">
+            {/* On a phone these stack with the cover: the newest release goes
+                over it, so what came last is always first on the page. */}
+            <div className="min-w-0 max-lg:contents lg:flex lg:flex-col lg:gap-8">
+                {patches.length > 0 && (
+                    <Patches
+                        patches={patches}
+                        newest={newest}
+                        linked={linked}
+                        draw={draw}
+                    />
+                )}
                 {draw(major, {
                     size: "large",
                     // A link to it brings its cover into view too, where
                     // that sits above.
-                    className: "max-lg:scroll-mt-60",
+                    className:
+                        patches.length > 0 ? undefined : "max-lg:scroll-mt-60",
                     header: major.patchNote && (
                         <h2 className="font-display text-[24px] leading-tight font-semibold tracking-[-0.02em] text-content sm:text-[32px]">
                             <span className={name ? "sr-only" : undefined}>
@@ -167,9 +259,6 @@ const ReleaseChapter = ({
                         </h2>
                     ),
                 })}
-                {patches.length > 0 && (
-                    <Patches patches={patches} linked={linked} draw={draw} />
-                )}
             </div>
         </section>
     );
@@ -177,7 +266,7 @@ const ReleaseChapter = ({
 
 /**
  * The official thread, as a changelog: a chapter for each big release,
- * newest first, with the small ones since then under it. Nobody replies;
+ * newest first, with the small ones since then above it. Nobody replies;
  * everyone can react.
  */
 const PatchNotesThread = ({
@@ -208,7 +297,7 @@ const PatchNotesThread = ({
     // Only whoever can post here can tell everyone about it.
     const { data: sendable } = useAdminPatchNotes(detail.canPost);
 
-    const draw: DrawRelease = (message, { header, size, className }) => {
+    const draw: DrawRelease = (message, { header, size, full, className }) => {
         const note = sendable?.find((n) => n.messageId === message.id);
         return (
             <MessageItem
@@ -222,7 +311,11 @@ const PatchNotesThread = ({
                             note={message.patchNote}
                             showTitle={false}
                             size={size}
-                            className="mt-3 mb-4"
+                            full={full}
+                            className={cn(
+                                "mb-4",
+                                size === "large" ? "mt-3" : "mt-1"
+                            )}
                         />
                     )
                 }
@@ -241,7 +334,6 @@ const PatchNotesThread = ({
                 <h1 className="font-display text-title text-content">
                     {detail.thread.title}
                 </h1>
-                <ReleaseJump chapters={chapters} />
                 {/* Where only whoever writes them sees it. */}
                 {detail.canPost && !writing && (
                     <Button
@@ -279,6 +371,7 @@ const PatchNotesThread = ({
                         <ReleaseChapter
                             key={chapter.major.id}
                             chapter={chapter}
+                            newest={i === 0}
                             linked={linked}
                             draw={draw}
                             // The newest is the brightest. The others go by

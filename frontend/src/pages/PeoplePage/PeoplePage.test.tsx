@@ -61,7 +61,7 @@ describe("PeoplePage", () => {
         renderWithProviders(<PeoplePage />, { route: "/people" });
 
         expect(await screen.findByText("ana")).toBeInTheDocument();
-        expect(screen.getByText("87% alike over 9 games")).toBeInTheDocument();
+        expect(screen.getByText("87% match on 9 games")).toBeInTheDocument();
 
         await userEvent.type(screen.getByRole("searchbox"), "cy");
         expect(await screen.findByText("cyrus")).toBeInTheDocument();

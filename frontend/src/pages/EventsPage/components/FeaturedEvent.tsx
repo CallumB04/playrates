@@ -7,10 +7,11 @@ import { buttonClass } from "../../../components/ui/buttonClass";
 import { eventAction } from "../../../lib/events";
 import { cn } from "../../../lib/cn";
 import EventArt from "./EventArt";
+import PosterLogo from "./PosterLogo";
 
 /**
  * The event that's on, or on next, as a poster: its art across the page,
- * its name large on it, and when it is. One that's on has a red edge, and
+ * its name large on it, and when it is. One that's on has a gold edge, and
  * watching it is the thing to press.
  */
 const FeaturedEvent = ({ event }: { event: EventSummary }) => {
@@ -21,10 +22,14 @@ const FeaturedEvent = ({ event }: { event: EventSummary }) => {
             aria-labelledby="featured-event"
             className={cn(
                 "dark group relative isolate flex min-h-[26rem] flex-col justify-end overflow-hidden rounded-lg bg-surface-media shadow-lifted sm:min-h-[28rem]",
-                live && "ring-2 ring-danger/80"
+                live && "ring-2 ring-accent"
             )}
         >
             <EventArt url={event.artworkUrl} size="1080p" />
+            <PosterLogo
+                logo={event.logo}
+                className="top-5 left-5 h-9 sm:top-8 sm:left-8 sm:h-14"
+            />
             {/* The whole poster opens the event. A layer of its own rather
                 than the button stretched, which the button's press would
                 shrink mid-click. Out of the tab order: the button is the way

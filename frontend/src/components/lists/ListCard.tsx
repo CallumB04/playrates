@@ -5,7 +5,8 @@ import type { GameListSummary } from "@playrates/shared";
 import GameCover from "../game/GameCover";
 import CoverGrid from "../game/CoverGrid";
 import { accentHue, avatarGradient } from "../../lib/profileAccent";
-import { formatCount, formatCountOf, plural } from "../../lib/format";
+import { formatCount, plural } from "../../lib/format";
+import { LIST_KIND_ICONS, listSummary } from "../../lib/listKinds";
 import { listPath } from "../../lib/profilePaths";
 import { cn } from "../../lib/cn";
 import { PRIVACY_OPTIONS } from "../../pages/ProfilePage/components/privacyOptions";
@@ -28,6 +29,7 @@ const ListCard = ({
     showVisibility = false,
 }: ListCardProps) => {
     const privacy = PRIVACY_OPTIONS.find((o) => o.value === list.visibility);
+    const KindIcon = LIST_KIND_ICONS[list.kind];
     if (!compact) {
         return (
             <Link
@@ -59,9 +61,16 @@ const ListCard = ({
                         </span>
                     )}
                     <span className="mt-auto flex items-center gap-3 pt-1.5 text-body-sm text-content-muted tabular-nums">
-                        <span className="truncate">
-                            {formatCountOf(list.gameCount, "game")}
-                            {showOwner && ` by ${list.owner.username}`}
+                        <span className="flex min-w-0 items-center gap-2">
+                            <KindIcon
+                                size={15}
+                                aria-hidden
+                                className="shrink-0 text-content-secondary"
+                            />
+                            <span className="truncate">
+                                {listSummary(list)}
+                                {showOwner && ` by ${list.owner.username}`}
+                            </span>
                         </span>
                         {showVisibility && privacy && (
                             <span className="inline-flex shrink-0 items-center gap-1.5">
@@ -119,10 +128,7 @@ const ListCard = ({
                     </p>
                 )}
                 <p className="mt-auto flex items-center gap-3 pt-2 text-label-sm text-content-muted tabular-nums">
-                    <span>
-                        {formatCount(list.gameCount)}{" "}
-                        {plural(list.gameCount, "game")}
-                    </span>
+                    <span className="truncate">{listSummary(list)}</span>
                     {showVisibility && privacy && (
                         <Tag tone="muted" className="gap-1">
                             <privacy.icon size={11} aria-hidden />

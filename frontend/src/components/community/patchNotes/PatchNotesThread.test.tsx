@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { screen, within } from "@testing-library/react";
+import { screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { CommunityMessage, ThreadDetail } from "@playrates/shared";
 import { renderWithProviders } from "../../../test/renderWithProviders";
@@ -89,41 +89,51 @@ describe("PatchNotesThread", () => {
         ).toEqual(["v1.1 ", "v1.0 Official Launch"]);
     });
 
-    it("keeps a big release's small ones under it, a few at a time", async () => {
-        render(false, vi.fn(), [
+    describe("with small releases", () => {
+        const five = [
             RELEASES[0]!,
             ...[1, 2, 3, 4, 5].map((n) =>
                 entry(20 + n, `v1.0.${n}`, `2026-10-0${3 + n}T12:00:00Z`)
             ),
-        ]);
-        const small = () =>
+        ];
+        const lines = () =>
             screen
-                .getAllByRole("heading", { level: 3 })
-                .map((h) => h.textContent)
-                .filter((text) => text?.startsWith("v"));
-        expect(small()).toEqual(["v1.0.5", "v1.0.4", "v1.0.3"]);
-        await userEvent.click(
-            screen.getByRole("button", { name: "Show 2 earlier updates" })
-        );
-        expect(small()).toHaveLength(5);
-    });
+                .getAllByRole("button", { name: /^v1\.0\./ })
+                .map((b) => b.textContent);
 
-    it("lists the big releases to jump to, and none for a lone one", () => {
-        const { unmount } = render();
-        const index = screen.getByRole("navigation", { name: "Releases" });
-        expect(
-            within(index)
-                .getAllByRole("link")
-                .map((l) => l.getAttribute("href"))
-        ).toEqual([
-            "/community/thread/1#message-11",
-            "/community/thread/1#message-10",
-        ]);
-        unmount();
-        render(false, vi.fn(), [RELEASES[0]!]);
-        expect(
-            screen.queryByRole("navigation", { name: "Releases" })
-        ).toBeNull();
+        it("puts them before the big one, newest first, a few at a time", async () => {
+            render(false, vi.fn(), five);
+            expect(lines()).toEqual(["v1.0.5", "v1.0.4", "v1.0.3"]);
+            expect(
+                screen
+                    .getByRole("button", { name: "v1.0.3" })
+                    .compareDocumentPosition(
+                        screen.getByRole("heading", { level: 2 })
+                    ) & Node.DOCUMENT_POSITION_FOLLOWING
+            ).toBeTruthy();
+            await userEvent.click(
+                screen.getByRole("button", { name: "Show 2 earlier updates" })
+            );
+            expect(lines()).toHaveLength(5);
+        });
+
+        it("opens the newest release, and the others when pressed", async () => {
+            render(false, vi.fn(), five);
+            const line = (name: string) => screen.getByRole("button", { name });
+            expect(line("v1.0.5")).toHaveAttribute("aria-expanded", "true");
+            expect(line("v1.0.4")).toHaveAttribute("aria-expanded", "false");
+            // Closed, it still says the first thing in it.
+            expect(screen.getByText("Fixed in v1.0.4")).toBeInTheDocument();
+            await userEvent.click(line("v1.0.4"));
+            expect(line("v1.0.4")).toHaveAttribute("aria-expanded", "true");
+        });
+
+        it("opens the one a link points at, however old", () => {
+            render(false, vi.fn(), five, "#message-21");
+            expect(
+                screen.getByRole("button", { name: "v1.0.1" })
+            ).toHaveAttribute("aria-expanded", "true");
+        });
     });
 
     describe("with twenty versions", () => {
@@ -131,18 +141,8 @@ describe("PatchNotesThread", () => {
             entry(100 + i, `v1.${i}`, "2026-10-03T12:00:00Z")
         );
 
-        it("names three to jump to, with the rest in a menu, and draws more when asked", async () => {
+        it("draws a few, and more when asked", async () => {
             render(false, vi.fn(), twenty);
-            const index = screen.getByRole("navigation", { name: "Releases" });
-            expect(
-                within(index)
-                    .getAllByRole("link")
-                    .map((l) => l.textContent)
-            ).toEqual(["v1.19", "v1.18", "v1.17"]);
-            expect(
-                within(index).getByRole("button", { name: /Older versions/ })
-            ).toBeInTheDocument();
-
             const drawn = () =>
                 screen.getAllByRole("heading", { level: 2 }).length;
             expect(drawn()).toBe(5);

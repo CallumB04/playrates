@@ -506,7 +506,7 @@ const EventsPanel = ({ onNavigate }: PanelProps) => {
                                 <p className="flex items-center gap-1.5 text-label-sm font-semibold text-content">
                                     <span
                                         aria-hidden
-                                        className="size-1.5 rounded-full bg-danger"
+                                        className="size-1.5 rounded-full bg-accent"
                                     />
                                     On now
                                 </p>

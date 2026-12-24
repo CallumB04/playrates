@@ -209,18 +209,13 @@ const NewMembers = () => {
 
 const Section = ({
     title,
-    help,
     children,
 }: {
     title: string;
-    help: string;
     children: ReactNode;
 }) => (
     <section className="flex flex-col gap-3">
-        <div className="pb-1">
-            <h2 className="font-display text-section text-content">{title}</h2>
-            <p className="mt-1 text-label text-content-muted">{help}</p>
-        </div>
+        <h2 className="font-display text-section text-content">{title}</h2>
         {children}
     </section>
 );
@@ -247,13 +242,13 @@ const Matches = () => {
         <People
             people={data.map(({ user, shared, agreement }) => ({
                 user,
-                reason: `${agreement}% alike over ${formatCountOf(shared, "game")}`,
+                reason: `${agreement}% match on ${formatCountOf(shared, "game")}`,
             }))}
         />
     );
 };
 
-/** Finding people: by name, and by the games you rate alike. */
+/** Finding people: by name, and by the games you both play and rate. */
 const PeoplePage = () => {
     usePageMeta({
         title: "People",
@@ -298,22 +293,13 @@ const PeoplePage = () => {
                     <Results term={search} />
                 ) : user ? (
                     <>
-                        <Section
-                            title="Plays what you play"
-                            help="People who’ve logged the same games as you. Public profiles only."
-                        >
+                        <Section title="Plays what you play">
                             <SharedPlayers />
                         </Section>
-                        <Section
-                            title="Rate like you"
-                            help="From the games you have both rated, three at least. Public profiles only."
-                        >
+                        <Section title="Rates like you">
                             <Matches />
                         </Section>
-                        <Section
-                            title="New this week"
-                            help="Joined in the last seven days."
-                        >
+                        <Section title="New this week">
                             <NewMembers />
                         </Section>
                     </>

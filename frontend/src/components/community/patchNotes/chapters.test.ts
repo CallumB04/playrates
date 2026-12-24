@@ -1,11 +1,15 @@
 import { describe, expect, it } from "vitest";
-import type { CommunityMessage, PatchNoteItem } from "@playrates/shared";
+import type {
+    CommunityMessage,
+    PatchNote,
+    PatchNoteItem,
+} from "@playrates/shared";
 import {
     chaptersOf,
+    headlineOf,
     linkedRelease,
     previewOf,
     reaching,
-    tallyOf,
 } from "./chapters";
 
 const release = (id: number, title: string) =>
@@ -74,10 +78,26 @@ describe("previewOf", () => {
     });
 });
 
-describe("tallyOf", () => {
-    it("counts each kind there is", () => {
-        expect(tallyOf([...items("fix", 6), ...items("improvement", 4)])).toBe(
-            "4 improved, 6 fixed"
-        );
+describe("headlineOf", () => {
+    const note = (over: Partial<PatchNote>): PatchNote => ({
+        title: "v1.2.1",
+        intro: null,
+        items: [],
+        outro: null,
+        ...over,
+    });
+
+    it("is the first new thing, whatever order they were written in", () => {
+        expect(
+            headlineOf(
+                note({ items: [...items("fix", 2), ...items("feature", 2)] })
+            )
+        ).toBe("feature 0");
+    });
+
+    it("falls back to the message, then to nothing", () => {
+        expect(headlineOf(note({ intro: "One.\n\nTwo." }))).toBe("One.");
+        expect(headlineOf(note({}))).toBe("");
+        expect(headlineOf(null)).toBe("");
     });
 });

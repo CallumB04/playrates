@@ -1,11 +1,5 @@
 import { useId, useState } from "react";
-import {
-    Check,
-    LayoutGrid,
-    ListOrdered,
-    Rows3,
-    type LucideIcon,
-} from "lucide-react";
+import { Check, type LucideIcon } from "lucide-react";
 import {
     LIST_DESCRIPTION_MAX,
     LIST_NAME_MAX,
@@ -32,14 +26,15 @@ import { useAuth } from "../../contexts/AuthContext";
 import { useCreateList, useUpdateList } from "../../hooks/queries/useLists";
 import { PRIVACY_OPTIONS } from "../../pages/ProfilePage/components/privacyOptions";
 import { cn } from "../../lib/cn";
+import { LIST_KIND_ICONS } from "../../lib/listKinds";
 import { coversFor } from "../../lib/lists";
 
 export type ListEditorView = "details" | "look";
 
 const KINDS: { value: ListKind; label: string; icon: LucideIcon }[] = [
-    { value: "list", label: "List", icon: LayoutGrid },
-    { value: "ranked", label: "Ranked", icon: ListOrdered },
-    { value: "tier", label: "Tier list", icon: Rows3 },
+    { value: "list", label: "List", icon: LIST_KIND_ICONS.list },
+    { value: "ranked", label: "Ranked", icon: LIST_KIND_ICONS.ranked },
+    { value: "tier", label: "Tier list", icon: LIST_KIND_ICONS.tier },
 ];
 
 const KIND_HELP: Record<ListKind, string> = {

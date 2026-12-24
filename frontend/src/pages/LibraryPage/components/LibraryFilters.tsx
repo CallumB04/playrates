@@ -145,8 +145,8 @@ const LibraryFilters = ({
             <div className="flex flex-col gap-3.5 lg:rounded-lg lg:border lg:border-subtle lg:bg-surface-raised lg:p-4 lg:shadow-plate">
                 {/* Wraps, so a fourth select (a family's consoles) puts the
                     search on a line of its own rather than crushing it. */}
-                <div className="flex gap-2 lg:flex-wrap lg:items-center lg:gap-3">
-                    <div className="relative flex-1 lg:min-w-64">
+                <div className="flex flex-col gap-2 sm:flex-row lg:flex-wrap lg:items-center lg:gap-3">
+                    <div className="relative sm:flex-1 lg:min-w-64">
                         <Search
                             size={14}
                             aria-hidden
@@ -167,7 +167,7 @@ const LibraryFilters = ({
                     <Button
                         variant="secondary"
                         onClick={() => setSheetOpen(true)}
-                        className="lg:hidden"
+                        className="w-full sm:w-auto lg:hidden"
                     >
                         <ListFilter size={15} aria-hidden />
                         Filters

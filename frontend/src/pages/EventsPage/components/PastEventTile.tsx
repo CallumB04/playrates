@@ -1,5 +1,6 @@
 import { Link } from "react-router-dom";
 import { eventPath, igdbSized, type EventSummary } from "@playrates/shared";
+import EventLogo from "../../../components/events/EventLogo";
 import { eventAction } from "../../../lib/events";
 import { formatDate } from "../../../lib/format";
 
@@ -12,7 +13,7 @@ const PastEventTile = ({ event }: { event: EventSummary }) => (
             to={eventPath(event.slug)}
             className="group flex flex-col gap-3 rounded-md focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-brand"
         >
-            <span className="block aspect-video overflow-hidden rounded-md bg-surface-media">
+            <span className="relative block aspect-video overflow-hidden rounded-md bg-surface-media">
                 {event.artworkUrl && (
                     <img
                         src={igdbSized(event.artworkUrl, "screenshot_med")}
@@ -21,6 +22,14 @@ const PastEventTile = ({ event }: { event: EventSummary }) => (
                         decoding="async"
                         className="size-full object-cover opacity-75 grayscale transition duration-300 group-hover:opacity-100 group-hover:grayscale-0 group-focus-visible:opacity-100 group-focus-visible:grayscale-0 motion-reduce:transition-none"
                     />
+                )}
+                {event.logo && (
+                    <span className="absolute inset-0 grid place-items-center bg-black/45">
+                        <EventLogo
+                            logo={event.logo}
+                            className="h-8 text-white sm:h-14"
+                        />
+                    </span>
                 )}
             </span>
             <span className="flex flex-col gap-0.5">

@@ -12,7 +12,7 @@ import {
 import ShowMoreToggle from "../../ui/ShowMoreToggle";
 import { cn } from "../../../lib/cn";
 import { withLinks } from "../withLinks";
-import { previewOf, tallyOf } from "./chapters";
+import { previewOf } from "./chapters";
 import { KIND_TONES } from "./kindTones";
 
 type Size = "large" | "small";
@@ -62,11 +62,12 @@ const Prose = ({ text }: { text: string | null }) =>
 
 /** A release's words: its messages, and its changes under a heading for each
  *  kind: new first, then improved, fixed, removed and the rest. A long one
- *  opens on its first few and says what else is in it. */
+ *  opens on its first few. */
 const PatchNoteView = ({
     note,
     showTitle = true,
     size = "large",
+    full = false,
     className,
 }: {
     note: PatchNote;
@@ -74,12 +75,17 @@ const PatchNoteView = ({
     showTitle?: boolean;
     /** Small, for a release on a bigger one. */
     size?: Size;
+    /** Every change at once, for one that's just been opened. */
+    full?: boolean;
     className?: string;
 }) => {
     const [open, setOpen] = useState(false);
     const small = size === "small";
     const Kind = small ? "h4" : "h3";
-    const { shown, rest } = previewOf(note.items, PREVIEW[size]);
+    const { shown, rest } = previewOf(
+        note.items,
+        full ? Infinity : PREVIEW[size]
+    );
 
     return (
         <div
@@ -147,17 +153,12 @@ const PatchNoteView = ({
             )}
             {rest.length > 0 && (
                 // Under the changes, past the column of kinds.
-                <div className="-mt-1 flex flex-wrap items-center gap-x-3 sm:ml-28">
+                <div className="-mt-1 sm:ml-28">
                     <ShowMoreToggle
                         open={open}
                         onToggle={() => setOpen(!open)}
                         moreLabel={`Show ${rest.length} more`}
                     />
-                    {!open && (
-                        <span className="text-label-sm text-content-muted">
-                            {tallyOf(rest)}
-                        </span>
-                    )}
                 </div>
             )}
             <Prose text={note.outro} />
