@@ -8,7 +8,10 @@ post; copy the Stardew page and change everything.
   the title screen, the cover). A see-through white band across it with
   the lead ("6 tips for beginners in") and the **game's real logo**, and
   the PlayRates mark (`.mark`, the site's `favicon.svg`) small in the lower
-  left. A post across many games has no logo: put the hook in `.big` type.
+  left, about 40px clear of the band and never touching it. It can sit
+  somewhere else when the picture needs it, but not in a corner, where some
+  phones cut it off (Callum, 2026-12-25). The renderer warns about both.
+  A post across many games has no logo: put the hook in `.big` type.
   The band must never cover the hook's character or main subject. Keep it
   at its usual height (the default `top`, just above the head, as in the
   Elden Ring, Stardew and Skyrim posts) or lower, never up by the top edge
@@ -53,8 +56,10 @@ post; copy the Stardew page and change everything.
   the markers) is a picture, not a joke.
 - **Last slide**: "Now you're ready for [logo]", then the purple push with
   the address set as `<span class="url">playrates.app</span>`, a gold
-  aside (`.aside.gold`) inside the band ("(pretty please!!!)"), and the mark with two
-  sparks under the band.
+  aside (`.aside.gold`) inside the band ("(pretty please!!!)"), and the full
+  PlayRates name with two sparks under the band: `.wordmark`, from
+  `marketing/brand/logos/wordmark/white-gold`, over a part of the picture
+  dark enough for white (Callum, 2026-12-25).
 
 ### A post about PlayRates itself
 

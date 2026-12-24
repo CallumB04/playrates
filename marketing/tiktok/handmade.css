@@ -72,12 +72,14 @@ body { background: #222; font-family: "TikTok Sans", sans-serif; }
 .sticker { position: absolute; filter: drop-shadow(0 6px 10px rgb(0 0 0 / 0.35)); }
 .arrow { position: absolute; overflow: visible; }
 .arrow path { fill: none; stroke: #fff; stroke-width: 6; stroke-linecap: round; stroke-linejoin: round; filter: drop-shadow(0 1px 4px rgb(0 0 0 / 0.5)); }
-.spark { position: absolute; overflow: visible; filter: drop-shadow(0 0 6px #ff9be0) drop-shadow(0 0 14px #ff9be0); }
-.spark path { fill: none; stroke: #ffd9f3; stroke-width: 5; stroke-linecap: round; }
+.spark { position: absolute; overflow: visible; filter: drop-shadow(0 0 6px #ffc933) drop-shadow(0 0 14px #ffc933); }
+.spark path { fill: none; stroke: #ffe08a; stroke-width: 5; stroke-linecap: round; }
 
 /* The PlayRates mark: the site's favicon, which rounds its own corners and
    is always flat. */
 .mark { position: absolute; width: 124px; height: 124px; }
+/* The name in full, white and gold, straight on the last slide's picture. */
+.wordmark { position: absolute; width: 440px; filter: drop-shadow(0 2px 10px rgb(0 0 0 / 0.6)); }
 
 .rain {
   position: absolute; inset: 0; opacity: 0.35;
