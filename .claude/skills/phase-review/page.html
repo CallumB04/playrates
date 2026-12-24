@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>__TITLE__</title>
-<meta name="claude:search" content="A build review: a tab for each phase, numbered sections with before and after screenshots, and questions to answer on the page. Dark purple, with large pictures.">
+<meta name="claude:search" content="A build review: a tab for each phase, numbered sections with before and after screenshots, and numbered questions. Dark purple, with large pictures.">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Readex+Pro:wght@500;600&display=swap">
 <style>
 :root{color-scheme:dark;--bg:#0f0e13;--up:#1a181f;--line:#2d2a35;--ink:#f4f2f8;--soft:#b9b3c7;--iris:#9a83ff;--fill:#6a44f0;--deep:#5733d4;--gold:#ffd23f;--side:256px}
@@ -14,7 +14,7 @@ body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Geist,system-
 h1,h2,h3,p,ol,ul,figure{margin:0;padding:0}ol,ul{list-style:none}
 h1,h2,h3{font-family:"Readex Pro",Geist,sans-serif;font-weight:600;letter-spacing:-.02em;text-wrap:balance}
 a{color:inherit;text-decoration:none}
-button,textarea{font:inherit;color:inherit}
+button{font:inherit;color:inherit}
 button{background:none;border:0;padding:0;cursor:pointer}
 :focus-visible{outline:3px solid var(--gold);outline-offset:3px;border-radius:6px}
 
@@ -28,11 +28,6 @@ nav{position:fixed;inset:0 auto 0 0;width:var(--side);padding:32px 20px 24px;ove
 #list a:hover{background:var(--up);color:var(--ink)}
 #list [aria-current]{background:var(--up);color:var(--ink);font-weight:500}
 #list b{flex:none;width:2em;font-weight:500;color:var(--iris);font-variant-numeric:tabular-nums}
-#list i{flex:none;margin-left:auto;width:10px;height:10px;border-radius:50%;border:1.5px solid #5a5468}
-#list .set i{background:var(--iris);border-color:var(--iris)}
-#saved{margin-top:auto;padding:20px 10px 0;color:var(--soft);font-size:14px}
-.copy{margin:10px 0 0 10px;min-height:44px;align-self:start;text-decoration:underline;text-decoration-color:var(--iris);text-underline-offset:4px;font-size:15px}
-
 main{margin-left:var(--side)}
 .wrap{max-width:1500px;margin:auto;padding-inline:clamp(18px,3.4vw,64px)}
 #top{background:var(--deep)}
@@ -60,16 +55,9 @@ figcaption{margin-bottom:10px;color:var(--soft)}.after figcaption{color:var(--in
 .m .shot{border-radius:20px}.shot:hover{border-color:var(--iris)}
 .shot img{display:block;width:100%;height:auto}
 
-.answer{margin-top:32px;padding:20px 22px 22px;border-radius:14px;background:var(--up);max-width:860px}
-.picks{display:flex;flex-wrap:wrap;gap:10px}
-.picks button{min-height:46px;padding:9px 18px;border:1px solid #474253;border-radius:9px;font-weight:500;text-align:left}
-.picks button:hover{border-color:var(--iris)}
-.picks [aria-pressed=true]{background:var(--fill);border-color:var(--fill);color:#fff}
-textarea{display:block;width:100%;margin-top:14px;min-height:52px;padding:13px 15px;border:1px solid #474253;border-radius:9px;background:var(--bg);resize:vertical;field-sizing:content}
-textarea::placeholder{color:#948da3}
 .q{padding:30px 0;border-top:1px solid var(--line)}.q:first-of-type{border-top:0}
 .q h3{font-size:clamp(19px,1.6vw,24px);line-height:1.3;display:flex;gap:.6em}.q h3 span{color:var(--iris);flex:none}
-.q p{margin-top:8px;color:var(--soft);max-width:72ch}.q .answer{margin-top:18px}
+.q p{margin-top:8px;color:var(--soft);max-width:72ch}.q .pick{color:var(--ink);font-weight:500}
 .copylist{margin-top:22px;columns:2;column-gap:56px;max-width:1180px}.copylist li{break-inside:avoid;padding:9px 0;border-bottom:1px solid var(--line)}
 main>.end{height:14vh}
 
@@ -81,16 +69,16 @@ dialog{border:0;padding:0;margin:0;width:100vw;height:100dvh;max-width:none;max-
 @media(max-width:1000px){
   :root{--side:0px}
   nav{position:sticky;inset:0 0 auto;width:auto;flex-direction:row;align-items:center;gap:8px;padding:6px 12px;overflow-x:auto;border-right:0;border-bottom:1px solid var(--line)}
-  #name,#saved,.copy{display:none}.phases{margin:0;flex:none;flex-wrap:nowrap}.phases button{padding:0 12px}
+  #name{display:none}.phases{margin:0;flex:none;flex-wrap:nowrap}.phases button{padding:0 12px}
   #list{display:flex;margin:0}#list li{flex:none}#list a{white-space:nowrap}#list b{width:auto}
   html{scroll-padding-top:60px}
 }
-@media(max-width:640px){.many{grid-template-columns:minmax(0,1fr)}.pair.d{grid-template-columns:minmax(0,1fr)}.many .pair.d{grid-template-columns:repeat(2,minmax(0,1fr))}.copylist{columns:1}.pair{gap:12px}td,th{padding-right:12px}.answer{padding:16px}}
+@media(max-width:640px){.many{grid-template-columns:minmax(0,1fr)}.pair.d{grid-template-columns:minmax(0,1fr)}.many .pair.d{grid-template-columns:repeat(2,minmax(0,1fr))}.copylist{columns:1}.pair{gap:12px}td,th{padding-right:12px}}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
 </style>
 </head>
 <body>
-<nav aria-label="Contents"><a href="#top" id="name"></a><div class="phases" id="phases" role="tablist" aria-label="Phase"></div><ol id="list"></ol><p id="saved" role="status"></p><button class="copy" id="copy">Copy my answers</button></nav>
+<nav aria-label="Contents"><a href="#top" id="name"></a><div class="phases" id="phases" role="tablist" aria-label="Phase"></div><ol id="list"></ol></nav>
 <main>
   <div id="top"><div class="wrap"><h1 id="title"></h1><p id="intro"></p></div></div>
   <div id="body"></div>
@@ -103,56 +91,7 @@ dialog{border:0;padding:0;margin:0;width:100vw;height:100dvh;max-width:none;max-
 const $ = (id) => document.getElementById(id);
 const D = JSON.parse($("data").textContent);
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
-let P, db = null, heard = false;
-
-/* What Callum answers. One document each, named phase-section, so the next
-   phase never touches the last one's. A copy in the browser keeps an answer
-   the store hasn't taken yet. */
-const KEY = `phase-review:${D.name}`;
-let answers = {};
-try { answers = JSON.parse(localStorage.getItem(KEY)) ?? {}; } catch { /* private window */ }
-const keep = () => { try { localStorage.setItem(KEY, JSON.stringify(answers)); } catch { /* private window */ } };
-const keyOf = (id) => `p${P.n}-${id}`;
-const answered = (id) => { const a = answers[keyOf(id)]; return !!a && !!(a.verdict || a.choice || a.note); };
-
-const say = (text) => { $("saved").textContent = text; };
-const queue = new Map();
-let sending = false;
-const send = async () => {
-  if (sending || !db) return;
-  sending = true;
-  while (queue.size > 0) {
-    const [key, value] = queue.entries().next().value;
-    queue.delete(key);
-    try {
-      await db.doc(`answers/${key}`).set(value);
-      if (answers[key]?.at === value.at) { answers[key].sent = true; keep(); }
-      say("Saved");
-    } catch {
-      if (!queue.has(key)) queue.set(key, value);
-      say("Not saved yet. Use Copy my answers if this stays.");
-      setTimeout(send, 8000);
-      break;
-    }
-  }
-  sending = false;
-};
-const typing = new Map();
-const change = (id, about, patch, wait = 0) => {
-  const key = keyOf(id);
-  answers[key] = { ...answers[key], phase: P.n, id, about, ...patch, at: Date.now(), sent: false };
-  keep(); marks(); progress();
-  say(db ? "Saving…" : heard ? "Kept in this browser. Use Copy my answers." : "Saving…");
-  clearTimeout(typing.get(key));
-  typing.set(key, setTimeout(() => { const { sent, ...value } = answers[key]; queue.set(key, value); send(); }, wait));
-};
-
-const box = (id, about, picks, field, placeholder) => {
-  const a = answers[keyOf(id)] ?? {};
-  return `<div class="answer" data-id="${esc(id)}" data-about="${esc(about)}" data-field="${field}"><div class="picks">${picks
-    .map(([value, label]) => `<button data-value="${esc(value)}" aria-pressed="${a[field] === value}">${esc(label)}</button>`).join("")}</div>
-    <textarea id="note-${esc(P.n)}-${esc(id)}" rows="1" aria-label="Notes on ${esc(about)}" placeholder="${esc(placeholder)}">${esc(a.note ?? "")}</textarea></div>`;
-};
+let P;
 
 const figure = (i, k, side, label) => {
   const s = P.items[i].shots[k], p = s[side];
@@ -172,38 +111,28 @@ const pictures = (item, i) => {
   return item.many ? `<div class="many">${html}</div>` : html;
 };
 
-const ids = () => [...P.items.map((x) => x.id), ...(P.words?.length ? ["words"] : []), ...(P.questions ?? []).map((x) => `q-${x.id}`)];
-const progress = () => {
-  const all = ids(), done = all.filter(answered).length;
-  $("copy").textContent = done === all.length ? "Copy my answers (all done)" : `Copy my answers (${done} of ${all.length})`;
-};
-const marks = () => {
-  for (const a of $("list").querySelectorAll("a")) {
-    const id = a.hash.slice(1);
-    const set = id === "questions" ? P.questions.every((x) => answered(`q-${x.id}`)) : answered(id);
-    a.classList.toggle("set", set);
-  }
-};
-
 const open = (n, to) => {
   P = D.phases.find((p) => p.n === n) ?? D.phases.at(-1);
   $("name").textContent = D.name;
   $("phases").innerHTML = D.phases.map((p) => `<button role="tab" data-n="${p.n}" aria-selected="${p === P}">${D.phases.length > 3 ? p.n : `Phase ${p.n}`}</button>`).join("");
   $("title").textContent = P.title; $("intro").textContent = P.intro;
   const words = P.words ?? [], questions = P.questions ?? [], untested = P.untested ?? [];
-  const ends = [words.length && ["words", "Wording"], questions.length && ["questions", "Questions"], untested.length && ["untested", "Not tested"]].filter(Boolean);
-  $("list").innerHTML = P.items.map((x, i) => `<li><a href="#${esc(x.id)}"><b>${P.n}.${i + 1}</b>${esc(x.tab)}<i></i></a></li>`).join("") +
-    ends.map(([id, label]) => `<li><a href="#${id}">${label}${id === "untested" ? "" : "<i></i>"}</a></li>`).join("");
+  let last = P.items.length;
+  const number = (on) => (on ? `${P.n}.${++last}` : "");
+  const wordsAt = number(words.length), questionsAt = number(questions.length);
+  const ends = [words.length && ["words", "Wording", wordsAt], questions.length && ["questions", "Questions", questionsAt], untested.length && ["untested", "Not tested", ""]].filter(Boolean);
+  $("list").innerHTML = P.items.map((x, i) => `<li><a href="#${esc(x.id)}"><b>${P.n}.${i + 1}</b>${esc(x.tab)}</a></li>`).join("") +
+    ends.map(([id, label, at]) => `<li><a href="#${id}">${at ? `<b>${at}</b>` : ""}${label}</a></li>`).join("");
   $("body").innerHTML = P.items.map((x, i) => `<section id="${esc(x.id)}"><div class="wrap"><h2><span>${P.n}.${i + 1}</span>${esc(x.title)}</h2>${
       x.said ? `<p class="said">${esc(x.said)}</p>` : ""}<p class="line">${esc(x.line)}</p>${
       x.status && x.status !== "done" ? `<p class="flag">${x.status === "part" ? "Partly done" : "Not done"}</p>` : ""}${
       x.points?.length ? `<ul class="points">${x.points.map((t) => `<li>${esc(t)}</li>`).join("")}</ul>` : ""}${
       x.table ? `<table><thead><tr>${x.table.head.map((t) => `<th>${esc(t)}</th>`).join("")}</tr></thead><tbody>${x.table.rows.map((r) => `<tr>${r.map((t) => `<td>${esc(t)}</td>`).join("")}</tr>`).join("")}</tbody></table>` : ""}${
-      pictures(x, i)}${box(x.id, x.title, [["happy", "Happy with this"], ["change", "Change something"]], "verdict", "Anything to change?")}</div></section>`).join("") +
-    (words.length ? `<section id="words"><div class="wrap"><h2>New wording</h2><ul class="copylist">${words.map((t) => `<li>${esc(t)}</li>`).join("")}</ul>${box("words", "New wording", [["happy", "Happy with all of it"], ["change", "Change something"]], "verdict", "Which line, and what should it say?")}</div></section>` : "") +
-    (questions.length ? `<section id="questions"><div class="wrap"><h2>Questions for you</h2>${questions.map((x, i) => `<div class="q"><h3><span>${i + 1}</span>${esc(x.q)}</h3>${x.why ? `<p>${esc(x.why)}</p>` : ""}${box(`q-${x.id}`, x.q, x.options.map((o) => [o, o === x.pick ? `${o} (my pick)` : o]), "choice", "Or say it your way")}</div>`).join("")}</div></section>` : "") +
+      pictures(x, i)}</div></section>`).join("") +
+    (words.length ? `<section id="words"><div class="wrap"><h2><span>${wordsAt}</span>New wording</h2><ul class="copylist">${words.map((t) => `<li>${esc(t)}</li>`).join("")}</ul></div></section>` : "") +
+    (questions.length ? `<section id="questions"><div class="wrap"><h2><span>${questionsAt}</span>Questions for you</h2>${questions.map((x, i) => `<div class="q"><h3><span>${i + 1}</span>${esc(x.q)}</h3>${x.why ? `<p>${esc(x.why)}</p>` : ""}${x.pick ? `<p class="pick">My pick: ${esc(x.pick)}</p>` : ""}</div>`).join("")}</div></section>` : "") +
     (untested.length ? `<section id="untested"><div class="wrap"><h2>Not tested</h2><ul class="points">${untested.map((t) => `<li>${esc(t)}</li>`).join("")}</ul></div></section>` : "");
-  marks(); progress(); spy();
+  spy();
   const at = to && $(to);
   if (at) at.scrollIntoView({ behavior: "instant" }); else scrollTo({ top: 0, behavior: "instant" });
 };
@@ -228,48 +157,14 @@ const show = (side) => {
   $("zb").setAttribute("aria-pressed", side === "before"); $("za").setAttribute("aria-pressed", side === "after");
 };
 document.addEventListener("click", (e) => {
-  const tab = e.target.closest(".phases button"), pick = e.target.closest(".picks button"), shot = e.target.closest(".shot");
+  const tab = e.target.closest(".phases button"), shot = e.target.closest(".shot");
   if (tab) open(+tab.dataset.n);
   if (shot) { const [i, k, side] = shot.dataset.at.split(","); at = [+i, +k]; show(side); $("zoom").showModal(); $("zoom").scrollTop = 0; }
-  if (pick) {
-    const { id, about, field } = pick.closest(".answer").dataset;
-    const on = pick.getAttribute("aria-pressed") !== "true";
-    for (const b of pick.parentElement.children) b.setAttribute("aria-pressed", on && b === pick);
-    change(id, about, { [field]: on ? pick.dataset.value : null });
-    if (on && pick.dataset.value === "change") pick.closest(".answer").querySelector("textarea").focus();
-  }
-});
-document.addEventListener("input", (e) => {
-  const holder = e.target.closest(".answer");
-  if (holder) change(holder.dataset.id, holder.dataset.about, { note: e.target.value }, 700);
 });
 $("zb").onclick = () => show("before"); $("za").onclick = () => show("after"); $("zx").onclick = () => $("zoom").close();
 $("zoom").addEventListener("keydown", (e) => { if (e.key === "ArrowLeft") show("before"); if (e.key === "ArrowRight") show("after"); });
-$("copy").onclick = async () => {
-  const lines = ids().filter(answered).map((id) => { const a = answers[keyOf(id)]; return `${a.about}: ${[a.verdict, a.choice, a.note].filter(Boolean).join(". ")}`; });
-  try { await navigator.clipboard.writeText(`Phase ${P.n}\n${lines.join("\n")}`); say("Copied"); } catch { say("Couldn’t copy here."); }
-};
-
 open(D.phases.at(-1).n, location.hash.slice(1));
 
-(async () => {
-  db = await window.claude?.use?.("db") ?? null;
-  heard = true;
-  if (!db) return;
-  try {
-    const stored = await db.collection("answers").get();
-    let fresh = false;
-    for (const doc of stored.docs) {
-      const value = doc.data(), mine = answers[doc.id];
-      if (!mine || (mine.sent && value.at > mine.at)) { answers[doc.id] = { ...value, sent: true }; fresh = true; }
-    }
-    keep();
-    // Not under someone mid-sentence: their own copy is already on screen.
-    if (fresh && !document.activeElement?.closest?.(".answer")) { const y = scrollY; open(P.n); scrollTo({ top: y, behavior: "instant" }); }
-  } catch { /* the browser's copy still stands */ }
-  for (const [key, a] of Object.entries(answers)) if (!a.sent) { const { sent, ...value } = a; queue.set(key, value); }
-  send();
-})();
 }
 </script>
 </body>

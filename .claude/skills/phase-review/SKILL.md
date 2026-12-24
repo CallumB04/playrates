@@ -1,14 +1,15 @@
 ---
 name: phase-review
-description: Build a batch of PlayRates work and show it to Callum one phase at a time, on a single private page with real before and after pictures, their answers typed into the page itself, until they're happy with all of it. Use when Callum asks to build a version, a project or a list of tickets and see the result, says "phase 1", "next phase", "I've answered the document", "show me the before and afters", or wants a review document of what was built. Not for ideas that aren't built yet (ui-proposals).
+description: Build a batch of PlayRates work and show it to Callum one phase at a time, on a single private page with real before and after pictures, which Callum answers in chat by number, until they're happy with all of it. Use when Callum asks to build a version, a project or a list of tickets and see the result, says "phase 1", "next phase", "I've looked at the document", "show me the before and afters", or wants a review document of what was built. Not for ideas that aren't built yet (ui-proposals).
 ---
 
 # Phase review
 
 Callum gives a list. You build all of it, then one page shows what changed.
-They answer on the page, that becomes the next phase, and so on until
-everything is right. The page is for looking, not reading: pictures first, a
-sentence or two each, questions at the end.
+They talk through it in chat, usually dictated and in order ("1.1", "1.2"),
+that becomes the next phase, and so on until everything is right. The page is for looking, not reading: pictures first, a
+sentence or two each, questions at the end. It has no buttons, boxes or
+comment fields to answer in, ever: Callum asked for them to go.
 
 `ui-proposals` is the other one: mock-ups to say yes to before anything is
 built. This one shows what's really in the branch.
@@ -60,7 +61,8 @@ node S/shoot.mjs R/phase-1 after            # --only=menu,tasks to redo some
   fits on the screen, for a popup or a sheet.
 - `theme: "light"`, `file` for a page on disk such as an email, `before:
   false` for something new, and `before` or `after` as an object to override
-  anything for that side. `mock` answers an API path with sample data.
+  anything for that side. `css` adds styles to the page, to show an option
+  that isn't built. `mock` answers an API path with sample data.
 - Only reads reach the API unless a shot says `"write": true`. Tasks, levels
   and the account menu need it: they load through a write.
 
@@ -84,7 +86,7 @@ the after looks wrong, fix the app, not the picture.
     "status": "done"
   }],
   "words": ["Every new line of copy that needs a yes."],
-  "questions": [{ "id": "xp", "q": "Keep the XP the same?", "why": "What it changes.", "pick": "Yes, keep it", "options": ["Yes, keep it", "Lower it"] }],
+  "questions": [{ "id": "xp", "q": "Keep the XP the same?", "why": "What it changes.", "pick": "Keep it" }],
   "untested": ["What you couldn’t check, and why."]
 }
 ```
@@ -97,8 +99,9 @@ the after looks wrong, fix the app, not the picture.
   similar pictures such as emails. A press opens any picture full size.
 - Few words. If a picture says it, don't. No file names, commits or test
   counts, no em dashes, British English.
-- **Questions go last**, each answerable in a tap. `pick` is what you built
-  or would do, and it's marked as such. Don't ask what you can decide.
+- Every section is numbered (`1.1`, `1.2`…), wording and questions too, as
+  that is how Callum refers to them. **Questions go last**, each answerable in
+  a few words. `pick` is what you built or would do. Don't ask what you can decide.
 
 ## 5. Build and share
 
@@ -110,22 +113,20 @@ node S/check.mjs R          # both sizes: overflow, missing pictures, errors
 Look at the page yourself, then publish `R/page/` with `publish_files`
 (`index.html` and all of `img/`). **One artifact per review**: its slug is in
 `R/review.json`, so the link Callum has open is the one that changes. The
-first time, publish, then `declare_capabilities` with
-`{"db": {"rules": [{"path": "answers", "read": "owner", "write": "owner"}]}}`
-and save the slug. It's private to them.
+first time, publish and save the slug. It's private to them.
 
 Tell Callum the link, what isn't done or tested, and how many questions wait.
 Don't repeat the page.
 
 ## 6. The next phase
 
-Callum says they've answered. Read it all with `db_list`, collection
-`answers`: each is one section or question of a phase, with `verdict`
-(`happy` or `change`), `choice` and `note`. Their notes are the next phase's
-list, together with anything they say in chat.
+Callum answers in chat, by number, often in one long dictated message. Read
+all of it and write down every point before starting: a remark halfway through
+one section can be about another. That list is the next phase. A direct
+question ("is that legal?", "what's this page for?") is answered in chat too.
 
 - Happy sections are finished: move the ticket to Ready.
-- Everything else goes in phase `n + 1`, built the same way, with its own
+- Anything they raised goes in phase `n + 1`, built the same way, with its own
   before pictures (how it looked at the end of the last phase).
 - An earlier phase is never rewritten. It's what they looked at.
 - Something new, or too big for this version, becomes a Linear ticket.

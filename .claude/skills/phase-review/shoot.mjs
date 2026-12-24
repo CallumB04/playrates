@@ -148,6 +148,7 @@ const shoot = async (job) => {
       });
       await settled();
     }
+    if (job.css) await page.addStyleTag({ content: job.css });
     for (const action of job.steps ?? []) await step(page, action);
     await settled();
     await page.waitForTimeout(700);

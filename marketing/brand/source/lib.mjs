@@ -30,6 +30,8 @@ export const ring=(cx,cy,R,b,d,turn=0)=>{const z=n(R/98);return `<g transform="t
 export const cell=(x,y,c,z,b,d,turn)=>{const H=c*z,R=H*98/238;const o=[[0,-1],[1,0],[0,1],[-1,0]][turn%4],s=H/2-R;return ring(x+c/2+o[0]*s,y+c/2+o[1]*s,R,b,d||b,turn%4)};
 // Quarter-turn pattern. Repeats every 4 by 4. keep(x0,y0,x1,y1) = false leaves a cell empty.
 export const pattern=(t,w,h,c,{ox=0,oy=0,z=.8,hero=true,r0=0,heroOk=()=>true,keep=()=>true}={})=>{let o="";for(let r=0;r*c+oy<h;r++)for(let i=0;i*c+ox<w;i++){const x=ox+i*c,y=oy+r*c;if(!keep(x,y,x+c,y+c))continue;const q=r+r0,up=hero&&heroOk(y,y+c,x,x+c)&&((i%4==1&&q%4==3)||(i%4==3&&q%4==1));o+=cell(x,y,c,z,up?t.ring:(i+q)%2?t.b:t.a,up?t.dot:null,(i+q)%4)}return o};
+// One row of the pattern along an edge, with the one at `pick` lit.
+export const strip=(t,w,y,c,pick)=>{const n=Math.ceil(w/c)+1;let o="";for(let i=0;i<n;i++)o+=cell(i*c+(w-n*c)/2,y,c,.84,i==pick?t.ring:(i-pick+40)%2?t.b:t.a,i==pick?t.dot:null,(i-pick+40)%4);return o};
 const U=sig(k,0,0,100,INK,P,S).w/100;export const wmW=s=>U*s,wmFor=w=>w/U;
 // Wordmark by its left edge or centre, y = baseline. Capitals are .7 of the size.
 // The P is the letters' colour whatever the ring's is: purple is for the ring by itself.

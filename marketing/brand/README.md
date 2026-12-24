@@ -33,7 +33,7 @@ The other colourways are for one-offs. There’s no gold logo for white or paper
 
 ## Which banner
 
-X, YouTube and Discord have all six: ring, pattern, wordmark, gold, ink and close-up. The other sites, and a portfolio, have the ones that suit their shape. For YouTube, everything that matters sits in the middle 1546 × 423, which is the part a phone shows.
+X, YouTube and Discord have all four: pattern, wordmark, gold and ink. The other sites, and a portfolio, have the ones that suit their shape. For YouTube, everything that matters sits in the middle 1546 × 423, which is the part a phone shows.
 
 Sites move their avatars and crops around now and then, so look at the banner once it’s up.
 
@@ -59,4 +59,4 @@ Sites move their avatars and crops around now and then, so look at the banner on
 
 ## Purple tones in the pattern
 
-`#5A35DC` and `#8465F7` are only for the pattern and big background rings. They aren’t for words or the logo.
+`#5A35DC` and `#8465F7` are only for the pattern. They aren’t for words or the logo.

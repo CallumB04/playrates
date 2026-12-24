@@ -1,17 +1,17 @@
 import {execFileSync} from "child_process";import fs from "fs";
-import {OUT,T,put,doc,job,done,sharp,k,ring,cell,pattern,wm,wmW,lines,body,text,tw,mark,mw,URL_,MOTTO,LRR,P,DK,S,SL,WHITE,INK,PAPER} from "./lib.mjs";
+import {OUT,T,put,doc,job,done,sharp,k,ring,strip,cell,pattern,wm,wmW,lines,body,text,tw,mark,mw,URL_,MOTTO,LRR,P,DK,S,SL,WHITE,INK,PAPER} from "./lib.mjs";
 // Drawn in tenths of a millimetre.
 const pdf=(f,w,h,o,bg,prev=1400)=>{put(f+".svg",doc(w,h,o,bg,w/10,h/10,"mm"));execFileSync("rsvg-convert",["-f","pdf","-o",OUT+f+".pdf",OUT+f+".svg"]);
  job(()=>sharp(Buffer.from(doc(w,h,o,bg,prev,Math.round(prev*h/w)))).png().toFile(OUT+f+".png"))};
 const B=30,CW=910,CH=610; // 85 x 55 mm and 3 mm bleed
 const card=(n,o,bg)=>pdf("print/business-card/"+n,CW,CH,o,bg);
-card("purple-front",ring(615,330,250,WHITE,S),P);
+card("purple-front",mark(k,CW/2-mw(k,330)/2+4,CH/2-165,330,WHITE,S),P);
 card("purple-back",wm(110,290,104,T.paper.wm)+body(MOTTO,114,372,33,INK)+body(URL_,114,500,33,INK),PAPER);
 {let o="";const c=152;for(let r=0;r<4;r++)for(let i=0;i<6;i++){const h=i==4&&r==2;o+=cell(-1+i*c,1+r*c,c,.78,h?WHITE:(i+r)%2?P:DK,h?S:null,(i+r+2)%4)}card("ink-front",o,INK)}
 card("ink-back",wm(CW/2,315,104,T.gold.wm,.5)+body(URL_,CW/2,408,35,INK,.5),S);
 // A4 posters with 3 mm bleed
-{const w=2160,h=3030;pdf("print/poster/poster-a4-purple",w,h,ring(1330,2170,1260,WHITE,S)+lines(["A single home","for all your games"],190,470,1780/tw(k,"for all your games",1),WHITE,{},1.12),P,1600);
- pdf("print/poster/poster-a4-gold",w,h,ring(800,1000,930,P,WHITE)+lines(["Log it. Rate it.","Review it."],1040,2290,128,INK,{},1.14)+body(URL_,1046,2580,62,INK),S,1600);
+{const w=2160,h=3030,c5=w/4.5,foot=t=>[1,0,3].map((p,i)=>strip(i?{...t,ring:t.a,dot:t.a}:t,w,h-c5*(3.1-i),c5,p)).join("");pdf("print/poster/poster-a4-purple",w,h,foot(T.purple)+lines(["A single home","for all your games"],190,470,1780/tw(k,"for all your games",1),WHITE,{},1.12),P,1600);
+ pdf("print/poster/poster-a4-gold",w,h,foot(T.gold)+lines(LRR,190,560,330,INK,{},1.14),S,1600);
  const c=270;pdf("print/poster/poster-a4-ink",w,h,pattern(T.ink,w,h,c,{ox:0,oy:-105,z:.78,keep:(a,b,d,e)=>e<1230||b>1780})+wm(w/2,1600,290,T.ink.wm,.5),INK,1600)}
 // Sticker sheet, A4. Every sticker has its own closed cut path 3 mm outside the art.
 {const W=2100,H=2970;let art="",cut="";const add=(a,c)=>{art+=a;cut+=c};

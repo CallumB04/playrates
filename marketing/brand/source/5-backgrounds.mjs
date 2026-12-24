@@ -1,12 +1,5 @@
-import {T,save,done,ring,pattern,k,P,PD,DK,LT,S,SL,WHITE,INK,PAPER,GOLD,sharp,OUT} from "./lib.mjs";
-// Icons and folders sit on the left of a desktop, and the clock at the top of a phone, so the ring keeps to the other side.
-const desk={};
-desk.purple=[1900,830,700,WHITE,S];desk.ink=[1560,760,1750,DK,S];desk.gold=[1280,1045,860,P,WHITE];desk.paper=[1780,905,1205,WHITE,SL];
-const ph={purple:[760,1560,700,WHITE,S],ink:[585,1500,980,DK,S],gold:[460,1420,560,P,WHITE],paper:[700,1700,820,WHITE,SL]};
+import {T,save,done,pattern,k,P,PD,DK,LT,S,SL,WHITE,INK,PAPER,GOLD,sharp,OUT} from "./lib.mjs";
 for(const g of["purple","ink","gold","paper"]){const t=T[g];
- const a=ring(...desk[g]),b=ring(...ph[g]);
- for(const px of[2560,3840])save(`backgrounds/desktop/${g}-ring-${px}x${px*9/16}`,2560,1440,a,{bg:t.bg,px,vec:px==3840});
- save(`backgrounds/phone/${g}-ring-1170x2532`,1170,2532,b,{bg:t.bg});
  const c=160;for(const px of[2560,3840])save(`backgrounds/desktop/${g}-pattern-${px}x${px*9/16}`,2560,1440,pattern(t,2560,1440,c,{z:.78}),{bg:t.bg,px,vec:px==3840});
  save(`backgrounds/phone/${g}-pattern-1170x2532`,1170,2532,pattern(t,1170,2532,195,{z:.78,oy:-4}),{bg:t.bg});
  save(`backgrounds/tiles/tile-${g}`,960,960,pattern(t,960,960,240,{z:.78}),{bg:t.bg});
