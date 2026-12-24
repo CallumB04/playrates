@@ -63,3 +63,6 @@ supabase/seed/
 
 # The brand kit's working frames (marketing/brand/source/build.sh)
 /marketing/brand/source/frames
+
+# Phase reviews: pictures and the page they build (.claude/skills/phase-review)
+/.reviews
