@@ -593,6 +593,17 @@ export interface AdminSeriesRow {
   active_week: number;
 }
 
+export interface FeedbackRow {
+  id: number;
+  user_id: string;
+  rating: number | null;
+  kind: string | null;
+  message: string | null;
+  page: string | null;
+  created_at: string;
+  read_at: string | null;
+}
+
 export interface ContentReportRow {
   id: number;
   reporter_id: string | null;

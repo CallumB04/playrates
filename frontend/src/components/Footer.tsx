@@ -9,6 +9,8 @@ import {
 } from "../constants/brand";
 import { cn } from "../lib/cn";
 import Wordmark from "./ui/Wordmark";
+import { useAuth } from "../contexts/AuthContext";
+import { useFeedbackPopup } from "./feedback/useFeedbackPopup";
 
 type FooterLink = { label: string } & (
     { to: string; href?: never } | { href: string; to?: never }
@@ -52,6 +54,25 @@ const LINK =
 
 const SMALL_LINK =
     "inline-flex min-h-11 items-center gap-1.5 text-label text-content-muted lift hover:text-content sm:min-h-0";
+
+/** Under Info, for someone signed in: a box, so not a link. */
+const FeedbackItem = () => {
+    const { user } = useAuth();
+    const feedback = useFeedbackPopup();
+    if (!user) return null;
+    return (
+        <li>
+            <button
+                type="button"
+                onClick={feedback.open}
+                className={cn(LINK, "cursor-pointer")}
+            >
+                Send feedback
+            </button>
+            {feedback.popup}
+        </li>
+    );
+};
 
 const Footer = () => (
     <footer className="mt-12 border-t border-subtle bg-surface-sunken">
@@ -102,6 +123,7 @@ const Footer = () => (
                                         )}
                                     </li>
                                 ))}
+                                {column.heading === "Info" && <FeedbackItem />}
                             </ul>
                         </div>
                     ))}

@@ -6,6 +6,7 @@ import type { NotificationDraft } from "../notifications/notifications.repositor
 import type { ProfilesRepository } from "../profiles/profiles.repository.js";
 import {
   isReminder,
+  feedbackMessage,
   joinedMessage,
   PUSHED,
   pushMessage,
@@ -94,15 +95,12 @@ export const createPushService = ({
       return payload ? deliver(targets, payload) : 0;
     },
 
-    /** A new member, to every admin's devices. */
-    async sendJoined(username: string): Promise<number> {
+    /** Something only the admins hear about, to every one's devices. */
+    async sendAdmins(payload: PushPayload): Promise<number> {
       if (!sender) return 0;
       let sent = 0;
       for (const admin of await adminIds()) {
-        sent += await deliver(
-          await repo.forUser(admin),
-          joinedMessage(username),
-        );
+        sent += await deliver(await repo.forUser(admin), payload);
       }
       return sent;
     },
@@ -121,8 +119,17 @@ export const createPushService = ({
     afterJoined(username: string): void {
       if (!sender) return;
       defer(
-        service.sendJoined(username).catch((error) => {
+        service.sendAdmins(joinedMessage(username)).catch((error) => {
           logger.error({ err: error }, "push: joined failed");
+        }),
+      );
+    },
+
+    afterFeedback(username: string): void {
+      if (!sender) return;
+      defer(
+        service.sendAdmins(feedbackMessage(username)).catch((error) => {
+          logger.error({ err: error }, "push: feedback failed");
         }),
       );
     },

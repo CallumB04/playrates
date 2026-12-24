@@ -34,6 +34,7 @@ import type { GamesRepository } from "../games/games.repository.js";
 import type { GamesService } from "../games/games.service.js";
 import type { NotificationsRepository } from "../notifications/notifications.repository.js";
 import type { AdminRepository } from "./admin.repository.js";
+import type { FeedbackRepository } from "../feedback/feedback.repository.js";
 import type { EmailService, NewsContent } from "../email/email.service.js";
 import type { Logger } from "../../lib/logger.js";
 import {
@@ -86,6 +87,7 @@ export const createAdminService = (deps: {
   games: GamesRepository;
   gamesService: GamesService;
   notifications: NotificationsRepository;
+  feedback: Pick<FeedbackRepository, "unreadCount">;
   provider: GamesProvider;
   emails: Pick<
     EmailService,
@@ -104,7 +106,9 @@ export const createAdminService = (deps: {
   const now = deps.now ?? (() => new Date());
   const sinceOf = (period: ActivityPeriod | undefined) =>
     period
-      ? new Date(now().getTime() - ACTIVITY_PERIODS[period] * DAY_MS).toISOString()
+      ? new Date(
+          now().getTime() - ACTIVITY_PERIODS[period] * DAY_MS,
+        ).toISOString()
       : undefined;
 
   /** The news email after the in-app one has gone. A failure here leaves
@@ -112,16 +116,23 @@ export const createAdminService = (deps: {
   const emailNews = async (announcementId: number, content: NewsContent) => {
     try {
       const { emailed, broadcastId } = await emails.broadcastNews(content);
-      if (emailed) await repo.markAnnouncementEmailed(announcementId, broadcastId);
+      if (emailed)
+        await repo.markAnnouncementEmailed(announcementId, broadcastId);
     } catch (error) {
       deps.logger.error({ err: error, announcementId }, "news email failed");
     }
   };
 
   /** The test's email, to the admin alone. */
-  const testAddress = async (actorId: string, actorEmail: string | undefined) => {
+  const testAddress = async (
+    actorId: string,
+    actorEmail: string | undefined,
+  ) => {
     const to = actorEmail ?? (await deps.emailOf(actorId));
-    if (!to) throw AppError.badRequest("Your account has no email address to send a test to");
+    if (!to)
+      throw AppError.badRequest(
+        "Your account has no email address to send a test to",
+      );
     return to;
   };
 
@@ -157,12 +168,17 @@ export const createAdminService = (deps: {
 
   const igdbUsage = async () => {
     const today = now();
-    const from = isoDay(new Date(today.getTime() - (IGDB_USAGE_DAYS - 1) * DAY_MS));
+    const from = isoDay(
+      new Date(today.getTime() - (IGDB_USAGE_DAYS - 1) * DAY_MS),
+    );
     return toIgdbUsage(await repo.igdbUsage(from), today);
   };
 
   /** Only to the admin, and kept out of the history: it is a proof. */
-  const sendTestAnnouncement = async (input: AnnouncementInput, actorId: string) => {
+  const sendTestAnnouncement = async (
+    input: AnnouncementInput,
+    actorId: string,
+  ) => {
     await notifications.raise({
       userId: actorId,
       kind: "announcement",
@@ -252,7 +268,9 @@ export const createAdminService = (deps: {
     async user(id: string) {
       const row = await repo.userById(id);
       if (!row) throw AppError.notFound("User");
-      const from = isoDay(new Date(now().getTime() - (ACTIVE_DAYS_SHOWN - 1) * DAY_MS));
+      const from = isoDay(
+        new Date(now().getTime() - (ACTIVE_DAYS_SHOWN - 1) * DAY_MS),
+      );
       return {
         ...toUserSummary(row, now().getTime()),
         activeDays: await repo.userActiveDays(id, from),
@@ -277,7 +295,10 @@ export const createAdminService = (deps: {
       return gamesService.pullByDate(input, actorId, now());
     },
 
-    async importGame(igdbId: number, actorId: string): Promise<AdminImportResult> {
+    async importGame(
+      igdbId: number,
+      actorId: string,
+    ): Promise<AdminImportResult> {
       const { game, created } = await gamesService.importByIgdbId(igdbId, {
         id: actorId,
         source: "admin",
@@ -322,7 +343,11 @@ export const createAdminService = (deps: {
     ) {
       await sendTestAnnouncement(input, actorId);
       if (input.email) {
-        await emailTest({ kind: "announcement", ...input }, actorId, actorEmail);
+        await emailTest(
+          { kind: "announcement", ...input },
+          actorId,
+          actorEmail,
+        );
       }
     },
 
@@ -333,7 +358,11 @@ export const createAdminService = (deps: {
     emailStats: () => emails.stats(),
 
     async emailMessages(query: AdminEmailMessagesQuery) {
-      return toCursorPage(await emails.messages(query), query.limit, toEmailMessage);
+      return toCursorPage(
+        await emails.messages(query),
+        query.limit,
+        toEmailMessage,
+      );
     },
 
     async listPatchNotes() {
@@ -390,7 +419,8 @@ export const createAdminService = (deps: {
         patchNoteAnnouncement(note.title, note.link),
         actorId,
       );
-      if (email) await emailTest(patchNoteContent(entry, note), actorId, actorEmail);
+      if (email)
+        await emailTest(patchNoteContent(entry, note), actorId, actorEmail);
     },
 
     async retractAnnouncement(id: number) {
@@ -457,19 +487,28 @@ export const createAdminService = (deps: {
       const at = now();
       const since = new Date(at.getTime() - DAY_MS).toISOString();
       const season = wrappedSeasonAt(at);
-      const [reports, serverErrors, clientErrors, entries, sent, wrappedSent] =
-        await Promise.all([
-          repo.openReportCount(),
-          repo.errorCount("server", since),
-          repo.errorCount("client", since),
-          repo.listPatchNoteEntries(),
-          repo.standingPatchNoteAnnouncements(),
-          season === null
-            ? null
-            : repo.getSetting<string>(wrappedPublishedKey(season)),
-        ]);
+      const [
+        reports,
+        feedback,
+        serverErrors,
+        clientErrors,
+        entries,
+        sent,
+        wrappedSent,
+      ] = await Promise.all([
+        repo.openReportCount(),
+        deps.feedback.unreadCount(),
+        repo.errorCount("server", since),
+        repo.errorCount("client", since),
+        repo.listPatchNoteEntries(),
+        repo.standingPatchNoteAnnouncements(),
+        season === null
+          ? null
+          : repo.getSetting<string>(wrappedPublishedKey(season)),
+      ]);
       return {
         reports,
+        feedback,
         serverErrors,
         clientErrors,
         patchNotes: waitingPatchNotes(

@@ -6,13 +6,15 @@ import {
 } from "../health/healthState";
 
 /** The admin sections that can be waiting on the admin. */
-export type AttentionSection = "reports" | "health" | "announcements";
+export type AttentionSection =
+    "reports" | "feedback" | "health" | "announcements";
 
 /** How many things wait in each section; nothing while it loads. */
 export const attentionBySection = (
     attention: AdminAttention | undefined
 ): Record<AttentionSection, number> => ({
     reports: attention?.reports ?? 0,
+    feedback: attention?.feedback ?? 0,
     health: (attention?.serverErrors ?? 0) + (attention?.clientErrors ?? 0),
     announcements: (attention?.patchNotes ?? 0) + (attention?.wrapped ? 1 : 0),
 });
@@ -22,6 +24,8 @@ export const attentionWords = (section: AttentionSection, n: number) => {
     switch (section) {
         case "reports":
             return n === 1 ? "1 open report" : `${n} open reports`;
+        case "feedback":
+            return `${n} to read`;
         case "health":
             return n === 1
                 ? "1 error in the last day"
@@ -48,8 +52,9 @@ const plural = (n: number, one: string, many: string) => (n === 1 ? one : many);
 
 /**
  * What wants the admin, worst first: a system in trouble, errors, reports,
- * then patch notes and the year's Wrapped to send. Empty when nothing does. Errors are left out
- * of the systems' state since they have a row of their own.
+ * feedback, then patch notes and the year's Wrapped to send. Empty when
+ * nothing does. Errors are left out of the systems' state since they have a
+ * row of their own.
  */
 export const needsYou = (
     attention: AdminAttention | undefined,
@@ -91,6 +96,18 @@ export const needsYou = (
                 "reports to look at"
             ),
             to: "/admin/reports",
+        });
+    }
+    if (attention.feedback) {
+        items.push({
+            key: "feedback",
+            count: attention.feedback,
+            text: plural(
+                attention.feedback,
+                "piece of feedback to read",
+                "pieces of feedback to read"
+            ),
+            to: "/admin/feedback",
         });
     }
     if (attention.patchNotes > 0) {

@@ -223,6 +223,8 @@ export const queryKeys = {
         health: ["admin", "health"] as const,
         errors: ["admin", "errors"] as const,
         clientErrors: ["admin", "client-errors"] as const,
+        feedback: (query: object) => ["admin", "feedback", query] as const,
+        feedbackSummary: ["admin", "feedback", "summary"] as const,
         reports: (status: string, page: number) =>
             ["admin", "reports", status, page] as const,
     },

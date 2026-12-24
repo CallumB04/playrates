@@ -72,6 +72,10 @@ import {
   type ReportsRepository,
 } from "./modules/reports/reports.repository.js";
 import {
+  createFeedbackRepository,
+  type FeedbackRepository,
+} from "./modules/feedback/feedback.repository.js";
+import {
   createGameRequestsRepository,
   type GameRequestsRepository,
 } from "./modules/gameRequests/gameRequests.repository.js";
@@ -125,6 +129,7 @@ export interface Repositories {
   admin: AdminRepository;
   accountExport: AccountExportRepository;
   reports: ReportsRepository;
+  feedback: FeedbackRepository;
   gameRequests: GameRequestsRepository;
   sitemap: SitemapRepository;
   favourites: FavouritesRepository;
@@ -155,6 +160,7 @@ export const createRepositories = (db: Db): Repositories => ({
   admin: createAdminRepository(db),
   accountExport: createAccountExportRepository(db),
   reports: createReportsRepository(db),
+  feedback: createFeedbackRepository(db),
   gameRequests: createGameRequestsRepository(db),
   sitemap: createSitemapRepository(db),
   favourites: createFavouritesRepository(db),

@@ -26,6 +26,7 @@ export * from "./schemas/sheetImport.js";
 export * from "./schemas/pickNext.js";
 export * from "./schemas/patchNotes.js";
 export * from "./schemas/report.js";
+export * from "./schemas/feedback.js";
 export * from "./schemas/list.js";
 export * from "./schemas/listInput.js";
 export * from "./schemas/chest.js";

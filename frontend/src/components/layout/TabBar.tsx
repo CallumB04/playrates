@@ -22,6 +22,7 @@ import ProfilePicture from "../ProfilePicture";
 import AvatarFrame from "../progress/AvatarFrame";
 import MoreSheet from "./MoreSheet";
 import { useInviteFor } from "../progress/useInviteFor";
+import { useFeedbackPopup } from "../feedback/useFeedbackPopup";
 
 const TAB =
     "group relative flex min-w-0 flex-1 cursor-pointer flex-col items-center justify-center gap-0.5 transition-colors";
@@ -97,6 +98,7 @@ const TabBar = () => {
     const { pathname, search } = useLocation();
     const [moreOpen, setMoreOpen] = useState(false);
     const invite = useInviteFor(user);
+    const feedback = useFeedbackPopup();
 
     useEffect(() => setMoreOpen(false), [pathname, search]);
 
@@ -247,12 +249,14 @@ const TabBar = () => {
                     setup={setup}
                     onClose={() => setMoreOpen(false)}
                     onInvite={invite.open}
+                    onFeedback={feedback.open}
                     onSignIn={openLogin}
                     onSignUp={openSignup}
                     onSignOut={signOut}
                 />
             )}
             {invite.sheet}
+            {feedback.popup}
         </>
     );
 };

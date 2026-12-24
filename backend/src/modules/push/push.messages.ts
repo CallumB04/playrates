@@ -123,3 +123,12 @@ export const joinedMessage = (username: string): PushPayload => ({
   url: `/user/${encodeURIComponent(username)}`,
   tag: `joined:${username}`,
 });
+
+/** To the admins, when someone sends feedback. What they wrote stays on the
+ *  site, off a lock screen. */
+export const feedbackMessage = (username: string): PushPayload => ({
+  title: "New feedback",
+  body: `${username} sent feedback`,
+  url: "/admin/feedback",
+  tag: "feedback",
+});

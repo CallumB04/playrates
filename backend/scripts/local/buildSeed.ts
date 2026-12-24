@@ -1211,6 +1211,69 @@ from public.community_threads where subject_kind = 'patch_notes';`,
     },
   ];
 
+  // Feedback: scores over a few weeks, and some of it still to read.
+  const feedback: Row[] = (
+    [
+      [24, 70, 3, null, null, "/library", true],
+      [
+        25,
+        55,
+        4,
+        "idea",
+        "Let me sort my backlog by how long each game takes.",
+        "/library",
+        true,
+      ],
+      [26, 41, 4, null, null, "/", true],
+      [27, 30, 5, null, null, "/progress", true],
+      [
+        24,
+        21,
+        4,
+        "problem",
+        "The search box on my phone covers the first result.",
+        "/library",
+        true,
+      ],
+      [
+        28,
+        12,
+        5,
+        "other",
+        "Just wanted to say the Wrapped page is brilliant.",
+        "/wrapped",
+        true,
+      ],
+      [
+        29,
+        3,
+        5,
+        "idea",
+        "A way to compare my ratings with a friend’s, side by side. We argue about them every week.",
+        "/progress",
+        false,
+      ],
+      [
+        30,
+        2,
+        2,
+        "problem",
+        "I rated a game and the stars went back to empty until I refreshed.",
+        "/library",
+        false,
+      ],
+      [31, 1, 5, null, null, "/community", false],
+    ] as const
+  ).map(([who, days, rating, kind, message, page, read]) => ({
+    user_id: community[who]!.id,
+    rating,
+    kind,
+    message,
+    page,
+    created_at: daysAgo(days),
+    read_at: read ? daysAgo(days - 1) : null,
+  }));
+
   // Active days, for the admin dashboard's charts.
   const activeDays: Row[] = [];
   for (const user of everyone) {
@@ -1717,6 +1780,7 @@ from auth.users;`,
       "content_reports",
       reports.map((rp) => ({ resolved_at: null, resolved_by: null, ...rp })),
     ),
+    insert("feedback", feedback),
     insert("user_active_days", activeDays),
     insert("game_lists", lists, true),
     setval("game_lists"),

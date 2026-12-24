@@ -96,6 +96,10 @@ const PrivacyPage = () => (
             </li>
             <li>Reports you send about other people’s posts.</li>
             <li>
+                Feedback you send: your score, your message and the page you
+                were on. Only I see it.
+            </li>
+            <li>
                 Your picks for who wins at events like awards nights. Only the
                 total for each nominee is shown to anyone else.
             </li>
@@ -268,8 +272,8 @@ const PrivacyPage = () => (
         </p>
         <ul>
             <li>
-                Your profile, picture, logs, reviews, votes, friendships and
-                notifications are deleted straight away.
+                Your profile, picture, logs, reviews, votes, friendships,
+                notifications and feedback are deleted straight away.
             </li>
             <li>
                 Your entries in the activity log are deleted, and your search

@@ -97,6 +97,11 @@ import {
   createAdminReportsRouter,
   createReportsRouter,
 } from "./modules/reports/reports.routes.js";
+import { createFeedbackService } from "./modules/feedback/feedback.service.js";
+import {
+  createAdminFeedbackRouter,
+  createFeedbackRouter,
+} from "./modules/feedback/feedback.routes.js";
 import type { EmailDeps } from "./config/email.js";
 import type { PushSender } from "./config/push.js";
 import { createPushService } from "./modules/push/push.service.js";
@@ -377,8 +382,15 @@ export const buildRoutes = ({
     avatars,
   });
 
+  const feedback = createFeedbackService({
+    repo: repos.feedback,
+    profiles: repos.profiles,
+    sent: push.afterFeedback,
+  });
+
   const admin = createAdminService({
     repo: repos.admin,
+    feedback: repos.feedback,
     games: repos.games,
     gamesService: games,
     notifications: repos.notifications,
@@ -403,6 +415,7 @@ export const buildRoutes = ({
     requireAuth,
     requireAdmin(repos.profiles),
     Router().use("/reports", createAdminReportsRouter({ service: reports })),
+    Router().use("/feedback", createAdminFeedbackRouter({ service: feedback })),
     Router().use(
       "/game-requests",
       createAdminGameRequestsRouter({ service: gameRequests }),
@@ -481,6 +494,11 @@ export const buildRoutes = ({
   router.use(
     "/reports",
     createReportsRouter({ service: reports, requireAuth }),
+  );
+
+  router.use(
+    "/feedback",
+    createFeedbackRouter({ service: feedback, requireAuth }),
   );
 
   router.use(

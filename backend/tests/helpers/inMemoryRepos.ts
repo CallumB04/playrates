@@ -25,6 +25,7 @@ import type {
   ServerErrorRow,
   ClientErrorRow,
   ContentReportRow,
+  FeedbackRow,
   GameRequestRow,
   CommunityMessageRow,
   CommunityThreadRow,
@@ -209,6 +210,7 @@ export interface InMemoryState {
   clientErrors: ClientErrorRow[];
   announcements: AnnouncementRow[];
   contentReports: ContentReportRow[];
+  feedback: FeedbackRow[];
   gameRequests: GameRequestRow[];
   favouriteGames: { user_id: string; game_id: number; position: number }[];
   wishlistRanks: { user_id: string; game_id: number; position: number }[];
@@ -336,6 +338,7 @@ export const createInMemoryRepos = (
     clientErrors: [...(seed.clientErrors ?? [])],
     announcements: [],
     contentReports: [...(seed.contentReports ?? [])],
+    feedback: [],
     gameRequests: [...(seed.gameRequests ?? [])],
     favouriteGames: [...(seed.favouriteGames ?? [])],
     wishlistRanks: [...(seed.wishlistRanks ?? [])],
@@ -674,6 +677,57 @@ export const createInMemoryRepos = (
           Object.assign(r, { status, resolved_by: by, resolved_at: now() });
       },
     },
+    feedback: {
+      async create(row) {
+        state.feedback.push({
+          ...row,
+          id: state.feedback.length + 1,
+          created_at: new Date().toISOString(),
+          read_at: null,
+        });
+      },
+      async countSince(userId, since) {
+        return state.feedback.filter(
+          (f) => f.user_id === userId && f.created_at >= since,
+        ).length;
+      },
+      async list({ show, kind, page, limit }) {
+        const matched = state.feedback
+          .filter(
+            (f) =>
+              (show === "all" ||
+                (f.read_at === null) === (show === "unread")) &&
+              (!kind || f.kind === kind),
+          )
+          .sort((a, b) => b.id - a.id);
+        return {
+          rows: matched.slice((page - 1) * limit, page * limit).map((f) => {
+            const p = state.profiles.find((x) => x.id === f.user_id)!;
+            return {
+              ...f,
+              profiles: {
+                username: p.username,
+                avatar_url: p.avatar_url,
+                accent: p.accent,
+              },
+            };
+          }),
+          total: matched.length,
+        };
+      },
+      async setRead(id, readAt) {
+        const row = state.feedback.find((f) => f.id === id);
+        if (row) row.read_at = readAt;
+        return !!row;
+      },
+      async unreadCount() {
+        return state.feedback.filter((f) => f.read_at === null).length;
+      },
+      // The sums are the database's, and tested there.
+      async summary() {
+        return { average: null, people: 0, scores: [0, 0, 0, 0, 0], trend: [] };
+      },
+    },
     gameRequests: {
       async create({ userId, title, note }) {
         const open = state.gameRequests.find(
@@ -755,6 +809,7 @@ export const createInMemoryRepos = (
           ),
           activeDays: [],
           activity: state.activityEvents.filter((e) => e.actor_id === userId),
+          feedback: state.feedback.filter((f) => f.user_id === userId),
           reportsFiled: state.contentReports.filter(
             (r) => r.reporter_id === userId,
           ),

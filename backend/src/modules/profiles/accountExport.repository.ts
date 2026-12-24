@@ -20,6 +20,7 @@ export interface AccountData {
   /** What the activity log has them doing. */
   activity: unknown[];
   reportsFiled: unknown[];
+  feedback: unknown[];
   gameRequests: unknown[];
   favouriteGames: unknown[];
   wishlistOrder: unknown[];
@@ -108,6 +109,7 @@ export const createAccountExportRepository = (
         activeDays,
         activity,
         reportsFiled,
+        feedback,
         gameRequests,
         favouriteGames,
         wishlistOrder,
@@ -149,6 +151,7 @@ export const createAccountExportRepository = (
         // Theirs by who did it: what others did to them is others'.
         everything("activity_events", "id", own("actor_id")),
         everything("content_reports", "id", own("reporter_id")),
+        everything("feedback", "id", own("user_id")),
         everything("game_requests", "id", own("user_id")),
         everything("favourite_games", "position", own("user_id")),
         everything("wishlist_ranks", "position", own("user_id")),
@@ -206,6 +209,7 @@ export const createAccountExportRepository = (
         activeDays,
         activity,
         reportsFiled,
+        feedback,
         gameRequests,
         favouriteGames,
         wishlistOrder,

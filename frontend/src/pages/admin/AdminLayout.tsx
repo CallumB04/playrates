@@ -10,6 +10,7 @@ import {
     LayoutDashboard,
     Mail,
     Megaphone,
+    MessageSquareHeart,
     Palette,
     TrendingUp,
     Users,
@@ -48,6 +49,12 @@ const ADMIN_GROUPS: AdminView[][] = [
             attention: "reports",
         },
         {
+            to: "/admin/feedback",
+            label: "Feedback",
+            icon: MessageSquareHeart,
+            attention: "feedback",
+        },
+        {
             to: "/admin/health",
             label: "Health",
             icon: HeartPulse,
@@ -76,7 +83,7 @@ const ADMIN_VIEWS = [...ADMIN_GROUPS.flat(), ...MORE_VIEWS];
 
 const tabClass = (active: boolean) =>
     cn(
-        "flex min-h-11 shrink-0 cursor-pointer items-center gap-2 rounded-sm px-2 py-2 text-body-sm whitespace-nowrap lift xl:px-3",
+        "flex min-h-11 shrink-0 cursor-pointer items-center gap-2 rounded-sm px-1.5 py-2 text-body-sm whitespace-nowrap lift xl:px-3",
         "focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand",
         active
             ? "bg-surface-raised font-medium text-content"
@@ -169,7 +176,7 @@ const AdminLayout = () => {
                     <ThemeToggle />
                 </div>
 
-                {/* Eleven views don't fit a phone or a tablet: the row
+                {/* Twelve views don't fit a phone or a tablet: the row
                     scrolls there, and groups from lg. */}
                 <TabRow
                     label="Admin sections"

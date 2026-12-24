@@ -766,6 +766,8 @@ export interface AdminHealth {
 export interface AdminAttention {
   /** Reports still open. */
   reports: number;
+  /** Feedback nobody has read. Absent from an API older than it. */
+  feedback?: number;
   /** Errors kept in the last 24 hours. */
   serverErrors: number;
   clientErrors: number;
