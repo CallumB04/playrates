@@ -2,7 +2,12 @@ import { useState } from "react";
 import { ListFilter, Search } from "lucide-react";
 import Button from "../../../components/ui/Button";
 import Popup from "../../../components/ui/Popup";
-import type { Genre, Platform, PlatformSystem } from "@playrates/shared";
+import {
+    isBrowsable,
+    type Genre,
+    type Platform,
+    type PlatformSystem,
+} from "@playrates/shared";
 import { SearchInput } from "../../../components/ui/Input";
 import Dropdown, { type DropdownOption } from "../../../components/ui/Dropdown";
 import Field from "../../../components/ui/Field";
@@ -56,7 +61,10 @@ const LibraryFilters = ({
         {
             label: "Platform",
             ariaLabel: "Filter by platform",
-            options: platformOptions(platforms, "All"),
+            options: platformOptions(
+                platforms.filter((p) => isBrowsable(p.slug)),
+                "All"
+            ),
             value: query.platform,
             onChange: (platform: string) => setQuery({ platform }),
             // Four to a line at lg only if each gives a little.

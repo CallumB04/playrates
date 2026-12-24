@@ -910,6 +910,25 @@ describe("hub pages", () => {
     expect(html).toContain("Games with a Linux release of their own");
   });
 
+  it("has no page for Game Pass, and lists none for search engines", async () => {
+    const { app } = buildTestApp({
+      seed: {
+        ...hubSeed(),
+        platforms: [
+          buildPlatform({ slug: "linux", display_name: "Linux" }),
+          buildPlatform({ slug: "pc-game-pass", display_name: "Game Pass" }),
+        ],
+      },
+    });
+
+    expect(
+      (await request(app).get("/games/platform/pc-game-pass")).status,
+    ).toBe(404);
+    const map = (await request(app).get("/sitemaps/hubs.xml")).text;
+    expect(map).toContain("/games/platform/linux");
+    expect(map).not.toContain("pc-game-pass");
+  });
+
   it("404s a genre, platform or year the site doesn't have", async () => {
     const { app } = buildTestApp({ seed: hubSeed() });
 

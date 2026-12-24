@@ -4,6 +4,7 @@ import {
     hubPath,
     hubTrail,
     hubWords,
+    isBrowsable,
     isHubYear,
     mostPlayedHeading,
     type Hub,
@@ -78,7 +79,9 @@ const useHub = (kind: Kind): Hub | Failed | null | undefined => {
         }
         case "platform": {
             if (!platforms) return waitingOn(platformList);
-            const platform = platforms.find((p) => p.slug === params.slug);
+            const platform = platforms.find(
+                (p) => p.slug === params.slug && isBrowsable(p.slug)
+            );
             return platform
                 ? { kind, slug: platform.slug, name: platform.displayName }
                 : null;

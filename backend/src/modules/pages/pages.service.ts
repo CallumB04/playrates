@@ -18,6 +18,7 @@ import {
   hubFilters,
   hubPath,
   hubWords,
+  isBrowsable,
   isHubYear,
   mostPlayedHeading,
   type Hub,
@@ -290,10 +291,16 @@ export const createPagesService = (
         href: hubPath({ kind: "genre", slug: g.slug, name: g.name }),
         label: `${g.name} games`,
       })),
-      ...platforms.map((p) => ({
-        href: hubPath({ kind: "platform", slug: p.slug, name: p.display_name }),
-        label: `${p.display_name} games`,
-      })),
+      ...platforms
+        .filter((p) => isBrowsable(p.slug))
+        .map((p) => ({
+          href: hubPath({
+            kind: "platform",
+            slug: p.slug,
+            name: p.display_name,
+          }),
+          label: `${p.display_name} games`,
+        })),
     ];
   };
 
@@ -525,8 +532,9 @@ export const createPagesService = (
         const known =
           asked.kind === "genre"
             ? (await genreList()).find((g) => g.slug === asked.slug)?.name
-            : (await platformList()).find((p) => p.slug === asked.slug)
-                ?.display_name;
+            : (await platformList()).find(
+                (p) => p.slug === asked.slug && isBrowsable(p.slug),
+              )?.display_name;
         if (!known) return null;
         slice = { kind: asked.kind, slug: asked.slug, name: known };
       }
@@ -1533,10 +1541,16 @@ export const createPagesService = (
         ...genres.map(
           (g) => ({ kind: "genre", slug: g.slug, name: g.name }) as const,
         ),
-        ...platforms.map(
-          (p) =>
-            ({ kind: "platform", slug: p.slug, name: p.display_name }) as const,
-        ),
+        ...platforms
+          .filter((p) => isBrowsable(p.slug))
+          .map(
+            (p) =>
+              ({
+                kind: "platform",
+                slug: p.slug,
+                name: p.display_name,
+              }) as const,
+          ),
       ].map((hub) =>
         hub.kind === "upcoming" ||
         (hub.kind === "year" && hub.year === thisYear)

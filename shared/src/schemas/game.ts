@@ -212,6 +212,11 @@ export type PlatformSystem = z.infer<typeof PlatformSystemSchema>;
 /** Game Pass is a subscription, not a machine, so no catalogue lists it on a
  *  game. It can be played through on any game that is on PC or Xbox. */
 const GAME_PASS = "pc-game-pass";
+/** Whether a platform has games to browse. Game Pass never does, so it's left
+ *  out of the library's filter and has no page of its own. */
+export const isBrowsable = (platformSlug: string): boolean =>
+  platformSlug !== GAME_PASS;
+
 const GAME_PASS_HOSTS = ["steam", "other-pc", "xbox-series-x", "xbox-one"];
 
 const OTHER_PC = "other-pc";

@@ -1,6 +1,6 @@
 import { useCallback, useMemo } from "react";
 import { useSearchParams } from "react-router-dom";
-import { GAME_SORTS, type GameSort } from "@playrates/shared";
+import { GAME_SORTS, isBrowsable, type GameSort } from "@playrates/shared";
 import { readList, writeList } from "../../../lib/listParam";
 
 export interface LibraryQuery {
@@ -37,10 +37,12 @@ export const useLibraryQuery = () => {
 
     const query = useMemo<LibraryQuery>(() => {
         const sort = params.get("sort") ?? "";
+        const platform = params.get("platform") ?? DEFAULTS.platform;
         return {
             page: Math.max(1, Number(params.get("page")) || 1),
             search: params.get("q") ?? DEFAULTS.search,
-            platform: params.get("platform") ?? DEFAULTS.platform,
+            // An old link to Game Pass shows everything, not an empty page.
+            platform: isBrowsable(platform) ? platform : DEFAULTS.platform,
             system: readList(params, "system"),
             genre: readList(params, "genre"),
             excludeLogged: params.get("hideLogged") === "1",

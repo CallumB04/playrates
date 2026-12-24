@@ -51,8 +51,6 @@ export interface HubWords {
 const HUB_INTROS: Record<string, string> = {
   "platform:linux":
     "Games with a Linux release of their own. Plenty more run through Proton on Steam and the Steam Deck; these are the native ones.",
-  "platform:pc-game-pass":
-    "Games on PC Game Pass, Microsoft’s subscription for Windows. Games come and go from it each month, so check before you download.",
   "genre:strategy":
     "Strategy games, from 4X and grand strategy to real-time and turn-based tactics.",
   "genre:moba":
