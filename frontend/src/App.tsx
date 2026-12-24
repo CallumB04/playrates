@@ -12,6 +12,7 @@ import ChooseUsername from "./components/onboarding/ChooseUsername";
 import WelcomeGate from "./components/onboarding/WelcomeGate";
 import SetupSheetHost from "./components/journey/SetupSheetHost";
 import ProgressMoments from "./components/progress/ProgressMoments";
+import LazyWrappedReadyToast from "./components/wrapped/LazyWrappedReadyToast";
 import ReferralCapture from "./components/progress/ReferralCapture";
 import AuthLinkResult from "./components/auth/AuthLinkResult";
 import InviteBanner from "./components/progress/InviteBanner";
@@ -315,6 +316,7 @@ function App() {
             <WelcomeGate />
             <SetupSheetHost />
             <ProgressMoments />
+            <LazyWrappedReadyToast />
             <ReferralCapture />
             <AuthLinkResult />
             {/* Visits and Core Web Vitals, cookieless, from the site's own
