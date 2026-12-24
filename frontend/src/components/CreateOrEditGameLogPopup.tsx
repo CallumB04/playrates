@@ -97,8 +97,6 @@ const CreateOrEditGameLogPopup = ({
 
     // A tab that already has details opens with them showing.
     useEffect(() => {
-        setError(null);
-        setConsoleError(null);
         setDetailsOpen(!!tab?.original && filledDetails(tab.original) > 0);
         // Only on moving between tabs, not on every keystroke in one.
         // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -117,12 +115,22 @@ const CreateOrEditGameLogPopup = ({
         }).name;
     const consoleName = tab ? nameOf(tab) : null;
 
+    const clearProblem = () => {
+        setError(null);
+        setConsoleError(null);
+    };
+    // Only a press on a tab clears what's wrong: Save moves to the tab with
+    // the problem, and says it there.
+    const pickTab = (key: string) => {
+        clearProblem();
+        setActive(key);
+    };
     const chooseSystem = (system: string) => {
         setConsoleError(null);
         setSystem(system);
     };
     const addOn = (system: string) => {
-        setConsoleError(null);
+        clearProblem();
         addTab(system);
     };
     // Every way out but Save asks first: a stray Escape or swipe lost
@@ -136,6 +144,7 @@ const CreateOrEditGameLogPopup = ({
         if (canClose()) onClose();
     };
     const dropTab = (key: string) => {
+        clearProblem();
         if (!removeTab(key)) onClose();
     };
 
@@ -192,7 +201,7 @@ const CreateOrEditGameLogPopup = ({
                     <LogTabStrip
                         tabs={tabs}
                         active={active}
-                        onPick={setActive}
+                        onPick={pickTab}
                         onDiscardNew={() => dropTab(NEW_TAB)}
                         free={free}
                         openAdd={logId === null}

@@ -120,4 +120,40 @@ describe("CreateOrEditGameLogPopup", () => {
             "review 31",
         ]);
     });
+
+    it("moves to the tab that can't be saved, and says why there", async () => {
+        const logs = [
+            buildGameLog({ id: 1 }),
+            // More achievements done than there are.
+            buildGameLog({
+                id: 2,
+                platform: "playstation",
+                system: "ps5",
+                achievementsCompleted: 5,
+                achievementsTotal: 3,
+            }),
+        ].map((log) => ({ ...log, review: null }));
+        server.use(
+            http.get(`${API}/me/logs`, () =>
+                HttpResponse.json({ logs, rollup: null })
+            )
+        );
+        open();
+        const tabs = await screen.findAllByRole("tab");
+        const played = () => screen.getByLabelText("Hours played");
+        await userEvent.click(tabs[1]!);
+        await userEvent.type(played(), "1");
+        await userEvent.click(tabs[0]!);
+        await userEvent.type(played(), "1");
+        await userEvent.click(screen.getByRole("button", { name: "Save all" }));
+
+        const why = "Completed achievements can’t exceed the total.";
+        expect(await screen.findByText(why)).toBeInTheDocument();
+        expect(tabs[1]).toHaveAttribute("aria-selected", "true");
+        expect(writes).toEqual([]);
+
+        // It's about that tab, so it goes when you leave it.
+        await userEvent.click(tabs[0]!);
+        expect(screen.queryByText(why)).toBeNull();
+    });
 });
