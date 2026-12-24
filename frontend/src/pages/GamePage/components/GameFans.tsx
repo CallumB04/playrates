@@ -1,13 +1,15 @@
 import { Link } from "react-router-dom";
 import ProfilePicture from "../../../components/ProfilePicture";
-import { useGameFans } from "../../../hooks/queries/useFriends";
+import { useBlockedIds, useGameFans } from "../../../hooks/queries/useFriends";
 import { formatRating } from "../../../lib/format";
 import { profilePath } from "../../../lib/profilePaths";
 
 /** Who rated it 8 or more, as faces to follow through to. Nothing until
  *  someone has: most games have no ratings yet. */
 const GameFans = ({ gameId }: { gameId: number }) => {
-    const { data: fans } = useGameFans(gameId);
+    const { data } = useGameFans(gameId);
+    const blocked = useBlockedIds(!!data?.length);
+    const fans = blocked && data?.filter(({ user }) => !blocked.has(user.id));
     if (!fans || fans.length === 0) return null;
 
     return (

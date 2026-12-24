@@ -96,6 +96,7 @@ type Repos = Pick<
   | "showcase"
   | "progress"
   | "friends"
+  | "blocks"
   | "wrapped"
   | "gameLogs"
   | "admin"

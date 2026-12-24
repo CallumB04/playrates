@@ -42,6 +42,8 @@ interface Deps {
   people: {
     byIds(ids: string[]): Promise<ProfileRow[]>;
     friendIds(userId: string): Promise<string[]>;
+    /** Everyone they've blocked or been blocked by. */
+    hiddenFrom(userId: string): Promise<Set<string>>;
   };
   now?: () => Date;
 }
@@ -272,9 +274,10 @@ export const createAwardsService = ({
         viewerId ? repo.standing(event.id, viewerId) : Promise.resolve(null),
       ]);
       const ids = rows.flatMap((r) => (r.user_id ? [r.user_id] : []));
-      const [profiles, friends] = await Promise.all([
+      const [profiles, friends, blocked] = await Promise.all([
         people.byIds(ids),
         viewerId ? people.friendIds(viewerId) : Promise.resolve([]),
+        viewerId ? people.hiddenFrom(viewerId) : new Set<string>(),
       ]);
       const byId = new Map(profiles.map((p) => [p.id, p]));
       const friendIds = new Set(friends);
@@ -283,6 +286,7 @@ export const createAwardsService = ({
         if (!p) return null;
         const isYou = p.id === viewerId;
         const seen =
+          !blocked.has(p.id) &&
           (isYou || p.show_on_leaderboards !== false) &&
           canSeeProfile(toProfileVisibility(p.profile_visibility), {
             isOwner: isYou,

@@ -851,6 +851,13 @@ export const createInMemoryRepos = (
           .sort((a, b) => b.created_at.localeCompare(a.created_at))
           .slice(0, limit);
       },
+      async usernamesOf(ids) {
+        return new Set(
+          state.profiles
+            .filter((p) => ids.includes(p.id))
+            .map((p) => p.username),
+        );
+      },
       async hidingOnline(ids) {
         return new Set(
           state.profiles
@@ -2150,11 +2157,13 @@ export const createInMemoryRepos = (
     },
 
     notifications: {
-      async listForUser(userId, archived, from, to) {
+      async listForUser(userId, archived, from, to, without) {
         const rows = state.notifications
           .filter(
             (n) =>
-              n.user_id === userId && archived === (n.archived_at !== null),
+              n.user_id === userId &&
+              archived === (n.archived_at !== null) &&
+              !without?.has(n.actor_id ?? ""),
           )
           .sort(
             (a, b) =>
@@ -2164,20 +2173,22 @@ export const createInMemoryRepos = (
           .map(withActor);
         return { rows: rows.slice(from, to + 1), total: rows.length };
       },
-      async countUnread(userId) {
-        return state.notifications.filter(
-          (n) =>
-            n.user_id === userId &&
-            n.read_at === null &&
-            n.archived_at === null,
-        ).length;
-      },
-      async countUnseen(userId, since) {
+      async countUnread(userId, without) {
         return state.notifications.filter(
           (n) =>
             n.user_id === userId &&
             n.read_at === null &&
             n.archived_at === null &&
+            !without?.has(n.actor_id ?? ""),
+        ).length;
+      },
+      async countUnseen(userId, since, without) {
+        return state.notifications.filter(
+          (n) =>
+            n.user_id === userId &&
+            n.read_at === null &&
+            n.archived_at === null &&
+            !without?.has(n.actor_id ?? "") &&
             (since === null || n.created_at > since),
         ).length;
       },
@@ -2188,13 +2199,14 @@ export const createInMemoryRepos = (
             state.profiles.find((p) => p.id === userId)?.timezone ?? null,
         };
       },
-      async unreadForRows(userId) {
+      async unreadForRows(userId, without) {
         return state.notifications
           .filter(
             (n) =>
               n.user_id === userId &&
               n.read_at === null &&
-              n.archived_at === null,
+              n.archived_at === null &&
+              !without?.has(n.actor_id ?? ""),
           )
           .map((n) => ({
             id: n.id,

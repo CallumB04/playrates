@@ -12,6 +12,7 @@ import {
 } from "@playrates/shared";
 import { AppError } from "../../lib/AppError.js";
 import type { ProfileRow } from "../../types/database.types.js";
+import type { BlocksRepository } from "../friends/blocks.repository.js";
 import type { GamesRepository } from "../games/games.repository.js";
 import { toGame } from "../games/games.mapper.js";
 import type { NotificationsRepository } from "../notifications/notifications.repository.js";
@@ -38,6 +39,7 @@ export const createGaming25Service = (
   profiles: ProfilesRepository,
   notifications: NotificationsRepository,
   gate: ProfileGate,
+  blocks: Pick<BlocksRepository, "hiddenFrom">,
 ) => {
   /** The owner's picks with their games, in grid order. A game flagged
    *  adult since it was picked is not shown, as with favourites. */
@@ -138,9 +140,18 @@ export const createGaming25Service = (
       return { loveCount, lovedByViewer: !loved };
     },
 
-    /** Grids anyone may see, enough of them filled to be worth a look. */
-    async mostLoved(limit: number): Promise<Gaming25Summary[]> {
-      const rows = await repo.mostLoved(limit, GAMING_25_SHOWCASE_MIN);
+    /** Grids anyone may see, enough of them filled to be worth a look, less
+     *  those of anyone the viewer has blocked or been blocked by. */
+    async mostLoved(
+      limit: number,
+      viewerId?: string,
+    ): Promise<Gaming25Summary[]> {
+      const hidden = viewerId
+        ? await blocks.hiddenFrom(viewerId)
+        : new Set<string>();
+      const rows = (
+        await repo.mostLoved(limit, GAMING_25_SHOWCASE_MIN, hidden)
+      ).filter((row) => !hidden.has(row.user_id));
       const centreIds = rows.flatMap((r) =>
         r.centre_game_id === null ? [] : [r.centre_game_id],
       );

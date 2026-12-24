@@ -104,6 +104,18 @@ export const createCommunityService = (
     <T extends { author_id: string | null }>(row: T): boolean =>
       !row.author_id || !hidden.has(row.author_id);
 
+  /** Cards without the faces of anyone hidden from the viewer. */
+  const cardsOf = async (
+    rows: ThreadCardRow[],
+    hidden: Set<string>,
+  ): Promise<ThreadCard[]> => {
+    const names =
+      hidden.size > 0
+        ? await profiles.usernamesOf([...hidden])
+        : new Set<string>();
+    return rows.map((row) => toThreadCard(row, names));
+  };
+
   const viewerProfile = async (
     viewerId: string | undefined,
   ): Promise<ProfileRow | null> =>
@@ -258,46 +270,53 @@ export const createCommunityService = (
         : (await repo.followers(threadId)).filter(
             (follower) => follower !== userId && !reasons.has(follower),
           );
+    // Nobody hears about a thread they'd find missing, its author being
+    // someone they blocked or were blocked by.
+    const apart = await hiddenFor(thread.author_id ?? undefined);
     // So a push or an email can stay quiet for anyone who hasn't chosen to
     // see adult games.
     const adult = thread.game_has_sexual_content ? { adult: true } : {};
     await inBatches([
-      ...[...reasons].map(
-        ([recipient, reason]) =>
-          () =>
-            notifications.raise({
-              userId: recipient,
-              kind: "community_reply",
-              actorId: userId,
-              dedupeKey: communityReplyKey(row.id),
-              data: {
+      ...[...reasons]
+        .filter(([recipient]) => !apart.has(recipient))
+        .map(
+          ([recipient, reason]) =>
+            () =>
+              notifications.raise({
+                userId: recipient,
+                kind: "community_reply",
+                actorId: userId,
+                dedupeKey: communityReplyKey(row.id),
+                data: {
+                  threadId,
+                  threadTitle: thread.title,
+                  messageId: row.id,
+                  excerpt,
+                  reason,
+                  ...adult,
+                },
+              }),
+        ),
+      ...others
+        .filter((follower) => !apart.has(follower))
+        .map(
+          (follower) => () =>
+            notifications.bumpFollowedThread(
+              follower,
+              followedThreadKey(threadId),
+              {
                 threadId,
                 threadTitle: thread.title,
+                gameTitle: thread.game_title,
+                coverUrl: thread.game_cover_url,
+                following: true,
                 messageId: row.id,
                 excerpt,
-                reason,
                 ...adult,
               },
-            }),
-      ),
-      ...others.map(
-        (follower) => () =>
-          notifications.bumpFollowedThread(
-            follower,
-            followedThreadKey(threadId),
-            {
-              threadId,
-              threadTitle: thread.title,
-              gameTitle: thread.game_title,
-              coverUrl: thread.game_cover_url,
-              following: true,
-              messageId: row.id,
-              excerpt,
-              ...adult,
-            },
-            userId,
-          ),
-      ),
+              userId,
+            ),
+        ),
     ]);
   };
 
@@ -405,7 +424,7 @@ export const createCommunityService = (
       });
       const hidden = await hiddenFor(viewerId);
       return paginate(
-        rows.filter(visibleTo(hidden)).map(toThreadCard),
+        await cardsOf(rows.filter(visibleTo(hidden)), hidden),
         pagination,
         total,
       );
@@ -436,11 +455,12 @@ export const createCommunityService = (
                 )
               ).filter(visibleTo(hidden)),
             ];
+      const cards = await cardsOf(rows, hidden);
       return Promise.all(
-        rows.map(async (row, index) => ({
-          ...toThreadCard(row),
+        cards.map(async (card, index) => ({
+          ...card,
           rank: index + 1,
-          activity: await repo.threadActivity(row.id),
+          activity: await repo.threadActivity(card.id),
         })),
       );
     },
@@ -464,8 +484,15 @@ export const createCommunityService = (
         limit,
         (await viewerProfile(viewerId))?.show_sexual_content ?? false,
       );
-      return rows
-        .filter(visibleTo(await hiddenFor(viewerId)))
+      const hidden = await hiddenFor(viewerId);
+      const shown = rows.filter(visibleTo(hidden));
+      if (hidden.size === 0) return shown.map(toLatestReply);
+      // Someone else's reply still names the thread, which may be theirs.
+      const threads = await Promise.all(
+        shown.map((row) => repo.findThread(row.thread_id)),
+      );
+      return shown
+        .filter((_, i) => threads[i] && visibleTo(hidden)(threads[i]))
         .map(toLatestReply);
     },
 
@@ -508,7 +535,7 @@ export const createCommunityService = (
         profile,
       });
       return {
-        thread: toThreadCard(thread),
+        thread: (await cardsOf([thread], hidden))[0]!,
         messages: buildMessageTree(rows, viewer),
         canPost: viewer.isPatchNotes ? viewer.isAdmin : true,
         canDeleteThread: viewer.isAdmin && !viewer.isPatchNotes,
@@ -572,7 +599,7 @@ export const createCommunityService = (
         profile,
       });
       return {
-        thread: toThreadCard(thread),
+        thread: (await cardsOf([thread], hidden))[0]!,
         messages: buildMessageTree(rows, viewer),
         canPost: true,
         canDeleteThread: viewer.isAdmin,

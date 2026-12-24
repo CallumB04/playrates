@@ -1,6 +1,7 @@
 import type { ReviewSort, RichTextDoc } from "@playrates/shared";
 import type { Db } from "../../config/supabase.js";
 import type { ReviewRow } from "../../types/database.types.js";
+import { leaveOut } from "../../lib/leaveOut.js";
 import type { ReactionRepo } from "../../lib/reactions.js";
 import { createReactionRepo } from "../reactions/reactions.repository.js";
 
@@ -30,13 +31,6 @@ export interface ReviewRowJoined extends ReviewRow {
 }
 
 const CARDS = "review_cards";
-
-/** The most authors a query leaves out by name, so the list of ids stays
- *  well inside a URL. The service drops any beyond it from the page. */
-const MOST_LEFT_OUT = 150;
-
-const leaveOut = (authors?: ReadonlySet<string>): string | null =>
-  authors?.size ? `(${[...authors].slice(0, MOST_LEFT_OUT).join(",")})` : null;
 
 export interface ReviewsRepository {
   listByGame(

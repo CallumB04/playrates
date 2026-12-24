@@ -129,10 +129,14 @@ export const createFriendsService = (
     ): Promise<FriendEdge[]> {
       const profile = await gate(username, viewerId);
       const edges = await this.listForUser(profile.id, status);
+      if (viewerId === profile.id) return edges;
+      const hidden = viewerId
+        ? await blocks.hiddenFrom(viewerId)
+        : new Set<string>();
       // Who asked whom is between the two of them.
-      return viewerId === profile.id
-        ? edges
-        : edges.filter((e) => e.status === "friend");
+      return edges.filter(
+        (e) => e.status === "friend" && !hidden.has(e.user.id),
+      );
     },
 
     /** What the people you follow have been logging, newest first. */

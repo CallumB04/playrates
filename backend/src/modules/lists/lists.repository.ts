@@ -5,6 +5,7 @@ import type {
   Tier,
 } from "@playrates/shared";
 import type { Db } from "../../config/supabase.js";
+import { leaveOut } from "../../lib/leaveOut.js";
 import type { ReactionRepo } from "../../lib/reactions.js";
 import { createReactionRepo } from "../reactions/reactions.repository.js";
 
@@ -67,8 +68,13 @@ export interface ListsRepository {
     visibilities: ProfileVisibility[],
     query: PageQuery,
   ): Promise<CardPage>;
-  /** Lists anyone may see: public, on a public profile. `ids` narrows them. */
-  publicCards(query: PageQuery, ids?: number[]): Promise<CardPage>;
+  /** Lists anyone may see: public, on a public profile. `ids` narrows them;
+   *  those by the people in `without` are left out, and out of the total. */
+  publicCards(
+    query: PageQuery,
+    ids?: number[],
+    without?: ReadonlySet<string>,
+  ): Promise<CardPage>;
   /** The lists a game is in. */
   listIdsWithGame(gameId: number, among?: number[]): Promise<number[]>;
   countByUser(userId: string): Promise<number>;
@@ -108,6 +114,7 @@ export const createListsRepository = (db: Db): ListsRepository => {
       /** Public lists on public profiles only. */
       open?: boolean;
       ids?: number[];
+      without?: ReadonlySet<string>;
     },
     { sort, page, limit }: PageQuery,
   ): Promise<CardPage> => {
@@ -118,6 +125,8 @@ export const createListsRepository = (db: Db): ListsRepository => {
       q = q.eq("visibility", "everyone").eq("owner_visibility", "everyone");
     }
     if (where.ids) q = q.in("id", where.ids);
+    const out = leaveOut(where.without);
+    if (out) q = q.not("user_id", "in", out);
     for (const { column, ascending } of ORDER[sort]) {
       q = q.order(column, { ascending });
     }
@@ -144,8 +153,8 @@ export const createListsRepository = (db: Db): ListsRepository => {
       return paged({ userId, visibilities }, query);
     },
 
-    publicCards(query, ids) {
-      return paged({ open: true, ids }, query);
+    publicCards(query, ids, without) {
+      return paged({ open: true, ids, without }, query);
     },
 
     async listIdsWithGame(gameId, among) {

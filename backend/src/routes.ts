@@ -261,6 +261,7 @@ export const buildRoutes = ({
       toProfileVisibility(
         (await repos.profiles.findById(userId))?.profile_visibility,
       ),
+    repos.blocks,
   );
   const gaming25 = createGaming25Service(
     repos.gaming25,
@@ -268,6 +269,7 @@ export const buildRoutes = ({
     repos.profiles,
     repos.notifications,
     profileGate,
+    repos.blocks,
   );
   const progress = createProgressService(
     repos.progress,
@@ -350,6 +352,7 @@ export const buildRoutes = ({
             .map((g) => g.id),
         ),
     },
+    repos.blocks,
   );
 
   const community = createCommunityService(

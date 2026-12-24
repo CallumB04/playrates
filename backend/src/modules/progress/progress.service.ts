@@ -157,7 +157,7 @@ export const createProgressService = (
   backdrops: BackdropSource,
   /** Who wrote a review, for pinning only your own. */
   reviewAuthor: (reviewId: number) => Promise<string | null>,
-  blocks: Pick<BlocksRepository, "between">,
+  blocks: Pick<BlocksRepository, "between" | "hiddenFrom">,
 ) => {
   const gate = createProfileGate(profiles, friends, blocks);
 
@@ -1191,9 +1191,9 @@ export const createProgressService = (
 
     /**
      * Everyone with XP, by XP: the top few, then you with one either side.
-     * Someone whose profile you couldn't open keeps their place and XP but
-     * not their name, by the profile gate's own rule. The week and the
-     * month start where yours do; signed out, where UTC's do.
+     * Someone whose profile you couldn't open, a block included, keeps their
+     * place and XP but not their name, by the profile gate's own rule. The
+     * week and the month start where yours do; signed out, where UTC's do.
      */
     async siteLeaderboard(
       viewerId: string | undefined,
@@ -1225,12 +1225,16 @@ export const createProgressService = (
               )
           : [],
       );
+      const blocked = viewer
+        ? await blocks.hiddenFrom(viewer.id)
+        : new Set<string>();
       return {
         rows: ranked.flatMap((r): SiteLeaderboardRow[] => {
           const p = people.get(r.user_id);
           if (!p) return [];
           const isYou = p.id === viewer?.id;
           const seen =
+            !blocked.has(p.id) &&
             (isYou || p.show_on_leaderboards !== false) &&
             canSeeProfile(toProfileVisibility(p.profile_visibility), {
               isOwner: isYou,

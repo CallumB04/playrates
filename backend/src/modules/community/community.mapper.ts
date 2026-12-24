@@ -53,22 +53,35 @@ const toSubject = (row: ThreadCardRow): ThreadSubject =>
         }
       : { kind: "patch_notes" };
 
-export const toThreadCard = (row: ThreadCardRow): ThreadCard => ({
-  id: row.id,
-  title: row.title,
-  subject: toSubject(row),
-  author: toAuthor(row.author_id, row),
-  createdAt: row.created_at,
-  lastActivityAt: row.last_activity_at,
-  messageCount: Number(row.message_count ?? 0),
-  contributorCount: Number(row.contributor_count ?? 0),
-  contributors: (row.contributors ?? []).map((c) => ({
-    username: c.username,
-    avatarUrl: c.avatar_url,
-    accent: toAccent(c.accent),
-  })),
-  recentMessageCount: Number(row.recent_message_count ?? 0),
-});
+const NOBODY: ReadonlySet<string> = new Set();
+
+/** `without` are the usernames the viewer never sees: the row names its
+ *  faces without saying whose id is whose. */
+export const toThreadCard = (
+  row: ThreadCardRow,
+  without: ReadonlySet<string> = NOBODY,
+): ThreadCard => {
+  const faces = row.contributors ?? [];
+  const shown = faces.filter((c) => !without.has(c.username));
+  return {
+    id: row.id,
+    title: row.title,
+    subject: toSubject(row),
+    author: toAuthor(row.author_id, row),
+    createdAt: row.created_at,
+    lastActivityAt: row.last_activity_at,
+    messageCount: Number(row.message_count ?? 0),
+    // Or the face left out would come back as a "+1".
+    contributorCount:
+      Number(row.contributor_count ?? 0) - (faces.length - shown.length),
+    contributors: shown.map((c) => ({
+      username: c.username,
+      avatarUrl: c.avatar_url,
+      accent: toAccent(c.accent),
+    })),
+    recentMessageCount: Number(row.recent_message_count ?? 0),
+  };
+};
 
 export const toTalkedAboutGame = (
   row: TalkedAboutGameRow,

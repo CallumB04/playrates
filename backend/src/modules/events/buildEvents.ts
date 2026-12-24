@@ -8,7 +8,13 @@ import { createEventsService } from "./events.service.js";
 export const buildEvents = (
   repos: Pick<
     Repositories,
-    "events" | "awards" | "showcase" | "games" | "progress" | "friends"
+    | "events"
+    | "awards"
+    | "showcase"
+    | "games"
+    | "progress"
+    | "friends"
+    | "blocks"
   >,
   /** Only where pictures are uploaded; reading needs none. */
   images?: EventImageStore,
@@ -24,6 +30,7 @@ export const buildEvents = (
         (await repos.friends.listForUser(userId))
           .filter((f) => f.status === "accepted")
           .map((f) => (f.user_a_id === userId ? f.user_b_id : f.user_a_id)),
+      hiddenFrom: (userId) => repos.blocks.hiddenFrom(userId),
     },
   });
   const showcase = createShowcaseService({

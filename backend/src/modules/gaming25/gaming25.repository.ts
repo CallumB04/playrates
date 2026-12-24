@@ -1,4 +1,5 @@
 import type { Db } from "../../config/supabase.js";
+import { leaveOut } from "../../lib/leaveOut.js";
 
 /** A grid as gaming_25_cards has it: its counts, its centre and its owner. */
 export interface Gaming25CardRow {
@@ -23,8 +24,12 @@ export interface Gaming25Repository {
   /** Null until its owner's first pick. */
   card(userId: string): Promise<Gaming25CardRow | null>;
   /** Public grids on public profiles with at least `minPicks` filled, the
-   *  most loved first. */
-  mostLoved(limit: number, minPicks: number): Promise<Gaming25CardRow[]>;
+   *  most loved first, less those of the people in `without`. */
+  mostLoved(
+    limit: number,
+    minPicks: number,
+    without?: ReadonlySet<string>,
+  ): Promise<Gaming25CardRow[]>;
   picks(userId: string): Promise<Gaming25PickRow[]>;
   /** Null clears the cell. Makes the grid with its first pick. */
   setPick(
@@ -49,12 +54,15 @@ export const createGaming25Repository = (db: Db): Gaming25Repository => ({
     return (data as Gaming25CardRow | null) ?? null;
   },
 
-  async mostLoved(limit, minPicks) {
-    const { data, error } = await db
+  async mostLoved(limit, minPicks, without) {
+    let builder = db
       .from("gaming_25_cards")
       .select("*")
       .eq("owner_visibility", "everyone")
-      .gte("pick_count", minPicks)
+      .gte("pick_count", minPicks);
+    const out = leaveOut(without);
+    if (out) builder = builder.not("user_id", "in", out);
+    const { data, error } = await builder
       .order("love_count", { ascending: false })
       .order("updated_at", { ascending: false })
       .limit(limit);

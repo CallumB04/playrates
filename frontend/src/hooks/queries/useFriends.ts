@@ -145,8 +145,35 @@ export const useBlocked = (enabled = true) => {
     });
 };
 
-/** Blocking touches friends, profiles, reviews, threads and the bell, so each
- *  change re-reads them all. */
+const NOBODY: ReadonlySet<string> = new Set();
+
+/**
+ * Who you've blocked, for an answer the CDN keeps for everyone, which can't
+ * leave them out itself. Undefined until it's known, so nobody shows for a
+ * moment first. It can't say who blocked you: that would give them away.
+ */
+export const useBlockedIds = (
+    needed = true
+): ReadonlySet<string> | undefined => {
+    const { user } = useAuth();
+    const { data } = useQuery({
+        queryKey: queryKeys.friends.blocked,
+        queryFn: fetchBlocked,
+        enabled: needed && !!user,
+        // Blocking and unblocking refresh it, so this only has to catch
+        // another device: a call per game page would be a waste.
+        staleTime: 60 * 60_000,
+        gcTime: Infinity,
+    });
+    return useMemo(
+        () => (user ? data && new Set(data.map((b) => b.user.id)) : NOBODY),
+        [user, data]
+    );
+};
+
+/** Blocking touches everywhere people are shown, so each change re-reads
+ *  what's on the page and drops what isn't: a page gone back to mustn't
+ *  open on who was just blocked. */
 export const useBlockActions = () => {
     const queryClient = useQueryClient();
     const invalidate = () => {
@@ -155,8 +182,13 @@ export const useBlockActions = () => {
             ["profiles"],
             ["reviews"],
             ["community"],
+            queryKeys.lists.all,
+            queryKeys.gaming25.all,
+            ["progress", "site-board"],
+            ["events", "leaderboard"],
             queryKeys.notifications.all,
         ]) {
+            queryClient.removeQueries({ queryKey, type: "inactive" });
             void queryClient.invalidateQueries({ queryKey });
         }
     };
