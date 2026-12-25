@@ -2,7 +2,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 set search_path = public, extensions;
-select plan(9);
+select plan(10);
 
 insert into auth.users (id, email, raw_user_meta_data) values
     ('bd100000-0000-4000-8000-000000000001', 'fa1@test.test', '{"username":"fa_one"}');
@@ -13,25 +13,29 @@ create function pg_temp.asked() returns boolean language sql as $$
     select 'bd100000-0000-4000-8000-000000000001' in (select feedback_ask_members(now(), 100000));
 $$;
 
-insert into games (slug, title) select 'fa-' || i, 'FA ' || i from generate_series(1, 6) i;
-insert into game_logs (user_id, game_id, status, rating)
-select 'bd100000-0000-4000-8000-000000000001', id, 'played',
-       case when slug in ('fa-1', 'fa-2') then 8 end
-from games where slug in ('fa-1', 'fa-2', 'fa-3', 'fa-4');
-select is(pg_temp.asked(), false, 'four games and two ratings is too soon');
+-- What triggers logged on the way here isn't what's being counted.
+delete from activity_events where actor_id = 'bd100000-0000-4000-8000-000000000001';
 
-insert into game_logs (user_id, game_id, status, rating)
-select 'bd100000-0000-4000-8000-000000000001', id, 'wishlist', null from games where slug = 'fa-6';
-select is(pg_temp.asked(), false, 'a wish is not a game played');
+insert into games (slug, title) select 'fa-' || i, 'FA ' || i from generate_series(1, 40) i;
+insert into game_logs (user_id, game_id, status)
+select 'bd100000-0000-4000-8000-000000000001', id, 'played' from games where slug like 'fa-%';
+select is((select count(*)::int from activity_events
+           where actor_id = 'bd100000-0000-4000-8000-000000000001' and kind = 'log_added'),
+          40, 'an import is logged a game at a time');
+select is(pg_temp.asked(), false, 'but a library of forty is one thing done');
 
-insert into game_logs (user_id, game_id, status, rating)
-select 'bd100000-0000-4000-8000-000000000001', id, 'playing', null from games where slug = 'fa-5';
-select is(pg_temp.asked(), false, 'five games alone, as an import leaves them, is not enough');
+insert into activity_events (actor_id, kind, created_at)
+select 'bd100000-0000-4000-8000-000000000001', 'log_updated', now() - interval '1 day' + i * interval '1 minute'
+from generate_series(1, 8) i;
+select is(pg_temp.asked(), false, 'nine is too few');
 
-update game_logs set rating = 7
-where user_id = 'bd100000-0000-4000-8000-000000000001'
-  and game_id = (select id from games where slug = 'fa-3');
-select is(pg_temp.asked(), true, 'five games and three ratings is');
+insert into activity_events (actor_id, kind, created_at)
+values ('bd100000-0000-4000-8000-000000000001', 'level_up', now() - interval '2 days');
+select is(pg_temp.asked(), false, 'and a level is not something they did');
+
+insert into activity_events (actor_id, kind, created_at)
+values ('bd100000-0000-4000-8000-000000000001', 'message_posted', now() - interval '2 days');
+select is(pg_temp.asked(), true, 'ten is enough');
 
 update profiles set created_at = now() - interval '1 day'
 where id = 'bd100000-0000-4000-8000-000000000001';

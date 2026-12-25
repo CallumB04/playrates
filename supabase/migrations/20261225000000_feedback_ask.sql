@@ -12,8 +12,10 @@ alter table public.feedback_asks enable row level security;
 revoke all on public.feedback_asks from anon, authenticated;
 
 -- Members who have been here a few days and used it enough to have a view:
--- five games played or being played, and three ratings, reviews or posts
--- between them. Never one who was asked before, or who has already said.
+-- ten things done, by the same log the admin's activity reads. An import
+-- writes a row for every game, so it's the separate minutes that count, and
+-- a whole Steam library comes to one or two. Never one who was asked before,
+-- or who has already said.
 create or replace function public.feedback_ask_members(
     p_now timestamptz default now(), p_limit int default 200
 )
@@ -29,13 +31,16 @@ as $$
       and p.created_at <= p_now - interval '3 days'
       and not exists (select 1 from public.feedback_asks a where a.user_id = p.id)
       and not exists (select 1 from public.feedback f where f.user_id = p.id)
-      and (select count(distinct l.game_id) from public.game_logs l
-           where l.user_id = p.id and l.status in ('played', 'playing')) >= 5
-      and (select count(distinct l.game_id) from public.game_logs l
-           where l.user_id = p.id and l.rating is not null)
-          + (select count(*) from public.reviews r where r.user_id = p.id)
-          + (select count(*) from public.community_messages m
-             where m.author_id = p.id and m.deleted_at is null) >= 3
+      and (select count(distinct date_trunc('minute', e.created_at))
+           from public.activity_events e
+           where e.actor_id = p.id
+             and e.kind in (
+                 'log_added', 'log_updated', 'review_posted', 'review_edited',
+                 'review_upvoted', 'thread_created', 'message_posted',
+                 'message_upvoted', 'list_created', 'list_updated',
+                 'list_game_added', 'list_loved', 'g25_picked', 'g25_loved',
+                 'friend_requested', 'friend_accepted'
+             )) >= 10
     order by p.last_seen_at desc, p.id
     limit p_limit;
 $$;

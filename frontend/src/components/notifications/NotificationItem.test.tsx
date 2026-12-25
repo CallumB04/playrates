@@ -317,7 +317,7 @@ describe("NotificationItem", () => {
         renderItem({ ...welcome(), kind: "feedback_ask" } as AppNotification);
         const box = renderHook(() => useFeedbackBox());
         await userEvent.click(
-            screen.getByRole("button", { name: /How are you finding/ })
+            screen.getByRole("button", { name: "Send feedback" })
         );
         expect(box.result.current).not.toBeNull();
         act(() => closeFeedback());

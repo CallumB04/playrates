@@ -658,19 +658,21 @@ export const FeedbackAskContent = ({
 }: ContentProps<FeedbackAskNotification>) => {
     const open = useOpen(notification, onNavigate);
     return (
-        <button
-            type="button"
-            onClick={() => {
-                open();
-                openFeedback();
-            }}
-            className="group block w-full cursor-pointer text-left"
-        >
-            <p className={cn(TITLE, "group-hover:underline")}>{FEEDBACK_ASK}</p>
+        <>
+            <p className={TITLE}>{FEEDBACK_ASK}</p>
             <p className={BODY}>
-                I’d love to know what you think, good or bad.
+                We’d love to know what you think, good or bad.
             </p>
-        </button>
+            <Button
+                className="mt-2"
+                onClick={() => {
+                    open();
+                    openFeedback();
+                }}
+            >
+                Send feedback
+            </Button>
+        </>
     );
 };
 
