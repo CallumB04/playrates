@@ -127,8 +127,8 @@ describe("when a job fails", () => {
 });
 
 describe("the tidy-up and news audience jobs", () => {
-  it("clears old logs", async () => {
-    const { app } = buildTestApp({ seed: seed() });
+  it("clears old logs, and keeps the day's database size", async () => {
+    const { app, state } = buildTestApp({ seed: seed() });
     expect((await run(app, undefined, "tidy")).body).toEqual({
       pruned: {
         serverErrors: 0,
@@ -137,7 +137,9 @@ describe("the tidy-up and news audience jobs", () => {
         emailMessages: 0,
         notifications: 0,
       },
+      databaseBytes: state.databaseBytes,
     });
+    expect(state.databaseSizes).toHaveLength(1);
   });
 
   it("brings Resend's list into line with who wants news", async () => {
@@ -398,5 +400,39 @@ describe("upcoming release dates", () => {
     const coming = state.games.find((g) => g.id === 7)!;
     expect(coming.release_date).toBe("2999-11-06");
     expect(coming.release_precision).toBe("day");
+  });
+
+  /* Two hundred games a day were written whether or not IGDB had anything
+     new, and the old copies were most of what grew the database. */
+  it("writes only the games IGDB has something new about", async () => {
+    const same = buildExternalGame(70, "Same");
+    const moved = buildExternalGame(80, "Moved");
+    const getByIds = vi.fn(async () => [
+      same,
+      { ...moved, releaseDate: "2999-11-06" },
+    ]);
+    const { app, state, repos } = buildTestApp({
+      seed: { ...seed(), games: [] },
+      provider: { ...provider([]), getByIds },
+    });
+    await repos.games.upsertMany([
+      { ...same, releaseDate: "2999-01-01" },
+      { ...moved, releaseDate: "2999-01-01" },
+    ]);
+    same.releaseDate = "2999-01-01";
+    for (const g of state.games) g.synced_at = LONG_AGO;
+
+    const response = await run(app, undefined, "releases");
+
+    expect(response.body).toMatchObject({ releases: 2, changed: 1 });
+    expect(state.games.map((g) => [g.title, g.synced_at === LONG_AGO])).toEqual(
+      [
+        ["Same", true],
+        ["Moved", false],
+      ],
+    );
+    // Read just now, so neither is asked for again tomorrow.
+    await run(app, undefined, "releases");
+    expect(getByIds).toHaveBeenCalledTimes(1);
   });
 });
