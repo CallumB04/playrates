@@ -80,6 +80,44 @@ const heading = (name: string) => screen.findByRole("heading", { name });
 const paths = () => writes.map((w) => `${w.method} ${w.url}`);
 
 describe("WelcomeFlow", () => {
+    it("notes each step opened and what was pressed, never what was typed", async () => {
+        const steps: unknown[] = [];
+        server.use(
+            http.post(`${API}/me/welcome/events`, async ({ request }) => {
+                steps.push(await request.json());
+                return new HttpResponse(null, { status: 204 });
+            })
+        );
+        land();
+        await userEvent.type(await screen.findByLabelText("First name"), "Sam");
+        await userEvent.click(
+            screen.getByRole("button", { name: "Skip for now" })
+        );
+        await heading("Who can see your profile?");
+        await waitFor(() =>
+            expect(steps).toEqual([
+                { step: "you", action: "open" },
+                { step: "you", action: "skip" },
+                { step: "privacy", action: "open" },
+            ])
+        );
+    });
+
+    it("notes nothing in the admin's preview", async () => {
+        const steps: unknown[] = [];
+        server.use(
+            http.post(`${API}/me/welcome/events`, async ({ request }) => {
+                steps.push(await request.json());
+                return new HttpResponse(null, { status: 204 });
+            })
+        );
+        renderWithProviders(<WelcomeFlow preview onClose={vi.fn()} />);
+        await heading("What should we call you?");
+        await userEvent.click(screen.getByRole("button", { name: "Continue" }));
+        await heading("Who can see your profile?");
+        expect(steps).toEqual([]);
+    });
+
     it("starts with signing up already done, naming every step to come", async () => {
         land();
         await heading("What should we call you?");

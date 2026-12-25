@@ -153,3 +153,10 @@ export const patchNoteDoc = (note: PatchNote): RichTextDoc =>
       ...paragraphsOf(note.outro).map(paragraph),
     ],
   }) as RichTextDoc;
+
+/** Patch notes written and not yet published. Only admins see one. */
+export interface PatchNoteDraft {
+  id: number;
+  note: PatchNote;
+  updatedAt: string;
+}

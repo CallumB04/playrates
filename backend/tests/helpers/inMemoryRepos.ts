@@ -7,7 +7,13 @@ import { matchTier } from "../../src/lib/gameMatch.js";
 const tierOf = (g: { title: string; alt_names: string[] }, term: string) =>
   matchTier({ title: g.title, altNames: g.alt_names }, term);
 import { AppError } from "../../src/lib/AppError.js";
-import { logRank, type GameStatus, type PlayedStatus } from "@playrates/shared";
+import {
+  logRank,
+  type GameStatus,
+  type PatchNoteDraft,
+  type PlayedStatus,
+  type WelcomeEvent,
+} from "@playrates/shared";
 import type { Repositories } from "../../src/repositories.js";
 import { foldTitle } from "../../src/modules/gameRequests/gameRequests.repository.js";
 import type { AuthAdmin } from "../../src/config/authAdmin.js";
@@ -213,6 +219,8 @@ export interface InMemoryState {
   contentReports: ContentReportRow[];
   feedback: FeedbackRow[];
   feedbackAsks: FeedbackAskRow[];
+  welcomeEvents: { user_id: string; step: string; action: string }[];
+  patchNoteDrafts: PatchNoteDraft[];
   /** Who the database would say has used the site enough to ask. */
   feedbackReady: string[];
   gameRequests: GameRequestRow[];
@@ -344,6 +352,8 @@ export const createInMemoryRepos = (
     contentReports: [...(seed.contentReports ?? [])],
     feedback: [],
     feedbackAsks: [],
+    welcomeEvents: [],
+    patchNoteDrafts: [],
     feedbackReady: [],
     gameRequests: [...(seed.gameRequests ?? [])],
     favouriteGames: [...(seed.favouriteGames ?? [])],
@@ -547,6 +557,7 @@ export const createInMemoryRepos = (
 
   let nextReportId = 1;
   let nextGameRequestId = 1;
+  let nextDraftId = 1;
   const repos: Repositories = {
     sitemap: {
       async countGames() {
@@ -749,6 +760,70 @@ export const createInMemoryRepos = (
             });
       },
     },
+    welcome: {
+      async record(user_id, step, action) {
+        state.welcomeEvents.push({ user_id, step, action });
+      },
+      // How far each got is the database's to work out, and tested there.
+      async progress() {
+        return {
+          since: "2026-12-25T00:00:00Z",
+          joined: 1,
+          imported: 0,
+          logged: 0,
+          steps: [{ step: "joined", reached: 1, skipped: 0, stopped: 1 }],
+          stuck: state.profiles.slice(0, 1).map((p) => ({
+            id: p.id,
+            username: p.username,
+            avatar_url: p.avatar_url,
+            accent: p.accent ?? "indigo",
+            step: "joined" as const,
+            joined_at: p.created_at,
+          })),
+        };
+      },
+      async path(userId) {
+        const events = state.welcomeEvents.filter((e) => e.user_id === userId);
+        if (events.length === 0) return null;
+        const at = "2026-12-25T00:00:00Z";
+        return {
+          joined_at: at,
+          confirmed_at: at,
+          username_at: at,
+          finished_at: null,
+          first_log_at: null,
+          events: events.map(
+            ({ step, action }) =>
+              ({ step, action, at }) as WelcomeEvent & { at: string },
+          ),
+          errors: [],
+        };
+      },
+    },
+    patchNoteDrafts: {
+      async list() {
+        return [...state.patchNoteDrafts].reverse();
+      },
+      async create(note) {
+        const draft = {
+          id: nextDraftId++,
+          note,
+          updatedAt: new Date().toISOString(),
+        };
+        state.patchNoteDrafts.push(draft);
+        return draft;
+      },
+      async update(id, note) {
+        const draft = state.patchNoteDrafts.find((d) => d.id === id);
+        if (draft) draft.note = note;
+        return draft ?? null;
+      },
+      async remove(id) {
+        const at = state.patchNoteDrafts.findIndex((d) => d.id === id);
+        if (at >= 0) state.patchNoteDrafts.splice(at, 1);
+        return at >= 0;
+      },
+    },
     gameRequests: {
       async create({ userId, title, note }) {
         const open = state.gameRequests.find(
@@ -832,6 +907,7 @@ export const createInMemoryRepos = (
           activity: state.activityEvents.filter((e) => e.actor_id === userId),
           feedback: state.feedback.filter((f) => f.user_id === userId),
           feedbackAsks: state.feedbackAsks.filter((f) => f.user_id === userId),
+          welcomeSteps: state.welcomeEvents.filter((e) => e.user_id === userId),
           reportsFiled: state.contentReports.filter(
             (r) => r.reporter_id === userId,
           ),

@@ -1077,6 +1077,20 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"patch_note_drafts": {
+                  Row: {
+                    "created_at": string,"id": number,"note": NonNullable<Json>,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"id"?: never,"note": NonNullable<Json>,"updated_at"?: string
+                  }
+                  Update: {
+                    "created_at"?: string,"id"?: never,"note"?: NonNullable<Json>,"updated_at"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
                 },"platform_systems": {
                   Row: {
                     "display_name": string,"platform_slug": string,"slug": string,"sort_order": number
@@ -1615,6 +1629,32 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"welcome_events": {
+                  Row: {
+                    "action": string,"created_at": string,"id": number,"step": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "action": string,"created_at"?: string,"id"?: never,"step": string,"user_id": string
+                  }
+                  Update: {
+                    "action"?: string,"created_at"?: string,"id"?: never,"step"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "welcome_events_user_id_fkey"
+      columns: ["user_id"]
+isOneToOne: false
+      referencedRelation: "admin_user_directory"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "welcome_events_user_id_fkey"
+      columns: ["user_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"wishlist_ranks": {
                   Row: {
                     "created_at": string,"game_id": number,"position": number,"user_id": string
@@ -2046,6 +2086,12 @@ isOneToOne: false
                            },
 "admin_totals":
 { Args: Record<PropertyKey, never>; Returns: Json
+                           },
+"admin_welcome":
+{ Args: { "p_from": string,"p_to": string }; Returns: Json
+                           },
+"admin_welcome_path":
+{ Args: { "p_user": string }; Returns: Json
                            },
 "award_leaderboard":
 { Args: { "p_event": number,"p_per_tier": number,"p_tiers": number }; Returns: {

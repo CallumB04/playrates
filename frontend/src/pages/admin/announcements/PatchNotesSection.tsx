@@ -18,8 +18,14 @@ import {
     useEmailAudience,
     useSendTestPatchNote,
 } from "../../../hooks/queries/useAdmin";
+import { usePatchNoteDrafts } from "../../../hooks/queries/usePatchNoteDrafts";
 import { cn } from "../../../lib/cn";
-import { formatCount, formatDate, plural } from "../../../lib/format";
+import {
+    formatCount,
+    formatCountOf,
+    formatDate,
+    plural,
+} from "../../../lib/format";
 import { share } from "../lib/adminFormat";
 import { emailedTo, sentNotice, testNotice } from "../lib/broadcastCopy";
 import SectionHeader from "../components/SectionHeader";
@@ -193,6 +199,7 @@ const PatchNotesSection = ({ reach }: { reach: number | undefined }) => {
     const notes = useAdminPatchNotes();
     const { data: summary } = usePatchNotes();
     const all = useSeeAll();
+    const { data: drafts = [] } = usePatchNoteDrafts();
     const list = notes.data ?? [];
     const unsent = list.filter((n) => !n.announcement).length;
 
@@ -204,6 +211,17 @@ const PatchNotesSection = ({ reach }: { reach: number | undefined }) => {
                     list.length > SHOWN && <SeeAllButton onClick={all.show} />
                 }
             />
+            {drafts.length > 0 && summary && (
+                <p className="mb-3 text-label text-content-secondary">
+                    <Link
+                        to={threadPath(summary.thread.id)}
+                        className="font-medium text-brand-text hover:underline"
+                    >
+                        {formatCountOf(drafts.length, "draft")}
+                    </Link>{" "}
+                    waiting to be published.
+                </p>
+            )}
             {notes.isPending ? (
                 <TextSkeleton lines={3} />
             ) : list.length === 0 ? (

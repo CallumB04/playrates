@@ -16,6 +16,8 @@ export * from "./endpoints/community";
 export * from "./endpoints/admin";
 export * from "./endpoints/reports";
 export * from "./endpoints/feedback";
+export * from "./endpoints/welcome";
+export * from "./endpoints/patchNoteDrafts";
 export * from "./endpoints/email";
 export * from "./endpoints/steam";
 export * from "./endpoints/sheetImport";

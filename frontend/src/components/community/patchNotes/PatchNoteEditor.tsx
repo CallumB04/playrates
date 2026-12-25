@@ -28,11 +28,14 @@ const PatchNoteEditor = ({
     initial,
     submitLabel,
     onSubmit,
+    onSaveDraft,
     onCancel,
 }: {
     initial?: PatchNote | null;
     submitLabel: string;
     onSubmit: (note: PatchNote) => Promise<unknown>;
+    /** Keeps it for later, unpublished, where that's on offer. */
+    onSaveDraft?: (note: PatchNote) => Promise<unknown>;
     onCancel?: () => void;
 }) => {
     const id = useId();
@@ -62,14 +65,14 @@ const PatchNoteEditor = ({
             return next;
         });
 
-    const submit = async () => {
+    const submit = async (send = onSubmit) => {
         if (problem) {
             setShowProblem(true);
             return;
         }
         setSaving(true);
         try {
-            await onSubmit(note);
+            await send(note);
         } finally {
             setSaving(false);
         }
@@ -242,6 +245,17 @@ const PatchNoteEditor = ({
                         className="w-full sm:w-auto"
                     >
                         Cancel
+                    </Button>
+                )}
+                {onSaveDraft && (
+                    <Button
+                        type="button"
+                        variant="secondary"
+                        disabled={saving}
+                        onClick={() => void submit(onSaveDraft)}
+                        className="w-full sm:w-auto"
+                    >
+                        Save draft
                     </Button>
                 )}
                 <Button

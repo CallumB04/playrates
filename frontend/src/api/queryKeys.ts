@@ -191,6 +191,9 @@ export const queryKeys = {
         all: ["admin"] as const,
         overview: (range: string) => ["admin", "overview", range] as const,
         progress: ["admin", "progress"] as const,
+        welcome: (range: string) => ["admin", "welcome", range] as const,
+        welcomePath: (id: string) => ["admin", "welcome", "path", id] as const,
+        patchNoteDrafts: ["admin", "patch-note-drafts"] as const,
         staying: (range: string) => ["admin", "staying", range] as const,
         metric: (metric: string, range: string) =>
             ["admin", "metric", metric, range] as const,

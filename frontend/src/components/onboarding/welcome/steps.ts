@@ -1,15 +1,4 @@
-/** The welcome, in order. Signing up is the step before these, already
- *  done by the time anyone sees them. */
-export const WELCOME_STEPS = [
-    "you",
-    "privacy",
-    "games",
-    "rate",
-    "tour",
-    "done",
-] as const;
-export type WelcomeStep = (typeof WELCOME_STEPS)[number];
-
+import { WELCOME_STEPS, type WelcomeStep } from "@playrates/shared";
 import {
     Compass,
     Flag,

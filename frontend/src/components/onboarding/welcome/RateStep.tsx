@@ -8,7 +8,7 @@ import { xpFor, type StepProps } from "./stepProps";
 
 /** Ratings for the games they've just said they played. Passed straight
  *  over when there's nothing unrated to ask about. */
-const RateStep = ({ titleId, preview, onNext, onPass }: StepProps) => {
+const RateStep = ({ titleId, preview, onNext, onSkip, onPass }: StepProps) => {
     const rateXp = xpFor(useXpRules().data, "rate");
     const [rated, setRated] = useState(0);
 
@@ -24,7 +24,7 @@ const RateStep = ({ titleId, preview, onNext, onPass }: StepProps) => {
                         : `+${rateXp} XP each`
                     : undefined
             }
-            onSkip={onNext}
+            onSkip={onSkip}
             primary={<Button onClick={onNext}>Continue</Button>}
         >
             <RateRows preview={preview} onRated={setRated} onEmpty={onPass} />

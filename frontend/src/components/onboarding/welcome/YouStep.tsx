@@ -15,7 +15,7 @@ import StepFrame from "./StepFrame";
 import { xpFor, type StepProps } from "./stepProps";
 
 /** A name and a face, both optional. */
-const YouStep = ({ titleId, preview, onNext }: StepProps) => {
+const YouStep = ({ titleId, preview, onNext, onSkip }: StepProps) => {
     const profile = useAuth().user!;
     const pictureLabelId = useId();
     const [firstName, setFirstName] = useState(profile.firstName ?? "");
@@ -60,7 +60,7 @@ const YouStep = ({ titleId, preview, onNext }: StepProps) => {
                     ? `+${pictureXp} XP for a picture`
                     : undefined
             }
-            onSkip={onNext}
+            onSkip={onSkip}
             busy={saving}
             primary={
                 <Button onClick={() => void save()} disabled={saving}>

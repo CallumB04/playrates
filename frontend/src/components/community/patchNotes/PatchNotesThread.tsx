@@ -11,6 +11,7 @@ import Button from "../../ui/Button";
 import { cardClass } from "../../ui/cardClass";
 import { EmptyNote } from "../../ui/EmptyPlate";
 import ShowMoreToggle from "../../ui/ShowMoreToggle";
+import { usePatchNoteDraftMutations } from "../../../hooks/queries/usePatchNoteDrafts";
 import { useAdminPatchNotes } from "../../../hooks/queries/useAdmin";
 import { cn } from "../../../lib/cn";
 import { formatCountOf, formatDate } from "../../../lib/format";
@@ -23,6 +24,7 @@ import {
     reaching,
     type Chapter,
 } from "./chapters";
+import PatchNoteDrafts from "./PatchNoteDrafts";
 import PatchNoteEditor from "./PatchNoteEditor";
 import PatchNoteView from "./PatchNoteView";
 import { splitReleaseTitle } from "./releaseTitle";
@@ -285,6 +287,7 @@ const PatchNotesThread = ({
 }) => {
     const chapters = chaptersOf(detail.messages);
     const [writing, setWriting] = useState(false);
+    const { save } = usePatchNoteDraftMutations();
     const [chapterCount, setChapterCount] = useState(CHAPTERS_AT_ONCE);
     // Drawn before the page looks for it to scroll to.
     const linked = linkedRelease(useLocation().hash);
@@ -355,6 +358,10 @@ const PatchNotesThread = ({
                     <PatchNoteEditor
                         submitLabel="Publish"
                         onCancel={() => setWriting(false)}
+                        onSaveDraft={async (note) => {
+                            await save.mutateAsync({ note });
+                            setWriting(false);
+                        }}
                         onSubmit={async (note) => {
                             await onPost(note);
                             setWriting(false);
@@ -362,6 +369,8 @@ const PatchNotesThread = ({
                     />
                 </section>
             )}
+
+            {detail.canPost && <PatchNoteDrafts />}
 
             {chapters.length === 0 ? (
                 <EmptyNote>No patch notes yet.</EmptyNote>

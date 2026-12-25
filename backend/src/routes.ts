@@ -102,6 +102,12 @@ import {
   createAdminFeedbackRouter,
   createFeedbackRouter,
 } from "./modules/feedback/feedback.routes.js";
+import { createWelcomeService } from "./modules/welcome/welcome.service.js";
+import {
+  createAdminWelcomeRouter,
+  createWelcomeRouter,
+} from "./modules/welcome/welcome.routes.js";
+import { createPatchNoteDraftsRouter } from "./modules/patchNoteDrafts/patchNoteDrafts.routes.js";
 import type { EmailDeps } from "./config/email.js";
 import type { PushSender } from "./config/push.js";
 import { createPushService } from "./modules/push/push.service.js";
@@ -391,6 +397,8 @@ export const buildRoutes = ({
     sent: push.afterFeedback,
   });
 
+  const welcome = createWelcomeService(repos.welcome);
+
   const admin = createAdminService({
     repo: repos.admin,
     feedback: repos.feedback,
@@ -419,6 +427,14 @@ export const buildRoutes = ({
     requireAdmin(repos.profiles),
     Router().use("/reports", createAdminReportsRouter({ service: reports })),
     Router().use("/feedback", createAdminFeedbackRouter({ service: feedback })),
+    Router().use("/welcome", createAdminWelcomeRouter({ service: welcome })),
+    Router().use(
+      "/patch-note-drafts",
+      createPatchNoteDraftsRouter({
+        repo: repos.patchNoteDrafts,
+        post: community.postPatchNote,
+      }),
+    ),
     Router().use(
       "/game-requests",
       createAdminGameRequestsRouter({ service: gameRequests }),
@@ -436,6 +452,10 @@ export const buildRoutes = ({
   router.use("/email", createEmailRouter({ service: emails }));
   router.use("/push", createPushRouter({ service: push }));
   router.use("/me/push", createMyPushRouter({ service: push, requireAuth }));
+  router.use(
+    "/me/welcome",
+    createWelcomeRouter({ service: welcome, requireAuth }),
+  );
   router.use(
     "/me/steam",
     createSteamRouter({

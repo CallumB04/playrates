@@ -131,6 +131,11 @@ const PrivacyPage = () => (
                 Which days you used the site. We use this to count active users.
             </li>
             <li>
+                Which steps of the welcome you open when you join, and whether
+                you continue or skip, so we can see where people get stuck. Not
+                what you type.
+            </li>
+            <li>
                 An activity log of things like new logs, reviews and posts,
                 which we use to keep an eye on the site. It includes your
                 username and short excerpts of what you post.
