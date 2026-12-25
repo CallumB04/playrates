@@ -59,6 +59,8 @@ export interface GroundOptions {
   /** A game's wide art, cropped to fill; or a wall of covers on ink. */
   art?: string | null;
   wall?: Placed[];
+  /** The logo repeated, for what has no game's art to stand on. */
+  pattern?: boolean;
   /** How far the art is darkened, 0 to 1. */
   dim?: number;
   tint?: [number, number, number];
@@ -98,6 +100,29 @@ const shadeSvg = ({ width, height }: Size, shade: GroundOptions["shade"]) => {
     .join("");
   return Buffer.from(
     `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}"><defs><linearGradient id="s" x1="0" y1="0" x2="${x2}" y2="${y2}">${stops}</linearGradient></defs><rect width="100%" height="100%" fill="url(#s)"/></svg>`,
+  );
+};
+
+// As frontend/src/components/ui/BrandPattern.tsx draws it on brand-ground.
+const CELL = 150;
+const PATTERN = { ground: "#6a44f0", deep: "#5a35dc", light: "#8465f7" };
+const patternSvg = ({ width, height }: Size) => {
+  const { ring, dot } = LOGO_MARK;
+  const marks: string[] = [];
+  for (let row = 0; row * CELL < height; row++) {
+    for (let column = 0; column * CELL < width; column++) {
+      const turns = (column + row) % 4;
+      const lit = column === 5 && row === 1;
+      const tone = turns % 2 ? PATTERN.light : PATTERN.deep;
+      const x = (column + 0.5) * CELL;
+      const y = (row + 0.5) * CELL;
+      marks.push(
+        `<g transform="translate(${x} ${y}) rotate(${turns * 90}) scale(${(0.787 * CELL) / 240}) translate(-98 -119)"><path d="${ring}" fill="${lit ? "#ffffff" : tone}"/><circle cx="${dot.x}" cy="${dot.y}" r="${dot.r}" fill="${lit ? "#ffc933" : tone}"/></g>`,
+      );
+    }
+  }
+  return Buffer.from(
+    `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}"><rect width="100%" height="100%" fill="${PATTERN.ground}"/>${marks.join("")}</svg>`,
   );
 };
 
@@ -158,6 +183,10 @@ export const ground = async (
         .toBuffer(),
       blend: "soft-light",
     });
+  }
+
+  if (options.pattern) {
+    layers.push({ input: patternSvg(size), left: 0, top: 0 });
   }
 
   const covers = await Promise.all(

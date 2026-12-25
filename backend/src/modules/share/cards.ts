@@ -76,6 +76,9 @@ export interface ListCard {
 export interface HubCard {
   heading: string;
   lead: string;
+  /** A small line over the heading: an event's date. */
+  eyebrow?: string;
+  /** None, and the logo's pattern stands where they would. */
   covers: (string | null)[];
 }
 
@@ -416,7 +419,9 @@ export const renderHubCard = async (
 ) => {
   const back = await ground(
     WIDE,
-    { wall: coverWall(card.covers.slice(0, 15), 28), shade: WALL_SHADE },
+    card.covers.length > 0
+      ? { wall: coverWall(card.covers.slice(0, 15), 28), shade: WALL_SHADE }
+      : { pattern: true, shade: WALL_SHADE },
     fetchImpl,
   );
   return draw(
@@ -435,6 +440,7 @@ export const renderHubCard = async (
         [
           el("div", {}),
           el("div", { flexDirection: "column", gap: 16 }, [
+            ...(card.eyebrow ? [eyebrow(card.eyebrow)] : []),
             title(card.heading, card.heading.length > 24 ? 60 : 76),
             el(
               "div",

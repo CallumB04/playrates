@@ -259,7 +259,7 @@ export const createPagesRouter = ({
         description: page.description ?? SITE_DESCRIPTION,
         path,
         image: DEFAULT_IMAGE,
-        card: "summary",
+        card: page.noindex ? "summary" : "summary_large_image",
         noindex: page.noindex,
         body: await service.fixedBody(path),
       })),

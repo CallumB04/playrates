@@ -33,12 +33,15 @@ interface Cards {
   hubCard(
     asked: HubRequest,
   ): Promise<Drawn<Parameters<typeof renderHubCard>[0]>>;
+  eventsCard(): Promise<Drawn<Parameters<typeof renderHubCard>[0]>>;
+  eventCard(slug: string): Promise<Drawn<Parameters<typeof renderHubCard>[0]>>;
+  topicCard(topic: string): Promise<Drawn<Parameters<typeof renderHubCard>[0]>>;
 }
 type Drawn<T> = { card: T; version: string } | null;
 
 /**
  * Mounted at /share: the pictures a link to a game, a review, a profile,
- * a list or a hub previews with. Asked as nobody, whoever asks, as each
+ * a list, a hub, an event or a community topic previews with. Asked as nobody, whoever asks, as each
  * travels beyond the site: only what anyone may see gets one.
  */
 export const createShareRouter = ({ service }: { service: Cards }): Router => {
@@ -153,6 +156,37 @@ export const createShareRouter = ({ service }: { service: Cards }): Router => {
     kind: "similar",
     gameId: p.id,
   }));
+
+  router.get(
+    "/events.jpg",
+    limit,
+    validate({ query: Query }),
+    async (req, res) => {
+      await send(req, res, await service.eventsCard(), (c) => renderHubCard(c));
+    },
+  );
+  router.get(
+    "/event/:slug.jpg",
+    limit,
+    validate({ params: Slug, query: Query }),
+    async (req, res) => {
+      const { slug } = req.valid!.params as { slug: string };
+      await send(req, res, await service.eventCard(slug), (c) =>
+        renderHubCard(c),
+      );
+    },
+  );
+  router.get(
+    "/topic/:slug.jpg",
+    limit,
+    validate({ params: Slug, query: Query }),
+    async (req, res) => {
+      const { slug } = req.valid!.params as { slug: string };
+      await send(req, res, await service.topicCard(slug), (c) =>
+        renderHubCard(c),
+      );
+    },
+  );
 
   return router;
 };

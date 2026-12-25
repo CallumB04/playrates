@@ -13,7 +13,9 @@ import {
   profileDescription,
   toPlainText,
   truncateDescription,
+  type EventDetail,
   type RichTextDoc,
+  type ThreadCategory,
   HUB_FIRST_YEAR,
   hubFilters,
   hubPath,
@@ -584,6 +586,73 @@ export const createPagesService = (
     return { card, version: cardVersion("hub", card) };
   };
 
+  /** Covers for a wall, adult games left out; none where there are too few
+   *  to make one. */
+  const wallOf = async (ids: number[]): Promise<string[]> => {
+    const wanted = [...new Set(ids)].slice(0, 30);
+    if (wanted.length < HUB_WALL_MIN) return [];
+    const rows = new Map(
+      (await repos.games.findByIds(wanted)).map((g) => [g.id, g]),
+    );
+    const covers = wanted
+      .flatMap((id) => rows.get(id) ?? [])
+      .filter((g) => !g.has_sexual_content)
+      .flatMap((g) => g.box_art_url ?? g.cover_url ?? [])
+      .slice(0, 15);
+    return covers.length < HUB_WALL_MIN ? [] : covers;
+  };
+
+  const eventGameIds = (event: EventDetail): number[] => [
+    ...(event.showcase?.reveals ?? []).flatMap((r) => r.game?.id ?? []),
+    ...(event.awards?.categories ?? []).flatMap((c) =>
+      c.nominees.flatMap((n) => n.game?.id ?? []),
+    ),
+  ];
+
+  const eventCardOf = async (event: EventDetail) => {
+    const card: HubCard = {
+      eyebrow: formatDay(event.startsAt),
+      heading: event.name,
+      lead: event.tagline || eventLead(event.about),
+      covers: await wallOf(eventGameIds(event)),
+    };
+    return { card, version: cardVersion("event", card) };
+  };
+
+  /** The page of every event wears the latest one's games. */
+  const eventsCardOf = async (latest: string | undefined) => {
+    const event = latest ? await events.findPublished(latest) : null;
+    const card: HubCard = {
+      heading: EVENTS_WORDS.title,
+      lead: EVENTS_WORDS.description,
+      covers: event ? await wallOf(eventGameIds(event)) : [],
+    };
+    return { card, version: cardVersion("events", card) };
+  };
+
+  const topicThreads = (topic: ThreadCategory) =>
+    repos.community.listThreads({
+      topic,
+      sort: "active",
+      from: 0,
+      to: THREADS_IN_BODY - 1,
+      showSexualContent: false,
+    });
+
+  /** The covers of the games being talked about, or the logo's pattern for
+   *  a topic that isn't about any one game. */
+  const topicCardOf = async (
+    topic: ThreadCategory,
+    rows: { game_id: number | null }[],
+  ) => {
+    const card: HubCard = {
+      heading: TOPIC_WORDS[topic].name,
+      lead: TOPIC_WORDS[topic].description,
+      covers: await wallOf(rows.flatMap((t) => t.game_id ?? [])),
+    };
+    return { card, version: cardVersion("topic", card) };
+  };
+
   return {
     async game(id: number): Promise<HeadMeta | null> {
       const [row, platforms, genres] = await Promise.all([
@@ -1013,19 +1082,15 @@ export const createPagesService = (
       if (!isThreadCategory(slug)) return null;
       const words = TOPIC_WORDS[slug];
       const path = topicPath(slug);
-      const { rows } = await repos.community.listThreads({
-        topic: slug,
-        sort: "active",
-        from: 0,
-        to: THREADS_IN_BODY - 1,
-        showSexualContent: false,
-      });
+      const { rows } = await topicThreads(slug);
+      const { version } = await topicCardOf(slug, rows);
       return {
         title: pageTitle(words.name),
         description: words.description,
         path,
-        image: DEFAULT_IMAGE,
-        card: "summary",
+        image: shareImageUrl.topic(slug, version),
+        imageSize: WIDE_IMAGE_SIZE,
+        card: "summary_large_image",
         type: "website",
         breadcrumbs: topicTrail(slug),
         jsonLd: {
@@ -1189,7 +1254,7 @@ export const createPagesService = (
                 imageSize: WIDE_IMAGE_SIZE,
                 card: "summary_large_image" as const,
               }
-            : { image: DEFAULT_IMAGE, card: "summary" as const };
+            : { image: DEFAULT_IMAGE, card: "summary_large_image" as const };
         })(),
         // A game with nothing like it is a page with nothing on it.
         noindex: rows.length === 0,
@@ -1349,15 +1414,31 @@ export const createPagesService = (
       return loaded ? hubCardOf(loaded.hub, loaded.rows) : null;
     },
 
+    async eventsCard() {
+      return eventsCardOf((await repos.events.list(true))[0]?.slug);
+    },
+
+    async eventCard(slug: string) {
+      const event = await events.findPublished(slug);
+      return event ? eventCardOf(event) : null;
+    },
+
+    async topicCard(slug: string) {
+      if (!isThreadCategory(slug)) return null;
+      return topicCardOf(slug, (await topicThreads(slug)).rows);
+    },
+
     /** Every published event, the latest to start first. */
     async events(): Promise<HeadMeta> {
       const rows = await repos.events.list(true);
+      const { version } = await eventsCardOf(rows[0]?.slug);
       return {
         title: pageTitle(EVENTS_WORDS.title),
         description: EVENTS_WORDS.description,
         path: EVENTS_CRUMB.path,
-        image: DEFAULT_IMAGE,
-        card: "summary",
+        image: shareImageUrl.events(version),
+        imageSize: WIDE_IMAGE_SIZE,
+        card: "summary_large_image",
         jsonLd: {
           "@context": "https://schema.org",
           "@type": "ItemList",
@@ -1392,12 +1473,14 @@ export const createPagesService = (
       const event = await events.findPublished(slug);
       if (!event) return null;
       const words = eventWords(event);
+      const { version } = await eventCardOf(event);
       return {
         title: pageTitle(words.title),
         description: truncateDescription(words.description),
         path: eventPath(event.slug),
-        image: DEFAULT_IMAGE,
-        card: "summary",
+        image: shareImageUrl.event(event.slug, version),
+        imageSize: WIDE_IMAGE_SIZE,
+        card: "summary_large_image",
         breadcrumbs: eventTrail(event),
         jsonLd: {
           "@context": "https://schema.org",
