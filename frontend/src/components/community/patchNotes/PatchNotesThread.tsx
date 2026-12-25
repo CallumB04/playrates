@@ -59,7 +59,7 @@ const ReleaseCover = ({
 }) => {
     const { version } = titleOf(message);
     return (
-        <div className="relative isolate flex h-32 flex-col justify-end overflow-hidden rounded-lg p-4 shadow-lifted lg:sticky lg:top-24 lg:aspect-3/4 lg:h-auto lg:p-5">
+        <div className="relative isolate flex h-32 flex-col justify-end overflow-hidden rounded-lg p-4 shadow-lifted lg:aspect-3/4 lg:h-auto lg:p-5">
             <span aria-hidden className="absolute inset-0 -z-10">
                 <BrandPattern cell={91} lit="none" className={ground} />
                 <span className="absolute inset-0 bg-linear-to-t from-black/65 via-black/15 to-transparent" />
