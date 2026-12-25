@@ -31,6 +31,14 @@ import {
 import { usePlayedOn } from "../../../components/gamelog/usePlayedOn";
 import { groupByAuthor } from "../lib/groupReviews";
 
+const SORTS: { value: ReviewSort; label: string }[] = [
+    { value: "recent", label: "Most recent" },
+    { value: "helpful", label: "Most helpful" },
+    { value: "oldest", label: "Oldest first" },
+    { value: "rating-high", label: "Highest rated" },
+    { value: "rating-low", label: "Lowest rated" },
+];
+
 interface GameReviewsProps {
     reviews: ReviewWithAuthor[];
     /** How many logs the viewer has of this game, one per console. */
@@ -113,16 +121,10 @@ const GameReviews = ({
                         </Button>
                     )}
                     <Dropdown
-                        options={[
-                            { value: "recent", label: "Most recent" },
-                            { value: "helpful", label: "Most helpful" },
-                            { value: "oldest", label: "Oldest first" },
-                            { value: "rating-high", label: "Highest rated" },
-                            { value: "rating-low", label: "Lowest rated" },
-                        ]}
+                        options={SORTS}
                         value={sort}
                         onChange={(next) => onSortChange(next as ReviewSort)}
-                        aria-label="Sort reviews"
+                        aria-label={`Sort reviews: ${SORTS.find((o) => o.value === sort)?.label}`}
                         lead="Sort by"
                         className="w-52"
                     />
@@ -267,6 +269,7 @@ const GameReviews = ({
                                             phone. */}
                                         <div className="col-span-2 flex flex-wrap items-center justify-between gap-2">
                                             <ReactionBar
+                                                by={author?.username}
                                                 voteCount={review.voteCount}
                                                 myReaction={review.myReaction}
                                                 reactions={review.reactions}

@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>__TITLE__</title>
+<meta name="claude:search" content="A build review: a picker for the phase, numbered sections with before and after screenshots, and numbered questions. Dark purple, with large pictures.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Readex+Pro:wght@500;600&display=swap">
+<style>
+:root{color-scheme:dark;--bg:#0f0e13;--up:#1a181f;--line:#2d2a35;--ink:#f4f2f8;--soft:#b9b3c7;--iris:#9a83ff;--fill:#6a44f0;--deep:#5733d4;--gold:#ffd23f;--side:256px}
+*{box-sizing:border-box;min-width:0}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Geist,system-ui,sans-serif;-webkit-font-smoothing:antialiased;overflow-x:clip}
+h1,h2,h3,p,ol,ul,figure{margin:0;padding:0}ol,ul{list-style:none}
+h1,h2,h3{font-family:"Readex Pro",Geist,sans-serif;font-weight:600;letter-spacing:-.02em;text-wrap:balance}
+a{color:inherit;text-decoration:none}
+button{font:inherit;color:inherit}
+button{background:none;border:0;padding:0;cursor:pointer}
+:focus-visible{outline:3px solid var(--gold);outline-offset:3px;border-radius:6px}
+
+nav{position:fixed;inset:0 auto 0 0;width:var(--side);padding:32px 20px 24px;overflow-y:auto;border-right:1px solid var(--line);background:var(--bg);z-index:2;display:flex;flex-direction:column}
+#name{font:600 18px/1.3 "Readex Pro",sans-serif}
+/* Arrows and a dropdown, one size however many phases there are. */
+.phases{display:flex;gap:4px;margin-top:18px}
+.phases button,.phases select{height:42px;border:1px solid var(--line);border-radius:9px;background-color:var(--up);color:var(--ink)}
+.phases button{flex:none;width:34px;font-size:20px;line-height:1}
+.phases select{flex:1;font:600 16px/1 Geist,system-ui,sans-serif;padding:0 26px 0 12px;cursor:pointer;appearance:none;background-image:linear-gradient(45deg,#0000 50%,var(--soft) 50%),linear-gradient(-45deg,#0000 50%,var(--soft) 50%);background-size:6px 6px;background-position:right 16px center,right 10px center;background-repeat:no-repeat}
+.phases option{background:var(--up);color:var(--ink);font-weight:400}
+.phases button:hover:enabled,.phases select:hover{border-color:var(--iris)}
+.phases button:disabled{opacity:.35;cursor:default}
+#list{margin-top:18px}
+#list a{display:flex;gap:10px;align-items:center;min-height:42px;padding:0 10px;border-radius:8px;color:var(--soft);line-height:1.25}
+#list a:hover{background:var(--up);color:var(--ink)}
+#list [aria-current]{background:var(--up);color:var(--ink);font-weight:500}
+#list b{flex:none;width:2em;font-weight:500;color:var(--iris);font-variant-numeric:tabular-nums}
+main{margin-left:var(--side)}
+.wrap{max-width:1500px;margin:auto;padding-inline:clamp(18px,3.4vw,64px)}
+#top{background:var(--deep)}
+#top .wrap{padding-block:clamp(44px,8vh,84px)}
+h1{font-size:clamp(34px,4vw,56px);line-height:1.05}
+#top p{margin-top:16px;font-size:clamp(17px,1.3vw,20px);max-width:60ch}
+section{padding-block:clamp(48px,8vh,96px);border-top:1px solid var(--line)}
+section:first-child{border-top:0}
+h2{font-size:clamp(26px,2.7vw,40px);line-height:1.12;display:flex;gap:.45em}
+h2 span{flex:none;color:var(--iris);font-variant-numeric:tabular-nums}
+.said{margin-top:18px;max-width:72ch;color:var(--soft)}.said::before{content:"You asked: “"}.said::after{content:"”"}
+.line{margin-top:12px;font-size:clamp(17px,1.25vw,20px);max-width:72ch;text-wrap:pretty}
+.flag{display:inline-block;margin-top:14px;padding:3px 10px;border-radius:6px;background:var(--gold);color:#241c00;font-weight:600;font-size:15px}
+.points{margin-top:16px;max-width:84ch;padding-left:1.1em;list-style:disc}.points li+li{margin-top:6px}.points li::marker{color:var(--iris)}
+table{margin-top:26px;border-collapse:collapse;width:100%;max-width:900px}
+th,td{text-align:left;padding:13px 20px 13px 0;border-bottom:1px solid var(--line);vertical-align:top}
+th{color:var(--soft);font-weight:500}td:first-child{color:var(--soft)}td+td{font-weight:500}
+
+.pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(14px,1.6vw,28px);margin-top:32px;align-items:start}
+.pair.m{max-width:760px}.one{margin-top:32px;max-width:1180px}.one.m{max-width:366px}
+.many{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 clamp(28px,4vw,72px)}.many .pair,.many .one{margin-top:40px}.many .pair{gap:12px}
+.phones{display:flex;flex-wrap:wrap;gap:0 28px}.phones .one{flex:0 1 340px}
+figcaption{margin-bottom:10px;color:var(--soft)}.after figcaption{color:var(--ink);font-weight:500}
+.shot{display:block;width:100%;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:var(--up);cursor:zoom-in;max-height:min(84vh,960px)}
+.m .shot{border-radius:20px}.shot:hover{border-color:var(--iris)}
+.shot img{display:block;width:100%;height:auto}
+
+.q{padding:30px 0;border-top:1px solid var(--line)}.q:first-of-type{border-top:0}
+.q h3{font-size:clamp(19px,1.6vw,24px);line-height:1.3;display:flex;gap:.6em}.q h3 span{color:var(--iris);flex:none}
+.q p{margin-top:8px;color:var(--soft);max-width:72ch}.q .pick{color:var(--ink);font-weight:500}
+.copylist{margin-top:22px;columns:2;column-gap:56px;max-width:1180px}.copylist li{break-inside:avoid;padding:9px 0;border-bottom:1px solid var(--line)}
+main>.end{height:14vh}
+
+dialog{border:0;padding:0;margin:0;width:100vw;height:100dvh;max-width:none;max-height:none;background:#0a090d;color:var(--ink)}
+.bar{position:sticky;top:0;z-index:1;display:flex;gap:10px;justify-content:center;padding:10px 16px;background:var(--up)}
+.bar button{min-height:44px;padding:0 20px;border-radius:8px;background:var(--bg)}.bar [aria-pressed=true]{background:var(--fill)}
+#big{display:block;margin:24px auto 60px;width:min(1280px,94vw);height:auto}#big.m{width:min(430px,94vw)}
+
+@media(max-width:1000px){
+  :root{--side:0px}
+  nav{position:sticky;inset:0 0 auto;width:auto;flex-direction:row;align-items:center;gap:8px;padding:6px 12px;overflow-x:auto;border-right:0;border-bottom:1px solid var(--line)}
+  #name{display:none}.phases{margin:0;flex:none}.phases select{flex:none;width:118px}
+  #list{display:flex;margin:0}#list li{flex:none}#list a{white-space:nowrap}#list b{width:auto}
+  html{scroll-padding-top:60px}
+}
+@media(max-width:640px){.many{grid-template-columns:minmax(0,1fr)}.pair.d{grid-template-columns:minmax(0,1fr)}.many .pair.d{grid-template-columns:repeat(2,minmax(0,1fr))}.copylist{columns:1}.pair{gap:12px}td,th{padding-right:12px}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+</style>
+</head>
+<body>
+<nav aria-label="Contents"><a href="#top" id="name"></a><div class="phases"><button id="prev" aria-label="Phase before">&lsaquo;</button><select id="phases" aria-label="Phase"></select><button id="next" aria-label="Phase after">&rsaquo;</button></div><ol id="list"></ol></nav>
+<main>
+  <div id="top"><div class="wrap"><h1 id="title"></h1><p id="intro"></p></div></div>
+  <div id="body"></div>
+  <div class="end"></div>
+</main>
+<dialog id="zoom" aria-label="Picture, full size"><div class="bar"><button id="zb">Before</button><button id="za">After</button><button id="zx">Close</button></div><img id="big" alt=""></dialog>
+<script id="data" type="application/json">__DATA__</script>
+<script>
+{
+const $ = (id) => document.getElementById(id);
+const D = JSON.parse($("data").textContent);
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+let P;
+
+const figure = (i, k, side, label) => {
+  const s = P.items[i].shots[k], p = s[side];
+  return `<figure class="${side}"><figcaption>${esc(label)}</figcaption><button class="shot" data-at="${i},${k},${side}" aria-label="${esc(`${label}: ${P.items[i].title}, full size`)}"><img src="${esc(p.src)}" width="${p.w}" height="${p.h}" alt="" decoding="async"></button></figure>`;
+};
+const pictures = (item, i) => {
+  let html = "", run = "";
+  const flush = () => { if (run) html += `<div class="phones">${run}</div>`; run = ""; };
+  item.shots.forEach((s, k) => {
+    const name = s.label ? `, ${s.label}` : "";
+    if (s.before && s.after) { flush(); html += `<div class="pair ${s.size}">${figure(i, k, "before", `Before${name}`)}${figure(i, k, "after", `After${name}`)}</div>`; return; }
+    const side = s.after ? "after" : "before";
+    const one = `<div class="one ${s.size}">${figure(i, k, side, `${s.after ? "New" : "Removed"}${name}`)}</div>`;
+    if (s.size === "m") run += one; else { flush(); html += one; }
+  });
+  flush();
+  return item.many ? `<div class="many">${html}</div>` : html;
+};
+
+const open = (n, to) => {
+  P = D.phases.find((p) => p.n === n) ?? D.phases.at(-1);
+  $("name").textContent = D.name;
+  // Closed, it says only the phase, as more wouldn't fit. Open, each says when it was.
+  $("phases").innerHTML = D.phases.map((p) => `<option value="${p.n}"${p === P ? " selected" : ""}>Phase ${p.n}${p === P ? "" : `: ${esc(p.date)}`}</option>`).join("");
+  $("prev").disabled = P === D.phases[0]; $("next").disabled = P === D.phases.at(-1);
+  $("title").textContent = P.title; $("intro").textContent = P.intro;
+  const words = P.words ?? [], questions = P.questions ?? [], untested = P.untested ?? [];
+  let last = P.items.length;
+  const number = (on) => (on ? `${P.n}.${++last}` : "");
+  const wordsAt = number(words.length), questionsAt = number(questions.length);
+  const ends = [words.length && ["words", "Wording", wordsAt], questions.length && ["questions", "Questions", questionsAt], untested.length && ["untested", "Not tested", ""]].filter(Boolean);
+  $("list").innerHTML = P.items.map((x, i) => `<li><a href="#${esc(x.id)}"><b>${P.n}.${i + 1}</b>${esc(x.tab)}</a></li>`).join("") +
+    ends.map(([id, label, at]) => `<li><a href="#${id}">${at ? `<b>${at}</b>` : ""}${label}</a></li>`).join("");
+  $("body").innerHTML = P.items.map((x, i) => `<section id="${esc(x.id)}"><div class="wrap"><h2><span>${P.n}.${i + 1}</span>${esc(x.title)}</h2>${
+      x.said ? `<p class="said">${esc(x.said)}</p>` : ""}<p class="line">${esc(x.line)}</p>${
+      x.status && x.status !== "done" ? `<p class="flag">${x.status === "part" ? "Partly done" : "Not done"}</p>` : ""}${
+      x.points?.length ? `<ul class="points">${x.points.map((t) => `<li>${esc(t)}</li>`).join("")}</ul>` : ""}${
+      x.table ? `<table><thead><tr>${x.table.head.map((t) => `<th>${esc(t)}</th>`).join("")}</tr></thead><tbody>${x.table.rows.map((r) => `<tr>${r.map((t) => `<td>${esc(t)}</td>`).join("")}</tr>`).join("")}</tbody></table>` : ""}${
+      pictures(x, i)}</div></section>`).join("") +
+    (words.length ? `<section id="words"><div class="wrap"><h2><span>${wordsAt}</span>New wording</h2><ul class="copylist">${words.map((t) => `<li>${esc(t)}</li>`).join("")}</ul></div></section>` : "") +
+    (questions.length ? `<section id="questions"><div class="wrap"><h2><span>${questionsAt}</span>Questions for you</h2>${questions.map((x, i) => `<div class="q"><h3><span>${i + 1}</span>${esc(x.q)}</h3>${x.why ? `<p>${esc(x.why)}</p>` : ""}${x.pick ? `<p class="pick">My pick: ${esc(x.pick)}</p>` : ""}</div>`).join("")}</div></section>` : "") +
+    (untested.length ? `<section id="untested"><div class="wrap"><h2>Not tested</h2><ul class="points">${untested.map((t) => `<li>${esc(t)}</li>`).join("")}</ul></div></section>` : "");
+  spy();
+  const at = to && $(to);
+  if (at) at.scrollIntoView({ behavior: "instant" }); else scrollTo({ top: 0, behavior: "instant" });
+};
+
+const spy = () => {
+  const secs = [...document.querySelectorAll("section")];
+  const j = secs.findLastIndex((s) => s.getBoundingClientRect().top < innerHeight / 3);
+  $("list").querySelectorAll("a").forEach((a, i) => {
+    const was = a.hasAttribute("aria-current");
+    if (i === j) { a.setAttribute("aria-current", "true"); if (!was && innerWidth <= 1000) a.closest("nav").scrollTo({ left: a.offsetLeft - 80 }); }
+    else a.removeAttribute("aria-current");
+  });
+};
+addEventListener("scroll", spy, { passive: true });
+
+let at = null;
+const show = (side) => {
+  const s = P.items[at[0]].shots[at[1]];
+  if (!s[side]) return;
+  $("big").src = s[side].src; $("big").alt = `${P.items[at[0]].title}, ${side}`; $("big").className = s.size; at[2] = side;
+  $("zb").hidden = $("za").hidden = !(s.before && s.after);
+  $("zb").setAttribute("aria-pressed", side === "before"); $("za").setAttribute("aria-pressed", side === "after");
+};
+document.addEventListener("click", (e) => {
+  const shot = e.target.closest(".shot");
+  if (shot) { const [i, k, side] = shot.dataset.at.split(","); at = [+i, +k]; show(side); $("zoom").showModal(); $("zoom").scrollTop = 0; }
+});
+$("phases").onchange = (e) => open(+e.target.value);
+$("prev").onclick = () => open(D.phases[D.phases.indexOf(P) - 1].n);
+$("next").onclick = () => open(D.phases[D.phases.indexOf(P) + 1].n);
+$("zb").onclick = () => show("before"); $("za").onclick = () => show("after"); $("zx").onclick = () => $("zoom").close();
+$("zoom").addEventListener("keydown", (e) => { if (e.key === "ArrowLeft") show("before"); if (e.key === "ArrowRight") show("after"); });
+const asked = D.phases.find((p) => location.hash === `#phase-${p.n}`);
+open((asked ?? D.phases.at(-1)).n, asked ? "" : location.hash.slice(1));
+
+}
+</script>
+</body>
+</html>

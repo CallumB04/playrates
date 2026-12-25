@@ -15,7 +15,7 @@ import {
 
 /**
  * The subject's art, sharp, with the year or name set solid across its
- * lower edge, then the claim. The label is a word in ember, nothing more: a
+ * lower edge, then the claim. The label is a word in gold, nothing more: a
  * rule and a quote mark around it read as a template.
  */
 const hookSlide = ({ mark, art, take, kicker, label }) => `

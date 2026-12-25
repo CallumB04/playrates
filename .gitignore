@@ -57,3 +57,12 @@ supabase/seed/
 /marketing/tiktok/out
 /marketing/tiktok/posts
 /marketing/tiktok/POSTS.md
+
+# Pictures from npm run shots
+/shots
+
+# The brand kit's working frames (marketing/brand/source/build.sh)
+/marketing/brand/source/frames
+
+# Phase reviews: pictures and the page they build (.claude/skills/phase-review)
+/.reviews

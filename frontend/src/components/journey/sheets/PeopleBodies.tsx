@@ -35,6 +35,7 @@ import {
     useTasteMatches,
 } from "../../../hooks/queries/useFriends";
 import { useDebouncedValue } from "../../../hooks/useDebouncedValue";
+import { useTellDirty } from "../../ui/useDiscardGuard";
 import SheetActions from "./SheetActions";
 import type { SheetBodyProps } from "./sheetProps";
 
@@ -242,9 +243,10 @@ const WAYS = [
     { value: "reply" as const, label: "Reply to a post" },
 ];
 
-const NewPost = ({ onDone, onSkip }: SheetBodyProps) => {
+const NewPost = ({ onDone, onSkip, onDirty }: SheetBodyProps) => {
     const [game, setGame] = useState<PickedGame | null>(null);
     const [title, setTitle] = useState("");
+    useTellDirty(game !== null || title.trim() !== "", onDirty);
     const { createThread } = useCommunityMutations();
     const ready = !!game && title.trim().length >= TITLE_MIN;
 
@@ -369,7 +371,7 @@ const Reply = ({ onDone, onSkip }: SheetBodyProps) => {
     );
 };
 
-export const PostBody = ({ onDone, onSkip }: SheetBodyProps) => {
+export const PostBody = ({ onDone, onSkip, onDirty }: SheetBodyProps) => {
     const [way, setWay] = useState<PostWay>("new");
     return (
         <>
@@ -381,7 +383,7 @@ export const PostBody = ({ onDone, onSkip }: SheetBodyProps) => {
                 fill
             />
             {way === "new" ? (
-                <NewPost onDone={onDone} onSkip={onSkip} />
+                <NewPost onDone={onDone} onSkip={onSkip} onDirty={onDirty} />
             ) : (
                 <Reply onDone={onDone} onSkip={onSkip} />
             )}

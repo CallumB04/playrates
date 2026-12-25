@@ -287,6 +287,48 @@ export const createInMemoryCommunity = (
         .map(messageCard);
     },
 
+    async findOpening(threadId) {
+      return (
+        (await this.listMessages(threadId)).find((m) => m.is_opening) ?? null
+      );
+    },
+
+    async listTopLevel(threadId, { direction, place, inclusive, limit }) {
+      const rows = (await this.listMessages(threadId)).filter(
+        (m) => m.parent_id === null && !m.is_opening,
+      );
+      if (direction === "before") rows.reverse();
+      const side = direction === "after" ? 1 : -1;
+      return rows
+        .filter((m) => {
+          if (!place) return true;
+          const order =
+            m.created_at.localeCompare(place.created_at) || m.id - place.id;
+          return order === 0 ? !!inclusive : Math.sign(order) === side;
+        })
+        .slice(0, limit);
+    },
+
+    async listReplies(threadId, parentIds) {
+      return (await this.listMessages(threadId)).filter(
+        (m) => m.parent_id !== null && parentIds.includes(m.parent_id),
+      );
+    },
+
+    async listFirstStanding(threadId, limit) {
+      return (await this.listMessages(threadId))
+        .filter((m) => !m.deleted_at)
+        .slice(0, limit);
+    },
+
+    async latestTopLevel(threadId) {
+      return (
+        (await this.listMessages(threadId))
+          .filter((m) => m.parent_id === null && !m.deleted_at)
+          .at(-1) ?? null
+      );
+    },
+
     async findMessage(id) {
       const m = state.communityMessages.find((x) => x.id === id);
       return m ? messageCard(m) : null;

@@ -5,6 +5,7 @@ import {
     Flame,
     Gift,
     Heart,
+    MessageSquareHeart,
     MessageSquareReply,
     ListChecks,
     MessagesSquare,
@@ -37,6 +38,8 @@ import {
     ReviewMilestoneContent,
     StreakAtRiskContent,
     TaskNearlyDoneContent,
+    TasksEndingContent,
+    FeedbackAskContent,
     UnknownContent,
     WelcomeContent,
     WrappedReadyContent,
@@ -143,6 +146,16 @@ export const NOTIFICATION_RENDERERS: {
         icon: ListChecks,
         tone: "brand",
         Content: TaskNearlyDoneContent,
+    },
+    tasks_ending: {
+        icon: ListChecks,
+        tone: "brand",
+        Content: TasksEndingContent,
+    },
+    feedback_ask: {
+        icon: MessageSquareHeart,
+        tone: "brand",
+        Content: FeedbackAskContent,
     },
     announcement: {
         icon: ANNOUNCEMENT_PRESENTATION.update.icon,

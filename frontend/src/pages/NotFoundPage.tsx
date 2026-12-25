@@ -1,6 +1,7 @@
 import { Link } from "react-router-dom";
 import { buttonClass } from "../components/ui/buttonClass";
 import GameTile from "../components/game/GameTile";
+import BrandPattern from "../components/ui/BrandPattern";
 import { TileSkeleton } from "../components/ui/Skeleton";
 import { useGames, usePlatforms } from "../hooks/queries/useGames";
 import { usePageMeta } from "../hooks/usePageMeta";
@@ -19,7 +20,15 @@ const NotFoundPage = () => {
 
     return (
         <div className="flex flex-col gap-10">
-            <section className="rounded-lg border border-dashed border-strong bg-surface-sunken/60 px-6 py-12 sm:px-10">
+            <section className="relative isolate overflow-hidden rounded-lg border border-subtle bg-surface-raised px-6 pt-36 pb-10 shadow-plate sm:px-10 sm:py-14">
+                {/* A band along the top on a phone; beside the words from
+                    sm, coming in where they end. */}
+                <div
+                    aria-hidden
+                    className="absolute inset-x-0 top-0 -z-10 h-28 sm:left-1/3 sm:h-full sm:[mask-image:linear-gradient(to_right,transparent,black_45%)]"
+                >
+                    <BrandPattern cell={56} />
+                </div>
                 <h1 className="font-display text-title text-content">
                     Page not found
                 </h1>

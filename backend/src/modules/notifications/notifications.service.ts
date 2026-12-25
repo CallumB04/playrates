@@ -9,6 +9,7 @@ import {
 } from "@playrates/shared";
 import { AppError } from "../../lib/AppError.js";
 import { toRange } from "../../lib/pagination.js";
+import type { BlocksRepository } from "../friends/blocks.repository.js";
 import type { FriendsRepository } from "../friends/friends.repository.js";
 import {
   hideAdult,
@@ -66,6 +67,7 @@ export const createNotificationsService = (
   repo: NotificationsRepository,
   friends: FriendsRepository,
   adult: AdultLookup,
+  blocks: Pick<BlocksRepository, "hiddenFrom">,
 ) => {
   /* Looked up as they're read rather than marked when raised: a game can
      be found adult after the fact, and older rows weren't marked. */
@@ -162,15 +164,17 @@ export const createNotificationsService = (
       { archived, ...pagination }: Pagination & { archived: boolean },
     ): Promise<NotificationFeed> {
       const { from, to } = toRange(pagination);
-      const [{ rows, total }, unread, requestActors, owner, unreadRows] =
+      const hidden = await blocks.hiddenFrom(userId);
+      const [{ rows: found, total }, unread, requestActors, owner, unreadRows] =
         await Promise.all([
-          repo.listForUser(userId, archived, from, to),
-          repo.countUnread(userId),
+          repo.listForUser(userId, archived, from, to, hidden),
+          repo.countUnread(userId, hidden),
           repo.unreadRequestActors(userId),
           repo.bellOwner(userId),
-          repo.unreadForRows(userId),
+          repo.unreadForRows(userId, hidden),
         ]);
       const { seenAt, timezone } = owner;
+      const rows = found.filter((r) => !r.actor_id || !hidden.has(r.actor_id));
 
       const relationOf = await relationLookup(
         userId,
@@ -182,7 +186,7 @@ export const createNotificationsService = (
         data: await present(userId, rows, relationOf),
         meta: { page: pagination.page, limit: pagination.limit, total },
         unread,
-        unseen: await repo.countUnseen(userId, seenAt),
+        unseen: await repo.countUnseen(userId, seenAt, hidden),
         seenAt,
         unreadRows: new Set(
           unreadRows.map((n) =>

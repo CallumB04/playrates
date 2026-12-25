@@ -1,8 +1,8 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { act, render, screen } from "@testing-library/react";
 import { useEffect } from "react";
 import { NotificationProvider } from "./NotificationProvider";
-import { useNotificationState } from "./NotificationContext";
+import { useNotificationState, useNotify } from "./NotificationContext";
 import { goOffline } from "../test/offline";
 
 afterEach(() => vi.restoreAllMocks());
@@ -41,5 +41,32 @@ describe("NotificationProvider offline", () => {
         expect(screen.getByRole("listitem")).toHaveTextContent(
             "Couldn’t save your log"
         );
+    });
+});
+
+describe("useNotify", () => {
+    it("doesn’t redraw whatever can raise a toast when one is raised", () => {
+        const renders = vi.fn();
+        let raise = () => {};
+        const Page = () => {
+            const notify = useNotify();
+            raise = () => notify("Saved", "success");
+            renders();
+            return null;
+        };
+        const Stack = () => (
+            <p>{useNotificationState().toasts.length} showing</p>
+        );
+        render(
+            <NotificationProvider>
+                <Page />
+                <Stack />
+            </NotificationProvider>
+        );
+        renders.mockClear();
+
+        act(() => raise());
+        expect(screen.getByText("1 showing")).toBeInTheDocument();
+        expect(renders).not.toHaveBeenCalled();
     });
 });

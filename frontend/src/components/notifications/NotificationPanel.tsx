@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import LoadFailed from "../ui/LoadFailed";
 import { TextSkeleton } from "../ui/Skeleton";
 import {
     useClearNotifications,
@@ -46,7 +47,7 @@ const NotificationPanel = ({
     onNavigate: () => void;
     titleId: string;
 }) => {
-    const { data, isLoading } = useNotifications(false);
+    const { data, isLoading, isError, refetch } = useNotifications(false);
     const markAll = useMarkAllNotificationsRead();
     const clear = useClearNotifications();
     const markSeen = useMarkNotificationsSeen();
@@ -161,6 +162,11 @@ const NotificationPanel = ({
                     <div className="px-2 py-3">
                         <TextSkeleton lines={4} />
                     </div>
+                ) : isError && !data ? (
+                    <LoadFailed
+                        title="Your notifications didn’t load"
+                        onRetry={() => void refetch()}
+                    />
                 ) : sections.length === 0 ? (
                     <p className="px-2 py-8 text-center text-body-sm text-content-muted">
                         You’re up to date.

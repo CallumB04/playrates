@@ -1,5 +1,6 @@
 import type { NotificationKind } from "@playrates/shared";
 import { allPages } from "../../lib/allPages.js";
+import { leaveOut } from "../../lib/leaveOut.js";
 import type { Db } from "../../config/supabase.js";
 import type { NotificationRow } from "../../types/database.types.js";
 import type { FriendProfileRow } from "../friends/friends.repository.js";
@@ -10,7 +11,7 @@ export interface NotificationRowWithActor extends NotificationRow {
 
 const SELECT_WITH_ACTOR = `
     *,
-    actor:profiles!notifications_actor_id_fkey(id, username, avatar_url, accent, bio, last_seen_at)
+    actor:profiles!notifications_actor_id_fkey(id, username, avatar_url, accent, bio, last_seen_at, hide_online)
 `;
 
 /** What a kind supplies when it raises one. The row's own bookkeeping —
@@ -27,17 +28,24 @@ export interface NotificationDraft {
   dedupeKey?: string | null;
 }
 
+/** `without` on a read leaves out what these people raised: a block hides
+ *  what came before it too, and gives it back when it's lifted. */
 export interface NotificationsRepository {
   listForUser(
     userId: string,
     archived: boolean,
     from: number,
     to: number,
+    without?: ReadonlySet<string>,
   ): Promise<{ rows: NotificationRowWithActor[]; total: number }>;
-  countUnread(userId: string): Promise<number>;
+  countUnread(userId: string, without?: ReadonlySet<string>): Promise<number>;
   /** Unread, in the inbox, and raised after `since`: what's new since the
    *  bell was last opened. Every unread one when it never has been. */
-  countUnseen(userId: string, since: string | null): Promise<number>;
+  countUnseen(
+    userId: string,
+    since: string | null,
+    without?: ReadonlySet<string>,
+  ): Promise<number>;
   /** When they last opened the bell (null if never), and their time zone,
    *  which decides what counts as one day in it. */
   bellOwner(
@@ -46,6 +54,7 @@ export interface NotificationsRepository {
   /** Enough of each unread inbox row to tell which share a row. */
   unreadForRows(
     userId: string,
+    without?: ReadonlySet<string>,
   ): Promise<
     {
       id: number;
@@ -89,13 +98,6 @@ export interface NotificationsRepository {
   archiveAllRead(userId: string, keepRequestsFrom: string[]): Promise<void>;
   /** No-op when the user has no notification under that key. */
   markReadByKey(userId: string, dedupeKey: string): Promise<void>;
-  /** Counts a thread's activity notification up while it is unread, or
-   *  starts it again at one. `data` is everything but the count. */
-  bumpThreadActivity(
-    userId: string,
-    dedupeKey: string,
-    data: Record<string, unknown>,
-  ): Promise<void>;
   /** A followed thread's row: counts up while unread, or starts again at
    *  one. Returns the count, so the first of a batch can email. `actorId`
    *  is who posted, for the blocks around it; the row keeps no actor. */
@@ -133,14 +135,23 @@ const UNIQUE_VIOLATION = "23505";
 const exceptRequestsFrom = (ids: string[]): string =>
   `kind.neq.friend_request,actor_id.not.in.(${ids.join(",")})`;
 
+/** Everything not raised by these people, as a PostgREST filter: most kinds
+ *  have no one behind them, and a null is never "not in" a list. */
+const exceptFrom = (people?: ReadonlySet<string>): string | null => {
+  const out = leaveOut(people);
+  return out && `actor_id.is.null,actor_id.not.in.${out}`;
+};
+
 export const createNotificationsRepository = (
   db: Db,
 ): NotificationsRepository => ({
-  async listForUser(userId, archived, from, to) {
-    const builder = db
+  async listForUser(userId, archived, from, to, without) {
+    let builder = db
       .from("notifications")
       .select(SELECT_WITH_ACTOR, { count: "exact" })
       .eq("user_id", userId);
+    const except = exceptFrom(without);
+    if (except) builder = builder.or(except);
 
     const { data, error, count } = await (
       archived
@@ -160,18 +171,21 @@ export const createNotificationsRepository = (
     };
   },
 
-  async countUnread(userId) {
-    const { count, error } = await db
+  async countUnread(userId, without) {
+    let builder = db
       .from("notifications")
       .select("id", { count: "exact", head: true })
       .eq("user_id", userId)
       .is("read_at", null)
       .is("archived_at", null);
+    const except = exceptFrom(without);
+    if (except) builder = builder.or(except);
+    const { count, error } = await builder;
     if (error) throw error;
     return count ?? 0;
   },
 
-  async countUnseen(userId, since) {
+  async countUnseen(userId, since, without) {
     let builder = db
       .from("notifications")
       .select("id", { count: "exact", head: true })
@@ -179,6 +193,8 @@ export const createNotificationsRepository = (
       .is("read_at", null)
       .is("archived_at", null);
     if (since) builder = builder.gt("created_at", since);
+    const except = exceptFrom(without);
+    if (except) builder = builder.or(except);
     const { count, error } = await builder;
     if (error) throw error;
     return count ?? 0;
@@ -201,13 +217,16 @@ export const createNotificationsRepository = (
     };
   },
 
-  async unreadForRows(userId) {
-    const { data, error } = await db
+  async unreadForRows(userId, without) {
+    let builder = db
       .from("notifications")
       .select("id, kind, created_at, data")
       .eq("user_id", userId)
       .is("read_at", null)
       .is("archived_at", null);
+    const except = exceptFrom(without);
+    if (except) builder = builder.or(except);
+    const { data, error } = await builder;
     if (error) throw error;
     return (
       (data ?? []) as {
@@ -374,15 +393,6 @@ export const createNotificationsRepository = (
     return ((data ?? []) as { actor_id: string | null }[])
       .map((row) => row.actor_id)
       .filter((id): id is string => id !== null);
-  },
-
-  async bumpThreadActivity(userId, dedupeKey, data) {
-    const { error } = await db.rpc("bump_community_thread_activity", {
-      p_user_id: userId,
-      p_dedupe_key: dedupeKey,
-      p_data: data,
-    });
-    if (error) throw error;
   },
 
   async bumpFollowedThread(userId, dedupeKey, data) {

@@ -59,11 +59,14 @@ export const createInMemoryGaming25 = (
       return row ? cardOf(row) : null;
     },
 
-    async mostLoved(limit, minPicks) {
+    async mostLoved(limit, minPicks, without) {
       return state.gaming25s
         .flatMap((g) => cardOf(g) ?? [])
         .filter(
-          (c) => c.owner_visibility === "everyone" && c.pick_count >= minPicks,
+          (c) =>
+            c.owner_visibility === "everyone" &&
+            c.pick_count >= minPicks &&
+            !without?.has(c.user_id),
         )
         .sort(
           (a, b) =>

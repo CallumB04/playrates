@@ -9,8 +9,8 @@ const tone = (score: number): string => {
 const SIZE = {
     /** On a tile's foot line, beside the platform marks. */
     sm: "rounded-xs px-1 text-[11px]",
-    /** The plate on a game page. */
-    lg: "grid size-14 place-items-center rounded-sm text-2xl",
+    /** On a game page, level with the figures under it. */
+    lg: "rounded-xs px-2 py-0.5 text-figure-row",
 } as const;
 
 /** The critics' average in its band's colour. One component at two sizes,

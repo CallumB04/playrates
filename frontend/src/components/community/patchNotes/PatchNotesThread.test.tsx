@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { screen, within } from "@testing-library/react";
+import { screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { CommunityMessage, ThreadDetail } from "@playrates/shared";
 import { renderWithProviders } from "../../../test/renderWithProviders";
@@ -58,7 +58,12 @@ const detail = (canPost: boolean, messages = RELEASES): ThreadDetail => ({
     canDeleteThread: false,
 });
 
-const render = (canPost = false, onPost = vi.fn(), messages = RELEASES) =>
+const render = (
+    canPost = false,
+    onPost = vi.fn(),
+    messages = RELEASES,
+    hash = ""
+) =>
     renderWithProviders(
         <PatchNotesThread
             detail={detail(canPost, messages)}
@@ -71,50 +76,88 @@ const render = (canPost = false, onPost = vi.fn(), messages = RELEASES) =>
             landedOn={null}
             onPost={onPost}
         />,
-        { route: "/community/thread/1" }
+        { route: `/community/thread/1${hash}` }
     );
 
 describe("PatchNotesThread", () => {
-    it("heads each release with its version, newest first and marked latest", () => {
+    it("heads each release with its version and name, newest first", () => {
         render();
-        const releases = screen.getAllByRole("article");
         expect(
-            within(releases[0]!).getByRole("heading", { level: 2 })
-        ).toHaveTextContent("v1.1");
-        expect(within(releases[0]!).getByText("Latest")).toBeInTheDocument();
-        // The version, then its name beside it.
-        expect(
-            within(releases[1]!).getByRole("heading", { level: 2 })
-        ).toHaveTextContent("v1.0Official Launch");
-        expect(within(releases[1]!).queryByText("Latest")).toBeNull();
+            screen
+                .getAllByRole("heading", { level: 2 })
+                .map((h) => h.textContent)
+        ).toEqual(["v1.1 ", "v1.0 Official Launch"]);
     });
 
-    it("lists every release to jump to", () => {
-        render();
-        const index = screen.getByRole("navigation", { name: "Releases" });
-        const links = within(index).getAllByRole("link");
-        expect(links.map((l) => l.getAttribute("href"))).toEqual([
-            "/community/thread/1#message-11",
-            "/community/thread/1#message-10",
-        ]);
+    describe("with small releases", () => {
+        const five = [
+            RELEASES[0]!,
+            ...[1, 2, 3, 4, 5].map((n) =>
+                entry(20 + n, `v1.0.${n}`, `2026-10-0${3 + n}T12:00:00Z`)
+            ),
+        ];
+        const lines = () =>
+            screen
+                .getAllByRole("button", { name: /^v1\.0\./ })
+                .map((b) => b.textContent);
+
+        it("puts them before the big one, newest first, a few at a time", async () => {
+            render(false, vi.fn(), five);
+            expect(lines()).toEqual(["v1.0.5", "v1.0.4", "v1.0.3"]);
+            expect(
+                screen
+                    .getByRole("button", { name: "v1.0.3" })
+                    .compareDocumentPosition(
+                        screen.getByRole("heading", { level: 2 })
+                    ) & Node.DOCUMENT_POSITION_FOLLOWING
+            ).toBeTruthy();
+            await userEvent.click(
+                screen.getByRole("button", { name: "Show 2 earlier versions" })
+            );
+            expect(lines()).toHaveLength(5);
+        });
+
+        it("opens the newest release, and the others when pressed", async () => {
+            render(false, vi.fn(), five);
+            const line = (name: string) => screen.getByRole("button", { name });
+            expect(line("v1.0.5")).toHaveAttribute("aria-expanded", "true");
+            expect(line("v1.0.4")).toHaveAttribute("aria-expanded", "false");
+            // Closed, it still says the first thing in it.
+            expect(screen.getByText("Fixed in v1.0.4")).toBeInTheDocument();
+            await userEvent.click(line("v1.0.4"));
+            expect(line("v1.0.4")).toHaveAttribute("aria-expanded", "true");
+        });
+
+        it("opens the one a link points at, however old", () => {
+            render(false, vi.fn(), five, "#message-21");
+            expect(
+                screen.getByRole("button", { name: "v1.0.1" })
+            ).toHaveAttribute("aria-expanded", "true");
+        });
     });
 
-    /* The rail's 9.5rem column stayed when the rail didn't, and the one
-       release was squeezed into it. */
-    it("gives a lone release the full width, with no rail beside it", () => {
-        render(false, vi.fn(), [RELEASES[0]!]);
-        expect(
-            screen.queryByRole("navigation", { name: "Releases" })
-        ).toBeNull();
-        const column =
-            screen.getByRole("article").parentElement!.parentElement!;
-        expect(column.className).not.toContain("grid-cols");
+    describe("with twenty versions", () => {
+        const twenty = Array.from({ length: 20 }, (_, i) =>
+            entry(100 + i, `v1.${i}`, "2026-10-03T12:00:00Z")
+        );
 
-        render();
-        const columns = screen.getByRole("navigation", {
-            name: "Releases",
-        }).parentElement!;
-        expect(columns.className).toContain("lg:grid-cols-[9.5rem");
+        it("draws a few, and more when asked", async () => {
+            render(false, vi.fn(), twenty);
+            const drawn = () =>
+                screen.getAllByRole("heading", { level: 2 }).length;
+            expect(drawn()).toBe(5);
+            await userEvent.click(
+                screen.getByRole("button", { name: "Show older versions" })
+            );
+            expect(drawn()).toBe(10);
+        });
+
+        it("draws as far down as the one a link points at", () => {
+            render(false, vi.fn(), twenty, "#message-103");
+            expect(
+                screen.getByRole("heading", { level: 2, name: "v1.3" })
+            ).toBeInTheDocument();
+        });
     });
 
     it("keeps the editor out of the way until it's asked for", async () => {

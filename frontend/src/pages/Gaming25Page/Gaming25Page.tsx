@@ -18,6 +18,7 @@ import Button from "../../components/ui/Button";
 import { buttonClass } from "../../components/ui/buttonClass";
 import LoveButton from "../../components/ui/LoveButton";
 import EmptyPlate from "../../components/ui/EmptyPlate";
+import LoadFailed from "../../components/ui/LoadFailed";
 import { Skeleton } from "../../components/ui/Skeleton";
 import { cardClass } from "../../components/ui/cardClass";
 import ProfilePicture from "../../components/ProfilePicture";
@@ -33,7 +34,7 @@ const statusOf = (error: unknown) =>
 /** Someone's Gaming 25: theirs to fill in, everyone else's to love. */
 const Gaming25Page = () => {
     const { username = "" } = useParams();
-    const { data: grid, isLoading, error } = useGaming25(username);
+    const { data: grid, isLoading, error, refetch } = useGaming25(username);
 
     usePageMeta({
         title: `${username}’s Gaming 25`,
@@ -49,6 +50,13 @@ const Gaming25Page = () => {
             />
         );
     }
+    if (error && !grid)
+        return (
+            <LoadFailed
+                title="This Gaming 25 didn’t load"
+                onRetry={() => void refetch()}
+            />
+        );
     if (isLoading || !grid) return <Gaming25Skeleton />;
     return <LoadedGaming25 grid={grid} />;
 };

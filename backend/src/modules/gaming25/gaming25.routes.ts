@@ -93,15 +93,19 @@ export const createMyGaming25Router = ({
 };
 
 /** Mounted at /gaming-25: the most loved, and the shared picture. */
-export const createGaming25Router = ({ service }: Deps): Router => {
+export const createGaming25Router = ({
+  service,
+  optionalAuth,
+}: Deps): Router => {
   const router = Router();
 
   router.get(
     "/most-loved",
+    optionalAuth,
     validate({ query: MostLovedGaming25sQuerySchema }),
     async (req, res) => {
       const { limit } = req.valid!.query as { limit: number };
-      res.json(await service.mostLoved(limit));
+      res.json(await service.mostLoved(limit, req.auth?.userId));
     },
   );
 

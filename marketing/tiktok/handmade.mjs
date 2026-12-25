@@ -10,7 +10,7 @@ import { pathToFileURL } from "node:url";
 import { postingNotes } from "./posting.mjs";
 
 /** TikTok draws its tabs, caption and like/comment rail over these. */
-const SAFE = { bottom: 1920 - 380, right: 1080 - 140 };
+const SAFE = { top: 200, left: 120, bottom: 1920 - 380, right: 1080 - 140 };
 
 const textOf = (html) =>
   html
@@ -77,27 +77,47 @@ export const renderHandmade = async ({ post, name, here, outDir }) => {
     throw new Error(`pictures that didn't load: ${broken.join(", ")}`);
 
   const problems = await tab.evaluate(
-    ({ bottom, right }) =>
+    ({ top, left, bottom, right }) =>
       [...document.querySelectorAll(".slide")].flatMap((slide, i) => {
         const origin = slide.getBoundingClientRect();
-        return [...slide.querySelectorAll(".band > *, .cap, .aside")].flatMap(
+        const logos = [...slide.querySelectorAll(".mark, .wordmark")].flatMap(
           (el) => {
-            // The words, not the element: a centred line's box spans the band.
-            const range = document.createRange();
-            range.selectNodeContents(el);
-            const box =
-              el.tagName === "IMG"
-                ? el.getBoundingClientRect()
-                : range.getBoundingClientRect();
+            const box = el.getBoundingClientRect();
             const found = [];
-            const label = `slide ${i + 1}: "${el.textContent.trim().slice(0, 30)}"`;
-            if (box.bottom - origin.top > bottom)
-              found.push(`${label} runs into the caption area`);
-            if (box.right - origin.left > right)
-              found.push(`${label} runs under the right-hand rail`);
+            if (
+              box.top - origin.top < top ||
+              box.left - origin.left < left ||
+              box.bottom - origin.top > bottom ||
+              box.right - origin.left > right
+            )
+              found.push(`slide ${i + 1}: the PlayRates logo can be cut off`);
+            for (const band of slide.querySelectorAll(".band")) {
+              const other = band.getBoundingClientRect();
+              if (box.top < other.bottom && box.bottom > other.top)
+                found.push(`slide ${i + 1}: the PlayRates logo is on the band`);
+            }
             return found;
           },
         );
+        const words = [
+          ...slide.querySelectorAll(".band > *, .cap, .aside"),
+        ].flatMap((el) => {
+          // The words, not the element: a centred line's box spans the band.
+          const range = document.createRange();
+          range.selectNodeContents(el);
+          const box =
+            el.tagName === "IMG"
+              ? el.getBoundingClientRect()
+              : range.getBoundingClientRect();
+          const found = [];
+          const label = `slide ${i + 1}: "${el.textContent.trim().slice(0, 30)}"`;
+          if (box.bottom - origin.top > bottom)
+            found.push(`${label} runs into the caption area`);
+          if (box.right - origin.left > right)
+            found.push(`${label} runs under the right-hand rail`);
+          return found;
+        });
+        return [...logos, ...words];
       }),
     SAFE,
   );
@@ -109,7 +129,16 @@ export const renderHandmade = async ({ post, name, here, outDir }) => {
   const files = [];
   for (const [i, slide] of (await tab.locator(".slide").all()).entries()) {
     const file = `${String(i + 1).padStart(2, "0")}-${(await slide.getAttribute("data-name")) ?? "slide"}.png`;
-    await slide.screenshot({ path: path.join(slidesDir, file) });
+    // The first shot can catch a big picture half painted, with a bare strip
+    // along the bottom, so shoot until two in a row match.
+    let shot = await slide.screenshot();
+    for (let tries = 0; ; tries++) {
+      const again = await slide.screenshot();
+      if (again.equals(shot)) break;
+      if (tries === 10) throw new Error(`${file} never settled`);
+      shot = again;
+    }
+    await writeFile(path.join(slidesDir, file), shot);
     files.push(file);
   }
 

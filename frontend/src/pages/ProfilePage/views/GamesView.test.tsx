@@ -400,3 +400,28 @@ describe("the shelf tabs", () => {
         ).not.toBeInTheDocument();
     });
 });
+
+describe("GamesView when a shelf doesn't load", () => {
+    it.each([
+        ["/me/games?type=played", "shelf"],
+        ["/me/games?type=wishlist", "wishlist"],
+    ])(
+        "says so at %s, with no counts and no empty shelf",
+        async (route, path) => {
+            server.use(
+                http.get(
+                    `${API}/users/:username/${path}`,
+                    () => new HttpResponse(null, { status: 500 })
+                )
+            );
+            setup(route);
+            expect(
+                await screen.findByText("These games didn’t load")
+            ).toBeInTheDocument();
+            expect(
+                screen.queryByText(/wishlist is empty|No played games/)
+            ).toBeNull();
+            expect(screen.queryByText("0")).toBeNull();
+        }
+    );
+});

@@ -24,10 +24,12 @@ import {
     queryKeys,
     saveLogReview,
     updateLog,
+    type GameListFilters,
     type GameLogPage,
 } from "../../api";
 import { useAuth } from "../../contexts/AuthContext";
 import { useNotify } from "../../contexts/NotificationContext";
+import { orderSaved, WISHLIST_ORDER } from "../../lib/orderSaves";
 import { STATUS_PRESENTATION } from "../../constants/gameStatus";
 
 /** The ordering, flattened for a cache key. */
@@ -103,6 +105,12 @@ export const useUserStats = (username: string, year?: number, enabled = true) =>
         enabled: enabled && !!username,
     });
 
+/** Lists of games no log of yours can change. One leaving out what you've
+ *  logged always can. */
+const unmovedByLogs = (filters: GameListFilters): boolean =>
+    !filters.excludeLogged &&
+    (!!filters.trending || filters.sort === "released");
+
 /** Writes invalidate the lists, the game's stats and the site totals, so no
  *  caller has to know what else went stale. */
 export const useLogMutations = ({
@@ -117,7 +125,12 @@ export const useLogMutations = ({
         queryClient.invalidateQueries({ queryKey: ["gamelogs"] });
         // a profile's shelf counts and hours, the home page's too
         queryClient.invalidateQueries({ queryKey: ["userStats"] });
-        queryClient.invalidateQueries({ queryKey: ["games"] });
+        // not trending, a daily tally, nor the newest releases
+        queryClient.invalidateQueries({
+            queryKey: queryKeys.games.all,
+            predicate: ({ queryKey: [, kind, filters] }) =>
+                kind !== "list" || !unmovedByLogs(filters as GameListFilters),
+        });
         queryClient.invalidateQueries({ queryKey: queryKeys.stats });
         // a review card shows its log's rating and hours
         queryClient.invalidateQueries({ queryKey: ["reviews"] });
@@ -130,8 +143,16 @@ export const useLogMutations = ({
         queryClient.invalidateQueries({ queryKey: queryKeys.friends.matches });
     };
 
+    /* A log can put a game on the wishlist or take it off, and the server
+       turns down an order that no longer matches what's there. */
+    const afterReorder = async <T>(save: () => Promise<T>): Promise<T> => {
+        await orderSaved(queryClient, WISHLIST_ORDER);
+        return save();
+    };
+
     const create = useMutation({
-        mutationFn: (input: GameLogCreate) => createLog(input),
+        mutationFn: (input: GameLogCreate) =>
+            afterReorder(() => createLog(input)),
         onSuccess: invalidate,
         meta: { quiet },
     });
@@ -143,7 +164,7 @@ export const useLogMutations = ({
         }: {
             logId: number;
             input: GameLogInput;
-        }) => updateLog(logId, input),
+        }) => afterReorder(() => updateLog(logId, input)),
         onSuccess: invalidate,
     });
 
@@ -154,12 +175,12 @@ export const useLogMutations = ({
         }: {
             logId: number;
             input: Partial<GameLogInput>;
-        }) => patchLog(logId, input),
+        }) => afterReorder(() => patchLog(logId, input)),
         onSuccess: invalidate,
     });
 
     const remove = useMutation({
-        mutationFn: (logId: number) => deleteLog(logId),
+        mutationFn: (logId: number) => afterReorder(() => deleteLog(logId)),
         onSuccess: invalidate,
     });
 
@@ -223,7 +244,11 @@ export const useQuickAdd = () => {
             await create.mutateAsync({ gameId, status });
             notify(`${title} added to your ${shelf}`, "success");
         } catch (error) {
-            queryClient.setQueryData(key, before);
+            // Only this game: another may have been added meanwhile.
+            queryClient.setQueryData<GameLogSummary[]>(key, (logs) =>
+                logs?.filter((log) => log.logs[0]?.id !== -gameId)
+            );
+            void queryClient.invalidateQueries({ queryKey: key });
             notify(`Couldn’t add that to your ${shelf}`, "error");
             throw error;
         }

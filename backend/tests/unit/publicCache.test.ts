@@ -10,6 +10,7 @@ const app = () => {
   const a = express();
   a.use("/api/v1", publicCache);
   a.get("/api/v1/games", (_req, res) => res.json({}));
+  a.get("/api/v1/community/:part", (_req, res) => res.json([]));
   a.get("/api/v1/genres", (_req, res) => res.json({}));
   a.get("/api/v1/events/:slug", (_req, res) => res.json({}));
   a.get("/api/v1/games/:id/events", (_req, res) => res.json([]));
@@ -27,6 +28,13 @@ describe("publicCache", () => {
     expect(res.headers["cache-control"]).toContain("s-maxage=60");
     const genres = await request(app()).get("/api/v1/genres");
     expect(genres.headers["cache-control"]).toContain("s-maxage=86400");
+  });
+
+  it("keeps the community page's side lists too", async () => {
+    for (const part of ["games", "latest"]) {
+      const res = await request(app()).get(`/api/v1/community/${part}`);
+      expect(res.headers["cache-control"]).toContain("s-maxage=60");
+    }
   });
 
   it("never lets a browser show a stale event, where picks move live", async () => {

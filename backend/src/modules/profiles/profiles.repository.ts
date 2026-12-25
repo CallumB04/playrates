@@ -22,6 +22,10 @@ export interface ProfilesRepository {
   count(): Promise<number>;
   /** Who finished joining since then, newest first. */
   joinedSince(since: string, limit: number): Promise<ProfileRow[]>;
+  /** Which of these have chosen not to show when they're online. */
+  hidingOnline(ids: string[]): Promise<Set<string>>;
+  /** What these people are called, for rows that name them without an id. */
+  usernamesOf(ids: string[]): Promise<Set<string>>;
 }
 
 export const createProfilesRepository = (db: Db): ProfilesRepository => ({
@@ -40,6 +44,33 @@ export const createProfilesRepository = (db: Db): ProfilesRepository => ({
       .limit(limit);
     if (error) throw error;
     return (data ?? []) as ProfileRow[];
+  },
+
+  async hidingOnline(ids) {
+    if (ids.length === 0) return new Set();
+    const { data, error } = await db
+      .from("profiles")
+      .select("id")
+      .in("id", [...new Set(ids)])
+      .eq("hide_online", true);
+    if (error) throw error;
+    return new Set(((data ?? []) as { id: string }[]).map((r) => r.id));
+  },
+
+  async usernamesOf(ids) {
+    const names = new Set<string>();
+    // A batch at a time, so the ids stay inside a URL.
+    for (let i = 0; i < ids.length; i += 150) {
+      const { data, error } = await db
+        .from("profiles")
+        .select("username")
+        .in("id", ids.slice(i, i + 150));
+      if (error) throw error;
+      for (const row of (data ?? []) as { username: string }[]) {
+        names.add(row.username);
+      }
+    }
+    return names;
   },
 
   async findById(id) {

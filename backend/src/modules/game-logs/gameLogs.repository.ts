@@ -18,6 +18,8 @@ const SELECT_WITH_GAME = "*, game:games(*, game_platforms(platform_slug))";
 /** Postgres' unique_violation. */
 const UNIQUE_VIOLATION = "23505";
 const FOREIGN_KEY_VIOLATION = "23503";
+/** PostgREST's, for a page starting after the last row. */
+const PAST_THE_END = "PGRST103";
 
 // PostgREST stops at 1000 rows a request; a long-time user can pass that.
 const PAGE = 1000;
@@ -200,100 +202,42 @@ export const createGameLogsRepository = (db: Db): GameLogsRepository => ({
   },
 
   async shelfByUser(userId, query, from, to) {
-    /* The rollups carry no title, so a search finds its games through the
-       logs first, as the community list does through its messages. */
-    let matched: number[] | undefined;
-    if (query.q) {
-      const { data, error } = await db
-        .from("game_logs")
-        .select("game_id, games!inner(title)")
-        .eq("user_id", userId)
-        .ilike("games.title", likeTerm(query.q));
-      if (error) throw error;
-      matched = [
-        ...new Set(
-          ((data ?? []) as { game_id: number }[]).map((r) => r.game_id),
-        ),
-      ];
-      if (matched.length === 0) return { gameIds: [], total: 0 };
-    }
-
-    // A console is one log's, so it is found through the logs too, and only
-    // the ones on this shelf: a game played on one console and wished for
-    // on another is on the wishlist for the second alone.
-    if (query.system) {
-      let logs = db
-        .from("game_logs")
-        .select("game_id")
-        .eq("user_id", userId)
-        .in("system_slug", query.system);
-      if (query.status) logs = logs.eq("status", query.status);
-      const { data, error } = await logs;
-      if (error) throw error;
-      const onConsole = new Set(
-        ((data ?? []) as { game_id: number }[]).map((r) => r.game_id),
-      );
-      matched = (matched ?? [...onConsole]).filter((id) => onConsole.has(id));
-      if (matched.length === 0) return { gameIds: [], total: 0 };
-    }
-
-    if (query.genre) {
-      const genre = query.genre;
-      const rows = await allPages(async (from, to) => {
-        const { data, error } = await db
-          .from("game_logs")
-          .select("game_id, games!inner(game_genres!inner(genre_slug))")
-          .eq("user_id", userId)
-          .in("games.game_genres.genre_slug", genre)
-          .order("id")
-          .range(from, to);
-        if (error) throw error;
-        return (data ?? []) as { game_id: number }[];
-      });
-      const inGenre = new Set(rows.map((r) => r.game_id));
-      matched = (matched ?? [...inGenre]).filter((id) => inGenre.has(id));
-      if (matched.length === 0) return { gameIds: [], total: 0 };
-    }
-
-    // Any log of theirs counts, wishlist included.
-    if (query.common) {
-      const viewerId = query.common.viewerId;
-      const rows = await allPages(async (from, to) => {
-        const { data, error } = await db
-          .from("game_logs")
-          .select("game_id")
-          .eq("user_id", viewerId)
-          .order("id")
-          .range(from, to);
-        if (error) throw error;
-        return (data ?? []) as { game_id: number }[];
-      });
-      const viewers = new Set(rows.map((r) => r.game_id));
-      matched = (matched ?? [...viewers]).filter((id) => viewers.has(id));
-      if (matched.length === 0) return { gameIds: [], total: 0 };
-    }
-
+    const sortColumn = ROLLUP_SORT_COLUMNS[query.sort];
     let builder = db
-      .from("game_log_rollups")
-      .select("game_id", { count: "exact" })
-      .eq("user_id", userId);
+      .rpc(
+        "shelf_rollups",
+        {
+          p_user: userId,
+          p_status: query.status ?? null,
+          p_title: query.q ? likeTerm(query.q) : null,
+          p_systems: query.system ?? null,
+          p_genres: query.genre ?? null,
+          p_common: query.common?.viewerId ?? null,
+        },
+        { count: "exact" },
+      )
+      // From a function, unlike a view, PostgREST can only filter and order
+      // by columns it was asked for.
+      .select(`game_id, latest_log_id, played_endings, ${sortColumn}`);
 
-    if (matched) builder = builder.in("game_id", matched);
-    if (query.status) builder = builder.contains("statuses", [query.status]);
     if (query.playedStatus) {
       builder = builder.overlaps("played_endings", query.playedStatus);
     }
 
     const { data, error, count } = await builder
-      .order(ROLLUP_SORT_COLUMNS[query.sort], {
+      .order(sortColumn, {
         ascending: query.direction === "asc",
         nullsFirst: false,
       })
       .order("latest_log_id", { ascending: false })
       .range(from, to);
+    // Past the last page, as when a filter leaves nothing for page two.
+    if (error?.code === PAST_THE_END) return { gameIds: [], total: 0 };
     if (error) throw error;
     return {
-      gameIds: ((data ?? []) as { game_id: number }[]).map((r) => r.game_id),
+      gameIds: ((data ?? []) as unknown as { game_id: number }[]).map(
+        (r) => r.game_id,
+      ),
       total: count ?? 0,
     };
   },
@@ -396,16 +340,25 @@ export const createGameLogsRepository = (db: Db): GameLogsRepository => ({
   },
 
   async listByUserAndGames(userId, gameIds) {
-    if (gameIds.length === 0) return [];
-    const { data, error } = await db
-      .from("game_logs")
-      .select(SELECT_WITH_GAME)
-      .eq("user_id", userId)
-      .in("game_id", gameIds)
-      .order("created_at")
-      .order("id");
-    if (error) throw error;
-    return (data ?? []) as GameLogRowWithGame[];
+    const rows: GameLogRowWithGame[] = [];
+    // In slices, so the list of ids stays well inside a URL.
+    for (let i = 0; i < gameIds.length; i += 200) {
+      const { data, error } = await db
+        .from("game_logs")
+        .select(SELECT_WITH_GAME)
+        .eq("user_id", userId)
+        .in("game_id", gameIds.slice(i, i + 200))
+        .order("created_at")
+        .order("id");
+      if (error) throw error;
+      rows.push(...((data ?? []) as GameLogRowWithGame[]));
+    }
+    // Each slice comes sorted; more than one has to be put in order again.
+    return gameIds.length <= 200
+      ? rows
+      : rows.sort(
+          (a, b) => a.created_at.localeCompare(b.created_at) || a.id - b.id,
+        );
   },
 
   async create(userId, gameId, patch) {

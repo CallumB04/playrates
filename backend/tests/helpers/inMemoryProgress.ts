@@ -1,4 +1,4 @@
-import { HABIT_WEEKS, periodsFor } from "@playrates/shared";
+import { periodsFor } from "@playrates/shared";
 import type { ProfileRow } from "../../src/types/database.types.js";
 import {
   bestEnding,
@@ -99,9 +99,6 @@ export const createInMemoryProgress = (
     return [...weeks].sort().reverse();
   };
 
-  const weeksBefore = (instant: string, weeks: number) =>
-    new Date(Date.parse(instant) - weeks * 7 * 86400000).toISOString();
-
   const withTotals = (row: ProfileRow): ProfileRow => ({
     ...row,
     xp: state.xpEvents
@@ -144,8 +141,17 @@ export const createInMemoryProgress = (
         .map((s) => s.week);
     },
 
-    async recordShield(userId, week) {
+    async spendShield(userId, week) {
+      const held = state.userItems.find(
+        (i) => i.user_id === userId && i.item === "streak_shield",
+      );
+      const covered = state.shieldsUsed.some(
+        (s) => s.user_id === userId && s.week === week,
+      );
+      if (covered || !held || held.quantity < 1) return false;
+      held.quantity--;
       state.shieldsUsed.push({ user_id: userId, week });
+      return true;
     },
 
     async badges(userId) {
@@ -190,7 +196,9 @@ export const createInMemoryProgress = (
       const amount = xp ?? RULES[source]?.xp ?? 0;
       // As award_xp: a key paid again is raised to a higher amount, and
       // otherwise left alone.
-      const had = state.xpEvents.find((e) => e.user_id === userId && e.key === key);
+      const had = state.xpEvents.find(
+        (e) => e.user_id === userId && e.key === key,
+      );
       if (had) {
         if (amount > had.xp) {
           const row = state.profiles.find((p) => p.id === userId);
@@ -243,7 +251,7 @@ export const createInMemoryProgress = (
       );
     },
 
-    async countSources(userId, from, to) {
+    async countTasks(userId, from, to) {
       return countIn(userId, from, to);
     },
 
@@ -305,15 +313,6 @@ export const createInMemoryProgress = (
       if (row) row.quantity++;
       else state.userItems.push({ user_id: userId, item, quantity: 1 });
       return { tokens: balance - cost, owned: owned + 1 };
-    },
-
-    async useItem(userId, item) {
-      const row = state.userItems.find(
-        (i) => i.user_id === userId && i.item === item,
-      );
-      if (!row || row.quantity === 0) return false;
-      row.quantity--;
-      return true;
     },
 
     async grantBackgroundCredit(userId) {
@@ -469,6 +468,35 @@ export const createInMemoryProgress = (
         });
     },
 
+    async taskFacts(userId) {
+      return {
+        unrated: 0,
+        rated: 0,
+        unsaid: 0,
+        playing: 0,
+        mastered: false,
+        shared: false,
+        friends: 0,
+        joinedAt: "2026-01-01T00:00:00.000Z",
+        newFrom: "2026-01-01T00:00:00.000Z",
+        ...state.taskFacts.get(userId),
+      };
+    },
+
+    async taskDeal(userId, period) {
+      return (
+        state.taskDeals.find((d) => d.user_id === userId && d.period === period)
+          ?.quests ?? null
+      );
+    },
+
+    async keepDeal(userId, period, quests) {
+      const kept = await this.taskDeal(userId, period);
+      if (kept) return kept;
+      state.taskDeals.push({ user_id: userId, period, quests });
+      return quests;
+    },
+
     async swaps(userId, period) {
       return state.taskSwaps
         .filter((s) => s.user_id === userId && s.period === period)
@@ -477,17 +505,15 @@ export const createInMemoryProgress = (
 
     async recordSwap(userId, period, slot, quest) {
       if (
-        state.taskSwaps.some(
-          (s) => s.user_id === userId && s.period === period,
-        )
+        state.taskSwaps.some((s) => s.user_id === userId && s.period === period)
       )
         return false;
       state.taskSwaps.push({ user_id: userId, period, slot, quest });
       return true;
     },
 
-    // As nudge_candidates reads them, each member in their own periods.
-    async nudgeCandidates(since, now) {
+    // As nudge_members reads them, each member in their own periods.
+    async nudgeMembers(since, now) {
       return state.profiles
         .filter((p) => p.last_seen_at >= since)
         .map((p) => {
@@ -506,15 +532,10 @@ export const createInMemoryProgress = (
               )?.quantity ?? 0,
             weekCounts: countIn(p.id, week.start, now),
             monthCounts: countIn(p.id, month.start, now),
-            weekHabits: countIn(
-              p.id,
-              weeksBefore(week.start, HABIT_WEEKS),
-              week.start,
-            ),
-            monthHabits: countIn(
-              p.id,
-              weeksBefore(month.start, HABIT_WEEKS),
-              month.start,
+            deals: Object.fromEntries(
+              state.taskDeals
+                .filter((d) => d.user_id === p.id)
+                .map((d) => [d.period, d.quests]),
             ),
             swaps: state.taskSwaps
               .filter((s) => s.user_id === p.id && s.period === week.key)

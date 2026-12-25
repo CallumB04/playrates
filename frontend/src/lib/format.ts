@@ -1,9 +1,5 @@
 import type { ReleasePrecision } from "@playrates/shared";
 
-/** Uppercases the first character. */
-export const capitalise = (value: string): string =>
-    value.length === 0 ? value : value[0]!.toUpperCase() + value.slice(1);
-
 /**
  * The zone timestamps render in, from the signed-in profile. Set once by
  * AuthContext rather than threaded through every call site; changing it
@@ -128,7 +124,7 @@ export const formatRelease = (
               ).format(new Date(isoDate))
             : formatDate(isoDate);
 
-/** The year from an ISO date, or an em dash when there isn't one. */
+/** The year from an ISO date, or an en dash when there isn't one. */
 export const releaseYear = (isoDate: string | null | undefined): string =>
     isoDate ? isoDate.slice(0, 4) : "–";
 
@@ -193,15 +189,6 @@ export const formatHours = (hours: number | null | undefined): string => {
     const rounded = Math.round(hours * 10) / 10;
     return `${Number.isInteger(rounded) ? rounded : rounded.toFixed(1)}h`;
 };
-
-/** Achievements and the like, as "46/52". */
-export const formatFraction = (
-    completed: number | null | undefined,
-    total: number | null | undefined
-): string =>
-    completed === null || completed === undefined || !total
-        ? "–"
-        : `${completed}/${total}`;
 
 /** A percentage with no decimals, for progress bars. */
 export const formatPercent = (fraction: number): string =>

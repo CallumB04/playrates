@@ -11,12 +11,13 @@ describe("attentionBySection", () => {
                 clientErrors: 5,
                 patchNotes: 1,
             })
-        ).toEqual({ reports: 3, health: 7, announcements: 1 });
+        ).toEqual({ reports: 3, feedback: 0, health: 7, announcements: 1 });
     });
 
     it("counts nothing while the counts load", () => {
         expect(attentionBySection(undefined)).toEqual({
             reports: 0,
+            feedback: 0,
             health: 0,
             announcements: 0,
         });
@@ -31,6 +32,28 @@ describe("attentionWords", () => {
         expect(attentionWords("health", 12)).toBe("12 errors in the last day");
         expect(attentionWords("announcements", 1)).toBe("1 thing to send");
         expect(attentionWords("announcements", 2)).toBe("2 things to send");
+    });
+});
+
+describe("feedback waiting", () => {
+    it("is counted, and is nothing from an API that has none", () => {
+        const base = {
+            reports: 0,
+            serverErrors: 0,
+            clientErrors: 0,
+            patchNotes: 0,
+        };
+        expect(attentionBySection({ ...base, feedback: 2 }).feedback).toBe(2);
+        expect(attentionBySection(base).feedback).toBe(0);
+        expect(attentionWords("feedback", 2)).toBe("2 to read");
+        expect(needsYou({ ...base, feedback: 2 }, undefined)).toEqual([
+            {
+                key: "feedback",
+                count: 2,
+                text: "pieces of feedback to read",
+                to: "/admin/feedback",
+            },
+        ]);
     });
 });
 

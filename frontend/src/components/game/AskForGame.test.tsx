@@ -46,7 +46,7 @@ describe("AskForGame", () => {
             "Skies of Arcadia"
         );
         await user.type(
-            screen.getByLabelText("Anything that helps me find it"),
+            screen.getByLabelText("Anything that helps us find it"),
             "Dreamcast"
         );
         await user.click(screen.getByRole("button", { name: "Send" }));
@@ -80,7 +80,7 @@ describe("AskForGame", () => {
 
         await user.click(screen.getByRole("button", { name: "Ask for it" }));
         await user.type(
-            await screen.findByLabelText("Anything that helps me find it"),
+            await screen.findByLabelText("Anything that helps us find it"),
             "The NYT one"
         );
         await user.click(screen.getByRole("button", { name: "Cancel" }));

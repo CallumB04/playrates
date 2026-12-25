@@ -1,4 +1,3 @@
-import { z } from "zod";
 import type { ReactionKey } from "./reactions.js";
 
 /* ---------------------------------------------------------------- levels */
@@ -71,7 +70,6 @@ export const FRAME_KEYS = FRAMES.map((f) => f.key) as [FrameKey, ...FrameKey[]];
 /** Stored when a member chooses to wear no frame at all; no frame stored
  *  means the best their level has earned. */
 export const NO_FRAME = "none";
-export const FrameChoiceSchema = z.enum([...FRAME_KEYS, NO_FRAME]);
 
 /** The best frame a level has earned, if any. */
 export const levelFrame = (level: number): FrameKey | null => {
@@ -629,7 +627,6 @@ export const BASE_PINNED_REVIEWS = 0;
 
 /** Profile backgrounds open at this level, with the first one free. */
 export const BACKGROUND_LEVEL = 3;
-export const BACKGROUND_CREDIT_ITEM = "background_credit";
 
 /** A game's next picture costs a little more for each one already owned
  *  from that game, so a favourite can be collected without it being cheap. */
@@ -650,13 +647,6 @@ export interface Backgrounds {
   tokens: number;
   games: OwnedBackgroundGame[];
 }
-
-export const BuyBackgroundSchema = z
-  .object({
-    gameId: z.number().int().positive(),
-    url: z.string().url().max(500),
-  })
-  .strict();
 
 /* ----------------------------------------------------------------- setup */
 
@@ -800,8 +790,41 @@ export const periodsFor = (
 
 /* ---------------------------------------------------------------- quests */
 
-/** The XP sources a quest counts. Each matching ledger row in the period
- *  is one step, whatever XP it carried after the daily caps. */
+/** What a member has when their tasks are dealt, so none asks for something
+ *  they can't do or wouldn't. */
+export interface TaskFacts {
+  /** Played games without a rating. */
+  unrated: number;
+  /** Ratings they've ever given. */
+  rated: number;
+  /** Games marked played that don't say how it went. */
+  unsaid: number;
+  playing: number;
+  /** Mastered at least one. */
+  mastered: boolean;
+  /** Has a review, a post or a list for someone to react to. */
+  shared: boolean;
+  friends: number;
+  /** Joined this month, or just before it. */
+  newcomer: boolean;
+}
+
+/** Nobody in particular: every task that suits anyone. */
+export const NO_FACTS: TaskFacts = {
+  unrated: 0,
+  rated: 0,
+  unsaid: 0,
+  playing: 0,
+  mastered: false,
+  shared: false,
+  friends: 0,
+  newcomer: false,
+};
+
+/** The sources a quest counts: the XP ledger's, and five the ledger has no
+ *  row for (`log`, `ending`, `list_add`, `start` and `react`, see
+ *  count_task_sources). Each
+ *  match in the period is one step, whatever XP it carried. */
 export interface QuestDef {
   key: string;
   label: string;
@@ -809,9 +832,334 @@ export interface QuestDef {
   sources: readonly string[];
   target: number;
   xp: number;
+  /** Takes a bit more doing. One of each three dealt is one of these. */
+  harder?: true;
+  /** Who it can be dealt to; anyone without it. */
+  suits?: (facts: TaskFacts) => boolean;
+  /** Who it should come up less often for. */
+  rarely?: (facts: TaskFacts) => boolean;
 }
 
+/** From here a member has friends enough that "make a friend" is rare. */
+const SEVERAL_FRIENDS = 5;
+
 export const QUESTS = [
+  {
+    key: "w_log1",
+    label: "Log a game or update a log",
+    period: "week",
+    sources: ["log"],
+    target: 1,
+    xp: 50,
+  },
+  {
+    key: "w_rate1",
+    label: "Rate a game",
+    period: "week",
+    sources: ["rate"],
+    target: 1,
+    xp: 45,
+    suits: (f) => f.unrated > 0,
+  },
+  {
+    key: "w_share1",
+    label: "Post in the community or write a review",
+    period: "week",
+    sources: ["thread", "reply", "review_short", "review_long"],
+    target: 1,
+    xp: 50,
+  },
+  {
+    key: "w_shelve1",
+    label: "Add a game to your backlog or wishlist",
+    period: "week",
+    sources: ["shelve"],
+    target: 1,
+    xp: 30,
+  },
+  {
+    key: "w_listed1",
+    label: "Add a game to a list",
+    period: "week",
+    sources: ["list_add"],
+    target: 1,
+    xp: 45,
+  },
+  {
+    key: "w_ending2",
+    label: "Say how it went for 2 games you’ve played",
+    period: "week",
+    sources: ["ending"],
+    target: 2,
+    xp: 45,
+    suits: (f) => f.unsaid >= 2,
+  },
+  {
+    key: "w_start1",
+    label: "Start a game",
+    period: "week",
+    sources: ["start"],
+    target: 1,
+    xp: 45,
+  },
+  {
+    key: "w_react1",
+    label: "React to someone’s post, review or list",
+    period: "week",
+    sources: ["react"],
+    target: 1,
+    xp: 30,
+  },
+  {
+    key: "w_reply1",
+    label: "Reply to someone in the community",
+    period: "week",
+    sources: ["reply"],
+    target: 1,
+    xp: 45,
+  },
+  {
+    key: "w_log3",
+    label: "Log or update 3 games",
+    period: "week",
+    sources: ["log"],
+    target: 3,
+    xp: 65,
+    harder: true,
+  },
+  {
+    key: "w_rates3",
+    label: "Rate 3 games you’ve played",
+    period: "week",
+    sources: ["rate"],
+    target: 3,
+    xp: 65,
+    harder: true,
+    suits: (f) => f.unrated >= 3,
+  },
+  {
+    key: "w_posts2",
+    label: "Post twice in the community",
+    period: "week",
+    sources: ["thread", "reply"],
+    target: 2,
+    xp: 75,
+    harder: true,
+  },
+  {
+    key: "w_reviews2",
+    label: "Write 2 reviews",
+    period: "week",
+    sources: ["review_short", "review_long"],
+    target: 2,
+    xp: 80,
+    harder: true,
+  },
+  {
+    key: "w_thread1",
+    label: "Start a thread in the community",
+    period: "week",
+    sources: ["thread"],
+    target: 1,
+    xp: 70,
+    harder: true,
+  },
+  {
+    key: "w_listed3",
+    label: "Add 3 games to your lists",
+    period: "week",
+    sources: ["list_add"],
+    target: 3,
+    xp: 60,
+    harder: true,
+  },
+  {
+    key: "w_reacts3",
+    label: "React to 3 posts, reviews or lists",
+    period: "week",
+    sources: ["react"],
+    target: 3,
+    xp: 55,
+    harder: true,
+  },
+  {
+    key: "w_finish1",
+    label: "Finish a game",
+    period: "week",
+    sources: ["finish"],
+    target: 1,
+    xp: 80,
+    harder: true,
+    suits: (f) => f.playing > 0,
+  },
+  {
+    key: "m_finish1",
+    label: "Finish a game",
+    period: "month",
+    sources: ["finish"],
+    target: 1,
+    xp: 150,
+    suits: (f) => f.playing > 0,
+  },
+  {
+    key: "m_review1",
+    label: "Write a review",
+    period: "month",
+    sources: ["review_short", "review_long"],
+    target: 1,
+    xp: 150,
+  },
+  {
+    key: "m_post1",
+    label: "Post in the community",
+    period: "month",
+    sources: ["thread", "reply"],
+    target: 1,
+    xp: 125,
+  },
+  {
+    key: "m_play2",
+    label: "Log 2 games you’ve played",
+    period: "month",
+    sources: ["play"],
+    target: 2,
+    xp: 125,
+    suits: (f) => !f.newcomer,
+  },
+  // Someone new has years of games to add.
+  {
+    key: "m_play8",
+    label: "Log 8 games you’ve played",
+    period: "month",
+    sources: ["play"],
+    target: 8,
+    xp: 125,
+    suits: (f) => f.newcomer,
+  },
+  {
+    key: "m_rate2",
+    label: "Rate 2 games",
+    period: "month",
+    sources: ["rate"],
+    target: 2,
+    xp: 125,
+    suits: (f) => f.unrated >= 2,
+  },
+  {
+    key: "m_start2",
+    label: "Start 2 games",
+    period: "month",
+    sources: ["start"],
+    target: 2,
+    xp: 125,
+  },
+  {
+    key: "m_listed3",
+    label: "Add 3 games to your lists",
+    period: "month",
+    sources: ["list_add"],
+    target: 3,
+    xp: 125,
+  },
+  {
+    key: "m_reacts3",
+    label: "React to 3 posts, reviews or lists",
+    period: "month",
+    sources: ["react"],
+    target: 3,
+    xp: 100,
+  },
+  {
+    key: "m_ending3",
+    label: "Say how it went for 3 games you’ve played",
+    period: "month",
+    sources: ["ending"],
+    target: 3,
+    xp: 125,
+    suits: (f) => f.unsaid >= 3,
+  },
+  {
+    key: "m_upvotes3",
+    label: "Get 3 reactions or loves on your reviews, posts or lists",
+    period: "month",
+    sources: ["review_upvote", "post_upvote", "list_upvote"],
+    target: 3,
+    xp: 150,
+    harder: true,
+    suits: (f) => f.shared,
+  },
+  {
+    key: "m_friend",
+    label: "Make a friend",
+    period: "month",
+    sources: ["friend"],
+    target: 1,
+    xp: 125,
+    harder: true,
+    rarely: (f) => f.friends >= SEVERAL_FRIENDS,
+  },
+  {
+    key: "m_master1",
+    label: "Master a game",
+    period: "month",
+    sources: ["master"],
+    target: 1,
+    xp: 175,
+    harder: true,
+    suits: (f) => f.mastered,
+  },
+  {
+    key: "m_finish2",
+    label: "Finish 2 games",
+    period: "month",
+    sources: ["finish"],
+    target: 2,
+    xp: 200,
+    harder: true,
+    suits: (f) => f.playing >= 2,
+  },
+  {
+    key: "m_reviews2",
+    label: "Write 2 reviews",
+    period: "month",
+    sources: ["review_short", "review_long"],
+    target: 2,
+    xp: 200,
+    harder: true,
+  },
+  {
+    key: "m_posts3",
+    label: "Post 3 times in the community",
+    period: "month",
+    sources: ["thread", "reply"],
+    target: 3,
+    xp: 175,
+    harder: true,
+  },
+  {
+    key: "m_list1",
+    label: "Make a list of 5 games",
+    period: "month",
+    sources: ["list"],
+    target: 1,
+    xp: 175,
+    harder: true,
+  },
+  {
+    key: "m_rate5",
+    label: "Rate 5 games",
+    period: "month",
+    sources: ["rate"],
+    target: 5,
+    xp: 150,
+    harder: true,
+    suits: (f) => f.unrated >= 5,
+  },
+] as const satisfies readonly QuestDef[];
+
+/** The tasks before v1.2.1, for the names of ones already done and for the
+ *  week and month it arrived in, which keep the set they started with. */
+export const OLD_QUESTS: readonly QuestDef[] = [
   {
     key: "w_rate3",
     label: "Rate 3 games",
@@ -932,9 +1280,12 @@ export const QUESTS = [
     target: 1,
     xp: 175,
   },
-] as const satisfies readonly QuestDef[];
+];
 
-export type QuestKey = (typeof QUESTS)[number]["key"];
+/** Every task there is or has been, for looking one up by its key. */
+export const questDef = (key: string): QuestDef | undefined =>
+  (QUESTS as readonly QuestDef[]).find((q) => q.key === key) ??
+  OLD_QUESTS.find((q) => q.key === key);
 
 /** A small, stable hash, so a member's quests are the same all period. */
 const hash = (text: string): number => {
@@ -962,12 +1313,14 @@ const draw = (
   pool: readonly QuestDef[],
   seed: string,
   habits: SourceCounts,
+  facts: TaskFacts,
 ): QuestDef | undefined => {
   let best: QuestDef | undefined;
   let bestScore = -1;
   for (const q of pool) {
     const u = (hash(`${seed}:${q.key}`) + 1) / 4294967297;
-    const weight = 1 + Math.log2(1 + habitOf(q, habits));
+    const weight =
+      (1 + Math.log2(1 + habitOf(q, habits))) * (q.rarely?.(facts) ? 0.25 : 1);
     const score = u ** (1 / weight);
     if (score > bestScore) {
       best = q;
@@ -995,35 +1348,80 @@ export interface QuestSwap {
   quest: string;
 }
 
+/** The tasks a member could be dealt this period. */
+const poolFor = (
+  kind: Period["kind"],
+  facts: TaskFacts | null,
+): readonly QuestDef[] =>
+  (facts ? (QUESTS as readonly QuestDef[]) : OLD_QUESTS).filter(
+    (q) => q.period === kind && (!facts || !q.suits || q.suits(facts)),
+  );
+
+/** Whether two tasks count the same thing, so doing one does the other. */
+const overlap = (a: QuestDef, b: QuestDef): boolean =>
+  a.sources.some((s) => b.sources.includes(s));
+
 /**
- * This period's tasks for a member: 3 a week, 3 a month. Two lean towards
- * what they've done over the last few weeks and the third is something
- * they haven't, so the set fits them without being only more of the same.
- * The habits are read from before the period starts, so the set holds
- * still all period; a swap made this period then takes its slot.
+ * This period's tasks for a member: 3 a week, 3 a month, each one they can
+ * do. The first leans towards what they've done over the last few weeks, the
+ * second is something they haven't, and the third takes a bit more doing, so
+ * leans towards what they do too. None counts the same thing as another, and
+ * none was in the set before (`last`) while there's anything else. Someone
+ * who has never rated a game is asked to first. What suits a member changes
+ * as they do it, so the set is dealt once and kept (task_deals). Without
+ * facts it deals from the old tasks.
  */
-export const questsFor = (
+export const dealQuests = (
   userId: string,
   period: Period,
   {
     habits = {},
-    swaps = [],
-  }: { habits?: SourceCounts; swaps?: QuestSwap[] } = {},
+    facts,
+    last = [],
+  }: {
+    habits?: SourceCounts;
+    facts: TaskFacts | null;
+    last?: readonly string[];
+  },
 ): QuestDef[] => {
-  const pool = (QUESTS as readonly QuestDef[]).filter(
-    (q) => q.period === period.kind,
-  );
-  const usual = pool.filter((q) => habitOf(q, habits) > 0);
-  const other = pool.filter((q) => habitOf(q, habits) === 0);
+  const pool = poolFor(period.kind, facts);
   const dealt: QuestDef[] = [];
-  for (const slot of [0, 1, 2]) {
-    const left = (list: QuestDef[]) => list.filter((q) => !dealt.includes(q));
-    const [first, second] = slot < 2 ? [usual, other] : [other, usual];
-    const from = left(first).length > 0 ? left(first) : left(second);
-    dealt.push(draw(from, `${userId}:${period.key}:${slot}`, habits)!);
+  if (facts && facts.rated === 0) {
+    const first = pool.find((q) => q.key === "w_rate1");
+    if (first) dealt.push(first);
   }
+  const usual = (q: QuestDef) => habitOf(q, habits) > 0;
+  for (let slot = dealt.length; slot < 3; slot++) {
+    // What it should be, the most important first: each is let go only when
+    // nothing left can keep it.
+    const wants: ((q: QuestDef) => boolean)[] = [
+      (q) => !dealt.some((d) => overlap(d, q)),
+      (q) => (q.harder ?? false) === (slot === 2),
+      (q) => !last.includes(q.key),
+      (q) => usual(q) === (slot !== 1),
+    ];
+    let from = pool.filter((q) => !dealt.includes(q));
+    for (const want of wants) {
+      const kept = from.filter(want);
+      if (kept.length > 0) from = kept;
+    }
+    dealt.push(
+      draw(from, `${userId}:${period.key}:${slot}`, habits, facts ?? NO_FACTS)!,
+    );
+  }
+  return dealt;
+};
+
+/** A kept deal as its tasks, with any swap made since in its slot. */
+export const questsOf = (
+  keys: readonly string[],
+  swaps: readonly QuestSwap[] = [],
+): QuestDef[] => {
+  const dealt = keys
+    .map(questDef)
+    .filter((q): q is QuestDef => q !== undefined);
   for (const swap of swaps) {
-    const quest = pool.find((q) => q.key === swap.quest);
+    const quest = questDef(swap.quest);
     if (quest && dealt[swap.slot] && !dealt.includes(quest))
       dealt[swap.slot] = quest;
   }
@@ -1043,31 +1441,30 @@ export const swapQuest = (
   {
     habits = {},
     counts = {},
-  }: { habits?: SourceCounts; counts?: SourceCounts } = {},
+    facts,
+  }: {
+    habits?: SourceCounts;
+    counts?: SourceCounts;
+    facts: TaskFacts | null;
+  },
 ): QuestDef | null => {
-  const fresh = (QUESTS as readonly QuestDef[]).filter(
-    (q) => q.period === period.kind && !dealt.some((d) => d.key === q.key),
+  const fresh = poolFor(period.kind, facts).filter(
+    (q) => !dealt.some((d) => d.key === q.key),
   );
   const open = fresh.filter((q) => questCount(q, counts) < q.target);
+  // Nor one the rest of the set would do on its way, while there's another.
+  const apart = open.filter(
+    (q) => !dealt.some((d, i) => i !== slot && overlap(d, q)),
+  );
   return (
     draw(
-      open.length > 0 ? open : fresh,
+      [apart, open, fresh].find((list) => list.length > 0) ?? [],
       `${userId}:${period.key}:swap:${slot}`,
       habits,
+      facts ?? NO_FACTS,
     ) ?? null
   );
 };
-
-/** A task worth a nudge before its period ends: most of the way there, or
- *  one step off. Never one that hasn't been started. */
-export const nearlyDone = (quest: {
-  count: number;
-  target: number;
-  done: boolean;
-}): boolean =>
-  !quest.done &&
-  quest.count > 0 &&
-  (quest.count >= quest.target - 1 || quest.count >= 0.75 * quest.target);
 
 /* ----------------------------------------------------------------- types */
 
@@ -1243,46 +1640,10 @@ export interface XpRule {
   dailyCap: number | null;
 }
 
-/* --------------------------------------------------------------- inputs */
+/* ---------------------------------------------------------- leaderboard */
 
 export const LEADERBOARD_PERIODS = ["week", "month", "all"] as const;
 export type LeaderboardPeriod = (typeof LEADERBOARD_PERIODS)[number];
-
-export const LeaderboardQuerySchema = z.object({
-  period: z.enum(LEADERBOARD_PERIODS).default("week"),
-});
-
-export const SeenSchema = z
-  .object({
-    xpEventId: z.number().int().nonnegative().optional(),
-    badges: z
-      .array(
-        z.object({
-          badge: z.string().max(40),
-          metal: z.number().int().min(1).max(4),
-        }),
-      )
-      .max(100)
-      .optional(),
-  })
-  .strict();
-
-export const StyleSchema = z
-  .object({
-    frame: FrameChoiceSchema.nullable().optional(),
-    cardTheme: z.enum(CARD_THEME_KEYS).optional(),
-    nameFont: z.enum(NAME_FONT_KEYS).optional(),
-    nameColour: z.enum(NAME_COLOUR_KEYS).optional(),
-    showcase: z.array(z.enum(BADGE_KEYS)).max(8).optional(),
-    pinnedLists: z.array(z.number().int().positive()).max(3).optional(),
-    pinnedReviews: z.array(z.number().int().positive()).max(3).optional(),
-  })
-  .strict();
-export type StyleInput = z.infer<typeof StyleSchema>;
-
-export const ReferralSchema = z
-  .object({ username: z.string().trim().min(1).max(40) })
-  .strict();
 
 /** Who sent an invite link, for the page it lands on: only what their
  *  profile card shows anyone. */
@@ -1296,21 +1657,10 @@ export interface ReferralInvite {
   reward: { xp: number; tokens: number };
 }
 
-export const SwapQuestSchema = z
-  .object({ slot: z.number().int().min(0).max(2) })
-  .strict();
-
 export interface QuestSwapResult {
   week: QuestState[];
   swapsLeft: number;
 }
-
-export const ShopItemParamSchema = z.object({ item: z.enum(SHOP_ITEM_KEYS) });
-
-/** Buying an item for a friend. */
-export const GiftSchema = z
-  .object({ username: z.string().trim().min(1).max(40) })
-  .strict();
 
 /** A friend as a gift's recipient: `full` when they can't hold another,
  *  and the price theirs would cost, as a slot's goes up with each held. */
@@ -1324,7 +1674,7 @@ export interface GiftFriend {
 
 /* Raised whenever the card's drawing changes: its URL is cached for good,
    so without this a member whose XP hasn't moved keeps the old picture. */
-const PLAYER_CARD_REVISION = 5;
+const PLAYER_CARD_REVISION = 6;
 
 /** The `v` a player card's URL carries: the card changes as XP does. */
 export const playerCardVersion = (xp: number): string =>

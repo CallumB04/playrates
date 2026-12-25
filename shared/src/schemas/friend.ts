@@ -56,13 +56,21 @@ export interface TasteMatch {
   agreement: number;
 }
 
-/** Someone who plays what you play: games you've both logged, a few
- *  named. Public profiles only, adult games never among them. */
+/** Someone who plays what you play: games you've both logged, up to five
+ *  named, those with a cover first and then those the fewest others share
+ *  with you. Public profiles only, adult games never among them, whatever
+ *  the viewer has chosen to see. */
 export interface SharedPlayer {
   user: FriendUser;
   /** Games you have both played or are playing. */
   shared: number;
-  games: { id: number; title: string; coverUrl: string | null }[];
+  games: SharedGame[];
+}
+
+export interface SharedGame {
+  id: number;
+  title: string;
+  coverUrl: string | null;
 }
 
 /** Someone who joined this week, for a newcomer's first day on Find

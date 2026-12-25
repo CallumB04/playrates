@@ -24,6 +24,8 @@ export const NOTIFICATION_KINDS = [
   "gift_received",
   "streak_at_risk",
   "task_nearly_done",
+  "tasks_ending",
+  "feedback_ask",
   "announcement",
   "wrapped_ready",
 ] as const;
@@ -181,7 +183,8 @@ export interface StreakAtRiskNotification extends NotificationBase {
   endsAt: string;
 }
 
-/** A task most of the way done, with its period about to end. */
+/** A task most of the way done, with its period about to end. No longer
+ *  raised (tasks_ending took over); kept for the ones already sent. */
 export interface TaskNearlyDoneNotification extends NotificationBase {
   kind: "task_nearly_done";
   period: "week" | "month";
@@ -193,6 +196,20 @@ export interface TaskNearlyDoneNotification extends NotificationBase {
   xp: number;
   tokens: number;
   endsAt: string;
+}
+
+/** A day left of the week or month, with tasks still to do. */
+export interface TasksEndingNotification extends NotificationBase {
+  kind: "tasks_ending";
+  period: "week" | "month";
+  done: number;
+  total: number;
+  endsAt: string;
+}
+
+/** The one time a member is asked how they find PlayRates. */
+export interface FeedbackAskNotification extends NotificationBase {
+  kind: "feedback_ask";
 }
 
 /** A friend bought you something from the shop. */
@@ -250,6 +267,8 @@ export type AppNotification =
   | GiftReceivedNotification
   | StreakAtRiskNotification
   | TaskNearlyDoneNotification
+  | TasksEndingNotification
+  | FeedbackAskNotification
   | AnnouncementNotification
   | WrappedReadyNotification
   | UnknownNotification;

@@ -6,6 +6,7 @@ import {
   badgeTokens,
   badgeXp,
   CARD_THEME_KEYS,
+  dealQuests,
   FRAME_KEYS,
   HABIT_WEEKS,
   levelFor,
@@ -17,7 +18,7 @@ import {
   NAME_FONT_KEYS,
   NO_FRAME,
   questCount,
-  questsFor,
+  questsOf,
   REACTION_KEYS,
   REFERRAL,
   SETUP_REWARD,
@@ -55,6 +56,7 @@ import {
   type Shop,
   type StreakWeek,
   type StyleInput,
+  type TaskFacts,
   type XpRule,
 } from "@playrates/shared";
 import { AppError } from "../../lib/AppError.js";
@@ -100,8 +102,10 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 interface Deal {
   quests: QuestDef[];
   swaps: QuestSwap[];
-  habits: Record<string, number>;
 }
+
+/** Joined within this long before a period, it's still their first. */
+const NEWCOMER_MS = 14 * 24 * 60 * 60 * 1000;
 
 const ALL_BADGES = BADGES as readonly BadgeDef[];
 
@@ -111,6 +115,13 @@ export type MomentQuery =
   | { kind: "level"; level: number }
   | { kind: "finished"; game: number }
   | { kind: "shelf"; count: number };
+
+/** The key of the period before this one. Three days back is inside it
+ *  whatever the time zone. */
+const keyBefore = (period: Period): string =>
+  periodsFor(new Date(Date.parse(period.start) - 3 * DAY_MS), "UTC")[
+    period.kind
+  ].key;
 
 const zoneOf = (row: ProfileRow) => row.timezone || "UTC";
 
@@ -157,7 +168,7 @@ export const createProgressService = (
   backdrops: BackdropSource,
   /** Who wrote a review, for pinning only your own. */
   reviewAuthor: (reviewId: number) => Promise<string | null>,
-  blocks: Pick<BlocksRepository, "between">,
+  blocks: Pick<BlocksRepository, "between" | "hiddenFrom">,
 ) => {
   const gate = createProfileGate(profiles, friends, blocks);
 
@@ -233,30 +244,59 @@ export const createProgressService = (
     };
   };
 
-  /** This period's tasks: dealt from what the member did in the weeks
-   *  before it, which can't change during it, then any swap. */
-  const dealOf = async (userId: string, period: Period): Promise<Deal> => {
+  /** What a deal is made from: the weeks before the period, and what suits
+   *  the member now. No facts for a period that began before the new tasks
+   *  did, which is dealt from the old ones. */
+  const dealtFrom = async (
+    userId: string,
+    period: Period,
+  ): Promise<{ habits: Record<string, number>; facts: TaskFacts | null }> => {
     const habitsFrom = new Date(
       Date.parse(period.start) - HABIT_WEEKS * 7 * DAY_MS,
     ).toISOString();
-    const [habits, swaps] = await Promise.all([
-      repo.countSources(userId, habitsFrom, period.start),
-      period.kind === "week" ? repo.swaps(userId, period.key) : [],
+    const [habits, row] = await Promise.all([
+      repo.countTasks(userId, habitsFrom, period.start),
+      repo.taskFacts(userId),
     ]);
+    const start = Date.parse(period.start);
+    if (start < Date.parse(row.newFrom)) return { habits, facts: null };
+    const { joinedAt, newFrom: _, ...counts } = row;
     return {
-      quests: questsFor(userId, period, { habits, swaps }),
-      swaps,
       habits,
+      facts: {
+        ...counts,
+        newcomer: Date.parse(joinedAt) >= start - NEWCOMER_MS,
+      },
     };
   };
 
-  /** The dealt tasks, counted from the ledger. */
+  /** This period's tasks: dealt on the first visit and kept, then any
+   *  swap. */
+  const dealOf = async (userId: string, period: Period): Promise<Deal> => {
+    const [kept, swaps] = await Promise.all([
+      repo.taskDeal(userId, period.key),
+      period.kind === "week" ? repo.swaps(userId, period.key) : [],
+    ]);
+    const keys =
+      kept ??
+      (await repo.keepDeal(
+        userId,
+        period.key,
+        dealQuests(userId, period, {
+          ...(await dealtFrom(userId, period)),
+          last: (await repo.taskDeal(userId, keyBefore(period))) ?? [],
+        }).map((q) => q.key),
+      ));
+    return { quests: questsOf(keys, swaps), swaps };
+  };
+
+  /** The dealt tasks, counted. */
   const questStates = async (
     userId: string,
     period: Period,
     deal: Deal,
   ): Promise<QuestState[]> => {
-    const counts = await repo.countSources(userId, period.start, period.end);
+    const counts = await repo.countTasks(userId, period.start, period.end);
     return deal.quests.map((q, slot) => {
       const count = questCount(q, counts);
       return {
@@ -381,8 +421,10 @@ export const createProgressService = (
         current,
         spare: items.streak_shield ?? 0,
       });
-      if (streak.spend && (await repo.useItem(userId, "streak_shield"))) {
-        await repo.recordShield(userId, streak.spend);
+      if (streak.spend) {
+        // Read again even when nothing was spent: another request may have
+        // covered the week since.
+        await repo.spendShield(userId, streak.spend);
         const [after, used] = await Promise.all([
           repo.items(userId),
           repo.shieldsUsed(userId),
@@ -599,12 +641,12 @@ export const createProgressService = (
       if (swapsLeft(deal) === 0) throw used();
       const current = deal.quests[slot];
       if (!current) throw AppError.notFound("Task");
-      const counts = await repo.countSources(userId, week.start, week.end);
+      const counts = await repo.countTasks(userId, week.start, week.end);
       if (questCount(current, counts) >= current.target) {
         throw AppError.conflict("conflict", "That task is done already");
       }
       const next = swapQuest(userId, week, deal.quests, slot, {
-        habits: deal.habits,
+        ...(await dealtFrom(userId, week)),
         counts,
       });
       if (!next)
@@ -620,7 +662,7 @@ export const createProgressService = (
 
     /**
      * Raises the day's nudges for everyone seen lately: a streak about to go
-     * and a task nearly done near its period's end. Read in one statement,
+     * and tasks with a day left. Read in one statement,
      * decided here with the same rules the progress page uses, and written
      * in one; each is keyed to its period, so running twice raises nothing
      * more.
@@ -629,7 +671,7 @@ export const createProgressService = (
       now = new Date(),
     ): Promise<{ members: number; raised: number }> {
       const since = new Date(now.getTime() - NUDGE_ACTIVE_DAYS * DAY_MS);
-      const members = await repo.nudgeCandidates(
+      const members = await repo.nudgeMembers(
         since.toISOString(),
         now.toISOString(),
       );
@@ -1189,9 +1231,9 @@ export const createProgressService = (
 
     /**
      * Everyone with XP, by XP: the top few, then you with one either side.
-     * Someone whose profile you couldn't open keeps their place and XP but
-     * not their name, by the profile gate's own rule. The week and the
-     * month start where yours do; signed out, where UTC's do.
+     * Someone whose profile you couldn't open, a block included, keeps their
+     * place and XP but not their name, by the profile gate's own rule. The
+     * week and the month start where yours do; signed out, where UTC's do.
      */
     async siteLeaderboard(
       viewerId: string | undefined,
@@ -1223,12 +1265,16 @@ export const createProgressService = (
               )
           : [],
       );
+      const blocked = viewer
+        ? await blocks.hiddenFrom(viewer.id)
+        : new Set<string>();
       return {
         rows: ranked.flatMap((r): SiteLeaderboardRow[] => {
           const p = people.get(r.user_id);
           if (!p) return [];
           const isYou = p.id === viewer?.id;
           const seen =
+            !blocked.has(p.id) &&
             (isYou || p.show_on_leaderboards !== false) &&
             canSeeProfile(toProfileVisibility(p.profile_visibility), {
               isOwner: isYou,
@@ -1279,7 +1325,10 @@ export const createProgressService = (
       });
       /* The two know each other, so the one who invited asks: the new
          member gets a request to accept, not one to remember to send. */
-      if (!(await friends.find(referrer.id, userId))) {
+      if (
+        !(await friends.find(referrer.id, userId)) &&
+        !(await blocks.between(referrer.id, userId))
+      ) {
         try {
           await friends.create(referrer.id, userId);
         } catch (error) {

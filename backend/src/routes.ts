@@ -97,6 +97,17 @@ import {
   createAdminReportsRouter,
   createReportsRouter,
 } from "./modules/reports/reports.routes.js";
+import { createFeedbackService } from "./modules/feedback/feedback.service.js";
+import {
+  createAdminFeedbackRouter,
+  createFeedbackRouter,
+} from "./modules/feedback/feedback.routes.js";
+import { createWelcomeService } from "./modules/welcome/welcome.service.js";
+import {
+  createAdminWelcomeRouter,
+  createWelcomeRouter,
+} from "./modules/welcome/welcome.routes.js";
+import { createPatchNoteDraftsRouter } from "./modules/patchNoteDrafts/patchNoteDrafts.routes.js";
 import type { EmailDeps } from "./config/email.js";
 import type { PushSender } from "./config/push.js";
 import { createPushService } from "./modules/push/push.service.js";
@@ -171,6 +182,7 @@ export const buildRoutes = ({
   const emails = createEmailService({
     repo: baseRepos.email,
     profiles: baseRepos.profiles,
+    games: baseRepos.games,
     sender: email.sender,
     audience: email.audience,
     activity: email.activity,
@@ -261,6 +273,7 @@ export const buildRoutes = ({
       toProfileVisibility(
         (await repos.profiles.findById(userId))?.profile_visibility,
       ),
+    repos.blocks,
   );
   const gaming25 = createGaming25Service(
     repos.gaming25,
@@ -268,6 +281,7 @@ export const buildRoutes = ({
     repos.profiles,
     repos.notifications,
     profileGate,
+    repos.blocks,
   );
   const progress = createProgressService(
     repos.progress,
@@ -321,6 +335,7 @@ export const buildRoutes = ({
     profileGate,
     repos.friends,
     reactionsFor,
+    repos.blocks,
   );
   const friends = createFriendsService(
     repos.friends,
@@ -349,6 +364,7 @@ export const buildRoutes = ({
             .map((g) => g.id),
         ),
     },
+    repos.blocks,
   );
 
   const community = createCommunityService(
@@ -360,6 +376,7 @@ export const buildRoutes = ({
     profileGate,
     reactionsFor,
     repos.blocks,
+    email.defer,
   );
 
   const reports = createReportsService({
@@ -372,8 +389,19 @@ export const buildRoutes = ({
     avatars,
   });
 
+  const feedback = createFeedbackService({
+    repo: repos.feedback,
+    profiles: repos.profiles,
+    addresses: repos.email,
+    notifications: repos.notifications,
+    sent: push.afterFeedback,
+  });
+
+  const welcome = createWelcomeService(repos.welcome);
+
   const admin = createAdminService({
     repo: repos.admin,
+    feedback: repos.feedback,
     games: repos.games,
     gamesService: games,
     notifications: repos.notifications,
@@ -398,6 +426,15 @@ export const buildRoutes = ({
     requireAuth,
     requireAdmin(repos.profiles),
     Router().use("/reports", createAdminReportsRouter({ service: reports })),
+    Router().use("/feedback", createAdminFeedbackRouter({ service: feedback })),
+    Router().use("/welcome", createAdminWelcomeRouter({ service: welcome })),
+    Router().use(
+      "/patch-note-drafts",
+      createPatchNoteDraftsRouter({
+        repo: repos.patchNoteDrafts,
+        post: community.postPatchNote,
+      }),
+    ),
     Router().use(
       "/game-requests",
       createAdminGameRequestsRouter({ service: gameRequests }),
@@ -415,6 +452,10 @@ export const buildRoutes = ({
   router.use("/email", createEmailRouter({ service: emails }));
   router.use("/push", createPushRouter({ service: push }));
   router.use("/me/push", createMyPushRouter({ service: push, requireAuth }));
+  router.use(
+    "/me/welcome",
+    createWelcomeRouter({ service: welcome, requireAuth }),
+  );
   router.use(
     "/me/steam",
     createSteamRouter({
@@ -476,6 +517,11 @@ export const buildRoutes = ({
   router.use(
     "/reports",
     createReportsRouter({ service: reports, requireAuth }),
+  );
+
+  router.use(
+    "/feedback",
+    createFeedbackRouter({ service: feedback, requireAuth }),
   );
 
   router.use(
@@ -688,6 +734,7 @@ export const buildRoutes = ({
       provider,
       repo: repos.games,
       progress,
+      feedback,
       emails,
       admin: repos.admin,
       alerts,

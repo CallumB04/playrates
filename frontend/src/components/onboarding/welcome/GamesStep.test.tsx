@@ -28,6 +28,7 @@ describe("GamesStep", () => {
                 titleId="t"
                 preview
                 onNext={vi.fn()}
+                onSkip={vi.fn()}
                 onPass={vi.fn()}
                 onLeave={vi.fn()}
             />
@@ -59,6 +60,7 @@ describe("GamesStep", () => {
                 titleId="t"
                 preview
                 onNext={vi.fn()}
+                onSkip={vi.fn()}
                 onPass={vi.fn()}
                 onLeave={vi.fn()}
             />
@@ -89,6 +91,7 @@ describe("GamesStep", () => {
                 titleId="t"
                 preview
                 onNext={vi.fn()}
+                onSkip={vi.fn()}
                 onPass={vi.fn()}
                 onLeave={vi.fn()}
             />
@@ -118,6 +121,7 @@ describe("GamesStep", () => {
                 titleId="t"
                 preview
                 onNext={vi.fn()}
+                onSkip={vi.fn()}
                 onPass={vi.fn()}
                 onLeave={vi.fn()}
             />
@@ -153,6 +157,7 @@ describe("GamesStep", () => {
                 titleId="t"
                 preview
                 onNext={vi.fn()}
+                onSkip={vi.fn()}
                 onPass={vi.fn()}
                 onLeave={vi.fn()}
             />
@@ -194,6 +199,7 @@ describe("GamesStep", () => {
                 titleId="t"
                 preview
                 onNext={vi.fn()}
+                onSkip={vi.fn()}
                 onPass={vi.fn()}
                 onLeave={vi.fn()}
             />
@@ -238,6 +244,7 @@ describe("GamesStep", () => {
                 titleId="t"
                 preview
                 onNext={vi.fn()}
+                onSkip={vi.fn()}
                 onPass={vi.fn()}
                 onLeave={vi.fn()}
             />
@@ -270,6 +277,7 @@ describe("GamesStep", () => {
                 titleId="t"
                 preview
                 onNext={vi.fn()}
+                onSkip={vi.fn()}
                 onPass={vi.fn()}
                 onLeave={vi.fn()}
             />
@@ -310,6 +318,7 @@ describe("GamesStep", () => {
                 titleId="t"
                 preview
                 onNext={vi.fn()}
+                onSkip={vi.fn()}
                 onPass={vi.fn()}
                 onLeave={vi.fn()}
             />
@@ -353,6 +362,7 @@ describe("GamesStep", () => {
                 titleId="t"
                 preview
                 onNext={vi.fn()}
+                onSkip={vi.fn()}
                 onPass={vi.fn()}
                 onLeave={vi.fn()}
             />
@@ -392,6 +402,7 @@ describe("GamesStep", () => {
                 titleId="t"
                 preview
                 onNext={vi.fn()}
+                onSkip={vi.fn()}
                 onPass={vi.fn()}
                 onLeave={vi.fn()}
             />

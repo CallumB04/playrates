@@ -3,6 +3,7 @@ import AdminLayout from "./AdminLayout";
 import OverviewPage from "./overview/OverviewPage";
 import ActivityPage from "./activity/ActivityPage";
 import UsersPage from "./users/UsersPage";
+import FeedbackPage from "./feedback/FeedbackPage";
 import ReportsPage from "./reports/ReportsPage";
 import GamesPage from "./games/GamesPage";
 import AnnouncementsPage from "./announcements/AnnouncementsPage";
@@ -21,6 +22,7 @@ const AdminApp = () => (
             <Route path="activity" element={<ActivityPage />} />
             <Route path="users" element={<UsersPage />} />
             <Route path="reports" element={<ReportsPage />} />
+            <Route path="feedback" element={<FeedbackPage />} />
             <Route path="games" element={<GamesPage />} />
             <Route path="events" element={<EventsAdminPage />} />
             <Route path="announcements" element={<AnnouncementsPage />} />

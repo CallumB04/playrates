@@ -51,11 +51,28 @@ const D = EMAIL_DARK_COLOURS;
 export const EMAIL_SANS =
   "Geist, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif";
 const SANS = EMAIL_SANS;
-const MONO =
-  "'Geist Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace";
+/** An email's title, in the site's heading face where web fonts load. */
+export const EMAIL_HEADING = `'Readex Pro', ${EMAIL_SANS}`;
 
-/** The lockup's drawn size: scripts/emails/build.mjs writes it at 3x. */
-const LOCKUP = { width: 128, height: 24 } as const;
+/**
+ * The banner every email opens with: the logo, and the brand's quarter-turn
+ * pattern to its right. One design in three colours, made by
+ * scripts/emails/build.mjs, and drawn again for a phone, where the wide one
+ * shrinks to a strip. The ground is baked into the
+ * picture, so a mail app that recolours a dark email can't lose the logo.
+ * Their addresses are fixed: emails in inboxes load them for good.
+ */
+const BANNER = { width: 600, height: 104 } as const;
+export const EMAIL_HERO_PHONE = { width: 360, height: 84 } as const;
+export const EMAIL_HEROES = {
+  /** People, news, and anything else. */
+  purple: { ...BANNER, ground: "#6a44f0" },
+  /** Something earned or given. */
+  gold: { ...BANNER, ground: "#ffc933" },
+  /** An account's security, Wrapped, and the admins' alerts. */
+  ink: { ...BANNER, ground: "#0f0e12" },
+} as const;
+export type EmailHero = keyof typeof EMAIL_HEROES;
 
 /** For anything a member wrote: a username, a thread title, a list name. */
 export const escapeHtml = (text: string): string =>
@@ -82,13 +99,13 @@ export const emailLink = (href: string, html: string) =>
 /** The one thing to do. Classic Outlook draws the VML twin, which keeps the
  *  rounded corners and the padding its Word engine would otherwise drop. */
 export const emailButton = (href: string, label: string) => {
-  const width = Math.max(200, Math.round(label.length * 9.5 + 64));
+  const width = Math.max(220, Math.round(label.length * 10 + 72));
   return `
-<table role="presentation" cellpadding="0" cellspacing="0" border="0" class="pr-btn-wrap" style="margin:10px 0 28px;">
+<table role="presentation" cellpadding="0" cellspacing="0" border="0" class="pr-btn-wrap" style="margin:8px 0 0;">
   <tr>
-    <td class="pr-btn-cell" align="center" bgcolor="${C.iris}" style="border-radius:10px;background-color:${C.iris};">
-      <!--[if mso]><v:roundrect xmlns:v="urn:schemas-microsoft-com:vml" href="${href}" style="height:50px;v-text-anchor:middle;width:${width}px;" arcsize="20%" stroke="f" fillcolor="${C.iris}"><w:anchorlock/><center style="color:#ffffff;font-family:Arial,sans-serif;font-size:16px;font-weight:600;">${label}</center></v:roundrect><![endif]-->
-      <!--[if !mso]><!--><a class="pr-btn" href="${href}" target="_blank" style="display:inline-block;padding:14px 30px;font-family:${SANS};font-size:16px;font-weight:600;line-height:22px;color:#ffffff;text-decoration:none;border-radius:10px;border:1px solid #5733d4;">${label}</a><!--<![endif]-->
+    <td class="pr-btn-cell" align="center" bgcolor="${C.iris}" style="border-radius:12px;background-color:${C.iris};">
+      <!--[if mso]><v:roundrect xmlns:v="urn:schemas-microsoft-com:vml" href="${href}" style="height:56px;v-text-anchor:middle;width:${width}px;" arcsize="21%" stroke="f" fillcolor="${C.iris}"><w:anchorlock/><center style="color:#ffffff;font-family:Arial,sans-serif;font-size:17px;font-weight:700;">${label}</center></v:roundrect><![endif]-->
+      <!--[if !mso]><!--><a class="pr-btn" href="${href}" target="_blank" style="display:inline-block;padding:16px 34px;font-family:${EMAIL_HEADING};font-size:17px;font-weight:700;line-height:24px;color:#ffffff;text-decoration:none;border-radius:12px;">${label}</a><!--<![endif]-->
     </td>
   </tr>
 </table>`;
@@ -96,12 +113,12 @@ export const emailButton = (href: string, label: string) => {
 
 /** The link written out, for a mail app that won't open the button. */
 export const emailPlainLink = (href: string) =>
-  `<p class="pr-muted" style="margin:0;font-family:${SANS};font-size:13px;line-height:20px;color:${C.quiet};">If the button doesn’t work, paste this into your browser:<br><a href="${href}" target="_blank" class="pr-muted" style="color:${C.quiet};text-decoration:underline;word-break:break-all;">${href}</a></p>`;
+  `<p class="pr-muted" style="margin:24px 0 0;font-family:${SANS};font-size:13px;line-height:20px;color:${C.quiet};">If the button doesn’t work, paste this into your browser:<br><a href="${href}" target="_blank" class="pr-muted" style="color:${C.quiet};text-decoration:underline;word-break:break-all;">${href}</a></p>`;
 
 /** A quieter line under the main one: when a link runs out, what to do if
  *  it wasn't you. */
 export const emailNote = (html: string) =>
-  `<p class="pr-muted" style="margin:0 0 18px;font-family:${SANS};font-size:14px;line-height:22px;color:${C.quiet};">${html}</p>`;
+  `<p class="pr-muted" style="margin:22px 0 0;font-family:${SANS};font-size:14px;line-height:22px;color:${C.quiet};">${html}</p>`;
 
 /** What someone wrote, set apart on a tinted panel. */
 export const emailQuote = (html: string) =>
@@ -120,69 +137,115 @@ export const emailAvatar = (src: string | null, name: string, size = 56) => {
     : `<table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr><td class="pr-avatar" width="${size}" height="${size}" align="center" valign="middle" bgcolor="${C.irisSoft}" style="width:${size}px;height:${size}px;${round}background-color:${C.irisSoft};font-family:${SANS};font-size:${Math.round(size * 0.4)}px;font-weight:600;line-height:${size}px;color:${C.iris};">${initial}</td></tr></table>`;
 };
 
-/** Who did it, opening the email: their picture, their name, what they did. */
-export const emailPerson = ({
+const panel = (inner: string) =>
+  `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:0 0 24px;"><tr><td class="pr-panel" bgcolor="${C.panel}" style="background-color:${C.panel};border-radius:16px;padding:20px 22px;">${inner}</td></tr></table>`;
+
+const beside = (avatar: string, words: string) =>
+  `<table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr><td width="64" valign="middle" style="padding:0 18px 0 0;">${avatar}</td><td valign="middle">${words}</td></tr></table>`;
+
+/** What happened, beside the picture of who did it. The title has already
+ *  named them. `html` is trusted. */
+export const emailPerson = (
+  name: string,
+  avatar: string | null,
+  html: string,
+) =>
+  `<div style="padding:4px 0 16px;">${beside(
+    emailAvatar(avatar, name, 64),
+    `<p class="pr-ink" style="margin:0;font-family:${SANS};font-size:17px;line-height:26px;color:${C.ink};">${html}</p>`,
+  )}</div>`;
+
+/** What someone wrote, drawn as a message is on the site: their picture and
+ *  name, where it was, then their words. */
+export const emailMessage = ({
   name,
   avatar,
-  line,
+  where,
+  quote,
 }: {
-  /** Plain text: escaped here. */
+  /** Plain text, escaped here, as `where` and `quote` are. */
   name: string;
   avatar: string | null;
-  /** Trusted HTML under the name. */
-  line: string;
+  where: string;
+  quote: string;
 }) =>
-  `<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:0 0 28px;"><tr><td width="56" valign="middle" style="padding:0 16px 0 0;">${emailAvatar(avatar, name)}</td><td valign="middle"><p class="pr-ink" style="margin:0;font-family:${SANS};font-size:17px;line-height:24px;font-weight:600;color:${C.ink};">${escapeHtml(name)}</p><p class="pr-muted" style="margin:2px 0 0;font-family:${SANS};font-size:14px;line-height:20px;color:${C.quiet};">${line}</p></td></tr></table>`;
-
-/** A game's cover at a known size: IGDB's for twice the width shown, and
- *  only an absolute address, which is all a mail app can fetch. In IGDB's
- *  own 264:374, as a mail app that ignores object-fit stretches the rest. */
-const cover = (
-  src: string | null,
-  href: string,
-  width: number,
-  alt: string,
-) => {
-  if (!isAbsolute(src)) return "";
-  const height = Math.round((width * 374) / 264);
-  return `<a href="${href}" target="_blank" style="text-decoration:none;"><img src="${escapeHtml(igdbSized(src, "cover_big_2x"))}" width="${width}" height="${height}" alt="${escapeHtml(alt)}" style="display:block;width:${width}px;height:${height}px;border:0;border-radius:${width >= 80 ? 10 : 6}px;object-fit:cover;background-color:${C.rule};font-family:${SANS};font-size:12px;color:${C.quiet};"></a>`;
-};
+  panel(
+    `${beside(
+      emailAvatar(avatar, name, 64),
+      `<p class="pr-ink" style="margin:0;font-family:${EMAIL_HEADING};font-size:19px;line-height:26px;font-weight:700;color:${C.ink};">${escapeHtml(name)}</p><p class="pr-muted" style="margin:2px 0 0;font-family:${SANS};font-size:14px;line-height:21px;color:${C.quiet};">${escapeHtml(where)}</p>`,
+    )}${quote ? `<p class="pr-ink" style="margin:16px 0 0;font-family:${SANS};font-size:17px;line-height:27px;color:${C.ink};">${escapeHtml(quote)}</p>` : ""}`,
+  );
 
 export interface EmailGame {
   href: string;
   /** Plain text: escaped here. */
   title: string;
   cover: string | null;
-  /** Trusted HTML under the title. */
-  meta?: string;
 }
 
-/** One game, cover first, on a panel. */
-export const emailGame = (game: EmailGame) => {
-  const art = cover(game.cover, game.href, 96, game.title);
-  return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:0 0 24px;"><tr><td class="pr-panel" bgcolor="${C.panel}" style="background-color:${C.panel};border-radius:14px;padding:18px;"><table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr>${art ? `<td width="96" valign="top" style="padding:0 20px 0 0;">${art}</td>` : ""}<td valign="middle"><p style="margin:0;font-family:${SANS};font-size:19px;line-height:26px;font-weight:600;"><a class="pr-ink" href="${game.href}" target="_blank" style="color:${C.ink};text-decoration:none;">${escapeHtml(game.title)}</a></p>${game.meta ? `<p class="pr-muted" style="margin:6px 0 0;font-family:${SANS};font-size:14px;line-height:21px;color:${C.quiet};">${game.meta}</p>` : ""}</td></tr></table></td></tr></table>`;
+/** IGDB's own shape, 264 by 374: a mail app that ignores object-fit
+ *  stretches any other. */
+const coverHeight = (width: number) => Math.round((width * 374) / 264);
+
+const cover = (game: EmailGame, width: number) =>
+  isAbsolute(game.cover)
+    ? `<a href="${game.href}" target="_blank" style="text-decoration:none;"><img src="${escapeHtml(igdbSized(game.cover, "cover_big_2x"))}" width="${width}" height="${coverHeight(width)}" alt="${escapeHtml(game.title)}" style="display:block;width:100%;max-width:${width}px;height:auto;border:0;border-radius:12px;background-color:${C.irisSoft};font-family:${SANS};font-size:13px;color:${C.quiet};"></a>`
+    : "";
+
+/** One game: its cover, or a scene from it across the email where `art` is
+ *  given. The title has already named it. */
+export const emailGame = ({
+  art = null,
+  ...game
+}: EmailGame & { art?: string | null }) => {
+  const picture = isAbsolute(art)
+    ? `<a href="${game.href}" target="_blank" style="text-decoration:none;"><img src="${escapeHtml(igdbSized(art, "screenshot_huge"))}" width="504" height="284" alt="${escapeHtml(game.title)}" style="display:block;width:100%;max-width:504px;height:auto;border:0;border-radius:14px;background-color:${C.irisSoft};font-family:${SANS};font-size:13px;color:${C.quiet};"></a>`
+    : cover(game, 240);
+  return picture ? `<div style="padding:4px 0 16px;">${picture}</div>` : "";
 };
 
-/** Games in a list, each a small cover and a line, ruled between. */
-export const emailGameRows = (games: (EmailGame & { avatar?: string })[]) =>
-  `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:0 0 24px;">${games
-    .map((game, i) => {
-      const art = cover(game.cover, game.href, 48, game.title);
-      const rule = i === 0 ? "" : `border-top:1px solid ${C.rule};`;
-      return `<tr><td class="pr-rule" style="${rule}padding:${i === 0 ? 0 : 14}px 0 14px;"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr>${art ? `<td width="48" valign="top" style="padding:0 16px 0 0;">${art}</td>` : ""}<td valign="middle"><p style="margin:0;font-family:${SANS};font-size:16px;line-height:23px;font-weight:600;"><a class="pr-ink" href="${game.href}" target="_blank" style="color:${C.ink};text-decoration:none;">${escapeHtml(game.title)}</a></p>${game.meta ? `<p class="pr-muted" style="margin:3px 0 0;font-family:${SANS};font-size:14px;line-height:21px;color:${C.quiet};">${game.meta}</p>` : ""}</td>${game.avatar ? `<td width="32" valign="middle" style="padding:0 0 0 12px;">${game.avatar}</td>` : ""}</tr></table></td></tr>`;
-    })
-    .join("")}</table>`;
+/** The most games one email draws. The button goes to the rest. */
+const GAMES_SHOWN = 9;
 
-/** Two to four figures side by side: what someone earned, how far along. */
-export const emailStats = (stats: { value: string; label: string }[]) => {
-  const width = Math.floor(100 / stats.length);
-  const cells = stats
+/** Several games: their covers in rows, each with its name under it. Three
+ *  across is too tight for a name on a phone, so there each is a line of its
+ *  own, the name beside the cover. */
+export const emailGames = (games: EmailGame[]) => {
+  const shown = games.slice(0, GAMES_SHOWN);
+  // Two and four sit better in pairs than with a gap beside them.
+  const across = shown.length === 2 || shown.length === 4 ? 2 : 3;
+  const width = across === 2 ? 210 : 156;
+  const rows = Array.from(
+    { length: Math.ceil(shown.length / across) },
+    (_, i) => shown.slice(i * across, (i + 1) * across),
+  );
+  // Shared out so the outer covers meet the edges and all are one width.
+  const side = (part: number) => Math.round((18 * part) / across);
+  const stacks = across === 3;
+  const cell = (game: EmailGame | undefined, i: number) =>
+    `<td${stacks ? ` class="${game ? "pr-row" : "pr-gap"}"` : ""} width="${Math.floor(100 / across)}%" valign="top" style="padding:0 ${side(across - 1 - i)}px 24px ${side(i)}px;">${
+      game
+        ? `<div class="pr-row-cover">${cover(game, width)}</div><p class="pr-row-name" style="margin:12px 0 0;font-family:${SANS};font-size:15px;line-height:21px;font-weight:600;"><a class="pr-ink" href="${game.href}" target="_blank" style="color:${C.ink};text-decoration:none;">${escapeHtml(game.title)}</a></p>`
+        : "&nbsp;"
+    }</td>`;
+  return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:0 0 4px;table-layout:fixed;">${rows
     .map(
-      (s, i) =>
-        `<td width="${width}%" valign="top" style="padding:18px 12px 16px ${i === 0 ? 20 : 12}px;"><p class="pr-ink pr-stat" style="margin:0;font-family:${MONO};font-size:26px;line-height:32px;font-weight:600;letter-spacing:-0.02em;color:${C.ink};">${s.value}</p><p class="pr-muted" style="margin:4px 0 0;font-family:${SANS};font-size:12px;line-height:16px;font-weight:500;letter-spacing:0.06em;text-transform:uppercase;color:${C.quiet};">${s.label}</p></td>`,
+      (row) =>
+        `<tr>${Array.from({ length: across }, (_, i) => cell(row[i], i)).join("")}</tr>`,
     )
-    .join("");
-  return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:0 0 24px;"><tr><td class="pr-panel" bgcolor="${C.panel}" style="background-color:${C.panel};border-radius:14px;"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr>${cells}</tr></table></td></tr></table>`;
+    .join("")}</table>`;
+};
+
+/** A few things under a heading of their own, a line each. `lead`
+ *  is the group to read first. Everything in it is trusted. */
+export const emailGroup = (heading: string, lines: string[], lead = false) => {
+  const [name, ground] = lead ? ["pr-lead", C.irisSoft] : ["pr-panel", C.panel];
+  return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:0 0 12px;"><tr><td class="${name}" bgcolor="${ground}" style="background-color:${ground};border-radius:16px;padding:20px 24px 22px;"><p class="pr-link" style="margin:0;font-family:${EMAIL_HEADING};font-size:18px;line-height:24px;font-weight:700;color:${C.iris};">${heading}</p>${lines
+    .map(
+      (line) =>
+        `<p class="pr-ink" style="margin:8px 0 0;font-family:${SANS};font-size:${lead ? 18 : 16}px;line-height:26px;${lead ? "font-weight:500;" : ""}color:${C.ink};">${line}</p>`,
+    )
+    .join("")}</td></tr></table>`;
 };
 
 const footLink = (href: string, label: string) =>
@@ -203,8 +266,8 @@ export interface EmailLayout {
   assets?: string;
   /** The footer's ways out: "Turn these off", "Email settings". */
   links?: { href: string; label: string }[];
-  /** Above the title, inside the card: who did it, usually. */
-  lead?: string;
+  /** The banner's colour. */
+  hero?: EmailHero;
 }
 
 // The preview text's padding: without it a mail app fills the rest of the
@@ -219,12 +282,24 @@ const outlookDark = `[data-ogsc] .pr-ink { color: ${D.ink} !important; }
   [data-ogsc] .pr-link { color: ${D.iris} !important; }
   [data-ogsb] .pr-page { background-color: ${D.page} !important; }
   [data-ogsb] .pr-card { background-color: ${D.paper} !important; }
-  [data-ogsb] .pr-panel { background-color: ${D.panel} !important; }`;
+  [data-ogsb] .pr-panel { background-color: ${D.panel} !important; }
+  [data-ogsb] .pr-lead { background-color: ${D.irisSoft} !important; }`;
+
+const heroImage = (assets: string, site: string, hero: EmailHero) => {
+  const { width, height, ground } = EMAIL_HEROES[hero];
+  const ink = hero === "gold" ? C.ink : "#ffffff";
+  const style = `display:block;width:100%;height:auto;border:0;border-radius:20px 20px 0 0;background-color:${ground};font-family:${EMAIL_HEADING};font-size:24px;font-weight:700;color:${ink};`;
+  const file = `${assets}/email/hero-${hero}`;
+  const phone = EMAIL_HERO_PHONE;
+  // The phone's is hidden until the media query swaps them. Classic Outlook
+  // ignores the hiding, so it never sees it.
+  return `<a href="${site}" target="_blank" style="text-decoration:none;"><img class="pr-hero" src="${file}.png" width="${width}" height="${height}" alt="PlayRates" style="${style}max-width:${width}px;"><!--[if !mso]><!--><span class="pr-hero-phone" style="display:none;max-height:0;overflow:hidden;"><img src="${file}-phone.png" width="${phone.width}" height="${phone.height}" alt="PlayRates" style="${style}"></span><!--<![endif]--></a>`;
+};
 
 /**
- * Every email: the lockup over a card holding the title, what happened and
- * the one thing to do, then a footer with why this came, how to stop it and
- * how to reach us.
+ * Every email is one card: the same banner, the title, what happened and the
+ * one thing to do. Under it, why this came, how to stop it and how to reach
+ * us. The title says most of it, so a body never repeats it.
  */
 export const emailLayout = ({
   preview,
@@ -234,7 +309,7 @@ export const emailLayout = ({
   site = SITE_ORIGIN,
   assets = SITE_ORIGIN,
   links = [],
-  lead = "",
+  hero = "purple",
 }: EmailLayout) => `<!DOCTYPE html>
 <html lang="en" xmlns="http://www.w3.org/1999/xhtml" xmlns:v="urn:schemas-microsoft-com:vml" xmlns:o="urn:schemas-microsoft-com:office:office">
 <head>
@@ -249,18 +324,23 @@ export const emailLayout = ({
 <style>
   @font-face { font-family: 'Geist'; font-style: normal; font-weight: 100 900; font-display: swap; src: url(${assets}/email/fonts/geist.woff2) format('woff2'); }
   @font-face { font-family: 'Geist Mono'; font-style: normal; font-weight: 100 900; font-display: swap; src: url(${assets}/email/fonts/geist-mono.woff2) format('woff2'); }
+  @font-face { font-family: 'Readex Pro'; font-style: normal; font-weight: 700; font-display: swap; src: url(${assets}/email/fonts/readex-pro.woff2) format('woff2'); }
 </style>
 <style>
   :root { color-scheme: light dark; supported-color-schemes: light dark; }
   body { margin: 0; padding: 0; width: 100%; -webkit-text-size-adjust: 100%; }
   a[x-apple-data-detectors] { color: inherit !important; text-decoration: none !important; }
   @media (max-width: 620px) {
-    .pr-outer { padding: 20px 10px 40px !important; }
-    .pr-head { padding: 4px 14px 18px !important; }
-    .pr-pad { padding: 32px 24px 30px !important; }
-    .pr-title { font-size: 25px !important; line-height: 31px !important; }
-    .pr-foot { padding: 26px 14px 0 !important; }
-    .pr-stat { font-size: 22px !important; line-height: 28px !important; }
+    .pr-outer { padding: 10px 10px 36px !important; }
+    .pr-pad { padding: 30px 24px 32px !important; }
+    .pr-title { font-size: 29px !important; line-height: 35px !important; }
+    .pr-hero { display: none !important; }
+    .pr-hero-phone { display: block !important; max-height: none !important; }
+    .pr-row { display: block !important; width: 100% !important; padding: 0 0 16px !important; }
+    .pr-row-cover { display: inline-block !important; width: 92px !important; vertical-align: middle !important; }
+    .pr-row-name { display: inline-block !important; width: calc(100% - 114px) !important; margin: 0 0 0 16px !important; vertical-align: middle !important; font-size: 18px !important; line-height: 25px !important; }
+    .pr-gap { display: none !important; }
+    .pr-foot { padding: 24px 14px 0 !important; }
     .pr-btn-wrap, .pr-btn-cell { width: 100% !important; }
     .pr-btn { display: block !important; text-align: center !important; }
   }
@@ -268,14 +348,13 @@ export const emailLayout = ({
     .pr-page { background-color: ${D.page} !important; }
     .pr-card { background-color: ${D.paper} !important; border-color: ${D.rule} !important; }
     .pr-panel { background-color: ${D.panel} !important; }
+    .pr-lead { background-color: ${D.irisSoft} !important; }
     .pr-avatar { background-color: ${D.irisSoft} !important; color: ${D.iris} !important; }
     .pr-ink { color: ${D.ink} !important; }
     .pr-body { color: ${D.body} !important; }
     .pr-muted { color: ${D.quiet} !important; }
     .pr-link { color: ${D.iris} !important; }
     .pr-rule { border-color: ${D.rule} !important; }
-    .pr-light { display: none !important; }
-    .pr-dark { display: block !important; max-height: none !important; overflow: visible !important; }
   }
 </style>
 <style>
@@ -286,24 +365,16 @@ export const emailLayout = ({
 <div style="display:none;font-size:1px;line-height:1px;max-height:0;max-width:0;opacity:0;overflow:hidden;mso-hide:all;">${preview}${PREVIEW_PAD}</div>
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" class="pr-page" bgcolor="${C.page}" style="background-color:${C.page};">
   <tr>
-    <td class="pr-outer" align="center" style="padding:44px 16px 56px;">
+    <td class="pr-outer" align="center" style="padding:32px 16px 48px;">
       <!--[if mso]><table role="presentation" width="600" cellpadding="0" cellspacing="0" border="0"><tr><td><![endif]-->
       <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" lang="en" style="max-width:600px;">
         <tr>
-          <td class="pr-head" style="padding:0 6px 22px;">
-            <a href="${site}" target="_blank" style="text-decoration:none;">
-              <img class="pr-light" src="${assets}/email/lockup-light.png" width="${LOCKUP.width}" height="${LOCKUP.height}" alt="PlayRates" style="display:block;width:${LOCKUP.width}px;height:${LOCKUP.height}px;border:0;font-family:${SANS};font-size:18px;font-weight:700;color:${C.ink};">
-              <!--[if !mso]><!--><div class="pr-dark" style="display:none;max-height:0;overflow:hidden;"><img src="${assets}/email/lockup-dark.png" width="${LOCKUP.width}" height="${LOCKUP.height}" alt="PlayRates" style="display:block;width:${LOCKUP.width}px;height:${LOCKUP.height}px;border:0;font-family:${SANS};font-size:18px;font-weight:700;color:${D.ink};"></div><!--<![endif]-->
-            </a>
-          </td>
-        </tr>
-        <tr>
           <td>
-            <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" class="pr-card" bgcolor="${C.paper}" style="background-color:${C.paper};border:1px solid ${C.rule};border-radius:18px;border-collapse:separate;">
+            <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" class="pr-card" bgcolor="${C.paper}" style="background-color:${C.paper};border:1px solid ${C.rule};border-radius:21px;border-collapse:separate;">
+              <tr><td bgcolor="${EMAIL_HEROES[hero].ground}" style="background-color:${EMAIL_HEROES[hero].ground};border-radius:20px 20px 0 0;">${heroImage(assets, site, hero)}</td></tr>
               <tr>
-                <td class="pr-pad" style="padding:44px 48px 40px;">
-                  ${lead}
-                  <h1 class="pr-ink pr-title" style="margin:0 0 18px;font-family:${SANS};font-size:28px;line-height:35px;font-weight:700;letter-spacing:-0.02em;color:${C.ink};">${title}</h1>
+                <td class="pr-pad" style="padding:40px 48px 46px;">
+                  <h1 class="pr-ink pr-title" style="margin:0 0 20px;font-family:${EMAIL_HEADING};font-size:36px;line-height:42px;font-weight:700;letter-spacing:-0.03em;text-wrap:balance;color:${C.ink};">${title}</h1>
                   ${body}
                 </td>
               </tr>

@@ -148,7 +148,7 @@ const CommunityPage = () => {
     // Three, not one: the same list the home page shows, from the same cache.
     const { data: trending, isLoading: trendingLoading } =
         useTrendingThreads(3);
-    const { data: patchNotes } = usePatchNotes();
+    const { data: patchNotes, isLoading: patchNotesLoading } = usePatchNotes();
 
     /* A link to one category (the menu's, a thread's) is to its threads,
        which start below trending. Not on Back, which returns to where the
@@ -199,10 +199,10 @@ const CommunityPage = () => {
                 title="Community"
                 actions={
                     <>
-                        <div className="flex flex-col gap-2 sm:flex-row-reverse">
+                        <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-row-reverse">
                             <Button
                                 onClick={startThread}
-                                className="w-full sm:w-auto"
+                                className="col-span-2 w-full sm:w-auto"
                             >
                                 <Plus size={16} aria-hidden />
                                 Start a thread
@@ -250,6 +250,8 @@ const CommunityPage = () => {
                 }
             />
 
+            {/* Its own height, or it lands late and pushes the page down. */}
+            {patchNotesLoading && <Skeleton className="h-14.5 lg:hidden" />}
             {patchNotes && (
                 <PatchNotesCard
                     summary={patchNotes}
@@ -434,6 +436,9 @@ const CommunityPage = () => {
                 {/* Beside the list from lg; on a phone, after it, where the
                     patch notes are already the banner at the top. */}
                 <aside className="flex flex-col gap-4">
+                    {patchNotesLoading && (
+                        <Skeleton className="hidden h-55.5 lg:block" />
+                    )}
                     {patchNotes && (
                         <PatchNotesCard
                             summary={patchNotes}

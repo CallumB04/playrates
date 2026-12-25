@@ -253,15 +253,17 @@ const GameTile = ({
                             else void primary.onSelect();
                         }}
                         className={cn(
-                            "absolute top-1.5 right-1.5 grid size-9 place-items-center rounded-full",
-                            "border border-content-on-media/30 bg-overlay-tile text-content-on-media backdrop-blur-sm",
+                            // A shadow in the cover's corner rather than a
+                            // button on top of it, so the art shows whole.
+                            "absolute top-0 right-0 grid size-11 place-items-start justify-items-end rounded-bl-[44px] p-2",
+                            "bg-[radial-gradient(circle_at_top_right,rgb(0_0_0/0.9),rgb(0_0_0/0.7)_45%,transparent_72%)] text-content-on-media",
                             "active:bg-action active:text-action-ink",
                             "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-content-on-media",
                             "before:absolute before:-inset-1 before:content-['']",
                             "sm:hidden"
                         )}
                     >
-                        <PrimaryIcon size={16} aria-hidden />
+                        <PrimaryIcon size={18} aria-hidden />
                     </button>
                 )}
 

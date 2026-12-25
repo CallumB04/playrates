@@ -23,6 +23,7 @@ import { openSetupStep } from "../../../lib/setupSheet";
 import { cn } from "../../../lib/cn";
 import { rankTone } from "../../../pages/ProfilePage/lib/about";
 import RateRows from "../RateRows";
+import { useTellDirty } from "../../ui/useDiscardGuard";
 import SheetActions from "./SheetActions";
 import { useSlotDrag } from "./useSlotDrag";
 import { useMediaQuery } from "../../../hooks/useMediaQuery";
@@ -42,9 +43,10 @@ const SHELVES = [
     { value: "playing" as const, label: "Playing" },
 ];
 
-export const LogBody = ({ onDone, onSkip }: SheetBodyProps) => {
+export const LogBody = ({ onDone, onSkip, onDirty }: SheetBodyProps) => {
     const [game, setGame] = useState<PickedGame | null>(null);
     const [shelf, setShelf] = useState<Shelf>("played");
+    useTellDirty(game !== null, onDirty);
     const { create } = useLogMutations();
     const notify = useNotify();
 
@@ -129,7 +131,7 @@ export const RateBody = ({ onDone, onSkip }: SheetBodyProps) => {
     );
 };
 
-export const ReviewBody = ({ onDone, onSkip }: SheetBodyProps) => {
+export const ReviewBody = ({ onDone, onSkip, onDirty }: SheetBodyProps) => {
     const { data, isPending } = useMyShelf("played", { limit: 12 });
     const logs = (data?.data ?? []).flatMap((entry) => {
         const log = logOnShelf(entry, "played");
@@ -138,6 +140,7 @@ export const ReviewBody = ({ onDone, onSkip }: SheetBodyProps) => {
     const [chosen, setChosen] = useState<number | null>(null);
     const log = logs.find((l) => l.id === chosen) ?? logs[0];
     const [body, setBody] = useState("");
+    useTellDirty(body.trim() !== "", onDirty);
     const { saveReview } = useLogMutations();
     const notify = useNotify();
 
@@ -226,13 +229,23 @@ export const ReviewBody = ({ onDone, onSkip }: SheetBodyProps) => {
  * empty place: straight away with a mouse, after a moment's hold by
  * finger, so a swipe still scrolls.
  */
-export const FavouritesBody = ({ onDone, onSkip }: SheetBodyProps) => {
+export const FavouritesBody = ({ onDone, onSkip, onDirty }: SheetBodyProps) => {
     const user = useAuth().user!;
     const { data: current } = useUserFavourites(user.username);
     const [slots, setSlots] = useState<Slots<PickedGame> | null>(null);
     if (slots === null && current)
         setSlots(toSlots<PickedGame>(current, MAX_FAVOURITE_GAMES));
     const places = slots ?? toSlots<PickedGame>([], MAX_FAVOURITE_GAMES);
+    const inOrder = (of: Slots<PickedGame>) =>
+        filled(of)
+            .map((g) => g.id)
+            .join();
+    useTellDirty(
+        !!current &&
+            inOrder(places) !==
+                inOrder(toSlots<PickedGame>(current, MAX_FAVOURITE_GAMES)),
+        onDirty
+    );
     // The place the search fills: the one tapped, or the first gap. With
     // all six filled and none tapped, nowhere, and the search waits.
     const [chosen, setChosen] = useState<number | null>(null);

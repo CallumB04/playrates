@@ -461,6 +461,28 @@ describe("every other page", () => {
     expect(response.headers["cache-control"]).toContain("s-maxage");
   });
 
+  it("never lets the CDN go on showing a member's page once it's stale", async () => {
+    const { app } = buildTestApp({
+      seed: {
+        ...baseSeed(),
+        gameLogs: [buildGameLog()],
+        reviews: [buildReview()],
+      },
+    });
+
+    for (const path of [
+      "/user/devuser",
+      "/user/devuser/reviews",
+      "/review/1",
+    ]) {
+      const response = await request(app).get(path);
+      expect(response.status, path).toBe(200);
+      expect(response.headers["cache-control"], path).toBe(
+        "public, max-age=0, s-maxage=60",
+      );
+    }
+  });
+
   it("asks search engines to leave out someone's own pages", async () => {
     const { app } = buildTestApp({ seed: baseSeed() });
 
@@ -514,6 +536,13 @@ describe("every other page", () => {
 
     expect(response.status).toBe(404);
     expect(response.body.error.code).toBe("not_found");
+  });
+
+  it("sends the old page for parents to its part of the privacy policy", async () => {
+    const { app } = buildTestApp({ seed: baseSeed() });
+    const response = await request(app).get("/parents");
+    expect(response.status).toBe(301);
+    expect(response.headers.location).toBe("/privacy#parents");
   });
 
   /* The app's routes are in App.tsx; a new one there without a page here
@@ -886,6 +915,25 @@ describe("hub pages", () => {
     const html = (await request(app).get("/games/platform/linux")).text;
 
     expect(html).toContain("Games with a Linux release of their own");
+  });
+
+  it("has no page for Game Pass, and lists none for search engines", async () => {
+    const { app } = buildTestApp({
+      seed: {
+        ...hubSeed(),
+        platforms: [
+          buildPlatform({ slug: "linux", display_name: "Linux" }),
+          buildPlatform({ slug: "pc-game-pass", display_name: "Game Pass" }),
+        ],
+      },
+    });
+
+    expect(
+      (await request(app).get("/games/platform/pc-game-pass")).status,
+    ).toBe(404);
+    const map = (await request(app).get("/sitemaps/hubs.xml")).text;
+    expect(map).toContain("/games/platform/linux");
+    expect(map).not.toContain("pc-game-pass");
   });
 
   it("404s a genre, platform or year the site doesn't have", async () => {

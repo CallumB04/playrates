@@ -215,4 +215,15 @@ describe("EditProfilePopup", () => {
             ],
         });
     });
+
+    it("asks before dropping what's been typed", async () => {
+        const { closePopup } = setup();
+        await userEvent.type(screen.getByLabelText("Bio"), "!");
+        await userEvent.click(screen.getByRole("button", { name: "Cancel" }));
+        expect(closePopup).not.toHaveBeenCalled();
+        await userEvent.click(
+            await screen.findByRole("button", { name: "Discard" })
+        );
+        await waitFor(() => expect(closePopup).toHaveBeenCalled());
+    });
 });

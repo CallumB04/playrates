@@ -38,6 +38,9 @@ interface Deps {
 // that an edit shows in a preview the same day.
 const PAGE_CACHE =
   "public, max-age=0, s-maxage=300, stale-while-revalidate=86400";
+/* Someone's own pages carry their words, so a profile made private, or a
+   review deleted, is gone from the CDN within the minute. */
+const MEMBER_CACHE = "public, max-age=0, s-maxage=60";
 const SITEMAP_CACHE = "public, max-age=3600, s-maxage=86400";
 
 const NOT_FOUND: Omit<HeadMeta, "path"> = {
@@ -85,7 +88,7 @@ export const createPagesRouter = ({
   };
 
   const render =
-    (load: (req: Request) => Promise<HeadMeta | null>) =>
+    (load: (req: Request) => Promise<HeadMeta | null>, cache = PAGE_CACHE) =>
     async (req: Request, res: Response) => {
       const html = await template(templateOrigin());
       siteHeaders(res);
@@ -109,7 +112,7 @@ export const createPagesRouter = ({
         return;
       }
 
-      res.setHeader("Cache-Control", PAGE_CACHE);
+      res.setHeader("Cache-Control", cache);
       const page = injectHead(html, buildHead(meta));
       res.send(meta.body ? injectBody(page, buildBody(meta.body)) : page);
     };
@@ -124,13 +127,16 @@ export const createPagesRouter = ({
 
   router.get(
     "/user/:username",
-    render((req) => service.profile(String(req.params.username))),
+    render((req) => service.profile(String(req.params.username)), MEMBER_CACHE),
   );
 
   // Ahead of /:view, which would take "gaming-25" for a view and 404 it.
   router.get(
     "/user/:username/gaming-25",
-    render((req) => service.gaming25(String(req.params.username))),
+    render(
+      (req) => service.gaming25(String(req.params.username)),
+      MEMBER_CACHE,
+    ),
   );
 
   router.get(
@@ -140,16 +146,18 @@ export const createPagesRouter = ({
       return year === null
         ? null
         : service.wrapped(String(req.params.username), year);
-    }),
+    }, MEMBER_CACHE),
   );
 
   // A view of a profile previews as the profile; an unknown one is a 404.
   router.get(
     "/user/:username/:view",
-    render(async (req) =>
-      isProfileView(String(req.params.view))
-        ? service.profile(String(req.params.username))
-        : null,
+    render(
+      async (req) =>
+        isProfileView(String(req.params.view))
+          ? service.profile(String(req.params.username))
+          : null,
+      MEMBER_CACHE,
     ),
   );
 
@@ -158,7 +166,7 @@ export const createPagesRouter = ({
     render(async (req) => {
       const id = numericParam(req.params.id);
       return id === null ? null : service.list(String(req.params.username), id);
-    }),
+    }, MEMBER_CACHE),
   );
 
   // Pages of games chosen one way: a year's best, a genre, a platform,
@@ -208,8 +216,11 @@ export const createPagesRouter = ({
     render(async (req) => {
       const id = numericParam(req.params.id);
       return id === null ? null : service.review(id);
-    }),
+    }, MEMBER_CACHE),
   );
+
+  // A page of its own until v1.2.1.
+  router.get("/parents", (_req, res) => res.redirect(301, "/privacy#parents"));
 
   // A topic for a few days in December 2026, long enough to be in the
   // sitemap.

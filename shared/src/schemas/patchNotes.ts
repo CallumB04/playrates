@@ -46,6 +46,22 @@ export const sortedItems = <T extends { kind: PatchNoteKind }>(
   items: T[],
 ): T[] => groupedItems(items).flatMap((group) => group.items);
 
+/** How many of a release's changes its email shows. */
+export const HIGHLIGHTS = 5;
+
+/** The few to show where there isn't room for them all: the first of each
+ *  kind, new things first, then the second of each, and so on until it's
+ *  full. So a release with one kind of change fills up with that. */
+export const highlightsOf = <T extends { kind: PatchNoteKind }>(
+  items: T[],
+  max = HIGHLIGHTS,
+): T[] =>
+  groupedItems(items)
+    .flatMap((group, k) => group.items.map((item, turn) => ({ item, turn, k })))
+    .sort((a, b) => a.turn - b.turn || a.k - b.k)
+    .slice(0, max)
+    .map(({ item }) => item);
+
 /** A page on the site ("/settings") or anywhere else over https. */
 const LinkSchema = z
   .string()
@@ -137,3 +153,10 @@ export const patchNoteDoc = (note: PatchNote): RichTextDoc =>
       ...paragraphsOf(note.outro).map(paragraph),
     ],
   }) as RichTextDoc;
+
+/** Patch notes written and not yet published. Only admins see one. */
+export interface PatchNoteDraft {
+  id: number;
+  note: PatchNote;
+  updatedAt: string;
+}

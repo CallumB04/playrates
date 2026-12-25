@@ -5,6 +5,7 @@ import type { GamesProvider } from "../../providers/games/GamesProvider.js";
 import type { AdminRepository } from "../admin/admin.repository.js";
 import type { Alerts, JobFailure, JobName } from "../admin/alerts.js";
 import type { EmailService } from "../email/email.service.js";
+import type { FeedbackService } from "../feedback/feedback.service.js";
 import type { ProgressService } from "../progress/progress.service.js";
 import type { GamesRepository } from "./games.repository.js";
 import { refreshTimesToBeat } from "./timeToBeat.js";
@@ -15,6 +16,7 @@ interface Deps {
   provider: GamesProvider;
   repo: GamesRepository;
   progress: Pick<ProgressService, "nudge">;
+  feedback: Pick<FeedbackService, "ask">;
   emails: Pick<EmailService, "sendWishlistReleases" | "reconcileAudience">;
   admin: Pick<AdminRepository, "pruneOldRows">;
   alerts: Pick<Alerts, "jobFailed">;
@@ -36,6 +38,7 @@ export const createCronRouter = ({
   provider,
   repo,
   progress,
+  feedback,
   emails,
   admin,
   alerts,
@@ -124,11 +127,13 @@ export const createCronRouter = ({
     await finish({ audience });
   });
 
-  // Streaks about to go and tasks nearly done, in the inbox once a day.
+  // Streaks about to go and tasks about to end, in the bell once a day,
+  // and the one time a member is asked what they think.
   router.get("/nudges", async (req, res) => {
     const { part, finish } = jobOf(req, res, "nudges");
     const nudged = await part("Streak and task reminders", progress.nudge());
-    await finish({ ...nudged });
+    const asked = await part("Asking for feedback", feedback.ask());
+    await finish({ ...nudged, ...asked });
   });
 
   router.get("/tidy", async (req, res) => {

@@ -8,9 +8,11 @@ import {
   type GameQuery,
   type GameRelated,
   type GameStats,
+  type GameTimeToBeatAnswer,
   type Paginated,
   type Pagination,
 } from "@playrates/shared";
+import { errorText } from "../../lib/errorText.js";
 import { AppError } from "../../lib/AppError.js";
 import { paginate, toRange } from "../../lib/pagination.js";
 import type { GamesProvider } from "../../providers/games/GamesProvider.js";
@@ -64,9 +66,6 @@ export const createGamesService = (
     }
   };
 
-  const errorText = (error: unknown): string =>
-    error instanceof Error ? error.message : String(error);
-
   /** Upserts, and says how many of those were new to the catalogue. */
   const upsertCounting = async (
     external: Awaited<ReturnType<GamesProvider["search"]>>,
@@ -84,38 +83,54 @@ export const createGamesService = (
   const canSeeExplicit = async (callerId?: string): Promise<boolean> =>
     callerId ? (await viewerPrefs(callerId)).showSexualContent : false;
 
+  /* A page is a surface like any other: hiding a game from every listing
+     and then serving it to anyone with the link is not hiding it. Not
+     found rather than forbidden — that a game exists is the thing being
+     withheld. */
+  const requireVisible = async (id: number, callerId?: string) => {
+    const row = await repo.findById(id);
+    if (!row || (row.has_sexual_content && !(await canSeeExplicit(callerId)))) {
+      throw AppError.notFound("Game");
+    }
+    return row;
+  };
+
   return {
     async getById(id: number, callerId?: string): Promise<Game> {
-      const row = await repo.findById(id);
-      if (!row) throw AppError.notFound("Game");
+      const row = await requireVisible(id, callerId);
+      return {
+        ...toGame(row),
+        // Said rather than waited for: IGDB can take seconds to answer.
+        ...(provider.isConfigured && needsTimeToBeat(row)
+          ? { timeToBeatPending: true }
+          : {}),
+      };
+    },
 
-      /* A page is a surface like any other: hiding a game from every listing
-       and then serving it to anyone with the link is not hiding it. Not
-       found rather than forbidden — that a game exists is the thing being
-       withheld. */
-      if (row.has_sexual_content && !(await canSeeExplicit(callerId))) {
-        throw AppError.notFound("Game");
-      }
-
-      // A game the daily job hasn't given times gets them the first time
-      // it's opened, as its pictures do. Without IGDB, or with it down,
-      // the page goes out as it is.
+    /**
+     * One game's times. A game the daily job hasn't given any gets them the
+     * first time it's opened, as its pictures do: IGDB is asked, and the
+     * answer kept. Without IGDB, or with it down, there are none to show.
+     */
+    async timeToBeat(
+      id: number,
+      callerId?: string,
+    ): Promise<GameTimeToBeatAnswer> {
+      const row = await requireVisible(id, callerId);
       if (provider.isConfigured && needsTimeToBeat(row)) {
         try {
           const { filled } = await fillTimesToBeat(provider, repo, [row]);
-          if (filled > 0) return toGame((await repo.findById(id)) ?? row);
+          if (filled > 0) {
+            const after = (await repo.findById(id)) ?? row;
+            return { timeToBeat: toGame(after).timeToBeat ?? null };
+          }
         } catch {
           // Not marked as asked, so the next visit tries again.
         }
       }
-
-      return toGame(row);
+      return { timeToBeat: toGame(row).timeToBeat ?? null };
     },
 
-    /**
-     * Fetches a game from IGDB again and writes it over the row. Failures
-     * are recorded and reported, not thrown: the row keeps what it had.
-     */
     /**
      * The pictures a profile can take from this game. IGDB is asked the
      * first time and the answer kept, so it is asked once a game. An adult
@@ -277,11 +292,11 @@ export const createGamesService = (
       };
     },
 
-    async getStats(gameId: number): Promise<GameStats> {
+    async getStats(gameId: number, callerId?: string): Promise<GameStats> {
       // Alongside the counts, not before them: a bad id still rejects the
       // lot with a 404, one round trip sooner for a good one.
       const [, counts, rating, own] = await Promise.all([
-        this.getById(gameId),
+        requireVisible(gameId, callerId),
         repo.statusCounts(gameId),
         repo.ratingSummary(gameId),
         repo.playratesStats(gameId),

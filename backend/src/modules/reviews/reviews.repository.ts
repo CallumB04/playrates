@@ -1,6 +1,7 @@
 import type { ReviewSort, RichTextDoc } from "@playrates/shared";
 import type { Db } from "../../config/supabase.js";
 import type { ReviewRow } from "../../types/database.types.js";
+import { leaveOut } from "../../lib/leaveOut.js";
 import type { ReactionRepo } from "../../lib/reactions.js";
 import { createReactionRepo } from "../reactions/reactions.repository.js";
 
@@ -38,6 +39,8 @@ export interface ReviewsRepository {
     from: number,
     to: number,
     sort?: ReviewSort,
+    /** Authors whose reviews are left out, and out of the total. */
+    without?: ReadonlySet<string>,
   ): Promise<{ rows: ReviewRowJoined[]; total: number }>;
   listByUser(
     userId: string,
@@ -52,6 +55,7 @@ export interface ReviewsRepository {
     from: number,
     to: number,
     showSexualContent: boolean,
+    without?: ReadonlySet<string>,
   ): Promise<{ rows: ReviewRowJoined[]; total: number }>;
   /** The newest of a user's reviews of a game, for clients that address
    *  reviews by game. */
@@ -79,7 +83,7 @@ export interface ReviewsRepository {
 }
 
 export const createReviewsRepository = (db: Db): ReviewsRepository => ({
-  async listByGame(gameId, viewerId, from, to, sort = "recent") {
+  async listByGame(gameId, viewerId, from, to, sort = "recent", without) {
     let builder = db
       .from(CARDS)
       .select("*", { count: "exact" })
@@ -89,6 +93,9 @@ export const createReviewsRepository = (db: Db): ReviewsRepository => ({
     builder = viewerId
       ? builder.or(`is_public.eq.true,user_id.eq.${viewerId}`)
       : builder.eq("is_public", true);
+
+    const out = leaveOut(without);
+    if (out) builder = builder.not("user_id", "in", out);
 
     // Unrated sorts last both ways: no opinion isn't the lowest one.
     builder =
@@ -128,7 +135,7 @@ export const createReviewsRepository = (db: Db): ReviewsRepository => ({
     return { rows: (data ?? []) as ReviewRowJoined[], total: count ?? 0 };
   },
 
-  async listRecent(from, to, showSexualContent) {
+  async listRecent(from, to, showSexualContent, without) {
     let builder = db
       .from(CARDS)
       .select("*", { count: "exact" })
@@ -139,6 +146,9 @@ export const createReviewsRepository = (db: Db): ReviewsRepository => ({
     if (!showSexualContent) {
       builder = builder.eq("game_has_sexual_content", false);
     }
+
+    const out = leaveOut(without);
+    if (out) builder = builder.not("user_id", "in", out);
 
     const { data, error, count } = await builder
       // id breaks ties, or deep pages repeat and skip rows.

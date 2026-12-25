@@ -168,4 +168,19 @@ describe("ListEditor", () => {
         ).toHaveAttribute("aria-selected", "true");
         expect(screen.getByText("4 of 4 picked.")).toBeInTheDocument();
     });
+
+    it("asks before dropping what's been typed, and not before", async () => {
+        const onClose = vi.fn();
+        renderWithProviders(<ListEditor list={list} onClose={onClose} />);
+        await userEvent.type(screen.getByLabelText("Name"), "!");
+        await userEvent.click(screen.getByRole("button", { name: "Cancel" }));
+        await userEvent.click(
+            await screen.findByRole("button", { name: "Keep editing" })
+        );
+        expect(onClose).not.toHaveBeenCalled();
+
+        await userEvent.type(screen.getByLabelText("Name"), "{Backspace}");
+        await userEvent.click(screen.getByRole("button", { name: "Cancel" }));
+        expect(onClose).toHaveBeenCalled();
+    });
 });

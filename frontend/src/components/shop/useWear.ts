@@ -1,4 +1,4 @@
-import { ApiError } from "../../api";
+import { memberMessage } from "../../lib/errorMessage";
 import { useAuth } from "../../contexts/AuthContext";
 import { useNotify } from "../../contexts/NotificationContext";
 import { useProgress, useSetStyle } from "../../hooks/queries/useProgress";
@@ -12,10 +12,7 @@ export const useWear = () => {
     const setStyle = useSetStyle();
     const notify = useNotify();
     const failed = (error: unknown) =>
-        notify(
-            error instanceof ApiError ? error.message : "Couldn’t change that",
-            "error"
-        );
+        notify(memberMessage(error, "Couldn’t change that"), "error");
 
     const wearing = (item: string): boolean | null => {
         const look = lookOf(item);

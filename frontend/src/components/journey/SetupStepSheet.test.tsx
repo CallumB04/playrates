@@ -397,9 +397,7 @@ describe("SetupStepSheet", () => {
             )
         );
         const onClose = open("friend");
-        expect(
-            await screen.findByText("Most in common")
-        ).toBeInTheDocument();
+        expect(await screen.findByText("Most in common")).toBeInTheDocument();
         expect(screen.getByText("4 games in common")).toBeInTheDocument();
         await userEvent.click(screen.getByRole("link", { name: /halcyon/ }));
         expect(onClose).toHaveBeenCalled();
@@ -414,5 +412,33 @@ describe("SetupStepSheet", () => {
             "href",
             "/community"
         );
+    });
+
+    it("asks before Skip drops a bio half written", async () => {
+        const onClose = open("bio");
+        await userEvent.type(screen.getByLabelText("Bio"), "Souls games");
+        await userEvent.click(
+            screen.getByRole("button", { name: "Skip for now" })
+        );
+        expect(
+            await screen.findByRole("dialog", { name: "Discard your changes?" })
+        ).toBeInTheDocument();
+        expect(onClose).not.toHaveBeenCalled();
+    });
+
+    it("asks before dropping a review half written", async () => {
+        const onClose = open("review");
+        await userEvent.type(
+            await screen.findByLabelText(
+                "Your review of The Witcher 3: Wild Hunt"
+            ),
+            "good"
+        );
+        await userEvent.keyboard("{Escape}");
+        await userEvent.click(
+            await screen.findByRole("button", { name: "Discard" })
+        );
+        await waitFor(() => expect(onClose).toHaveBeenCalled());
+        expect(writes).toEqual([]);
     });
 });

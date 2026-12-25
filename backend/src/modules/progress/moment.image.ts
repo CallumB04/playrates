@@ -3,6 +3,7 @@ import type { IconNode } from "lucide";
 import {
   coverData,
   el,
+  heading,
   host,
   loadFonts,
   toPng,
@@ -244,7 +245,7 @@ export const renderMoment = async (moment: MomentSource): Promise<Buffer> => {
           { fontSize: 26, fontWeight: 700, color: SOFT },
           moment.eyebrow,
         ),
-        signature(44),
+        signature(37),
       ],
     ),
     el(
@@ -270,9 +271,7 @@ export const renderMoment = async (moment: MomentSource): Promise<Buffer> => {
             maxWidth: 940,
             textAlign: "center",
             justifyContent: "center",
-            fontSize: headlineSize(moment.headline),
-            fontWeight: 800,
-            letterSpacing: -2,
+            ...heading(headlineSize(moment.headline)),
             lineHeight: 1.05,
             color: TEXT,
           },

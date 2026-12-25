@@ -41,8 +41,8 @@ const ListVisibilitySelect = ({ list }: { list: GameListDetail }) => {
             }`}
             disabled={update.isPending}
             menuClassName="w-64"
-            // Grown, not the glyph: the pill stays small and a thumb still finds it.
-            triggerClassName="relative inline-flex cursor-pointer items-center gap-1 rounded-full bg-surface-sunken px-2 py-0.5 text-label-sm text-content-secondary lift hover:bg-surface-hover hover:text-content before:absolute before:-inset-x-1 before:-inset-y-3.5 before:content-[''] focus-visible:outline-2 focus-visible:outline-brand disabled:cursor-default"
+            // Grown, not the glyph: the control stays small and a thumb still finds it.
+            triggerClassName="relative inline-flex cursor-pointer items-center gap-1 rounded-xs bg-surface-sunken px-2 py-0.5 text-label-sm text-content-secondary lift hover:bg-surface-hover hover:text-content before:absolute before:-inset-x-1 before:-inset-y-3.5 before:content-[''] focus-visible:outline-2 focus-visible:outline-brand disabled:cursor-default"
             renderTrigger={(selected) => {
                 const Icon = selected?.icon ?? Globe;
                 return (

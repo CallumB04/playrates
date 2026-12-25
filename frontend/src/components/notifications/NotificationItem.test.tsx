@@ -1,8 +1,16 @@
 import { describe, expect, it, vi } from "vitest";
-import { fireEvent, screen, waitFor, within } from "@testing-library/react";
+import {
+    act,
+    fireEvent,
+    renderHook,
+    screen,
+    waitFor,
+    within,
+} from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
 import type { AppNotification } from "@playrates/shared";
+import { closeFeedback, useFeedbackBox } from "../../lib/feedbackBox";
 import { server } from "../../test/msw/server";
 import { renderWithProviders } from "../../test/renderWithProviders";
 import { buildFriendEdge, buildProfile } from "../../test/msw/handlers";
@@ -283,6 +291,38 @@ describe("NotificationItem", () => {
         expect(link).toHaveTextContent("2 of 3");
     });
 
+    it("says a day is left for the week's or the month's tasks", () => {
+        for (const [period, word] of [
+            ["week", "weekly"],
+            ["month", "monthly"],
+        ]) {
+            const { unmount } = renderItem({
+                ...welcome(),
+                kind: "tasks_ending",
+                period,
+                done: 1,
+                total: 3,
+                endsAt: "2026-11-01T23:59:59Z",
+            } as AppNotification);
+            const link = screen.getByRole("link", {
+                name: new RegExp(`1 day left to complete your ${word} tasks`),
+            });
+            expect(link).toHaveAttribute("href", "/progress");
+            expect(link).toHaveTextContent("1 of 3 done");
+            unmount();
+        }
+    });
+
+    it("opens the feedback box from the ask", async () => {
+        renderItem({ ...welcome(), kind: "feedback_ask" } as AppNotification);
+        const box = renderHook(() => useFeedbackBox());
+        await userEvent.click(
+            screen.getByRole("button", { name: "Send feedback" })
+        );
+        expect(box.result.current).not.toBeNull();
+        act(() => closeFeedback());
+    });
+
     it("sends a ready Wrapped to the reader's own year", () => {
         renderItem({
             ...welcome(),
@@ -290,7 +330,9 @@ describe("NotificationItem", () => {
             year: 2026,
         } as AppNotification);
         expect(
-            screen.getByRole("link", { name: /PlayRates Wrapped 2026 is ready/ })
+            screen.getByRole("link", {
+                name: /PlayRates Wrapped 2026 is ready/,
+            })
         ).toHaveAttribute("href", "/user/devuser/wrapped/2026");
     });
 

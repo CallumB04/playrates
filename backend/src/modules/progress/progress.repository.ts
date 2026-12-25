@@ -1,4 +1,4 @@
-import type { QuestSwap, SourceCounts } from "@playrates/shared";
+import type { QuestSwap, SourceCounts, TaskFacts } from "@playrates/shared";
 import type { Db } from "../../config/supabase.js";
 import { allPages } from "../../lib/allPages.js";
 import type { ProfileRow } from "../../types/database.types.js";
@@ -48,7 +48,14 @@ export interface OwnedBackgroundRow {
   cover_url: string | null;
 }
 
-/** One member the daily job might nudge, as nudge_candidates reads them. */
+/** What suits a member, as task_facts reads it. */
+export interface TaskFactsRow extends Omit<TaskFacts, "newcomer"> {
+  joinedAt: string;
+  /** Periods that began before this keep the old tasks. */
+  newFrom: string;
+}
+
+/** One member the daily job might nudge, as nudge_members reads them. */
 export interface NudgeCandidate {
   userId: string;
   timezone: string;
@@ -56,11 +63,11 @@ export interface NudgeCandidate {
   weeks: string[];
   shields: string[];
   spare: number;
-  /** This week's and month's ledger by source, and the weeks before each. */
+  /** This week's and month's counts by source. */
   weekCounts: SourceCounts;
   monthCounts: SourceCounts;
-  weekHabits: SourceCounts;
-  monthHabits: SourceCounts;
+  /** The tasks they were dealt, by period. */
+  deals: Record<string, string[]>;
   /** Swaps made this week, under the week's key. */
   swaps: (QuestSwap & { period: string })[];
 }
@@ -108,7 +115,9 @@ export interface ProgressRepository {
   /** Mondays, in the member's zone, of the weeks with something done. */
   weeks(userId: string): Promise<string[]>;
   shieldsUsed(userId: string): Promise<string[]>;
-  recordShield(userId: string, week: string): Promise<void>;
+  /** Spends a bought shield on a missed week. False when the week was
+   *  covered already, by another request perhaps, or there was none. */
+  spendShield(userId: string, week: string): Promise<boolean>;
   badges(userId: string): Promise<BadgeRow[]>;
   unlockBadge(userId: string, badge: string, metal: number): Promise<void>;
   markBadgesSeen(
@@ -133,8 +142,8 @@ export interface ProgressRepository {
   paidTokenKeys(userId: string, keys: string[]): Promise<Set<string>>;
   /** The XP already awarded under each of these keys that has been. */
   xpAwarded(userId: string, keys: string[]): Promise<Map<string, number>>;
-  /** Ledger rows per source between two instants, less any taken back. */
-  countSources(
+  /** What was done between two instants, by the sources tasks count. */
+  countTasks(
     userId: string,
     from: string,
     to: string,
@@ -146,8 +155,6 @@ export interface ProgressRepository {
   shopItems(): Promise<ShopItemRow[]>;
   /** Throws BuyError when refused. */
   buy(userId: string, item: string): Promise<{ tokens: number; owned: number }>;
-  /** False when there was none to use. */
-  useItem(userId: string, item: string): Promise<boolean>;
   /** True the first time only: the free picture for reaching the level. */
   grantBackgroundCredit(userId: string): Promise<boolean>;
   /** Throws BuyError when refused. */
@@ -173,6 +180,12 @@ export interface ProgressRepository {
     recipientId: string,
     item: string,
   ): Promise<{ tokens: number; cost: number }>;
+  taskFacts(userId: string): Promise<TaskFactsRow>;
+  /** The tasks dealt for a period, or null before any are. */
+  taskDeal(userId: string, period: string): Promise<string[] | null>;
+  /** Keeps a deal and gives back what's kept, which is another request's if
+   *  it got there first. */
+  keepDeal(userId: string, period: string, quests: string[]): Promise<string[]>;
   /** The swaps made in a period. */
   swaps(userId: string, period: string): Promise<QuestSwap[]>;
   /** False when the period has had its swap already. */
@@ -183,7 +196,7 @@ export interface ProgressRepository {
     quest: string,
   ): Promise<boolean>;
   /** Members seen since `since`, with what the nudges are decided from. */
-  nudgeCandidates(since: string, now: string): Promise<NudgeCandidate[]>;
+  nudgeMembers(since: string, now: string): Promise<NudgeCandidate[]>;
   rules(): Promise<RuleRow[]>;
   xpSince(userIds: string[], since: string): Promise<Map<string, number>>;
   /** Public profiles by XP since a moment (or ever, with null), the viewer
@@ -254,12 +267,8 @@ export const createProgressRepository = (db: Db): ProgressRepository => {
       return ((data ?? []) as { week: string }[]).map((r) => r.week);
     },
 
-    async recordShield(userId, week) {
-      const { error } = await db
-        .from("streak_shields_used")
-        .upsert({ user_id: userId, week }, { ignoreDuplicates: true });
-      if (error) throw error;
-    },
+    spendShield: (userId, week) =>
+      rpc<boolean>("spend_streak_shield", { p_user: userId, p_week: week }),
 
     async badges(userId) {
       const { data, error } = await db
@@ -349,35 +358,26 @@ export const createProgressRepository = (db: Db): ProgressRepository => {
       );
     },
 
-    async countSources(userId, from, to) {
-      const { data, error } = await db
-        .from("xp_events")
-        .select("source, revoked:data->revoked")
-        .eq("user_id", userId)
-        .gte("created_at", from)
-        .lt("created_at", to);
-      if (error) throw error;
-      const counts: Record<string, number> = {};
-      for (const { source, revoked } of (data ?? []) as {
-        source: string;
-        revoked: unknown;
-      }[]) {
-        if (revoked) continue;
-        counts[source] = (counts[source] ?? 0) + 1;
-      }
-      return counts;
-    },
+    countTasks: (userId, from, to) =>
+      rpc<Record<string, number>>("count_task_sources", {
+        p_user: userId,
+        p_from: from,
+        p_to: to,
+      }),
 
     async unseenXp(userId, afterId) {
-      const { data, error } = await db
-        .from("xp_events")
-        .select("id, source, xp")
-        .eq("user_id", userId)
-        .gt("id", afterId)
-        .gt("xp", 0)
-        .order("id");
-      if (error) throw error;
-      return (data ?? []) as XpGainRow[];
+      return allPages(async (first, last) => {
+        const { data, error } = await db
+          .from("xp_events")
+          .select("id, source, xp")
+          .eq("user_id", userId)
+          .gt("id", afterId)
+          .gt("xp", 0)
+          .order("id")
+          .range(first, last);
+        if (error) throw error;
+        return (data ?? []) as XpGainRow[];
+      });
     },
 
     async setSeenXp(userId, upToId) {
@@ -434,18 +434,6 @@ export const createProgressRepository = (db: Db): ProgressRepository => {
         throw error;
       }
       return data as { tokens: number; owned: number };
-    },
-
-    async useItem(userId, item) {
-      const { error } = await db.rpc("use_item", {
-        p_user: userId,
-        p_item: item,
-      });
-      if (error) {
-        if (error.message.includes("none_left")) return false;
-        throw error;
-      }
-      return true;
     },
 
     grantBackgroundCredit: (userId) =>
@@ -585,6 +573,46 @@ export const createProgressRepository = (db: Db): ProgressRepository => {
       }));
     },
 
+    async taskFacts(userId) {
+      const [row] = await rpc<
+        {
+          unrated: number;
+          rated: number;
+          unsaid: number;
+          playing: number;
+          mastered: boolean;
+          shared: boolean;
+          friends: number;
+          joined_at: string;
+          new_from: string;
+        }[]
+      >("task_facts", { p_user: userId });
+      const { joined_at, new_from, ...counts } = row!;
+      return { ...counts, joinedAt: joined_at, newFrom: new_from };
+    },
+
+    async taskDeal(userId, period) {
+      const { data, error } = await db
+        .from("task_deals")
+        .select("quests")
+        .eq("user_id", userId)
+        .eq("period", period)
+        .maybeSingle();
+      if (error) throw error;
+      return (data as { quests: string[] } | null)?.quests ?? null;
+    },
+
+    async keepDeal(userId, period, quests) {
+      const { error } = await db
+        .from("task_deals")
+        .upsert(
+          { user_id: userId, period, quests },
+          { onConflict: "user_id,period", ignoreDuplicates: true },
+        );
+      if (error) throw error;
+      return (await this.taskDeal(userId, period)) ?? quests;
+    },
+
     async swaps(userId, period) {
       const { data, error } = await db
         .from("task_swaps")
@@ -605,7 +633,7 @@ export const createProgressRepository = (db: Db): ProgressRepository => {
       throw error;
     },
 
-    async nudgeCandidates(since, now) {
+    async nudgeMembers(since, now) {
       type CandidateRow = {
         user_id: string;
         timezone: string;
@@ -614,14 +642,13 @@ export const createProgressRepository = (db: Db): ProgressRepository => {
         spare: number;
         week_counts: SourceCounts;
         month_counts: SourceCounts;
-        week_habits: SourceCounts;
-        month_habits: SourceCounts;
+        deals: Record<string, string[]>;
         swaps: (QuestSwap & { period: string })[];
       };
       // Every member, not the first thousand: a response stops at 1000 rows.
       const rows = await allPages(async (from, to) => {
         const { data, error } = await db
-          .rpc("nudge_candidates", { p_since: since, p_now: now })
+          .rpc("nudge_members", { p_since: since, p_now: now })
           .order("user_id")
           .range(from, to);
         if (error) throw error;
@@ -635,8 +662,7 @@ export const createProgressRepository = (db: Db): ProgressRepository => {
         spare: Number(r.spare),
         weekCounts: r.week_counts ?? {},
         monthCounts: r.month_counts ?? {},
-        weekHabits: r.week_habits ?? {},
-        monthHabits: r.month_habits ?? {},
+        deals: r.deals ?? {},
         swaps: r.swaps ?? [],
       }));
     },

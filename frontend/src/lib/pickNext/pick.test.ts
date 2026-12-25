@@ -80,6 +80,12 @@ describe("reelOf", () => {
         }
     });
 
+    it("repeats no cover in the first few, before a screen has gone by", () => {
+        const pool = Array.from({ length: 10 }, (_, i) => game(i + 1));
+        const reel = reelOf(pool, pool[0]!, 6, 0, () => 0);
+        expect(reel.map((c) => c.game.id)).toEqual([2, 3, 4, 5, 6, 2, 1]);
+    });
+
     it("is just the pick when there's nothing else", () => {
         const only = game(1);
         expect(reelOf([only], only, 10, 3)).toEqual([only]);

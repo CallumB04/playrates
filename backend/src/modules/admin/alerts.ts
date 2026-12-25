@@ -1,4 +1,5 @@
 import type { ErrorSink } from "../../config/errorSink.js";
+import { errorText } from "../../lib/errorText.js";
 import type { Logger } from "../../lib/logger.js";
 import type { EmailSender } from "../email/email.sender.js";
 import type { EmailRepository } from "../email/email.repository.js";
@@ -42,9 +43,6 @@ export const JOB_NAMES = {
 } as const;
 
 export type JobName = keyof typeof JOB_NAMES;
-
-const messageOf = (error: unknown): string =>
-  error instanceof Error ? error.message : String(error);
 
 export const createAlerts = ({
   admin,
@@ -105,7 +103,7 @@ export const createAlerts = ({
           code: "job_failed",
           method: "CRON",
           path: `/cron/${job}`,
-          message: `${JOB_NAMES[job]}, ${part}: ${messageOf(error)}`,
+          message: `${JOB_NAMES[job]}, ${part}: ${errorText(error)}`,
           requestId: null,
           userId: null,
           stack: error instanceof Error ? (error.stack ?? null) : null,
@@ -117,7 +115,7 @@ export const createAlerts = ({
           job: JOB_NAMES[job],
           failures: failures.map((f) => ({
             part: f.part,
-            message: messageOf(f.error),
+            message: errorText(f.error),
           })),
         });
       } catch (error) {

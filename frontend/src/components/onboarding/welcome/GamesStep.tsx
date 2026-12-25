@@ -249,7 +249,13 @@ const filtersFor = (typed: string): GameListFilters => ({
  * ones already played and mark any still on the go. An empty shelf is the
  * hardest place to start, and these are the likeliest to have been played.
  */
-const GamesStep = ({ titleId, preview, onNext, onLeave }: StepProps) => {
+const GamesStep = ({
+    titleId,
+    preview,
+    onNext,
+    onSkip,
+    onLeave,
+}: StepProps) => {
     /* The most logged to start with; a search for anything else. A pick
        stays picked as the search changes. */
     const [search, setSearch] = useState("");
@@ -356,7 +362,7 @@ const GamesStep = ({ titleId, preview, onNext, onLeave }: StepProps) => {
             setSkipAsked(true);
             return;
         }
-        onNext();
+        onSkip();
     };
 
     const games = `${formatCount(picked.length)} ${plural(picked.length, "game")}`;

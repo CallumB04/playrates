@@ -11,7 +11,7 @@ const External = ({ href, children }: { href: string; children: string }) => (
 );
 
 /* When the substance of this page changes, move the date. */
-const UPDATED = "2026-12-10";
+const UPDATED = "2026-12-25";
 
 const PrivacyPage = () => (
     <ProsePage
@@ -26,27 +26,30 @@ const PrivacyPage = () => (
             and the games you log. It uses that to run the site and for nothing
             else. There are no ads or tracking cookies, and nothing is sold. You
             can download everything or delete your account from{" "}
-            <Link to="/settings">Settings</Link> whenever you like.
+            <Link to="/settings">Settings</Link> whenever you like. If your
+            child has an account, there’s a <a href="#parents">part for parents</a>{" "}
+            further down.
         </p>
 
-        <h2>Who I am</h2>
+        <h2>Who we are</h2>
         <p>
-            PlayRates is run by me, Callum Burgoyne, as an individual in the UK.
-            I’m the data controller for this site, which is the legal way of
-            saying I decide what happens to your information and I’m the one
-            responsible for it. You can reach me at <Email />.
+            PlayRates is run by Callum Burgoyne, an individual in the UK, who is
+            the data controller for this site. That’s the legal way of saying
+            who decides what happens to your information and is responsible for
+            it. “We” on this page means PlayRates. You can reach us at{" "}
+            <Email />.
         </p>
 
-        <h2>What I store</h2>
+        <h2>What we store</h2>
         <h3>When you make an account</h3>
         <ul>
             <li>
                 Your email address and a password. The password is stored as a
-                hash by Supabase, so I never see it.
+                hash by Supabase, so we never see it.
             </li>
             <li>
                 If you log in with Google or Discord instead, no password. That
-                service tells me your email address and your account ID there.
+                service tells us your email address and your account ID there.
                 It also sends your name and profile picture, which Supabase
                 keeps with your log-in record, but PlayRates doesn’t use them:
                 your username and picture are the ones you choose here.
@@ -69,7 +72,7 @@ const PrivacyPage = () => (
                 Which emails you want. Account emails, like password resets,
                 always send. The others, about friend requests, replies,
                 reactions and loves, gifts and invites, wishlist release days,
-                streak and task reminders and news, you can turn on or off one
+                streak reminders and news, you can turn on or off one
                 by one in{" "}
                 <Link to="/settings?section=emails">Settings</Link> or with the
                 link at the bottom of any email. Reminders are off unless you
@@ -96,6 +99,10 @@ const PrivacyPage = () => (
             </li>
             <li>Reports you send about other people’s posts.</li>
             <li>
+                Feedback you send: your score, your message and the page you
+                were on. Only we see it, and we might email you back about it.
+            </li>
+            <li>
                 Your picks for who wins at events like awards nights. Only the
                 total for each nominee is shown to anyone else.
             </li>
@@ -121,20 +128,25 @@ const PrivacyPage = () => (
                 Settings hides both.
             </li>
             <li>
-                Which days you used the site. I use this to count active users.
+                Which days you used the site. We use this to count active users.
+            </li>
+            <li>
+                Which steps of the welcome you open when you join, and whether
+                you continue or skip, so we can see where people get stuck. Not
+                what you type.
             </li>
             <li>
                 An activity log of things like new logs, reviews and posts,
-                which I use to keep an eye on the site. It includes your
+                which we use to keep an eye on the site. It includes your
                 username and short excerpts of what you post.
             </li>
             <li>
                 Searches that had to look beyond the PlayRates catalogue, along
-                with your account ID, so I can see what brings new games in.
+                with your account ID, so we can see what brings new games in.
             </li>
             <li>
                 If something breaks while you’re using the site, a record of the
-                error with your account ID and the page you were on, so I can
+                error with your account ID and the page you were on, so we can
                 fix it. For an error in your browser, it also notes which
                 browser and which version of PlayRates it was.
             </li>
@@ -145,13 +157,13 @@ const PrivacyPage = () => (
             </li>
         </ul>
         <p>
-            I don’t keep your IP address in the database, and I only have your
+            We don’t keep your IP address in the database, and we only have your
             date of birth if you add it.
         </p>
 
         <h2>Why, and the legal part</h2>
         <p>
-            Data protection law asks me to name a lawful basis for everything I
+            Data protection law asks us to name a lawful basis for everything we
             do with your data. In plain terms:
         </p>
         <ul>
@@ -163,24 +175,24 @@ const PrivacyPage = () => (
             <li>
                 <strong>Keeping the site working and safe</strong> (legitimate
                 interests). Error records, the activity log, rate limits and
-                handling reports. I need these to fix problems and deal with
+                handling reports. We need these to fix problems and deal with
                 abuse.
             </li>
             <li>
                 <strong>Knowing roughly how the site is used</strong>{" "}
                 (legitimate interests). Active days, search records and Vercel’s
-                visit counts, which only ever turn into totals on my admin
+                visit counts, which only ever turn into totals on our admin
                 dashboard.
             </li>
         </ul>
         <p>
-            I don’t use your data for advertising or profiling, and no decisions
+            We don’t use your data for advertising or profiling, and no decisions
             about you are made automatically.
         </p>
 
         <h2>Who else handles it</h2>
         <p>
-            Four companies help run PlayRates. They process data for me and only
+            Four companies help run PlayRates. They process data for us and only
             for that:
         </p>
         <ul>
@@ -209,7 +221,7 @@ const PrivacyPage = () => (
             </li>
         </ul>
         <p>
-            A couple of others see a little about your visit without me passing
+            A couple of others see a little about your visit without us passing
             anything on:
         </p>
         <ul>
@@ -220,7 +232,7 @@ const PrivacyPage = () => (
             </li>
             <li>
                 <strong>IGDB</strong>, which Twitch runs, supplies game details.
-                When a search needs to look beyond the PlayRates catalogue, my
+                When a search needs to look beyond the PlayRates catalogue, our
                 server sends IGDB the search words, with nothing that identifies
                 you.
             </li>
@@ -236,7 +248,7 @@ const PrivacyPage = () => (
                 your browser, under its own privacy policy.
             </li>
             <li>
-                <strong>Steam</strong>, if you import from it. My server sends
+                <strong>Steam</strong>, if you import from it. Our server sends
                 Steam your profile ID to get your list of games and your
                 achievements in them.
             </li>
@@ -249,8 +261,8 @@ const PrivacyPage = () => (
             </li>
         </ul>
         <p>
-            I don’t sell your data or share it with anyone else, unless the law
-            makes me.
+            We don’t sell your data or share it with anyone else, unless the law
+            makes us.
         </p>
 
         <h2>Data outside the UK</h2>
@@ -261,15 +273,15 @@ const PrivacyPage = () => (
             processing agreements.
         </p>
 
-        <h2>How long I keep it</h2>
+        <h2>How long we keep it</h2>
         <p>
             Everything tied to your account stays until you delete the account.
             When you do:
         </p>
         <ul>
             <li>
-                Your profile, picture, logs, reviews, votes, friendships and
-                notifications are deleted straight away.
+                Your profile, picture, logs, reviews, votes, friendships,
+                notifications and feedback are deleted straight away.
             </li>
             <li>
                 Your entries in the activity log are deleted, and your search
@@ -280,10 +292,10 @@ const PrivacyPage = () => (
                 conversations around them still make sense, but your name comes
                 off them and they show as from a deleted account. If you want
                 them gone as well, delete them before you close your account, or
-                email me.
+                email us.
             </li>
             <li>
-                Reports you sent stay, without your name on them, so I still
+                Reports you sent stay, without your name on them, so we still
                 know what was reported.
             </li>
         </ul>
@@ -308,30 +320,30 @@ const PrivacyPage = () => (
             <li>
                 <strong>Correct it</strong>. You can change most of it yourself
                 in Settings or on your profile. For anything you can’t, email
-                me.
+                us.
             </li>
             <li>
                 <strong>Delete it</strong> with Delete account in Settings. It’s
                 immediate and can’t be undone.
             </li>
             <li>
-                <strong>Object</strong> to, or ask me to limit, anything I do on
+                <strong>Object</strong> to, or ask us to limit, anything we do on
                 the basis of legitimate interests.
             </li>
         </ul>
         <p>
-            For any of these, email <Email />. I’ll reply within a month, which
-            is the legal limit, and usually much sooner. I may ask you to write
-            from the address on your account so I know it’s you.
+            For any of these, email <Email />. We’ll reply within a month, which
+            is the legal limit, and usually much sooner. We may ask you to write
+            from the address on your account so we know it’s you.
         </p>
         <p>
-            If you’re unhappy with how I’ve handled your data, you can complain
+            If you’re unhappy with how we’ve handled your data, you can complain
             to the{" "}
             <External href="https://ico.org.uk/make-a-complaint/">
                 Information Commissioner’s Office
             </External>
             . If you live in the EU, you can go to your local data protection
-            authority instead. I’d like the chance to put it right first,
+            authority instead. We’d like the chance to put it right first,
             though.
         </p>
 
@@ -383,15 +395,51 @@ const PrivacyPage = () => (
             browser. There are no advertising scripts.
         </p>
 
-        <h2>Children</h2>
+        <h2 id="parents">For parents</h2>
         <p>
-            You need to be 13 or older to make an account. If you think someone
-            under 13 has signed up, email me and I’ll delete the account.
+            You need to be 13 or older to make an account. If someone under 13
+            has signed up, email us and we’ll delete the account.
+        </p>
+        <h3>Who can see their profile</h3>
+        <p>
+            When they join, PlayRates asks who should see their profile:
+            everyone, only their friends, or only them. It starts on friends.
+            Their username and picture always show; their games, reviews, lists
+            and friends follow that choice. They can change it any time in
+            Settings, under Privacy, along with whether they show as online and
+            whether their name appears on leaderboards.
+        </p>
+        <p>
+            Their first name is hidden unless they choose to show it, and their
+            age starts out shown only to friends. Threads and replies in the
+            community are public, so anyone can read those.
+        </p>
+        <h3>Who can contact them</h3>
+        <p>
+            There are no private messages on PlayRates. Members talk in public
+            threads about games, and can be friends. Your child can choose who
+            may send them a friend request (everyone, friends of friends, or
+            nobody), and can decline one without the other person being told.
+        </p>
+        <p>
+            They can block anyone from the button on that person’s profile.
+            Neither of them then sees the other’s threads, replies or reactions,
+            and neither can send the other anything. Anything that breaks the
+            rules can be reported from the Report button, including someone who
+            seems to be under 13. If you’re worried about something on the site,
+            email us a link to it.
+        </p>
+        <h3>The games they see</h3>
+        <p>
+            Games with sexual content stay hidden unless a member turns them on
+            and confirms they’re 18 or over. The games suggested when they first
+            join leave out anything rated for adults (ESRB Mature or PEGI 18),
+            and each game’s page shows its age ratings where they’re known.
         </p>
 
         <h2>Changes to this policy</h2>
         <p>
-            If I change this policy in a way that matters, I’ll say so on the
+            If we change this policy in a way that matters, we’ll say so on the
             site before it takes effect. The date at the top shows when it last
             changed.
         </p>

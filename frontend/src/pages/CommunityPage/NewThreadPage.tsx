@@ -38,6 +38,7 @@ import { categoryPath, threadPath } from "../../components/community/paths";
 import SubmitHint from "../../components/community/SubmitHint";
 import HouseRules from "../../components/community/HouseRules";
 import { topicCover } from "../../components/community/subjectArt";
+import { memberMessage } from "../../lib/errorMessage";
 import { cn } from "../../lib/cn";
 import SegmentedChoice from "../../components/ui/SegmentedChoice";
 
@@ -190,12 +191,7 @@ const NewThreadPage = () => {
             clearThreadDraft();
             navigate(threadPath(created.thread.id), { replace: true });
         } catch (error) {
-            notify(
-                error instanceof Error
-                    ? error.message
-                    : "That thread didn’t post",
-                "error"
-            );
+            notify(memberMessage(error, "That thread didn’t post"), "error");
         }
     };
 

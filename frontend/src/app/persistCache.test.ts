@@ -1,5 +1,9 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { QueryClient } from "@tanstack/react-query";
+import {
+    onlineManager,
+    QueryClient,
+    QueryObserver,
+} from "@tanstack/react-query";
 import {
     persistCache,
     restoreCache,
@@ -51,6 +55,21 @@ describe("saving what was seen", () => {
         );
         expect(keys).toHaveLength(2);
         expect(saved()).toMatchObject({ userId: "u-1", buster: "build-1" });
+    });
+
+    it("never keeps a change that was waiting to be sent", async () => {
+        const client = seen();
+        onlineManager.setOnline(false);
+        void client
+            .getMutationCache()
+            .build(client, { mutationFn: async () => {} })
+            .execute(undefined);
+        await vi.waitFor(() => expect(client.isMutating()).toBe(1));
+
+        const { store, saved } = memory();
+        await saveCache(client, store, whose);
+        onlineManager.setOnline(true);
+        expect(saved()!.state.mutations).toEqual([]);
     });
 
     it("clears it rather than saving, once nobody is signed in", async () => {
@@ -179,6 +198,45 @@ describe("persistCache", () => {
         });
         client.setQueryData(["profiles", "me"], { username: "tester" });
         await vi.waitFor(() => expect(store.set).toHaveBeenCalled());
+        stop();
+    });
+
+    const started = async (whoseNow: () => { userId: string | null }) => {
+        const { store, saved } = memory();
+        const client = seen();
+        const stop = persistCache(client, {
+            store,
+            whose: () => ({ ...whoseNow(), buster: "build-1" }),
+            delay: 1,
+        });
+        client.setQueryData(["profiles", "me"], { username: "tester" });
+        await vi.waitFor(() => expect(saved()).toBeDefined());
+        return { client, store, saved, stop };
+    };
+
+    it("empties the copy when signing out clears the cache", async () => {
+        let userId: string | null = "u-1";
+        const { client, saved, stop } = await started(() => ({ userId }));
+
+        userId = null;
+        client.clear();
+        await vi.waitFor(() => expect(saved()).toBeUndefined());
+        stop();
+    });
+
+    it("leaves the copy alone when a page only looks at what's there", async () => {
+        const { client, store, stop } = await started(() => ({
+            userId: "u-1",
+        }));
+        vi.mocked(store.set).mockClear();
+
+        const unwatch = new QueryObserver(client, {
+            queryKey: ["profiles", "me"],
+            queryFn: () => new Promise(() => {}),
+        }).subscribe(() => {});
+        await new Promise((resolve) => setTimeout(resolve, 20));
+        expect(store.set).not.toHaveBeenCalled();
+        unwatch();
         stop();
     });
 });

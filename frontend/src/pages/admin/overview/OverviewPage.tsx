@@ -25,6 +25,7 @@ import { bucketLabel, RANGE_LABELS } from "../lib/adminFormat";
 import { addedIn, runningTotal } from "../lib/plot";
 import { Change } from "./Change";
 import InsightCard from "./InsightCard";
+import Joining from "./Joining";
 import NeedsYou from "./NeedsYou";
 import Staying from "./Staying";
 import { LogsPopup, RepliesPopup, ReviewsPopup } from "./popups/ActivityPopups";
@@ -437,6 +438,7 @@ const OverviewPage = () => {
                             {more && (
                                 <div className="flex flex-col gap-10 pt-2">
                                     <Leaders range={range} open={setOpen} />
+                                    <Joining range={range} />
                                     <Staying range={range} />
                                 </div>
                             )}

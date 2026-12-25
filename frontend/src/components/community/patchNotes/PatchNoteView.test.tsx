@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { screen, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { renderWithProviders } from "../../../test/renderWithProviders";
 import PatchNoteView from "./PatchNoteView";
 
@@ -51,5 +52,32 @@ describe("PatchNoteView", () => {
         expect(
             screen.getByRole("link", { name: "hello@playrates.app" })
         ).toHaveAttribute("href", "mailto:hello@playrates.app");
+    });
+
+    it("opens a long small release on its first few, saying what's kept back", async () => {
+        const fixes = Array.from({ length: 9 }, (_, i) => ({
+            kind: "fix" as const,
+            text: `Fix ${i}`,
+            link: null,
+        }));
+        renderWithProviders(
+            <PatchNoteView
+                note={{
+                    title: "v1.2.1",
+                    intro: null,
+                    items: fixes,
+                    outro: null,
+                }}
+                size="small"
+            />
+        );
+        expect(screen.getAllByRole("listitem")).toHaveLength(4);
+        await userEvent.click(
+            screen.getByRole("button", { name: /Show 5 more/ })
+        );
+        expect(screen.getAllByRole("listitem")).toHaveLength(9);
+        expect(
+            screen.getByRole("button", { name: /Show less/ })
+        ).toHaveAttribute("aria-expanded", "true");
     });
 });

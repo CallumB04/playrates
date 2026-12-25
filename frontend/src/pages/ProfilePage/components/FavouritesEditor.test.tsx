@@ -71,4 +71,22 @@ describe("FavouritesEditor", () => {
         );
         expect(screen.getByText(/That’s six/)).toBeInTheDocument();
     });
+
+    it("asks before losing a new order, and not when nothing's moved", async () => {
+        const { onClose, user } = setup();
+        await user.click(
+            screen.getByRole("button", { name: "Move Game 3 up" })
+        );
+        await user.click(screen.getByRole("button", { name: "Cancel" }));
+        await user.click(
+            await screen.findByRole("button", { name: "Keep editing" })
+        );
+        expect(onClose).not.toHaveBeenCalled();
+
+        await user.click(
+            screen.getByRole("button", { name: "Move Game 3 down" })
+        );
+        await user.click(screen.getByRole("button", { name: "Cancel" }));
+        expect(onClose).toHaveBeenCalled();
+    });
 });

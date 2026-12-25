@@ -10,9 +10,11 @@ export const queryKeys = {
         all: ["games"] as const,
         list: (filters: Record<string, unknown>) =>
             ["games", "list", filters] as const,
+        upcoming: ["games", "upcoming"] as const,
         byId: (id: number) => ["games", id] as const,
         stats: (id: number) => ["games", id, "stats"] as const,
         related: (id: number) => ["games", id, "related"] as const,
+        timeToBeat: (id: number) => ["games", id, "timeToBeat"] as const,
         backdrops: (id: number) => ["games", id, "backdrops"] as const,
         search: (term: string) => ["games", "search", term] as const,
         /* Its own key: the masthead search asks for three, and sharing a
@@ -178,13 +180,20 @@ export const queryKeys = {
         patchNotes: ["community", "patch-notes"] as const,
         games: (limit: number) => ["community", "games", limit] as const,
         latest: (limit: number) => ["community", "latest", limit] as const,
+        anyThread: ["community", "thread"] as const,
         thread: (id: number) => ["community", "thread", id] as const,
+        /** Opened at one message, or from the start. */
+        threadFrom: (id: number, around: number | null) =>
+            ["community", "thread", id, { around }] as const,
     },
 
     admin: {
         all: ["admin"] as const,
         overview: (range: string) => ["admin", "overview", range] as const,
         progress: ["admin", "progress"] as const,
+        welcome: (range: string) => ["admin", "welcome", range] as const,
+        welcomePath: (id: string) => ["admin", "welcome", "path", id] as const,
+        patchNoteDrafts: ["admin", "patch-note-drafts"] as const,
         staying: (range: string) => ["admin", "staying", range] as const,
         metric: (metric: string, range: string) =>
             ["admin", "metric", metric, range] as const,
@@ -217,6 +226,8 @@ export const queryKeys = {
         health: ["admin", "health"] as const,
         errors: ["admin", "errors"] as const,
         clientErrors: ["admin", "client-errors"] as const,
+        feedback: (query: object) => ["admin", "feedback", query] as const,
+        feedbackSummary: ["admin", "feedback", "summary"] as const,
         reports: (status: string, page: number) =>
             ["admin", "reports", status, page] as const,
     },

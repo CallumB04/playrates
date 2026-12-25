@@ -470,7 +470,6 @@ export interface IgdbUsage {
   lastError: string | null;
 }
 
-export const PULL_WINDOWS = [7, 30, 90] as const;
 export const PULL_MAX_PAGES = 5;
 /** IGDB's page size ceiling, and what each pull page asks for. */
 export const PULL_PAGE_SIZE = 500;
@@ -767,6 +766,8 @@ export interface AdminHealth {
 export interface AdminAttention {
   /** Reports still open. */
   reports: number;
+  /** Feedback nobody has read. Absent from an API older than it. */
+  feedback?: number;
   /** Errors kept in the last 24 hours. */
   serverErrors: number;
   clientErrors: number;

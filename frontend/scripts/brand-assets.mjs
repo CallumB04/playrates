@@ -1,19 +1,26 @@
 /**
- * Draws the logo and every picture the site hands to other apps: the
- * favicon, the home-screen icons, the link-preview card, and the avatars and
- * banners uploaded by hand to TikTok, Discord and the rest. Run it after
- * changing the logo, the motto or the palette, and commit what it writes to
- * public/ and marketing/brand/.
+ * Draws every picture the site hands to other apps: the favicon, the
+ * home-screen icons and the link-preview card. The logo itself lives in
+ * shared/src/brand.ts. Run it (with shared built) after changing the logo,
+ * the motto or the palette, and commit what it writes to public/. What's
+ * uploaded by hand to TikTok, Discord and the rest is the brand kit,
+ * marketing/brand/, which has its own build (source/build.sh).
  *
  *   npm run brand-assets -w frontend
  */
-import { mkdir, readFile, writeFile } from "node:fs/promises";
+import { readFile, writeFile } from "node:fs/promises";
 import { createRequire } from "node:module";
 import { fileURLToPath } from "node:url";
 import path from "node:path";
 import satori from "satori";
 import { Resvg } from "@resvg/resvg-js";
 import sharp from "sharp";
+import {
+    LOGO_COLOURS,
+    LOGO_MARK,
+    LOGO_WORDMARK,
+    logoSvg,
+} from "@playrates/shared";
 // The API's own unpacker: satori's draws every letter as a box with the
 // fflate the security override pins. Node runs the TypeScript as it is.
 import { woffToSfnt } from "../../backend/src/lib/woff.ts";
@@ -21,36 +28,35 @@ import { woffToSfnt } from "../../backend/src/lib/woff.ts";
 const require = createRequire(import.meta.url);
 const here = path.dirname(fileURLToPath(import.meta.url));
 const publicDir = path.join(here, "../public");
-const brandDir = path.join(here, "../../marketing/brand");
 
-// Vellum's own values (src/styles/theme.css). A picture can't read tokens.
+// The site's own values (src/styles/theme.css). A picture can't read tokens.
 const INK = "#0f0e12";
 const IRIS = "#6a44f0";
-const IRIS_LIGHT = "#8f74ff";
-const IRIS_DEEP = "#4a2bc4";
-const EMBER = "#ff8438";
 const TEXT = "#f4f2f8";
-const TEXT_SOFT = "#b9b3c7";
-const TEXT_MUTED = "#7d778b";
 // The shared pictures' softer greys, which read on art as well as on ink.
 const SOFT = "#cfc9da";
 const MUTED = "#9a94a8";
+const GOLD = LOGO_COLOURS.purple.dot;
 
 const MOTTO = "A single home for all your games";
 
-const font = async (weight) =>
-    woffToSfnt(
+const font = async (name, id, weight) => ({
+    name,
+    weight,
+    style: "normal",
+    data: woffToSfnt(
         await readFile(
             require.resolve(
-                `@fontsource/geist/files/geist-latin-${weight}-normal.woff`
+                `@fontsource/${id}/files/${id}-latin-${weight}-normal.woff`
             )
         )
-    );
-const fonts = [
-    { name: "Geist", data: await font(500), weight: 500, style: "normal" },
-    { name: "Geist", data: await font(700), weight: 700, style: "normal" },
-    { name: "Geist", data: await font(800), weight: 800, style: "normal" },
-];
+    ),
+});
+const fonts = await Promise.all([
+    font("Geist", "geist", 500),
+    font("Readex Pro", "readex-pro", 400),
+    font("Readex Pro", "readex-pro", 700),
+]);
 
 // Satori lays out with flexbox only, so every box says so.
 const el = (type, style, children) => ({
@@ -63,71 +69,68 @@ const svgOf = (tree, width, height) => satori(tree, { width, height, fonts });
 const png = (svg, width) =>
     new Resvg(svg, { fitTo: { mode: "width", value: width } }).render().asPng();
 
+const dataUri = (svg) =>
+    `data:image/svg+xml;base64,${Buffer.from(svg).toString("base64")}`;
+
+const img = (svg, width, height, style = {}) => ({
+    type: "img",
+    props: { src: dataUri(svg), width, height, style },
+});
+
+const svgDoc = (width, height, inner) =>
+    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${width} ${height}" width="${width}" height="${height}">${inner}</svg>`;
+
+/** The mark with its top left corner here, this tall. No `dot` leaves the
+ *  ring empty. */
+const ring = (x, y, height, body, dot) => {
+    const { x: cx, y: cy, r } = LOGO_MARK.dot;
+    return (
+        `<g transform="translate(${x} ${y}) scale(${height / LOGO_MARK.height})">` +
+        `<path fill="${body}" d="${LOGO_MARK.ring}"/>` +
+        (dot ? `<circle cx="${cx}" cy="${cy}" r="${r}" fill="${dot}"/>` : "") +
+        `</g>`
+    );
+};
+const ringWidth = (height) => (height * LOGO_MARK.width) / LOGO_MARK.height;
+
 /**
- * The mark: "PR." in heavy Geist on an iris gradient, lit from the top left,
- * the full stop in ember. `scale` shrinks the letters inside the square for
- * the crops that cut into it (a maskable icon's circle); `radius` rounds the
- * square for the places nothing else will round it.
+ * The app icon: the mark in white on the brand purple, its dot gold. `scale`
+ * is how much of the square's height it takes, smaller for the crops that
+ * cut into it; `radius` rounds the square, as a share of its side, for the
+ * places nothing else will round it.
  */
-const markTree = (size, { scale = 1, radius = 0 } = {}) => {
-    const type = size * 0.48 * scale;
-    return el(
-        "div",
-        {
-            width: size,
-            height: size,
-            position: "relative",
-            alignItems: "center",
-            justifyContent: "center",
-            borderRadius: radius,
-            overflow: "hidden",
-            backgroundImage: `linear-gradient(140deg, ${IRIS_LIGHT} 0%, ${IRIS} 50%, ${IRIS_DEEP} 100%)`,
-        },
-        [
-            el(
-                "div",
-                {
-                    position: "absolute",
-                    top: 0,
-                    left: 0,
-                    width: size,
-                    height: size,
-                    backgroundImage:
-                        "radial-gradient(ellipse at 18% 8%, rgba(255,255,255,0.22) 0%, rgba(255,255,255,0) 55%)",
-                },
-                []
-            ),
-            el(
-                "div",
-                {
-                    // The dot weighs the word to the left; this sets it back.
-                    marginLeft: type * 0.14,
-                    fontFamily: "Geist",
-                    fontWeight: 800,
-                    fontSize: type,
-                    lineHeight: 1,
-                    letterSpacing: type * -0.06,
-                    color: "#ffffff",
-                    textShadow: `0 ${size * 0.009}px ${size * 0.028}px rgba(24,8,70,0.35)`,
-                },
-                [
-                    "PR",
-                    el("span", { color: EMBER, marginLeft: type * 0.01 }, "."),
-                ]
-            ),
-        ]
+const icon = (size, { scale = 0.62, radius = 0 } = {}) => {
+    const height = size * scale;
+    // The stem weighs the P to the left; this sets it back.
+    const x = (size - ringWidth(height)) / 2 + size * 0.008;
+    return svgDoc(
+        size,
+        size,
+        `<rect width="${size}" height="${size}" rx="${size * radius}" fill="${IRIS}"/>` +
+            ring(x, (size - height) / 2, height, "#ffffff", GOLD)
     );
 };
 
-const mark = (size, options) => svgOf(markTree(size, options), size, size);
+// Drawn on a 32 grid rather than scaled down, so its edges stay sharp in a
+// tab strip.
+const favicon = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><title>PlayRates</title><rect width="32" height="32" rx="7.5" fill="${IRIS}"/><path fill="#fff" d="M6 28V14A10 10 0 1 1 16 24V19A5 5 0 1 0 11 14V28Z"/><circle cx="16" cy="14" r="2.5" fill="${GOLD}"/></svg>`;
+// At 16 the ring blurs, so it's drawn again with every edge on a whole
+// pixel, its dot a square of four.
+const favicon16 = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16"><rect width="16" height="16" rx="3.5" fill="${IRIS}"/><path fill="#fff" d="M4 14V6A4 4 0 1 1 8 10V8A2 2 0 1 0 6 6V14Z"/><rect x="7" y="5" width="2" height="2" fill="${GOLD}"/></svg>`;
 
-/* favicon.svg is square: a bookmark bar or tab strip shows it as drawn, and
-   the footer, the preview card and the TikTok slides round it themselves. */
-const favicon = await mark(64);
-
-/** PNG-in-ICO, which every browser that still asks for an .ico can read. */
-const ico = (sizes) => {
-    const images = sizes.map((size) => png(favicon, size));
+/** PNG-in-ICO, which every browser that still asks for an .ico can read.
+ *  Each is drawn large and brought down, which keeps the small ones crisp. */
+const ico = async (sizes) => {
+    const images = await Promise.all(
+        sizes.map((size) =>
+            sharp(Buffer.from(size === 16 ? favicon16 : favicon), {
+                density: 72 * 8,
+            })
+                .resize(size)
+                .png()
+                .toBuffer()
+        )
+    );
     const header = Buffer.alloc(6 + 16 * images.length);
     header.writeUInt16LE(1, 2);
     header.writeUInt16LE(images.length, 4);
@@ -145,44 +148,15 @@ const ico = (sizes) => {
     return Buffer.concat([header, ...images]);
 };
 
-const dataUri = (svg) =>
-    `data:image/svg+xml;base64,${Buffer.from(svg).toString("base64")}`;
-
-/** The mark beside the name, for anywhere the name isn't already written. */
-const lockupTree = (height, color) =>
-    el("div", { alignItems: "center", gap: height * 0.32 }, [
-        {
-            type: "img",
-            props: {
-                src: dataUri(favicon),
-                width: height,
-                height,
-                style: { borderRadius: height * 0.23 },
-            },
-        },
-        el(
-            "div",
-            {
-                fontFamily: "Geist",
-                fontSize: height * 0.86,
-                fontWeight: 700,
-                letterSpacing: height * -0.03,
-                lineHeight: 1,
-                color,
-            },
-            "PlayRates"
-        ),
-    ]);
-
-const lockup = (color) => svgOf(lockupTree(200, color), 1100, 200);
-
-// The night page with the brand's light falling on it, as the site wears it.
-const night = {
-    backgroundColor: INK,
-    backgroundImage: [
-        `radial-gradient(circle at 12% 0%, ${IRIS}66 0%, transparent 55%)`,
-        `radial-gradient(circle at 100% 100%, ${EMBER}26 0%, transparent 45%)`,
-    ].join(", "),
+/** The wordmark as a node, its ring this tall. */
+const wordmark = (height, ground, style) => {
+    const unit = height / LOGO_MARK.height;
+    return img(
+        logoSvg("wordmark", ground),
+        LOGO_WORDMARK.width * unit,
+        LOGO_WORDMARK.height * unit,
+        style
+    );
 };
 
 // The default card's wall: well-loved covers anyone would know, on
@@ -313,7 +287,13 @@ const card = async () => {
                     src: await wallGround(width, height),
                     width,
                     height,
-                    style: { position: "absolute", left: 0, top: 0, width, height },
+                    style: {
+                        position: "absolute",
+                        left: 0,
+                        top: 0,
+                        width,
+                        height,
+                    },
                 },
             },
             el(
@@ -328,36 +308,27 @@ const card = async () => {
                     justifyContent: "space-between",
                 },
                 [
-                    el("div", { alignItems: "center", gap: 12 }, [
-                        {
-                            type: "img",
-                            props: {
-                                src: dataUri(favicon),
-                                width: 44,
-                                height: 44,
-                                style: { borderRadius: 44 * 0.24 },
-                            },
-                        },
-                        el(
-                            "div",
-                            { fontSize: 27, fontWeight: 700 },
-                            "PlayRates"
-                        ),
-                    ]),
+                    wordmark(46, "dark"),
                     el("div", { flexDirection: "column", gap: 18 }, [
                         el(
                             "div",
                             {
-                                fontSize: 70,
-                                fontWeight: 800,
-                                letterSpacing: -2.5,
-                                lineHeight: 1.02,
+                                fontFamily: "Readex Pro",
+                                fontSize: 68,
+                                fontWeight: 700,
+                                letterSpacing: -2,
+                                lineHeight: 1.06,
                             },
                             MOTTO
                         ),
                         el(
                             "div",
-                            { fontSize: 28, fontWeight: 500, color: SOFT },
+                            {
+                                maxWidth: 500,
+                                fontSize: 28,
+                                fontWeight: 500,
+                                color: SOFT,
+                            },
                             "Log what you play, rate it, and see what friends are into."
                         ),
                     ]),
@@ -374,53 +345,18 @@ const card = async () => {
 };
 const ogCard = await card();
 
-/**
- * A profile or server banner: the lockup and the address in the middle, on
- * the night page. `markHeight` sizes the lockup; everything that matters
- * stays inside the middle of the picture, where every app's crop keeps it.
- */
-const banner = async (width, height, markHeight) => {
-    const tree = el(
-        "div",
-        {
-            width,
-            height,
-            flexDirection: "column",
-            alignItems: "center",
-            justifyContent: "center",
-            gap: markHeight * 0.4,
-            ...night,
-            fontFamily: "Geist",
-        },
-        [
-            lockupTree(markHeight, TEXT),
-            el(
-                "div",
-                {
-                    fontSize: markHeight * 0.3,
-                    fontWeight: 500,
-                    color: TEXT_SOFT,
-                    letterSpacing: markHeight * -0.004,
-                },
-                "playrates.app"
-            ),
-        ]
-    );
-    return png(await svgOf(tree, width, height), width);
-};
-
 const site = {
     "favicon.svg": Buffer.from(favicon),
-    "favicon.ico": ico([16, 32, 48]),
+    "favicon.ico": await ico([16, 32, 48]),
     // iOS rounds it itself and wants no transparency.
-    "apple-touch-icon.png": png(await mark(180), 180),
+    "apple-touch-icon.png": png(icon(180), 180),
     // An installed app's icon sits on a desktop with nothing to round it.
-    "icon-192.png": png(await mark(192, { radius: 40 }), 192),
-    "icon-512.png": png(await mark(512, { radius: 106 }), 512),
-    // Cropped to a circle or a squircle by the phone: the letters keep to the middle.
-    "icon-maskable-512.png": png(await mark(512, { scale: 0.7 }), 512),
+    "icon-192.png": png(icon(192, { radius: 0.21 }), 192),
+    "icon-512.png": png(icon(512, { radius: 0.21 }), 512),
+    // Cropped to a circle or a squircle by the phone: the mark keeps to the middle.
+    "icon-maskable-512.png": png(icon(512, { scale: 0.48 }), 512),
     // Square and opaque, for search engines' logo slots (Organization in index.html).
-    "logo.png": png(await mark(512), 512),
+    "logo.png": png(icon(512), 512),
     // The JPEG is what pages name: the covers and grain come to near a
     // megabyte as a PNG, past what some apps will show in a preview. The
     // PNG stays for whatever still names it.
@@ -433,27 +369,4 @@ const site = {
 for (const [name, data] of Object.entries(site)) {
     await writeFile(path.join(publicDir, name), data);
     console.log(`wrote public/${name} (${Math.round(data.length / 1024)} KB)`);
-}
-
-// Not served by the site; uploaded by hand. Every size is the platform's own.
-const kit = {
-    // TikTok, Discord, Instagram, YouTube and X all crop it to a circle.
-    "avatar.png": png(await mark(1080), 1080),
-    "logo.svg": Buffer.from(await mark(1080)),
-    "logo-rounded.png": png(await mark(1024, { radius: 230 }), 1024),
-    "lockup-on-dark.png": png(await lockup(TEXT), 2200),
-    "lockup-on-light.png": png(await lockup(INK), 2200),
-    "discord-banner.png": await banner(960, 540, 110),
-    "x-header.png": await banner(1500, 500, 110),
-    // YouTube shows only the middle 1546x423 on every screen.
-    "youtube-banner.png": await banner(2560, 1440, 150),
-    "portfolio-banner.png": await banner(2800, 400, 136),
-};
-
-await mkdir(brandDir, { recursive: true });
-for (const [name, data] of Object.entries(kit)) {
-    await writeFile(path.join(brandDir, name), data);
-    console.log(
-        `wrote marketing/brand/${name} (${Math.round(data.length / 1024)} KB)`
-    );
 }

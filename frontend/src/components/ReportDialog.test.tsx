@@ -42,7 +42,7 @@ describe("ReportDialog", () => {
 
         await userEvent.click(screen.getByLabelText("Bullying or harassment"));
         await userEvent.type(
-            screen.getByLabelText("Anything else I should know?"),
+            screen.getByLabelText("Anything else we should know?"),
             "  Third time this week  "
         );
         await userEvent.click(
@@ -110,6 +110,19 @@ describe("ReportDialog", () => {
 
         expect(
             await screen.findByText(/Couldn’t send that report/)
+        ).toBeInTheDocument();
+        expect(onClose).not.toHaveBeenCalled();
+    });
+
+    it("asks before dropping a report half written", async () => {
+        const onClose = vi.fn();
+        renderWithProviders(
+            <ReportDialog targetType="review" targetId={7} onClose={onClose} />
+        );
+        await userEvent.click(screen.getByLabelText("Spam or advertising"));
+        await userEvent.click(screen.getByRole("button", { name: "Cancel" }));
+        expect(
+            await screen.findByRole("dialog", { name: "Discard your report?" })
         ).toBeInTheDocument();
         expect(onClose).not.toHaveBeenCalled();
     });

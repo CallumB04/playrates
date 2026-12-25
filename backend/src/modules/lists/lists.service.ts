@@ -17,6 +17,7 @@ import {
   type VoteResult,
 } from "@playrates/shared";
 import { AppError } from "../../lib/AppError.js";
+import type { BlocksRepository } from "../friends/blocks.repository.js";
 import type { FriendsRepository } from "../friends/friends.repository.js";
 import type { GamesRepository } from "../games/games.repository.js";
 import { toGame, type GameRowWithPlatforms } from "../games/games.mapper.js";
@@ -77,7 +78,21 @@ export const createListsService = (
   /** Where a new list starts when its owner doesn't say: their profile's
    *  own setting, never wider. */
   ownerVisibility: (userId: string) => Promise<ProfileVisibility>,
+  blocks: Pick<BlocksRepository, "hiddenFrom">,
 ) => {
+  /** Public lists, less those of anyone blocked either way round. */
+  const publicCards = async (
+    query: PageQuery,
+    viewerId?: string,
+    ids?: number[],
+  ): Promise<CardPage> => {
+    const hidden = viewerId
+      ? await blocks.hiddenFrom(viewerId)
+      : new Set<string>();
+    const { rows, total } = await repo.publicCards(query, ids, hidden);
+    return { rows: rows.filter((row) => !hidden.has(row.user_id)), total };
+  };
+
   const isFriend = async (ownerId: string, viewerId?: string) =>
     !!viewerId &&
     viewerId !== ownerId &&
@@ -254,15 +269,16 @@ export const createListsService = (
     /** Public lists on public profiles, the most upvoted first. */
     async popular(query: Omit<PageQuery, "sort">, viewerId?: string) {
       const full = { ...query, sort: "popular" as const };
-      return page(await repo.publicCards(full), full, viewerId);
+      return page(await publicCards(full, viewerId), full, viewerId);
     },
 
     /** The public lists a game is in, the most upvoted first. */
     async forGame(gameId: number, limit: number, viewerId?: string) {
       const ids = await repo.listIdsWithGame(gameId);
       if (ids.length === 0) return [];
-      const { rows } = await repo.publicCards(
+      const { rows } = await publicCards(
         { sort: "popular", page: 1, limit },
+        viewerId,
         ids,
       );
       return summaries(rows, viewerId);

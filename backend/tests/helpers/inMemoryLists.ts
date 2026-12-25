@@ -103,13 +103,14 @@ export const createInMemoryLists = (state: InMemoryState): ListsRepository => {
         query,
       );
     },
-    async publicCards(query, ids) {
+    async publicCards(query, ids, without) {
       return pageOf(
         cards().filter(
           (c) =>
             c.visibility === "everyone" &&
             c.owner_visibility === "everyone" &&
-            (!ids || ids.includes(c.id)),
+            (!ids || ids.includes(c.id)) &&
+            !without?.has(c.user_id),
         ),
         query,
       );

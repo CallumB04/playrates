@@ -10,6 +10,7 @@ import {
   type EmailStats,
   type UnsubscribeStatus,
 } from "@playrates/shared";
+import { errorText } from "../../lib/errorText.js";
 import { AppError } from "../../lib/AppError.js";
 import type { Defer } from "../../lib/afterResponse.js";
 import type { Logger } from "../../lib/logger.js";
@@ -23,6 +24,7 @@ import {
   groupWishlistReleases,
   planReconcile,
 } from "./email.events.js";
+import type { GamesRepository } from "../games/games.repository.js";
 import type { EmailRepository, NewEmailMessage } from "./email.repository.js";
 import { emailStatsStart, toEmailStats } from "./email.stats.js";
 import {
@@ -81,6 +83,7 @@ export type NewsContent =
 export interface EmailServiceDeps {
   repo: EmailRepository;
   profiles: Pick<ProfilesRepository, "findById">;
+  games: Pick<GamesRepository, "findByIds">;
   sender: EmailSender;
   /** Null where there is no Resend segment: the local stack, tests. */
   audience: NewsAudience | null;
@@ -113,9 +116,6 @@ interface Queued extends Outgoing {
 /** What a log row can say beyond who, what and how it went. */
 type LogExtra = Pick<NewEmailMessage, "resendId" | "broadcastId" | "detail">;
 
-const errorText = (error: unknown) =>
-  error instanceof Error ? error.message : String(error);
-
 const byRef = (items: Queued[]): Map<string, Queued[]> => {
   const groups = new Map<string, Queued[]>();
   for (const item of items) {
@@ -134,6 +134,7 @@ const renderNews = (content: NewsContent, links: EmailLinks): RenderedEmail =>
 export const createEmailService = ({
   repo,
   profiles,
+  games,
   sender,
   audience,
   activity,
@@ -142,6 +143,20 @@ export const createEmailService = ({
   defer,
 }: EmailServiceDeps) => {
   const settingsUrl = `${settings.site}/settings?section=emails`;
+
+  /** A scene from the game, for the email about someone's review of it: its
+   *  banner, never the link preview's art, which is often a logo. A game with
+   *  sexual content keeps to its cover, as an inbox is read anywhere, and an
+   *  email is never held up for a picture. */
+  const sceneFrom = async (gameId: number): Promise<string | null> => {
+    try {
+      const [game] = await games.findByIds([gameId]);
+      return game && !game.has_sexual_content ? game.banner_url : null;
+    } catch (error) {
+      logger.warn({ err: error }, "email: no art for a game");
+      return null;
+    }
+  };
 
   /** A member's links and one-click headers for a scope. Null without a
    *  signing secret: nothing goes out that can't be stopped. */
@@ -378,9 +393,15 @@ export const createEmailService = ({
       const actor = draft.actorId
         ? await profiles.findById(draft.actorId)
         : null;
+      const data = draft.data ?? {};
+      const gameId = Number(data.gameId);
+      const art =
+        draft.kind === "review_upvote_milestone" && gameId
+          ? await sceneFrom(gameId)
+          : null;
       const email = eventEmail(
         draft.kind,
-        draft.data ?? {},
+        art ? { ...data, artUrl: art } : data,
         { username: member.username, avatar_url: null },
         actor,
         target.links,
@@ -505,7 +526,7 @@ export const createEmailService = ({
       );
 
       let sent = 0;
-      for (const kind of ["streak_at_risk", "task_nearly_done"] as const) {
+      for (const kind of ["streak_at_risk"] as const) {
         const items: Queued[] = [];
         for (const draft of wanted) {
           const member = members.get(draft.userId);

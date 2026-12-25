@@ -541,6 +541,58 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"feedback": {
+                  Row: {
+                    "created_at": string,"id": number,"kind": string | null,"message": string | null,"page": string | null,"rating": number | null,"read_at": string | null,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"id"?: never,"kind"?: string | null,"message"?: string | null,"page"?: string | null,"rating"?: number | null,"read_at"?: string | null,"user_id": string
+                  }
+                  Update: {
+                    "created_at"?: string,"id"?: never,"kind"?: string | null,"message"?: string | null,"page"?: string | null,"rating"?: number | null,"read_at"?: string | null,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "feedback_user_id_fkey"
+      columns: ["user_id"]
+isOneToOne: false
+      referencedRelation: "admin_user_directory"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "feedback_user_id_fkey"
+      columns: ["user_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"feedback_asks": {
+                  Row: {
+                    "asked_at": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "asked_at"?: string,"user_id": string
+                  }
+                  Update: {
+                    "asked_at"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "feedback_asks_user_id_fkey"
+      columns: ["user_id"]
+isOneToOne: true
+      referencedRelation: "admin_user_directory"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "feedback_asks_user_id_fkey"
+      columns: ["user_id"]
+isOneToOne: true
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"friendships": {
                   Row: {
                     "created_at": string,"requested_by": string,"status": string,"updated_at": string,"user_a_id": string,"user_b_id": string
@@ -1025,6 +1077,20 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"patch_note_drafts": {
+                  Row: {
+                    "created_at": string,"id": number,"note": NonNullable<Json>,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"id"?: never,"note": NonNullable<Json>,"updated_at"?: string
+                  }
+                  Update: {
+                    "created_at"?: string,"id"?: never,"note"?: NonNullable<Json>,"updated_at"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
                 },"platform_systems": {
                   Row: {
                     "display_name": string,"platform_slug": string,"slug": string,"sort_order": number
@@ -1331,6 +1397,32 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"task_deals": {
+                  Row: {
+                    "dealt_at": string,"period": string,"quests": (string)[],"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "dealt_at"?: string,"period": string,"quests": (string)[],"user_id": string
+                  }
+                  Update: {
+                    "dealt_at"?: string,"period"?: string,"quests"?: (string)[],"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "task_deals_user_id_fkey"
+      columns: ["user_id"]
+isOneToOne: false
+      referencedRelation: "admin_user_directory"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "task_deals_user_id_fkey"
+      columns: ["user_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"task_swaps": {
                   Row: {
                     "period": string,"quest": string,"slot": number,"swapped_at": string,"user_id": string
@@ -1531,6 +1623,32 @@ isOneToOne: false
       referencedColumns: ["id"]
     },{
       foreignKeyName: "user_items_user_id_fkey"
+      columns: ["user_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"welcome_events": {
+                  Row: {
+                    "action": string,"created_at": string,"id": number,"step": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "action": string,"created_at"?: string,"id"?: never,"step": string,"user_id": string
+                  }
+                  Update: {
+                    "action"?: string,"created_at"?: string,"id"?: never,"step"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "welcome_events_user_id_fkey"
+      columns: ["user_id"]
+isOneToOne: false
+      referencedRelation: "admin_user_directory"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "welcome_events_user_id_fkey"
       columns: ["user_id"]
 isOneToOne: false
       referencedRelation: "profiles"
@@ -1752,7 +1870,7 @@ isOneToOne: false
                   ]
                 },"friend_activity": {
                   Row: {
-                    "actor_accent": string,"actor_avatar_url": string | null,"actor_last_seen_at": string,"actor_username": string,"game_cover_url": string | null,"game_has_sexual_content": boolean,"game_id": number,"game_title": string,"hours_played": number | null,"log_id": number,"played_status": string | null,"rating": number | null,"status": string,"system_slug": string | null,"updated_at": string,"user_id": string,"viewer_id": string | null
+                    "actor_accent": string,"actor_avatar_url": string | null,"actor_last_seen_at": string | null,"actor_username": string,"game_cover_url": string | null,"game_has_sexual_content": boolean,"game_id": number,"game_title": string,"hours_played": number | null,"log_id": number,"played_status": string | null,"rating": number | null,"status": string,"system_slug": string | null,"updated_at": string,"user_id": string,"viewer_id": string | null
                   }
                   ComputedFields: never
                   Relationships: [
@@ -1969,6 +2087,12 @@ isOneToOne: false
 "admin_totals":
 { Args: Record<PropertyKey, never>; Returns: Json
                            },
+"admin_welcome":
+{ Args: { "p_from": string,"p_to": string }; Returns: Json
+                           },
+"admin_welcome_path":
+{ Args: { "p_user": string }; Returns: Json
+                           },
 "award_leaderboard":
 { Args: { "p_event": number,"p_per_tier": number,"p_tiers": number }; Returns: {
               "called": number,"players": number,"user_id": string,"voters": number
@@ -2048,6 +2172,12 @@ isOneToOne: false
 "count_system_games":
 { Args: { "p_genre": string,"p_include_sexual": boolean,"p_released_after"?: string,"p_released_until"?: string,"p_system": string }; Returns: number
                            },
+"count_task_sources":
+{ Args: { "p_from": string,"p_to": string,"p_user": string }; Returns: Json
+                           },
+"count_xp_sources":
+{ Args: { "p_from": string,"p_to": string,"p_user": string }; Returns: Json
+                           },
 "create_community_thread":
 { Args: { "p_author_id": string,"p_body": Json,"p_game_id": number,"p_subject_kind": string,"p_title": string }; Returns: number
                            },
@@ -2061,6 +2191,12 @@ isOneToOne: false
                            },
 "erase_account_traces":
 { Args: { "p_id": string }; Returns: undefined
+                           },
+"feedback_ask_members":
+{ Args: { "p_limit"?: number,"p_now"?: string }; Returns: string[]
+                           },
+"feedback_summary":
+{ Args: { "p_weeks"?: number }; Returns: Json
                            },
 "game_acclaim":
 { Args: { "p_critic_score": number,"p_rating_count": number }; Returns: number
@@ -2118,6 +2254,11 @@ isOneToOne: false
               "month_counts": Json,"month_habits": Json,"shields": (string)[],"spare": number,"swaps": Json,"timezone": string,"user_id": string,"week_counts": Json,"week_habits": Json,"weeks": (string)[]
             }[]
                            },
+"nudge_members":
+{ Args: { "p_now"?: string,"p_since": string }; Returns: {
+              "deals": Json,"month_counts": Json,"shields": (string)[],"spare": number,"swaps": Json,"timezone": string,"user_id": string,"week_counts": Json,"weeks": (string)[]
+            }[]
+                           },
 "open_daily_chest":
 { Args: { "p_day": string,"p_step": number,"p_tokens": number,"p_user": string }; Returns: {
               "day": string,"fresh": boolean,"step": number,"tokens": number
@@ -2142,9 +2283,6 @@ isOneToOne: false
                            },
 "purge_unlinked_games":
 { Args: { "p_limit": number }; Returns: number
-                           },
-"raise_notifications_once":
-{ Args: { "p_rows": Json }; Returns: number
                            },
 "raise_notifications_once_new":
 { Args: { "p_rows": Json }; Returns: {
@@ -2215,6 +2353,35 @@ isOneToOne: false
               "accent": string,"avatar_url": string,"bio": string,"game_ids": (number)[],"id": string,"last_seen_at": string,"shared": number,"username": string
             }[]
                            },
+"shelf_rollups":
+{ Args: { "p_common"?: string,"p_genres"?: (string)[],"p_status"?: string,"p_systems"?: (string)[],"p_title"?: string,"p_user": string }; Returns: {
+              "completion": number | null,
+"ending_rank": number | null,
+"first_added_at": string | null,
+"game_avg_rating": number | null,
+"game_critic_score": number | null,
+"game_id": number,
+"game_release_date": string | null,
+"game_time_to_beat": number | null,
+"game_title": string,
+"hours_played": number | null,
+"hours_to_beat": number | null,
+"hype": number | null,
+"last_played": string | null,
+"latest_log_id": number | null,
+"log_count": number | null,
+"played_endings": (string)[] | null,
+"rating": number | null,
+"statuses": (string)[] | null,
+"updated_at": string | null,
+"user_id": string
+            }[]
+                          SetofOptions: {
+        from: "*"
+        to: "game_log_rollups"
+        isOneToOne: false
+        isSetofReturn: true
+      } },
 "showcase_hype_counts":
 { Args: { "p_event": number }; Returns: {
               "hype": number,"reveal_id": number
@@ -2231,9 +2398,17 @@ isOneToOne: false
 "sitemap_games":
 { Args: { "p_limit": number,"p_offset": number }; Returns: Json
                            },
+"spend_streak_shield":
+{ Args: { "p_user": string,"p_week": string }; Returns: boolean
+                           },
 "take_email_slots":
 { Args: { "p_cap": number,"p_count": number,"p_kind": string,"p_transactional": boolean }; Returns: {
               "granted": number,"id": number
+            }[]
+                           },
+"task_facts":
+{ Args: { "p_user": string }; Returns: {
+              "friends": number,"joined_at": string,"mastered": boolean,"new_from": string,"playing": number,"rated": number,"shared": boolean,"unrated": number,"unsaid": number
             }[]
                            },
 "taste_matches":

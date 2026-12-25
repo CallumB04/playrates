@@ -68,37 +68,56 @@ export const useMyHype = (slug: string, signedIn: boolean) =>
         enabled: !!slug && signedIn,
     });
 
+/* Picks and hype are pressed in a run, and every answer is the whole set.
+   Sent one at a time so they're answered in order, and only the last answer
+   is shown: an earlier one lacks what was pressed since. */
+const useRunOf = (name: string, slug: string) => {
+    const client = useQueryClient();
+    const mutationKey = ["events", name, slug];
+    return {
+        client,
+        options: { mutationKey, scope: { id: mutationKey.join("-") } },
+        // The one settling still counts as running.
+        isLast: () => client.isMutating({ mutationKey }) <= 1,
+    };
+};
+
 /** Hype shows straight away, the count moving with it, and is put back if
  *  it fails. */
 export const useSetHype = (slug: string) => {
-    const client = useQueryClient();
+    const { client, options, isLast } = useRunOf("hype", slug);
     const hypeKey = queryKeys.events.hype(slug);
     const eventKey = queryKeys.events.bySlug(slug);
+    const show = (revealId: number, on: boolean) => {
+        const hype = client.getQueryData<ShowcaseHype>(hypeKey) ?? [];
+        if (hype.includes(revealId) === on) return false;
+        client.setQueryData<ShowcaseHype>(
+            hypeKey,
+            on ? [...hype, revealId] : hype.filter((id) => id !== revealId)
+        );
+        client.setQueryData<EventDetail>(
+            eventKey,
+            (event) => event && withHype(event, revealId, on)
+        );
+        return true;
+    };
     return useMutation({
+        ...options,
         mutationFn: ({ revealId, on }: { revealId: number; on: boolean }) =>
             setMyHype(slug, revealId, on),
         onMutate: async ({ revealId, on }) => {
             await client.cancelQueries({ queryKey: hypeKey });
-            const hype = client.getQueryData<ShowcaseHype>(hypeKey) ?? [];
-            const event = client.getQueryData<EventDetail>(eventKey);
-            client.setQueryData(
-                hypeKey,
-                on
-                    ? [...new Set([...hype, revealId])]
-                    : hype.filter((id) => id !== revealId)
-            );
-            if (event) {
-                client.setQueryData(eventKey, withHype(event, revealId, on));
-            }
-            return { hype, event };
+            return { changed: show(revealId, on) };
         },
-        onError: (_error, _change, context) => {
-            if (!context) return;
-            client.setQueryData(hypeKey, context.hype);
-            if (context.event) client.setQueryData(eventKey, context.event);
+        onError: (_error, { revealId, on }, context) => {
+            // Its own change alone, so the others in the run stay.
+            if (context?.changed) show(revealId, !on);
+            if (isLast()) {
+                void client.invalidateQueries({ queryKey: hypeKey });
+            }
         },
         onSuccess: (hype) => {
-            client.setQueryData(hypeKey, hype);
+            if (isLast()) client.setQueryData(hypeKey, hype);
         },
     });
 };
@@ -118,35 +137,39 @@ type PickChange = { categoryId: number; nomineeId: number | null };
  * cached for a minute, so they would only undo the step just shown.
  */
 export const useSetPick = (slug: string) => {
-    const client = useQueryClient();
+    const { client, options, isLast } = useRunOf("pick", slug);
     const picksKey = queryKeys.events.picks(slug);
     const eventKey = queryKeys.events.bySlug(slug);
+    const picksNow = () => client.getQueryData<AwardPicks>(picksKey) ?? {};
+    const show = (categoryId: number, nomineeId: number | null) => {
+        const picks = picksNow();
+        client.setQueryData(picksKey, picksWith(picks, categoryId, nomineeId));
+        client.setQueryData<EventDetail>(
+            eventKey,
+            (event) => event && withPick(event, picks, categoryId, nomineeId)
+        );
+    };
     return useMutation({
+        ...options,
         mutationFn: ({ categoryId, nomineeId }: PickChange) =>
             setMyPick(slug, categoryId, nomineeId),
         onMutate: async ({ categoryId, nomineeId }) => {
             await client.cancelQueries({ queryKey: picksKey });
-            const picks = client.getQueryData<AwardPicks>(picksKey) ?? {};
-            const event = client.getQueryData<EventDetail>(eventKey);
-            client.setQueryData(
-                picksKey,
-                picksWith(picks, categoryId, nomineeId)
-            );
-            if (event) {
-                client.setQueryData(
-                    eventKey,
-                    withPick(event, picks, categoryId, nomineeId)
-                );
-            }
-            return { picks, event };
+            const before = picksNow()[categoryId] ?? null;
+            show(categoryId, nomineeId);
+            return { before };
         },
-        onError: (_error, _change, context) => {
-            if (!context) return;
-            client.setQueryData(picksKey, context.picks);
-            if (context.event) client.setQueryData(eventKey, context.event);
+        onError: (_error, { categoryId, nomineeId }, context) => {
+            // Its own category alone, and not over a pick made there since.
+            if (context && (picksNow()[categoryId] ?? null) === nomineeId) {
+                show(categoryId, context.before);
+            }
+            if (isLast()) {
+                void client.invalidateQueries({ queryKey: picksKey });
+            }
         },
         onSuccess: (picks) => {
-            client.setQueryData(picksKey, picks);
+            if (isLast()) client.setQueryData(picksKey, picks);
         },
     });
 };

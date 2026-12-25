@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { questsFor, periodsFor } from "@playrates/shared";
+import { periodsFor } from "@playrates/shared";
 import { nudgesFor } from "../../src/modules/progress/progress.nudges.js";
 import type { NudgeCandidate } from "../../src/modules/progress/progress.repository.js";
 
@@ -11,15 +11,13 @@ const member = (over: Partial<NudgeCandidate> = {}): NudgeCandidate => ({
   spare: 0,
   weekCounts: {},
   monthCounts: {},
-  weekHabits: {},
-  monthHabits: {},
+  deals: {},
   swaps: [],
   ...over,
 });
 
 const FRIDAY = new Date("2026-10-30T12:00:00Z");
 const THURSDAY = new Date("2026-10-29T12:00:00Z");
-const SATURDAY = new Date("2026-10-31T12:00:00Z");
 
 const kinds = (m: NudgeCandidate, now: Date) =>
   nudgesFor(m, now).map((d) => d.kind);
@@ -68,45 +66,91 @@ describe("the streak nudge", () => {
 
 describe("the task nudge", () => {
   const busy = { weeks: ["2026-10-26", "2026-10-19"] };
+  // The job runs at 17:00 UTC: Saturday is a day and a bit before the end.
+  const RUN = new Date("2026-10-31T17:00:00Z");
+  const { week, month } = periodsFor(RUN, "Europe/London");
+  const deals = { [week.key]: ["w_log1", "w_ending2", "w_shelve1"] };
 
-  it("names the task furthest along as its period ends", () => {
-    const { week } = periodsFor(SATURDAY, "Europe/London");
-    const weekHabits = { rate: 50 };
-    const dealt = questsFor("member-1", week, { habits: weekHabits });
-    expect(dealt.map((q) => q.key)).toContain("w_rate3");
-
-    const drafts = nudgesFor(
-      member({ ...busy, weekHabits, weekCounts: { rate: 2 } }),
-      SATURDAY,
-    );
-    expect(drafts).toEqual([
-      expect.objectContaining({
-        kind: "task_nearly_done",
-        dedupeKey: "task_nearly_done:w2026-44",
-        data: expect.objectContaining({
-          period: "week",
-          quest: "w_rate3",
-          count: 2,
-          target: 3,
-          tokens: 5,
-        }),
-      }),
+  it("says how many are done with a day of the week left", () => {
+    expect(
+      nudgesFor(member({ ...busy, deals, weekCounts: { shelve: 1 } }), RUN),
+    ).toEqual([
+      {
+        userId: "member-1",
+        kind: "tasks_ending",
+        dedupeKey: "tasks_ending:w2026-44",
+        data: { period: "week", done: 1, total: 3, endsAt: week.end },
+      },
     ]);
   });
 
-  it("waits until the period has two days left", () => {
-    const { week } = periodsFor(FRIDAY, "Europe/London");
-    const counts = Object.fromEntries(
-      questsFor("member-1", week).flatMap((q) =>
-        q.sources.map((s) => [s, q.target - 1]),
-      ),
+  it("does the same for the month, which ends the same weekend here", () => {
+    const drafts = nudgesFor(
+      member({ ...busy, deals: { [month.key]: ["m_post1", "m_review1"] } }),
+      RUN,
     );
-    expect(
-      kinds(member({ ...busy, weekCounts: counts }), FRIDAY),
-    ).not.toContain("task_nearly_done");
+    expect(drafts.map((d) => [d.kind, d.data?.period])).toEqual([
+      ["tasks_ending", "month"],
+    ]);
   });
 
-  it("leaves untouched tasks alone", () => {
-    expect(kinds(member(busy), SATURDAY)).toEqual([]);
+  it("counts a task swapped in rather than the one it replaced", () => {
+    const [draft] = nudgesFor(
+      member({
+        ...busy,
+        deals,
+        swaps: [{ period: week.key, slot: 0, quest: "w_rate1" }],
+        weekCounts: { rate: 1 },
+      }),
+      RUN,
+    );
+    expect(draft?.data).toMatchObject({ done: 1 });
+  });
+
+  it("first comes 12 to 36 hours before the end, wherever they are", () => {
+    for (const timezone of [
+      "Pacific/Kiritimati",
+      "Asia/Tokyo",
+      "Europe/London",
+      "America/Los_Angeles",
+      "Pacific/Pago_Pago",
+    ]) {
+      let first: number | null = null;
+      for (let day = 26; day < 34 && first === null; day++) {
+        const run = new Date(Date.UTC(2026, 9, day, 17));
+        const { week } = periodsFor(run, timezone);
+        if (week.key !== "w2026-44") continue;
+        const told = nudgesFor(
+          member({
+            ...busy,
+            timezone,
+            deals: { [week.key]: ["w_log1", "w_ending2", "w_shelve1"] },
+          }),
+          run,
+        );
+        if (told.length > 0)
+          first = (Date.parse(week.end) - run.getTime()) / 3600_000;
+      }
+      expect(first, timezone).toBeGreaterThan(11);
+      expect(first, timezone).toBeLessThanOrEqual(36);
+    }
+  });
+
+  it("waits until then", () => {
+    expect(kinds(member({ ...busy, deals }), FRIDAY)).toEqual([]);
+  });
+
+  it("says nothing once they're all done, or to someone dealt none", () => {
+    expect(
+      kinds(
+        member({
+          ...busy,
+          deals,
+          weekCounts: { log: 1, ending: 2, shelve: 1 },
+        }),
+        RUN,
+      ),
+    ).toEqual([]);
+    expect(kinds(member(busy), RUN)).toEqual([]);
   });
 });

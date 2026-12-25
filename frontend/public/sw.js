@@ -16,7 +16,8 @@
  * for whoever is signed in. API requests pass straight through.
  */
 
-const OFFLINE_CACHE = "playrates-offline-v1";
+// Raised with offline.html: a changed worker is what fetches it again.
+const OFFLINE_CACHE = "playrates-offline-v2";
 const OFFLINE_URL = "/offline.html";
 const ASSET_CACHE = "playrates-assets-v1";
 const SHELL_CACHE = "playrates-shell-v1";
@@ -50,7 +51,8 @@ const syncAssets = async () => {
         for (const file of files) {
             if (kept.has(file)) continue;
             try {
-                await cache.add(new Request(file, { cache: "reload" }));
+                // The page may have just fetched it, and it never changes.
+                await cache.add(file);
             } catch {
                 // Missed this time; the next sync tries again.
             }

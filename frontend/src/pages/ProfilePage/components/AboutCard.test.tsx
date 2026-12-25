@@ -3,6 +3,7 @@ import { screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { buildProfile } from "../../../test/msw/handlers";
 import { renderWithProviders } from "../../../test/renderWithProviders";
+import ToastStack from "../../../components/feedback/ToastStack";
 import AboutCard from "./AboutCard";
 
 const profile = buildProfile({
@@ -138,5 +139,26 @@ describe("AboutCard", () => {
         await user.click(screen.getByRole("button", { name: "Steam" }));
         await user.click(screen.getByRole("button", { name: "Edit profile" }));
         expect(onEdit).toHaveBeenCalledTimes(2);
+    });
+
+    it("says so when a username can't be copied", async () => {
+        const user = userEvent.setup();
+        vi.spyOn(navigator.clipboard, "writeText").mockRejectedValue(
+            new Error("denied")
+        );
+        renderWithProviders(
+            <>
+                <AboutCard profile={profile} />
+                <ToastStack />
+            </>
+        );
+        await user.click(
+            screen.getByRole("button", {
+                name: "Copy Discord username devuser",
+            })
+        );
+        expect(
+            await screen.findByText("Couldn’t copy devuser")
+        ).toBeInTheDocument();
     });
 });

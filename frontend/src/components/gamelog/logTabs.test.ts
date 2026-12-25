@@ -10,6 +10,7 @@ import {
     NEW_TAB,
     needsConsole,
     newTab,
+    savedTab,
     startingTab,
     tabForLog,
     takenBy,
@@ -189,5 +190,30 @@ describe("addPlatform", () => {
         });
         expect(tabs).toHaveLength(2);
         expect(tabs[1]!.draft.system).toBe("xsx");
+    });
+});
+
+describe("savedTab", () => {
+    const written = {
+        ...newTab(),
+        draft: {
+            ...emptyDraft,
+            rating: 8,
+            reviewDoc: fromPlainText("Loved it"),
+        },
+    };
+
+    it("has nothing left to save once both went", () => {
+        const tab = savedTab(written, 9, true);
+        expect(tab).toMatchObject({ key: "log-9", logId: 9, hadReview: true });
+        expect(isDirty(tab)).toBe(false);
+    });
+
+    it("still has the review to send when only the log went", () => {
+        const tab = savedTab(written, 9, false);
+        expect(tab).toMatchObject({ logId: 9, hadReview: false });
+        expect(tab.original).toMatchObject({ rating: 8, reviewDoc: null });
+        expect(isDirty(tab)).toBe(true);
+        expect(hasChanges(tab)).toBe(true);
     });
 });

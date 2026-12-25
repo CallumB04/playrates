@@ -17,7 +17,12 @@ export interface AccountData {
   communityMessages: unknown[];
   communityVotes: unknown[];
   activeDays: unknown[];
+  /** What the activity log has them doing. */
+  activity: unknown[];
   reportsFiled: unknown[];
+  feedback: unknown[];
+  feedbackAsks: unknown[];
+  welcomeSteps: unknown[];
   gameRequests: unknown[];
   favouriteGames: unknown[];
   wishlistOrder: unknown[];
@@ -34,6 +39,10 @@ export interface AccountData {
   dailyChests: unknown[];
   badges: unknown[];
   items: unknown[];
+  backgrounds: unknown[];
+  streakShieldsUsed: unknown[];
+  taskDeals: unknown[];
+  taskSwaps: unknown[];
   pushDevices: ReturnType<typeof toExportedPushDevice>[];
   emailsSent: unknown[];
   emailDeliveries: unknown[];
@@ -64,15 +73,18 @@ export const createAccountExportRepository = (
   /** Pages need a stable order, or a row can land on two of them or none. */
   const everything = async (
     table: string,
-    orderBy: string,
+    orderBy: string | string[],
     filter: (q: Query) => Query,
     columns = "*",
   ): Promise<unknown[]> => {
     const rows: unknown[] = [];
     for (let from = 0; ; from += PAGE) {
-      const query = filter(
-        db.from(table).select(columns) as unknown as Query,
-      ).order(orderBy);
+      const query = [orderBy]
+        .flat()
+        .reduce(
+          (q, column) => q.order(column),
+          filter(db.from(table).select(columns) as unknown as Query),
+        );
       const { data, error } = await query.range(from, from + PAGE - 1);
       if (error) throw error;
       rows.push(...(data ?? []));
@@ -97,7 +109,11 @@ export const createAccountExportRepository = (
         communityMessages,
         communityVotes,
         activeDays,
+        activity,
         reportsFiled,
+        feedback,
+        feedbackAsks,
+        welcomeSteps,
         gameRequests,
         favouriteGames,
         wishlistOrder,
@@ -113,6 +129,10 @@ export const createAccountExportRepository = (
         dailyChests,
         badges,
         items,
+        backgrounds,
+        streakShieldsUsed,
+        taskDeals,
+        taskSwaps,
         pushDevices,
         emailsSent,
         emailDeliveries,
@@ -132,7 +152,12 @@ export const createAccountExportRepository = (
         everything("community_messages", "id", own("author_id")),
         everything("community_message_votes", "message_id", own("user_id")),
         everything("user_active_days", "day", own("user_id")),
+        // Theirs by who did it: what others did to them is others'.
+        everything("activity_events", "id", own("actor_id")),
         everything("content_reports", "id", own("reporter_id")),
+        everything("feedback", "id", own("user_id")),
+        everything("feedback_asks", "asked_at", own("user_id")),
+        everything("welcome_events", "id", own("user_id")),
         everything("game_requests", "id", own("user_id")),
         everything("favourite_games", "position", own("user_id")),
         everything("wishlist_ranks", "position", own("user_id")),
@@ -148,6 +173,10 @@ export const createAccountExportRepository = (
         everything("daily_chests", "day", own("user_id")),
         everything("user_badges", "unlocked_at", own("user_id")),
         everything("user_items", "item", own("user_id")),
+        everything("user_backgrounds", "url", own("user_id")),
+        everything("streak_shields_used", "week", own("user_id")),
+        everything("task_deals", "period", own("user_id")),
+        everything("task_swaps", "period", own("user_id")),
         everything(
           "push_subscriptions",
           "id",
@@ -166,7 +195,7 @@ export const createAccountExportRepository = (
       const listIds = (gameLists as { id: number }[]).map((l) => l.id);
       const gameListItems =
         listIds.length > 0
-          ? await everything("game_list_items", "list_id", (q) =>
+          ? await everything("game_list_items", ["list_id", "game_id"], (q) =>
               q.or(`list_id.in.(${listIds.join(",")})`),
             )
           : [];
@@ -184,7 +213,11 @@ export const createAccountExportRepository = (
         communityMessages,
         communityVotes,
         activeDays,
+        activity,
         reportsFiled,
+        feedback,
+        feedbackAsks,
+        welcomeSteps,
         gameRequests,
         favouriteGames,
         wishlistOrder,
@@ -201,6 +234,10 @@ export const createAccountExportRepository = (
         dailyChests,
         badges,
         items,
+        backgrounds,
+        streakShieldsUsed,
+        taskDeals,
+        taskSwaps,
         pushDevices: (
           pushDevices as Parameters<typeof toExportedPushDevice>[0][]
         ).map(toExportedPushDevice),

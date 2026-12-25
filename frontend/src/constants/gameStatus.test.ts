@@ -6,7 +6,6 @@ import {
     displayStatusFor,
     isDisplayStatus,
 } from "./gameStatus";
-import { getStatusIcon } from "../lib/icons";
 
 const ALL = [...GAME_STATUSES, ...PLAYED_STATUSES];
 
@@ -70,17 +69,5 @@ describe("isDisplayStatus", () => {
     it("accepts known statuses and rejects anything else", () => {
         expect(isDisplayStatus("mastered")).toBe(true);
         expect(isDisplayStatus("abandoned")).toBe(false);
-    });
-});
-
-describe("game status icons", () => {
-    it("has an icon for each top-level status", () => {
-        for (const status of GAME_STATUSES) {
-            expect(getStatusIcon(status), status).toBeTruthy();
-        }
-    });
-
-    it("returns undefined for an unknown status", () => {
-        expect(getStatusIcon("nonsense")).toBeUndefined();
     });
 });

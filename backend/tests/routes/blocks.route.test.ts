@@ -9,8 +9,10 @@ import {
 import {
   baseSeed,
   buildFriendship,
+  buildGameLog,
   buildMessage,
   buildProfile,
+  buildReview,
   buildThread,
   doc,
 } from "../helpers/fixtures.js";
@@ -227,6 +229,74 @@ describe("blocking", () => {
       for (const response of [reply, answer, vote])
         expect(response.status).toBe(404);
     });
+  });
+});
+
+describe("reviews across a block", () => {
+  // A's review is 1, B's 2 and C's 3, all of game 1 and all public.
+  const seed = () => {
+    const users = [USER_A, USER_B, USER_C];
+    return {
+      ...blockedSeed(),
+      profiles: [
+        ...baseSeed().profiles,
+        buildProfile({ id: USER_C, username: "thirduser" }),
+      ],
+      gameLogs: users.map((user_id, i) =>
+        buildGameLog({ id: i + 1, user_id, game_id: 1 }),
+      ),
+      reviews: users.map((user_id, i) =>
+        buildReview({ id: i + 1, log_id: i + 1, user_id, game_id: 1 }),
+      ),
+    };
+  };
+  const read = (
+    app: Parameters<typeof request>[0],
+    path: string,
+    viewer?: string,
+  ) => {
+    const asked = request(app).get(`/api/v1${path}`);
+    return viewer ? asked.set("Authorization", authHeader(viewer)) : asked;
+  };
+  const idsOf = (body: { data: { id: number }[] }) =>
+    body.data.map((r) => r.id).sort();
+
+  it.each(["/games/1/reviews", "/reviews"])(
+    "leaves each out of the other's %s, and out of the count",
+    async (path) => {
+      const { app } = buildTestApp({ seed: seed() });
+      const blocked = await read(app, path, USER_A);
+      expect(idsOf(blocked.body)).toEqual([1, 3]);
+      expect(blocked.body.meta.total).toBe(2);
+      const blocker = await read(app, path, USER_B);
+      expect(idsOf(blocker.body)).toEqual([2, 3]);
+      expect(blocker.body.meta.total).toBe(2);
+    },
+  );
+
+  it("fills a page rather than leaving a gap where one was", async () => {
+    const { app } = buildTestApp({ seed: seed() });
+    const pages = await Promise.all(
+      [1, 2].map((page) => read(app, `/reviews?limit=1&page=${page}`, USER_A)),
+    );
+    expect(pages.flatMap((p) => idsOf(p.body)).sort()).toEqual([1, 3]);
+  });
+
+  it("answers as if the review weren't there when opened", async () => {
+    const { app } = buildTestApp({ seed: seed() });
+    expect((await read(app, "/reviews/2", USER_A)).status).toBe(404);
+    expect((await read(app, "/reviews/1", USER_B)).status).toBe(404);
+    expect((await read(app, "/reviews/1", USER_A)).status).toBe(200);
+  });
+
+  it("changes nothing for anyone else, signed out included", async () => {
+    const { app } = buildTestApp({ seed: seed() });
+    for (const viewer of [undefined, USER_C]) {
+      expect(idsOf((await read(app, "/games/1/reviews", viewer)).body)).toEqual(
+        [1, 2, 3],
+      );
+      expect((await read(app, "/reviews/2", viewer)).status).toBe(200);
+    }
   });
 });
 

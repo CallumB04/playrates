@@ -169,7 +169,7 @@ export const fetchUserWishlist = async (
 
 /** The caller's whole wishlist, in its new order. */
 export const setMyWishlistOrder = async (gameIds: number[]): Promise<void> => {
-    await api.put("/me/wishlist/order", { gameIds });
+    await api.put("/me/wishlist/order", { gameIds }, { keepalive: true });
 };
 
 /** The consoles on one of someone's shelves. */

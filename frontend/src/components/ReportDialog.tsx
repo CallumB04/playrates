@@ -11,10 +11,13 @@ import {
 import { ApiError, createReport } from "../api";
 import { useNotify } from "../contexts/NotificationContext";
 import Popup from "./ui/Popup";
+import DiscardPopup from "./ui/DiscardPopup";
+import { useDiscardGuard } from "./ui/useDiscardGuard";
 import Button from "./ui/Button";
 import Field from "./ui/Field";
 import { Textarea } from "./ui/Input";
 import { cn } from "../lib/cn";
+import { memberMessage } from "../lib/errorMessage";
 
 const NOUNS: Record<ReportTarget, string> = {
     thread: "thread",
@@ -47,7 +50,7 @@ const ReportDialog = ({ targetType, targetId, onClose }: ReportDialogProps) => {
                 details: details.trim() || undefined,
             }),
         onSuccess: () => {
-            notify("Thanks. I’ll take a look.", "success");
+            notify("Thanks. We’ll take a look.", "success");
             onClose();
         },
         onError: (err) => {
@@ -57,16 +60,23 @@ const ReportDialog = ({ targetType, targetId, onClose }: ReportDialogProps) => {
                 return;
             }
             setError(
-                err instanceof ApiError && err.message
-                    ? err.message
-                    : "Couldn’t send that report. Try again in a moment."
+                memberMessage(
+                    err,
+                    "Couldn’t send that report. Try again in a moment."
+                )
             );
         },
     });
 
+    const guard = useDiscardGuard(
+        reason !== null || details.trim() !== "",
+        onClose
+    );
+
     return (
         <Popup
-            onClose={onClose}
+            onClose={guard.requestClose}
+            canClose={guard.canClose}
             titleId={titleId}
             width="w-full sm:max-w-md"
             title={`Report this ${NOUNS[targetType]}`}
@@ -75,7 +85,7 @@ const ReportDialog = ({ targetType, targetId, onClose }: ReportDialogProps) => {
                     <Button
                         type="button"
                         variant="secondary"
-                        onClick={onClose}
+                        onClick={guard.requestClose}
                         disabled={send.isPending}
                     >
                         Cancel
@@ -128,7 +138,7 @@ const ReportDialog = ({ targetType, targetId, onClose }: ReportDialogProps) => {
                 </fieldset>
 
                 <Field
-                    label="Anything else I should know?"
+                    label="Anything else we should know?"
                     help="Optional."
                     error={error ?? undefined}
                 >
@@ -144,7 +154,7 @@ const ReportDialog = ({ targetType, targetId, onClose }: ReportDialogProps) => {
                 </Field>
 
                 <p className="text-label text-content-muted">
-                    Reports go to me, not to the person you&rsquo;re reporting.
+                    Reports go to us, not to the person you&rsquo;re reporting.
                     If someone is in danger, contact the police first. More in
                     the{" "}
                     <Link
@@ -157,6 +167,11 @@ const ReportDialog = ({ targetType, targetId, onClose }: ReportDialogProps) => {
                     .
                 </p>
             </form>
+            <DiscardPopup
+                guard={guard}
+                title="Discard your report?"
+                body="What you’ve written here won’t be sent."
+            />
         </Popup>
     );
 };

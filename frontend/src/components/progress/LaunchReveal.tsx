@@ -152,7 +152,7 @@ const LaunchReveal = ({ progress, onShowcase, onDone }: LaunchRevealProps) => {
                             ))}
                         </ul>
                     )}
-                    <p className="mt-4 inline-flex items-center gap-2 rounded-full bg-content-on-media/10 px-3 py-1.5 font-mono text-label font-semibold">
+                    <p className="mt-4 inline-flex items-center gap-2 rounded-xs bg-content-on-media/10 px-3 py-1.5 font-mono text-label font-semibold">
                         {/* Every metal counts, as on the badges tab: the
                             medals above are only each badge's best. */}
                         {formatCount(tiers)} {plural(tiers, "badge")}

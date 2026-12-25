@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useId, useState } from "react";
+import { useCallback, useEffect, useId, useMemo, useState } from "react";
+import type { WelcomeAction, WelcomeStep } from "@playrates/shared";
 import Modal from "../../ui/Modal";
 import { cn } from "../../../lib/cn";
 import StepBar from "../../journey/StepBar";
@@ -7,6 +8,7 @@ import { useMarkOnboarded } from "../../../hooks/queries/useProfiles";
 import { useAuth } from "../../../contexts/AuthContext";
 import { keepOnboarded } from "../onboardedLocally";
 import { setWelcomeOpen } from "../../../lib/welcomeOpen";
+import { recordWelcome } from "../../../lib/welcomeSteps";
 import { openSetupStep } from "../../../lib/setupSheet";
 import {
     nextStep,
@@ -14,7 +16,6 @@ import {
     TRACK_ICONS,
     TRACK_LABELS,
     trackIndex,
-    type WelcomeStep,
 } from "./steps";
 import type { StepProps } from "./stepProps";
 import YouStep from "./YouStep";
@@ -74,6 +75,7 @@ const WelcomeFlow = ({
     useEffect(() => {
         if (preview) return;
         store(step);
+        recordWelcome(step, "open");
         if (step === "done") markOnboarded();
     }, [step, preview, markOnboarded]);
 
@@ -91,13 +93,28 @@ const WelcomeFlow = ({
         document.getElementById(titleId)?.focus({ preventScroll: true });
     }, [step, titleId]);
 
-    const onNext = useCallback(() => setStep(nextStep(step)), [step]);
+    const ways = useMemo(() => {
+        const did = (action: WelcomeAction) => {
+            if (!preview) recordWelcome(step, action);
+        };
+        const onBy = (action: WelcomeAction) => () => {
+            did(action);
+            setStep(nextStep(step));
+        };
+        return {
+            onNext: onBy("next"),
+            onSkip: onBy("skip"),
+            onPass: onBy("pass"),
+            onLeave: () => {
+                did("import");
+                close();
+            },
+        };
+    }, [step, preview, close]);
     const props: StepProps = {
         titleId,
         preview,
-        onNext,
-        onPass: onNext,
-        onLeave: close,
+        ...ways,
     };
     const done = step === "done" ? TRACK_LABELS.length : trackIndex(step);
 

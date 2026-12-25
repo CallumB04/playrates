@@ -16,7 +16,7 @@ const RULES: [RegExp, string][] = [
   [/^\/(genres|platforms)(\/|$)/, DAY],
   [/^\/(events(\/|$)|games\/\d+\/events$)/, LIVE],
   [
-    /^\/(games|stats|reviews|lists|community\/(threads|trending|patch-notes)|gaming-25\/most-loved)(\/|$)/,
+    /^\/(games|stats|reviews|lists|community\/(threads|trending|patch-notes|games|latest)|gaming-25\/most-loved)(\/|$)/,
     MINUTE,
   ],
 ];

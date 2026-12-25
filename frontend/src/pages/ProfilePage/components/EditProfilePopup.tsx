@@ -18,8 +18,10 @@ import { useAuth } from "../../../contexts/AuthContext";
 import { useNotify } from "../../../contexts/NotificationContext";
 import { useProgress, useSetStyle } from "../../../hooks/queries/useProgress";
 import LookFields, { type LookChoice } from "./LookFields";
-import { ApiError } from "../../../api/client";
+import { memberMessage } from "../../../lib/errorMessage";
 import Popup from "../../../components/ui/Popup";
+import DiscardPopup from "../../../components/ui/DiscardPopup";
+import { useDiscardGuard } from "../../../components/ui/useDiscardGuard";
 import Button from "../../../components/ui/Button";
 import Field from "../../../components/ui/Field";
 import { Input, Textarea } from "../../../components/ui/Input";
@@ -43,15 +45,6 @@ interface EditProfilePopupProps {
 }
 
 const BIO_LIMIT = 160;
-
-/** The server's own words where it sent some: "That picture is too large"
- *  says what to do; "Couldn't update your profile" does not. */
-const reasonFor = (error: unknown, fallback: string): string =>
-    error instanceof ApiError &&
-    error.status !== undefined &&
-    error.status < 500
-        ? error.message
-        : fallback;
 
 /* A heading, not a <label>: the picture and the colour are each a group of
    controls carrying their own accessible name, and a label pointing at a
@@ -284,7 +277,10 @@ const EditProfilePopup: React.FC<EditProfilePopupProps> = ({
                 });
             }
         } catch (error) {
-            notify(reasonFor(error, "Couldn’t update your profile"), "error");
+            notify(
+                memberMessage(error, "Couldn’t update your profile"),
+                "error"
+            );
             return;
         }
         try {
@@ -294,7 +290,7 @@ const EditProfilePopup: React.FC<EditProfilePopupProps> = ({
                 await removeAvatar.mutateAsync();
             }
         } catch (error) {
-            setPictureError(reasonFor(error, "Your picture didn’t save."));
+            setPictureError(memberMessage(error, "Your picture didn’t save."));
             notify(
                 fieldsDirty
                     ? "Saved, apart from the picture"
@@ -307,9 +303,12 @@ const EditProfilePopup: React.FC<EditProfilePopupProps> = ({
         closePopup();
     };
 
+    const guard = useDiscardGuard(dirty, closePopup);
+
     return (
         <Popup
-            onClose={closePopup}
+            onClose={guard.requestClose}
+            canClose={guard.canClose}
             titleId="edit-profile-title"
             width="w-full sm:max-w-[520px]"
             long
@@ -319,7 +318,7 @@ const EditProfilePopup: React.FC<EditProfilePopupProps> = ({
                     <Button
                         variant="secondary"
                         className="w-full sm:w-auto"
-                        onClick={closePopup}
+                        onClick={guard.requestClose}
                     >
                         Cancel
                     </Button>
@@ -499,6 +498,7 @@ const EditProfilePopup: React.FC<EditProfilePopupProps> = ({
                     ) : null}
                 </Panel>
             </div>
+            <DiscardPopup guard={guard} />
         </Popup>
     );
 };

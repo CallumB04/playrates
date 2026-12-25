@@ -17,7 +17,6 @@ import {
   type MilestoneSubject,
   endDay,
   streakEmail,
-  taskEmail,
   type EmailLinks,
   type ReleasedGame,
   type RenderedEmail,
@@ -150,25 +149,6 @@ export const eventEmail = (
       );
     }
 
-    case "task_nearly_done": {
-      const label = str(data.label);
-      const count = num(data.count);
-      const target = num(data.target);
-      const endsAt = str(data.endsAt);
-      if (!label || count === null || target === null || !endsAt) return null;
-      return taskEmail(
-        {
-          label,
-          count,
-          target,
-          xp: num(data.xp) ?? 0,
-          tokens: num(data.tokens) ?? 0,
-          day: endDay(endsAt, str(data.zone)),
-        },
-        links,
-      );
-    }
-
     default:
       return null;
   }
@@ -212,6 +192,7 @@ const milestoneSubject = (
             reviewId,
             gameTitle,
             coverUrl: str(data.coverUrl),
+            artUrl: str(data.artUrl),
           };
     }
     case "list_upvote_milestone": {
@@ -219,7 +200,12 @@ const milestoneSubject = (
       const listName = str(data.listName);
       return listId === null || !listName
         ? null
-        : { kind: "list", listId, listName, username: str(data.username) ?? owner };
+        : {
+            kind: "list",
+            listId,
+            listName,
+            username: str(data.username) ?? owner,
+          };
     }
     case "gaming_25_love_milestone":
       return { kind: "gaming25", username: str(data.username) ?? owner };
@@ -277,7 +263,8 @@ export const planReconcile = (
     }
   }
   for (const contact of contacts) {
-    if (!wanted.has(contact.email.toLowerCase())) plan.remove.push(contact.email);
+    if (!wanted.has(contact.email.toLowerCase()))
+      plan.remove.push(contact.email);
   }
   return plan;
 };

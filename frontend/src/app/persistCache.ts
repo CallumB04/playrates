@@ -3,6 +3,7 @@ import {
     hydrate,
     type DehydratedState,
     type Query,
+    type QueryCacheNotifyEvent,
     type QueryClient,
 } from "@tanstack/react-query";
 
@@ -35,6 +36,15 @@ const isKept = (key: readonly unknown[]): boolean => {
 
 export const shouldSave = (query: Query): boolean =>
     query.state.status === "success" && isKept(query.queryKey);
+
+/* What's worth writing the copy again for. Not a component mounting or a
+   fetch starting, which change nothing saved. Removals count: they're how
+   signing out empties it. */
+const changesCopy = (event: QueryCacheNotifyEvent): boolean =>
+    event.type === "removed" ||
+    (event.type === "updated" &&
+        (event.action.type === "success" ||
+            event.action.type === "invalidate"));
 
 interface Whose {
     userId: string | null;
@@ -79,7 +89,11 @@ export const saveCache = async (
         buster,
         userId,
         savedAt: now,
-        state: dehydrate(client, { shouldDehydrateQuery: shouldSave }),
+        state: dehydrate(client, {
+            shouldDehydrateQuery: shouldSave,
+            // A change is made now or not at all, never kept to send later.
+            shouldDehydrateMutation: () => false,
+        }),
     });
 };
 
@@ -155,7 +169,9 @@ export const persistCache = (
             }).catch(() => {});
         }, delay);
     };
-    const unsubscribe = client.getQueryCache().subscribe(save);
+    const unsubscribe = client.getQueryCache().subscribe((event) => {
+        if (changesCopy(event)) save();
+    });
     void restoreCache(client, store, { ...whose(), now: Date.now() })
         .catch(() => false)
         .finally(() => {

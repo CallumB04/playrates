@@ -19,6 +19,7 @@ import Pagination, { PaginationSummary } from "../../components/ui/Pagination";
 import { Skeleton, TileSkeleton } from "../../components/ui/Skeleton";
 import PageHeader from "../../components/ui/PageHeader";
 import EmptyPlate from "../../components/ui/EmptyPlate";
+import LoadFailed from "../../components/ui/LoadFailed";
 import LoadingSpinner from "../../components/LoadingSpinner";
 import AskForGame from "../../components/game/AskForGame";
 import LibraryFilters from "./components/LibraryFilters";
@@ -71,6 +72,8 @@ const LibraryPage = () => {
         isLoading,
         isFetching,
         isPlaceholderData,
+        isError,
+        refetch,
     } = useGames({
         page: query.page,
         limit: perPage,
@@ -133,6 +136,7 @@ const LibraryPage = () => {
 
     const { actionsFor, statusFor, logFor } = useTileActions();
 
+    const failed = isError && !page;
     const showSkeletons =
         isLoading || (isPlaceholderData && games.length === 0);
 
@@ -143,7 +147,7 @@ const LibraryPage = () => {
                 // Not "0 titles" while it loads: that says the library is
                 // empty, which it isn't.
                 note={
-                    page ? (
+                    failed ? undefined : page ? (
                         `${formatCount(total)} ${plural(total, "title")}`
                     ) : (
                         <Skeleton className="mt-0.5 h-3.5 w-24" />
@@ -184,6 +188,11 @@ const LibraryPage = () => {
                         <TileSkeleton key={i} />
                     ))}
                 </div>
+            ) : failed ? (
+                <LoadFailed
+                    title="These games didn’t load"
+                    onRetry={() => void refetch()}
+                />
             ) : games.length === 0 && lookingFurther ? (
                 <EmptyPlate
                     title={`Looking further for “${searchTerm}”`}
@@ -235,10 +244,12 @@ const LibraryPage = () => {
             )}
 
             {/* Stacked and centred on a phone, as the profile's lists are. */}
-            <div className="flex flex-col items-center gap-4 border-t border-subtle pt-5 sm:flex-row sm:flex-wrap sm:justify-between">
-                <PaginationSummary pagination={pagination} />
-                <Pagination pagination={pagination} />
-            </div>
+            {!failed && (
+                <div className="flex flex-col items-center gap-4 border-t border-subtle pt-5 sm:flex-row sm:flex-wrap sm:justify-between">
+                    <PaginationSummary pagination={pagination} />
+                    <Pagination pagination={pagination} />
+                </div>
+            )}
         </section>
     );
 };

@@ -90,7 +90,7 @@ const NavTab = ({
  * the old menu held is behind More.
  */
 const TabBar = () => {
-    const { user, isLoading } = useAuth();
+    const { user, session, isLoading } = useAuth();
     const { openLogin, openSignup } = useAccountForm();
     const signOut = useSignOut();
     const setup = unfinished(useSetupSteps());
@@ -243,6 +243,7 @@ const TabBar = () => {
             {moreOpen && (
                 <MoreSheet
                     user={user}
+                    awaitingProfile={isLoading && !!session}
                     setup={setup}
                     onClose={() => setMoreOpen(false)}
                     onInvite={invite.open}

@@ -5,26 +5,28 @@ import {
   EMAIL_SANS,
   emailButton,
   emailGame,
-  emailGameRows,
+  emailGames,
+  emailGroup,
   emailLayout,
   emailLink,
+  emailMessage,
   emailNote,
   emailParagraph,
   emailPerson,
-  emailPlainLink,
   emailQuote,
-  emailStats,
   emailStrong,
   emailText,
   escapeHtml,
   parseAnnouncementBody,
   paragraphsOf,
-  PATCH_NOTE_KIND_NAMES,
+  PATCH_NOTE_GROUP_NAMES,
   WRAPPED_CLOSES_DAY,
   WRAPPED_FIRST_YEAR,
   WRAPPED_MIN_GAMES,
-  sortedItems,
+  groupedItems,
+  highlightsOf,
   type EmailGame,
+  type EmailHero,
   type PatchNote,
   type ReplyReason,
   type AnnouncementTone,
@@ -77,7 +79,7 @@ export const EMAIL_REASONS: Record<EmailScope, string> = {
     "You’re getting this because you have wishlist release emails on.",
   news: "You’re getting this because you have news emails on.",
   reminders:
-    "You’re getting this because you turned on streak and task reminder emails.",
+    "You’re getting this because you turned on streak reminder emails.",
   digest: "You’re getting this because you have the weekly digest on.",
 };
 
@@ -99,7 +101,7 @@ const build = ({
   subject,
   preview,
   title,
-  lead,
+  hero,
   body,
   lines,
 }: {
@@ -109,8 +111,7 @@ const build = ({
   preview: string;
   /** Plain text: escaped here. */
   title: string;
-  /** Trusted HTML above the title. */
-  lead?: string;
+  hero?: EmailHero;
   /** Trusted HTML, built from the pieces in the shared layout. */
   body: string;
   /** The plain-text version of `body`. */
@@ -122,7 +123,7 @@ const build = ({
     html: emailLayout({
       preview: escapeHtml(preview),
       title: escapeHtml(title),
-      lead,
+      hero,
       body,
       reason: EMAIL_REASONS[scope],
       site: links.site,
@@ -139,15 +140,6 @@ const build = ({
 };
 
 const url = (links: EmailLinks, path: string) => `${links.site}${path}`;
-
-const plural = (n: number, one: string, many: string) =>
-  `${n} ${n === 1 ? one : many}`;
-
-/** What an invite or a task pays, as the figures it adds. */
-const rewardStats = (xp: number, tokens: number) => [
-  { value: `+${xp}`, label: "XP" },
-  { value: `+${tokens}`, label: "Tokens" },
-];
 
 /* ------------------------------------------------------- friend request */
 
@@ -166,16 +158,10 @@ export const friendRequestEmail = (
     links,
     subject: `${data.actor} sent you a friend request`,
     preview: line,
-    lead: emailPerson({
-      name: data.actor,
-      avatar: data.actorAvatar,
-      line: "Wants to be friends",
-    }),
     title: `${data.actor} sent you a friend request`,
     body: [
-      emailParagraph(escapeHtml(line)),
+      emailPerson(data.actor, data.actorAvatar, escapeHtml(line)),
       emailButton(href, "See the request"),
-      emailPlainLink(href),
     ].join("\n"),
     lines: [line, "", `See the request: ${href}`],
   });
@@ -223,16 +209,15 @@ export const replyEmail = (
     links,
     subject: `${data.actor} ${did} ${clip(data.threadTitle, 60)}`,
     preview: data.excerpt || `${title}.`,
-    lead: emailPerson({
-      name: data.actor,
-      avatar: data.actorAvatar ?? null,
-      line: `In ${escapeHtml(data.threadTitle)}`,
-    }),
     title,
     body: [
-      data.excerpt ? emailQuote(escapeHtml(data.excerpt)) : "",
+      emailMessage({
+        name: data.actor,
+        avatar: data.actorAvatar ?? null,
+        where: `In ${data.threadTitle}`,
+        quote: data.excerpt,
+      }),
       emailButton(href, "See the reply"),
-      emailPlainLink(href),
     ].join("\n"),
     lines: [
       `In ${data.threadTitle}:`,
@@ -291,25 +276,21 @@ export const giftEmail = (
 ): RenderedEmail => {
   const href = url(links, giftPath(data.item, data.recipient));
   const item = giftItemName(data.item);
-  const line = `${data.giver} gifted you ${item}. It’s yours now, ready to use.`;
+  const line = `${data.giver} gifted you ${item}.`;
   return build({
     scope: "gifts_invites",
     links,
     subject: `${data.giver} sent you a gift`,
     preview: `${data.giver} gifted you ${item}.`,
-    lead: emailPerson({
-      name: data.giver,
-      avatar: data.giverAvatar,
-      line: "Sent you a gift",
-    }),
+    hero: "gold",
     title: `${data.giver} sent you a gift`,
     body: [
-      emailQuote(
-        `<span style="font-size:20px;line-height:28px;font-weight:600;">${escapeHtml(item.charAt(0).toUpperCase() + item.slice(1))}</span>`,
+      emailPerson(
+        data.giver,
+        data.giverAvatar,
+        `You’ve got ${emailStrong(escapeHtml(item))}.`,
       ),
-      emailParagraph(escapeHtml(line)),
       emailButton(href, "Use your gift"),
-      emailPlainLink(href),
     ].join("\n"),
     lines: [line, "", `Use your gift: ${href}`],
   });
@@ -323,18 +304,17 @@ export const inviteJoinedEmail = (
 ): RenderedEmail => {
   const href = url(links, `/user/${encodeURIComponent(data.username)}`);
   const reward = `${data.xp} XP and ${data.tokens} tokens`;
-  const line = `${data.username} signed up and said you sent them. You’ve earned ${reward}.`;
+  const line = `You’ve earned ${reward}.`;
   return build({
     scope: "gifts_invites",
     links,
     subject: `${data.username} joined PlayRates from your invite`,
-    preview: `You’ve earned ${reward} for the invite.`,
+    preview: line,
+    hero: "gold",
     title: `${data.username} joined from your invite`,
     body: [
-      emailParagraph(escapeHtml(line)),
-      emailStats(rewardStats(data.xp, data.tokens)),
+      emailParagraph(`You’ve earned ${emailStrong(reward)}.`),
       emailButton(href, "See their profile"),
-      emailPlainLink(href),
     ].join("\n"),
     lines: [line, "", `See their profile: ${href}`],
   });
@@ -346,18 +326,20 @@ export const inviteActiveEmail = (
 ): RenderedEmail => {
   const href = url(links, "/progress");
   const reward = `${data.xp} XP and ${data.tokens} tokens`;
-  const line = `${data.username}, who joined from your invite, has played enough games to count. You’ve earned ${reward}.`;
+  const happened = `${data.username}, who joined from your invite, has played enough games to count.`;
+  const line = `${happened} You’ve earned ${reward}.`;
   return build({
     scope: "gifts_invites",
     links,
     subject: `${data.username} got going on PlayRates`,
     preview: `You’ve earned ${reward} for inviting them.`,
+    hero: "gold",
     title: `${data.username} got going`,
     body: [
-      emailParagraph(escapeHtml(line)),
-      emailStats(rewardStats(data.xp, data.tokens)),
+      emailParagraph(
+        `${escapeHtml(happened)} You’ve earned ${emailStrong(reward)}.`,
+      ),
       emailButton(href, "See your progress"),
-      emailPlainLink(href),
     ].join("\n"),
     lines: [line, "", `See your progress: ${href}`],
   });
@@ -394,7 +376,6 @@ export const wishlistReleaseEmail = (
     href: gameHref(g),
     title: g.title,
     cover: g.coverUrl,
-    meta: "Out today, from your wishlist",
   });
   return build({
     scope: "wishlist_releases",
@@ -403,9 +384,8 @@ export const wishlistReleaseEmail = (
     preview: intro,
     title,
     body: [
-      single ? emailGame(game(single)) : emailGameRows(data.games.map(game)),
+      single ? emailGame(game(single)) : emailGames(data.games.map(game)),
       emailButton(href, label),
-      emailPlainLink(href),
     ].join("\n"),
     lines: [
       intro,
@@ -425,22 +405,16 @@ export const friendAcceptedEmail = (
 ): RenderedEmail => {
   const href = url(links, `/user/${encodeURIComponent(data.actor)}`);
   const title = `${data.actor} accepted your friend request`;
-  const line = `You and ${data.actor} are friends on PlayRates now. See what they’ve been playing.`;
+  const line = "See what they’ve been playing.";
   return build({
     scope: "friend_requests",
     links,
     subject: title,
-    preview: `You and ${data.actor} are friends on PlayRates now.`,
-    lead: emailPerson({
-      name: data.actor,
-      avatar: data.actorAvatar,
-      line: "Your friend now",
-    }),
+    preview: line,
     title,
     body: [
-      emailParagraph(escapeHtml(line)),
+      emailPerson(data.actor, data.actorAvatar, escapeHtml(line)),
       emailButton(href, "See their profile"),
-      emailPlainLink(href),
     ].join("\n"),
     lines: [line, "", `See their profile: ${href}`],
   });
@@ -463,6 +437,7 @@ export type MilestoneSubject =
       reviewId: number;
       gameTitle: string;
       coverUrl?: string | null;
+      artUrl?: string | null;
     }
   | { kind: "list"; listId: number; listName: string; username: string }
   | { kind: "gaming25"; username: string };
@@ -473,33 +448,29 @@ export const milestoneEmail = (
 ): RenderedEmail => {
   const s = data.subject;
   const n = data.milestone;
-  const { title, href, label, what } =
+  const { title, href, label } =
     s.kind === "message"
       ? {
           title: `${n} reactions on your message in ${s.threadTitle}`,
           href: `/community/thread/${s.threadId}#message-${s.messageId}`,
           label: "See your message",
-          what: "Reactions",
         }
       : s.kind === "review"
         ? {
             title: `${n} reactions on your review of ${s.gameTitle}`,
             href: `/game/${s.gameId}#review-${s.reviewId}`,
             label: "See your review",
-            what: "Reactions",
           }
         : s.kind === "list"
           ? {
               title: `${n} loves on your list ${s.listName}`,
               href: `/user/${encodeURIComponent(s.username)}/lists/${s.listId}`,
               label: "See your list",
-              what: "Loves",
             }
           : {
               title: `${n} loves on your Gaming 25`,
               href: `/user/${encodeURIComponent(s.username)}/gaming-25`,
               label: "See your Gaming 25",
-              what: "Loves",
             };
   const link = url(links, href);
   const excerpt = s.kind === "message" ? s.excerpt : "";
@@ -508,6 +479,7 @@ export const milestoneEmail = (
     links,
     subject: clip(title, 90),
     preview: excerpt || title,
+    hero: "gold",
     title,
     body: [
       s.kind === "review"
@@ -515,12 +487,12 @@ export const milestoneEmail = (
             href: link,
             title: s.gameTitle,
             cover: s.coverUrl ?? null,
-            meta: `${plural(n, "reaction", "reactions")} on your review`,
+            art: s.artUrl ?? null,
           })
-        : emailStats([{ value: String(n), label: what }]),
-      excerpt ? emailQuote(escapeHtml(excerpt)) : "",
+        : excerpt
+          ? emailQuote(escapeHtml(excerpt))
+          : "",
       emailButton(link, label),
-      emailPlainLink(link),
     ].join("\n"),
     lines: [...(excerpt ? [`"${excerpt}"`, ""] : []), `${label}: ${link}`],
   });
@@ -558,54 +530,12 @@ export const streakEmail = (
     links,
     subject: title,
     preview: body,
+    hero: "gold",
     title,
-    body: [
-      emailStats([
-        {
-          value: String(data.weeks),
-          label: data.weeks === 1 ? "Week" : "Weeks",
-        },
-        { value: data.day.slice(0, 3), label: "Keep it by" },
-      ]),
-      emailParagraph(body),
-      emailButton(href, "See your streak"),
-      emailPlainLink(href),
-    ].join("\n"),
+    body: [emailParagraph(body), emailButton(href, "See your streak")].join(
+      "\n",
+    ),
     lines: [body, "", `See your streak: ${href}`],
-  });
-};
-
-export const taskEmail = (
-  data: {
-    label: string;
-    count: number;
-    target: number;
-    xp: number;
-    tokens: number;
-    day: string;
-  },
-  links: EmailLinks,
-): RenderedEmail => {
-  const title = `Nearly there: ${data.label}`;
-  const progress = `${data.count} of ${data.target}, ends ${data.day}.`;
-  const reward = `Finish it for ${data.xp} XP and ${data.tokens} tokens.`;
-  const href = url(links, "/progress");
-  return build({
-    scope: "reminders",
-    links,
-    subject: clip(title, 80),
-    preview: progress,
-    title,
-    body: [
-      emailStats([
-        { value: `${data.count}/${data.target}`, label: "Done" },
-        ...rewardStats(data.xp, data.tokens),
-      ]),
-      emailParagraph(`${escapeHtml(progress)} ${escapeHtml(reward)}`),
-      emailButton(href, "See your tasks"),
-      emailPlainLink(href),
-    ].join("\n"),
-    lines: [progress, reward, "", `See your tasks: ${href}`],
   });
 };
 
@@ -619,7 +549,7 @@ const NIGHT = {
   soft: "#b9b3c7",
   muted: "#7d778b",
   bar: "#3b2f73",
-  peak: "#9a83ff",
+  peak: "#ffc933",
 } as const;
 const MONO =
   "'Geist Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace";
@@ -671,13 +601,13 @@ const siteYearCard = (year: number, site: SiteWrapped, links: EmailLinks) => {
   const gameHref = game ? url(links, `/game/${game.id}`) : "";
   const gameRow =
     game && game.members > 1
-      ? `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:24px 0 0;border-top:1px solid #2a282f;"><tr>${
+      ? `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:24px 0 0;"><tr>${
           game.coverUrl && /^https:\/\//.test(game.coverUrl)
             ? `<td width="44" valign="middle" style="padding:18px 14px 0 0;"><a href="${escapeHtml(gameHref)}" target="_blank" style="text-decoration:none;"><img src="${escapeHtml(game.coverUrl)}" width="44" height="62" alt="${escapeHtml(game.title)}" style="display:block;width:44px;height:62px;border:0;border-radius:6px;object-fit:cover;background-color:#2a282f;"></a></td>`
             : ""
         }<td valign="middle" style="padding:18px 0 0;"><p style="margin:0;font-family:${SANS};font-size:12px;line-height:16px;color:${NIGHT.muted};">The game most of you played</p><p style="margin:3px 0 0;font-family:${SANS};font-size:16px;line-height:22px;font-weight:600;"><a href="${escapeHtml(gameHref)}" target="_blank" style="color:${NIGHT.ink};text-decoration:none;">${escapeHtml(game.title)}</a></p><p style="margin:2px 0 0;font-family:${SANS};font-size:13px;line-height:18px;color:${NIGHT.soft};">${count(game.members)} of you played it</p></td></tr></table>`
       : "";
-  return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:6px 0 28px;"><tr><td bgcolor="${NIGHT.ground}" style="background-color:${NIGHT.ground};background-image:radial-gradient(ellipse at 50% 0%, rgba(106,68,240,0.55) 0%, rgba(106,68,240,0) 62%), radial-gradient(ellipse at 100% 100%, rgba(255,92,168,0.22) 0%, rgba(255,92,168,0) 50%);border-radius:16px;padding:28px 28px 24px;"><p style="margin:0;font-family:${SANS};font-size:15px;line-height:20px;font-weight:600;color:${NIGHT.peak};">PlayRates in ${year}</p><p style="margin:14px 0 0;font-family:${SANS};font-size:64px;line-height:64px;font-weight:800;letter-spacing:-0.04em;color:${NIGHT.ink};">${count(site.hoursPlayed)}</p><p style="margin:8px 0 0;font-family:${SANS};font-size:16px;line-height:22px;font-weight:500;color:${NIGHT.soft};">hours played, between all of you</p><table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:22px 0 0;"><tr>${nightStat(count(site.totalMembers), "members")}${nightStat(count(site.gamesPlayed), "games played")}${nightStat(count(site.gamesFinished), "finished")}</tr></table>${monthBars(site.months)}${
+  return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:6px 0 28px;"><tr><td bgcolor="${NIGHT.ground}" style="background-color:${NIGHT.ground};border-radius:16px;padding:28px 28px 24px;"><p style="margin:0;font-family:${SANS};font-size:15px;line-height:20px;font-weight:600;color:${NIGHT.peak};">PlayRates in ${year}</p><p style="margin:14px 0 0;font-family:${SANS};font-size:64px;line-height:64px;font-weight:800;letter-spacing:-0.04em;color:${NIGHT.ink};">${count(site.hoursPlayed)}</p><p style="margin:8px 0 0;font-family:${SANS};font-size:16px;line-height:22px;font-weight:500;color:${NIGHT.soft};">hours played, between all of you</p><table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:22px 0 0;"><tr>${nightStat(count(site.totalMembers), "members")}${nightStat(count(site.gamesPlayed), "games played")}${nightStat(count(site.gamesFinished), "finished")}</tr></table>${monthBars(site.months)}${
     busiest
       ? `<p style="margin:10px 0 0;font-family:${SANS};font-size:13px;line-height:18px;color:${NIGHT.soft};">Busiest month: ${busiest}</p>`
       : ""
@@ -686,7 +616,7 @@ const siteYearCard = (year: number, site: SiteWrapped, links: EmailLinks) => {
 
 /** From the person who made it, set apart from the rest. */
 const thankYou = (paragraphs: string[], name: string) =>
-  `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:0 0 28px;"><tr><td style="border-left:3px solid ${C.iris};padding:2px 0 2px 18px;">${paragraphs
+  `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:0 0 28px;"><tr><td class="pr-panel" bgcolor="${C.panel}" style="background-color:${C.panel};border-radius:16px;padding:22px 24px;">${paragraphs
     .map(
       (text) =>
         `<p class="pr-body" style="margin:0 0 12px;font-family:${SANS};font-size:16px;line-height:26px;color:${C.body};">${escapeHtml(text)}</p>`,
@@ -718,6 +648,7 @@ export const wrappedNewsEmail = (
     links,
     subject: `PlayRates Wrapped ${data.year} is ready`,
     preview: intro,
+    hero: "ink",
     title: `PlayRates Wrapped ${data.year} is ready`,
     body: [
       emailParagraph(escapeHtml(intro)),
@@ -725,7 +656,6 @@ export const wrappedNewsEmail = (
       first ? thankYou(THANK_YOU, "Callum") : "",
       emailButton(escapeHtml(href), "See your PlayRates Wrapped"),
       emailNote(escapeHtml(fewer)),
-      emailPlainLink(escapeHtml(href)),
     ]
       .filter(Boolean)
       .join("\n"),
@@ -788,7 +718,6 @@ export const welcomeEmail = (
       emailParagraph("Your account is ready. Three things to try first:"),
       ...steps.map((s, i) => step(i + 1, url(links, s.path), s.title, s.text)),
       emailButton(href, "Log your first games"),
-      emailPlainLink(href),
     ].join("\n"),
     lines: [
       "Your account is ready. Three things to try first:",
@@ -841,7 +770,6 @@ export const announcementEmail = (
     body: [
       emailParagraph(html),
       href ? emailButton(escapeHtml(href), "Open PlayRates") : "",
-      href ? emailPlainLink(escapeHtml(href)) : "",
     ].join("\n"),
     lines: [text, ...(href ? ["", `Open PlayRates: ${href}`] : [])],
   });
@@ -849,35 +777,36 @@ export const announcementEmail = (
 
 /* ---------------------------------------------------------- patch notes */
 
-/** A release's changes as the email shows them: one list, new things
- *  first, each change named by its kind, and linked where it has one. */
-const patchNoteHtml = (note: PatchNote, links: EmailLinks): string => {
-  const items = sortedItems(note.items)
-    .map((item, i) => {
-      const text = escapeHtml(item.text);
-      const rule = i === 0 ? "" : `border-top:1px solid ${C.rule};`;
-      return `<tr><td class="pr-rule" style="${rule}padding:12px 0;"><p class="pr-link" style="margin:0 0 2px;font-family:${SANS};font-size:11px;line-height:16px;font-weight:600;letter-spacing:0.08em;text-transform:uppercase;color:${C.iris};">${PATCH_NOTE_KIND_NAMES[item.kind]}</p><p class="pr-body" style="margin:0;font-family:${SANS};font-size:16px;line-height:24px;color:${C.body};">${
-        item.link
-          ? `<a class="pr-ink" href="${escapeHtml(absolute(links, item.link))}" target="_blank" style="color:${C.ink};text-decoration:none;">${text}</a> <a class="pr-link" href="${escapeHtml(absolute(links, item.link))}" target="_blank" style="color:${C.iris};text-decoration:none;">&rarr;</a>`
-          : text
-      }</p></td></tr>`;
-    })
-    .join("");
-  return [
+/** The best of a release, a panel for each kind of change, linked where one
+ *  has a page. The rest are a press away. */
+const patchNoteHtml = (note: PatchNote, links: EmailLinks): string =>
+  [
     ...paragraphsOf(note.intro).map((p) => emailParagraph(escapeHtml(p))),
-    items
-      ? `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:4px 0 22px;">${items}</table>`
-      : "",
-    ...paragraphsOf(note.outro).map((p) => emailParagraph(escapeHtml(p))),
+    ...groupedItems(highlightsOf(note.items)).map(({ kind, items }) =>
+      emailGroup(
+        PATCH_NOTE_GROUP_NAMES[kind],
+        items.map((item) => {
+          const text = escapeHtml(item.text);
+          return item.link
+            ? `<a class="pr-ink" href="${escapeHtml(absolute(links, item.link))}" target="_blank" style="color:${C.ink};text-decoration:underline;">${text}</a>`
+            : text;
+        }),
+        kind === "feature",
+      ),
+    ),
+    ...paragraphsOf(note.outro).map((p) =>
+      emailParagraph(escapeHtml(p), "margin-top:20px;"),
+    ),
   ].join("\n");
-};
 
 const patchNoteText = (note: PatchNote, links: EmailLinks): string[] => [
   ...paragraphsOf(note.intro).flatMap((p) => [p, ""]),
-  ...sortedItems(note.items).map(
-    (item) =>
-      `- ${PATCH_NOTE_KIND_NAMES[item.kind]}: ${item.text}${item.link ? ` (${absolute(links, item.link)})` : ""}`,
-  ),
+  ...groupedItems(highlightsOf(note.items))
+    .flatMap((group) => group.items)
+    .map(
+      (item) =>
+        `- ${PATCH_NOTE_GROUP_NAMES[item.kind]}: ${item.text}${item.link ? ` (${absolute(links, item.link)})` : ""}`,
+    ),
   ...(note.items.length > 0 ? [""] : []),
   ...paragraphsOf(note.outro).flatMap((p) => [p, ""]),
 ];
@@ -897,6 +826,11 @@ export const patchNotesEmail = (
   const href = absolute(links, data.link);
   const note = data.note ?? null;
   const title = note?.title ?? data.title ?? "New patch notes";
+  const total = note?.items.length ?? 0;
+  const label =
+    total > highlightsOf(note?.items ?? []).length
+      ? `See all ${total} changes`
+      : "Read on PlayRates";
   const options = { skipFirstHeading: data.title !== null };
   return build({
     scope: "news",
@@ -908,14 +842,13 @@ export const patchNotesEmail = (
       note
         ? patchNoteHtml(note, links)
         : richTextToEmailHtml(data.doc, options),
-      emailButton(escapeHtml(href), "Read on PlayRates"),
-      emailPlainLink(escapeHtml(href)),
+      `<div style="padding:12px 0 0;">${emailButton(escapeHtml(href), label)}</div>`,
     ].join("\n"),
     lines: [
       ...(note
         ? patchNoteText(note, links)
         : [...richTextToEmailText(data.doc, options), ""]),
-      `Read on PlayRates: ${href}`,
+      `${label}: ${href}`,
     ],
   });
 };
@@ -965,6 +898,7 @@ export const alertEmail = (
     html: emailLayout({
       preview: escapeHtml(lines[0]!),
       title: escapeHtml(title),
+      hero: "ink",
       body: html,
       reason: ALERT_REASON,
       site,

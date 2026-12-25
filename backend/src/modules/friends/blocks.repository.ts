@@ -24,7 +24,7 @@ export const createBlocksRepository = (db: Db): BlocksRepository => ({
     const { data, error } = await db
       .from("blocks")
       .select(
-        "created_at, blocked:profiles!blocks_blocked_id_fkey(id, username, avatar_url, accent, bio, last_seen_at)",
+        "created_at, blocked:profiles!blocks_blocked_id_fkey(id, username, avatar_url, accent, bio, last_seen_at, hide_online)",
       )
       .eq("blocker_id", blockerId)
       .order("created_at", { ascending: false });

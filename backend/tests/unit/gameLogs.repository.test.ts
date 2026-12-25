@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { GAME_LOG_SORTS } from "@playrates/shared";
 import type { Db } from "../../src/config/supabase.js";
 import { createGameLogsRepository } from "../../src/modules/game-logs/gameLogs.repository.js";
 
@@ -80,5 +81,65 @@ describe("game logs repository, a console logged twice", () => {
     await expect(
       createGameLogsRepository(db).create("u", 1, {}),
     ).rejects.toMatchObject({ code: "23503" });
+  });
+});
+
+/* PostgREST answers 42703 when a function's rows are ordered or filtered by
+   a column that wasn't selected, which only the real database would show. */
+describe("game logs repository, a shelf", () => {
+  it.each(GAME_LOG_SORTS)(
+    "asks for every column it sorts and filters by (%s)",
+    async (sort) => {
+      let selected: string[] = [];
+      const used: string[] = [];
+      const builder = {
+        select: (columns: string) => {
+          selected = columns.split(", ");
+          return builder;
+        },
+        overlaps: (column: string) => {
+          used.push(column);
+          return builder;
+        },
+        order: (column: string) => {
+          used.push(column);
+          return builder;
+        },
+        range: async () => ({ data: [{ game_id: 4 }], error: null, count: 9 }),
+      };
+      const db = { rpc: () => builder } as unknown as Db;
+
+      const shelf = await createGameLogsRepository(db).shelfByUser(
+        "u",
+        { sort, direction: "asc", playedStatus: ["none"] },
+        0,
+        0,
+      );
+
+      expect(shelf).toEqual({ gameIds: [4], total: 9 });
+      expect(used).toHaveLength(3);
+      expect(selected).toEqual(expect.arrayContaining(used));
+    },
+  );
+
+  it("has nothing past the last page, rather than an error", async () => {
+    const builder = {
+      select: () => builder,
+      order: () => builder,
+      range: async () => ({
+        data: null,
+        error: { code: "PGRST103" },
+        count: null,
+      }),
+    };
+    const db = { rpc: () => builder } as unknown as Db;
+    expect(
+      await createGameLogsRepository(db).shelfByUser(
+        "u",
+        { sort: "rating", direction: "desc", q: "zzz" },
+        30,
+        59,
+      ),
+    ).toEqual({ gameIds: [], total: 0 });
   });
 });

@@ -439,6 +439,29 @@ describe("upvoting a review", () => {
     expect(response.body).toMatchObject({ voteCount: 0, votedByViewer: false });
   });
 
+  it("can't reach a private review, or one across a block", async () => {
+    const vote = (seed: object) =>
+      request(
+        buildTestApp({
+          seed: { ...baseSeed(), gameLogs: [buildGameLog()], ...seed },
+        }).app,
+      )
+        .post("/api/v1/reviews/1/vote")
+        .set("Authorization", authHeader(USER_B));
+    const row = (blocker_id: string, blocked_id: string) => ({
+      reviews: [buildReview()],
+      blocks: [{ blocker_id, blocked_id, created_at: "2026-01-01T00:00:00Z" }],
+    });
+
+    expect((await vote({ reviews: [buildReview()] })).status).toBe(200);
+    for (const refused of [
+      { reviews: [buildReview({ is_public: false })] },
+      row(USER_A, USER_B),
+      row(USER_B, USER_A),
+    ])
+      expect((await vote(refused)).status).toBe(404);
+  });
+
   it("refuses a vote on your own review", async () => {
     const { app, state } = buildTestApp({ seed: seed() });
 

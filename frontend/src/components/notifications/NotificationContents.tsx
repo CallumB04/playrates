@@ -14,6 +14,8 @@ import type {
     ReferralActiveNotification,
     StreakAtRiskNotification,
     TaskNearlyDoneNotification,
+    TasksEndingNotification,
+    FeedbackAskNotification,
     GiftReceivedNotification,
     FriendAcceptedNotification,
     FriendRequestNotification,
@@ -32,6 +34,7 @@ import ProfilePicture from "../ProfilePicture";
 import { useAuth } from "../../contexts/AuthContext";
 import { giftPath, itemName } from "../shop/shopItems";
 import { TokenCoin } from "../progress/TokenAmount";
+import { openFeedback } from "../../lib/feedbackBox";
 import { questPath } from "../../lib/questPath";
 import { useFriendRelation } from "../../hooks/queries/useFriends";
 import { usePatchNotification } from "../../hooks/queries/useNotificationActions";
@@ -48,7 +51,12 @@ import { useClamped } from "../../hooks/useClamped";
 import { cn } from "../../lib/cn";
 import { announcementLook } from "./announcementTones";
 import type { ContentProps } from "./registry";
-import { replyPhrase, replyTarget } from "./notificationSummary";
+import {
+    FEEDBACK_ASK,
+    replyPhrase,
+    replyTarget,
+    tasksEndingLine,
+} from "./notificationSummary";
 
 const TITLE = "text-body-sm font-medium text-content";
 const BODY = "mt-0.5 text-body-sm text-content-secondary";
@@ -623,6 +631,48 @@ export const TaskNearlyDoneContent = ({
                 <Reward xp={notification.xp} tokens={notification.tokens} />
             </p>
         </Link>
+    );
+};
+
+export const TasksEndingContent = ({
+    notification,
+    onNavigate,
+}: ContentProps<TasksEndingNotification>) => {
+    const open = useOpen(notification, onNavigate);
+    return (
+        <Link to="/progress" onClick={open} className="group block">
+            <p className={cn(TITLE, "group-hover:underline")}>
+                {tasksEndingLine(notification.period)}
+            </p>
+            <p className={BODY}>
+                {formatCount(notification.done)} of{" "}
+                {formatCount(notification.total)} done.
+            </p>
+        </Link>
+    );
+};
+
+export const FeedbackAskContent = ({
+    notification,
+    onNavigate,
+}: ContentProps<FeedbackAskNotification>) => {
+    const open = useOpen(notification, onNavigate);
+    return (
+        <>
+            <p className={TITLE}>{FEEDBACK_ASK}</p>
+            <p className={BODY}>
+                We’d love to know what you think, good or bad.
+            </p>
+            <Button
+                className="mt-2"
+                onClick={() => {
+                    open();
+                    openFeedback();
+                }}
+            >
+                Send feedback
+            </Button>
+        </>
     );
 };
 

@@ -1,7 +1,7 @@
 import { useId, useState } from "react";
 import { Check, ChevronLeft, Gift } from "lucide-react";
 import type { GiftFriend, ShopEntry, ShopGroup } from "@playrates/shared";
-import { ApiError } from "../../api";
+import { memberMessage } from "../../lib/errorMessage";
 import Button from "../ui/Button";
 import Popup from "../ui/Popup";
 import { Skeleton } from "../ui/Skeleton";
@@ -200,9 +200,10 @@ const ItemSheet = ({
                                         },
                                         onError: (error) =>
                                             notify(
-                                                error instanceof ApiError
-                                                    ? error.message
-                                                    : "Couldn’t buy that",
+                                                memberMessage(
+                                                    error,
+                                                    "Couldn’t buy that"
+                                                ),
                                                 "error"
                                             ),
                                     })
@@ -321,9 +322,10 @@ const GiftSheet = ({
                                             }),
                                         onError: (error) =>
                                             notify(
-                                                error instanceof ApiError
-                                                    ? error.message
-                                                    : "Couldn’t send that gift",
+                                                memberMessage(
+                                                    error,
+                                                    "Couldn’t send that gift"
+                                                ),
                                                 "error"
                                             ),
                                     }

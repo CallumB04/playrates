@@ -583,6 +583,16 @@ describe("notification mapper", () => {
       },
       { period: "week", quest: "w_rate3", count: 2, target: 3, tokens: 5 },
     ],
+    [
+      "tasks_ending",
+      {
+        period: "month",
+        done: 1,
+        total: 3,
+        endsAt: "2026-11-01T00:00:00.000Z",
+      },
+      { period: "month", done: 1, total: 3 },
+    ],
     ["wrapped_ready", { year: 2026 }, { year: 2026 }],
   ])("maps %s, and refuses one without its data", (kind, data, expected) => {
     expect(

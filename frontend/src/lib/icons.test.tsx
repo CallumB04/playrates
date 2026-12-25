@@ -2,7 +2,6 @@ import { describe, expect, it } from "vitest";
 import { createElement } from "react";
 import { render } from "@testing-library/react";
 import { Gamepad2 } from "lucide-react";
-import { getStatusIcon } from "./icons";
 import {
     platformIcon,
     platformOptions,
@@ -10,18 +9,6 @@ import {
     systemOptions,
 } from "./platformIcons";
 import { genreIcon } from "./genreIcons";
-
-describe("getStatusIcon", () => {
-    it("covers every game log status", () => {
-        for (const status of ["played", "playing", "backlog", "wishlist"]) {
-            expect(getStatusIcon(status)).toBeDefined();
-        }
-    });
-
-    it("returns undefined rather than a wrong icon for a non-status", () => {
-        expect(getStatusIcon("mastered")).toBeUndefined();
-    });
-});
 
 /** Every family in supabase/migrations/20260109000000_platform_systems.sql. */
 const FAMILIES = [

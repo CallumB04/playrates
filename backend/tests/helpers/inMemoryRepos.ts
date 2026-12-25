@@ -1,3 +1,4 @@
+import type { TaskFactsRow } from "../../src/modules/progress/progress.repository.js";
 import type { ExternalGame } from "../../src/providers/games/GamesProvider.js";
 import { createMemoryReactionRepo } from "./inMemoryReactions.js";
 import { matchTier } from "../../src/lib/gameMatch.js";
@@ -6,7 +7,13 @@ import { matchTier } from "../../src/lib/gameMatch.js";
 const tierOf = (g: { title: string; alt_names: string[] }, term: string) =>
   matchTier({ title: g.title, altNames: g.alt_names }, term);
 import { AppError } from "../../src/lib/AppError.js";
-import { logRank, type GameStatus, type PlayedStatus } from "@playrates/shared";
+import {
+  logRank,
+  type GameStatus,
+  type PatchNoteDraft,
+  type PlayedStatus,
+  type WelcomeEvent,
+} from "@playrates/shared";
 import type { Repositories } from "../../src/repositories.js";
 import { foldTitle } from "../../src/modules/gameRequests/gameRequests.repository.js";
 import type { AuthAdmin } from "../../src/config/authAdmin.js";
@@ -24,6 +31,8 @@ import type {
   ServerErrorRow,
   ClientErrorRow,
   ContentReportRow,
+  FeedbackAskRow,
+  FeedbackRow,
   GameRequestRow,
   CommunityMessageRow,
   CommunityThreadRow,
@@ -208,6 +217,12 @@ export interface InMemoryState {
   clientErrors: ClientErrorRow[];
   announcements: AnnouncementRow[];
   contentReports: ContentReportRow[];
+  feedback: FeedbackRow[];
+  feedbackAsks: FeedbackAskRow[];
+  welcomeEvents: { user_id: string; step: string; action: string }[];
+  patchNoteDrafts: PatchNoteDraft[];
+  /** Who the database would say has used the site enough to ask. */
+  feedbackReady: string[];
   gameRequests: GameRequestRow[];
   favouriteGames: { user_id: string; game_id: number; position: number }[];
   wishlistRanks: { user_id: string; game_id: number; position: number }[];
@@ -238,6 +253,9 @@ export interface InMemoryState {
   }[];
   userItems: { user_id: string; item: string; quantity: number }[];
   shieldsUsed: { user_id: string; week: string }[];
+  taskDeals: { user_id: string; period: string; quests: string[] }[];
+  /** What suits a member, over a member with nothing. */
+  taskFacts: Map<string, Partial<TaskFactsRow>>;
   taskSwaps: { user_id: string; period: string; slot: number; quest: string }[];
   userBackgrounds: {
     user_id: string;
@@ -332,6 +350,11 @@ export const createInMemoryRepos = (
     clientErrors: [...(seed.clientErrors ?? [])],
     announcements: [],
     contentReports: [...(seed.contentReports ?? [])],
+    feedback: [],
+    feedbackAsks: [],
+    welcomeEvents: [],
+    patchNoteDrafts: [],
+    feedbackReady: [],
     gameRequests: [...(seed.gameRequests ?? [])],
     favouriteGames: [...(seed.favouriteGames ?? [])],
     wishlistRanks: [...(seed.wishlistRanks ?? [])],
@@ -356,6 +379,8 @@ export const createInMemoryRepos = (
     userBadges: [],
     userItems: [],
     shieldsUsed: [],
+    taskDeals: [],
+    taskFacts: new Map(),
     taskSwaps: [],
     userBackgrounds: [],
     progressMetrics: new Map(),
@@ -400,6 +425,7 @@ export const createInMemoryRepos = (
     accent: p.accent,
     bio: p.bio,
     last_seen_at: p.last_seen_at,
+    hide_online: p.hide_online,
   });
 
   const withActor = (n: NotificationRow): NotificationRowWithActor => {
@@ -531,6 +557,7 @@ export const createInMemoryRepos = (
 
   let nextReportId = 1;
   let nextGameRequestId = 1;
+  let nextDraftId = 1;
   const repos: Repositories = {
     sitemap: {
       async countGames() {
@@ -667,6 +694,136 @@ export const createInMemoryRepos = (
           Object.assign(r, { status, resolved_by: by, resolved_at: now() });
       },
     },
+    feedback: {
+      async create(row) {
+        state.feedback.push({
+          ...row,
+          id: state.feedback.length + 1,
+          created_at: new Date().toISOString(),
+          read_at: null,
+        });
+      },
+      async countSince(userId, since) {
+        return state.feedback.filter(
+          (f) => f.user_id === userId && f.created_at >= since,
+        ).length;
+      },
+      async list({ show, kind, page, limit }) {
+        const matched = state.feedback
+          .filter(
+            (f) =>
+              (show === "all" ||
+                (f.read_at === null) === (show === "unread")) &&
+              (!kind || f.kind === kind),
+          )
+          .sort((a, b) => b.id - a.id);
+        return {
+          rows: matched.slice((page - 1) * limit, page * limit).map((f) => {
+            const p = state.profiles.find((x) => x.id === f.user_id)!;
+            return {
+              ...f,
+              profiles: {
+                username: p.username,
+                avatar_url: p.avatar_url,
+                accent: p.accent ?? "indigo",
+              },
+            };
+          }),
+          total: matched.length,
+        };
+      },
+      async setRead(id, readAt) {
+        const row = state.feedback.find((f) => f.id === id);
+        if (row) row.read_at = readAt;
+        return !!row;
+      },
+      async unreadCount() {
+        return state.feedback.filter((f) => f.read_at === null).length;
+      },
+      // The sums are the database's, and tested there.
+      async summary() {
+        return { average: null, people: 0, scores: [0, 0, 0, 0, 0], trend: [] };
+      },
+      async toAsk() {
+        return state.feedbackReady.filter(
+          (id) =>
+            !state.feedbackAsks.some((a) => a.user_id === id) &&
+            !state.feedback.some((f) => f.user_id === id),
+        );
+      },
+      async markAsked(userIds) {
+        for (const user_id of userIds)
+          if (!state.feedbackAsks.some((a) => a.user_id === user_id))
+            state.feedbackAsks.push({
+              user_id,
+              asked_at: new Date().toISOString(),
+            });
+      },
+    },
+    welcome: {
+      async record(user_id, step, action) {
+        state.welcomeEvents.push({ user_id, step, action });
+      },
+      // How far each got is the database's to work out, and tested there.
+      async progress() {
+        return {
+          since: "2026-12-25T00:00:00Z",
+          joined: 1,
+          imported: 0,
+          logged: 0,
+          steps: [{ step: "joined", reached: 1, skipped: 0, stopped: 1 }],
+          stuck: state.profiles.slice(0, 1).map((p) => ({
+            id: p.id,
+            username: p.username,
+            avatar_url: p.avatar_url,
+            accent: p.accent ?? "indigo",
+            step: "joined" as const,
+            joined_at: p.created_at,
+          })),
+        };
+      },
+      async path(userId) {
+        const events = state.welcomeEvents.filter((e) => e.user_id === userId);
+        if (events.length === 0) return null;
+        const at = "2026-12-25T00:00:00Z";
+        return {
+          joined_at: at,
+          confirmed_at: at,
+          username_at: at,
+          finished_at: null,
+          first_log_at: null,
+          events: events.map(
+            ({ step, action }) =>
+              ({ step, action, at }) as WelcomeEvent & { at: string },
+          ),
+          errors: [],
+        };
+      },
+    },
+    patchNoteDrafts: {
+      async list() {
+        return [...state.patchNoteDrafts].reverse();
+      },
+      async create(note) {
+        const draft = {
+          id: nextDraftId++,
+          note,
+          updatedAt: new Date().toISOString(),
+        };
+        state.patchNoteDrafts.push(draft);
+        return draft;
+      },
+      async update(id, note) {
+        const draft = state.patchNoteDrafts.find((d) => d.id === id);
+        if (draft) draft.note = note;
+        return draft ?? null;
+      },
+      async remove(id) {
+        const at = state.patchNoteDrafts.findIndex((d) => d.id === id);
+        if (at >= 0) state.patchNoteDrafts.splice(at, 1);
+        return at >= 0;
+      },
+    },
     gameRequests: {
       async create({ userId, title, note }) {
         const open = state.gameRequests.find(
@@ -747,6 +904,10 @@ export const createInMemoryRepos = (
             (v) => v.user_id === userId,
           ),
           activeDays: [],
+          activity: state.activityEvents.filter((e) => e.actor_id === userId),
+          feedback: state.feedback.filter((f) => f.user_id === userId),
+          feedbackAsks: state.feedbackAsks.filter((f) => f.user_id === userId),
+          welcomeSteps: state.welcomeEvents.filter((e) => e.user_id === userId),
           reportsFiled: state.contentReports.filter(
             (r) => r.reporter_id === userId,
           ),
@@ -780,6 +941,14 @@ export const createInMemoryRepos = (
           dailyChests: state.dailyChests.filter((c) => c.user_id === userId),
           badges: state.userBadges.filter((b) => b.user_id === userId),
           items: state.userItems.filter((i) => i.user_id === userId),
+          backgrounds: state.userBackgrounds.filter(
+            (b) => b.user_id === userId,
+          ),
+          streakShieldsUsed: state.shieldsUsed.filter(
+            (s) => s.user_id === userId,
+          ),
+          taskDeals: state.taskDeals.filter((d) => d.user_id === userId),
+          taskSwaps: state.taskSwaps.filter((s) => s.user_id === userId),
           pushDevices: state.pushSubscriptions
             .filter((p) => p.userId === userId)
             .map((p) =>
@@ -841,6 +1010,20 @@ export const createInMemoryRepos = (
           .filter((p) => p.created_at >= since && p.onboarded_at !== null)
           .sort((a, b) => b.created_at.localeCompare(a.created_at))
           .slice(0, limit);
+      },
+      async usernamesOf(ids) {
+        return new Set(
+          state.profiles
+            .filter((p) => ids.includes(p.id))
+            .map((p) => p.username),
+        );
+      },
+      async hidingOnline(ids) {
+        return new Set(
+          state.profiles
+            .filter((p) => ids.includes(p.id) && p.hide_online)
+            .map((p) => p.id),
+        );
       },
       async search(query, from, to) {
         const matched = state.profiles.filter((p) =>
@@ -1735,12 +1918,12 @@ export const createInMemoryRepos = (
         "review_id",
       ),
 
-      async listRecent(from, to, showSexualContent) {
+      async listRecent(from, to, showSexualContent, without) {
         const explicit = new Set(
           state.games.filter((g) => g.has_sexual_content).map((g) => g.id),
         );
         const rows = state.reviews
-          .filter((r) => r.is_public)
+          .filter((r) => r.is_public && !without?.has(r.user_id))
           .filter((r) => showSexualContent || !explicit.has(r.game_id))
           .sort(
             (a, b) =>
@@ -1753,11 +1936,13 @@ export const createInMemoryRepos = (
         };
       },
 
-      async listByGame(gameId, viewerId, from, to, sort) {
+      async listByGame(gameId, viewerId, from, to, sort, without) {
         const rows = state.reviews
           .filter(
             (r) =>
-              r.game_id === gameId && (r.is_public || r.user_id === viewerId),
+              r.game_id === gameId &&
+              (r.is_public || r.user_id === viewerId) &&
+              !without?.has(r.user_id),
           )
           .sort((a, b) => {
             if (sort === "rating-high" || sort === "rating-low") {
@@ -1962,9 +2147,29 @@ export const createInMemoryRepos = (
               p.profile_visibility === "everyone",
           )
           .flatMap((p) => {
-            const both = [...plays(p.id)].filter((g) => mine.has(g));
+            const both = [...plays(p.id)]
+              .filter((g) => mine.has(g))
+              .map((id) => {
+                const game = state.games.find((g) => g.id === id);
+                return {
+                  id,
+                  bare: game?.box_art_url || game?.cover_url ? 0 : 1,
+                  sharers: state.profiles.filter(
+                    (o) => o.id !== userId && plays(o.id).has(id),
+                  ).length,
+                  logs: game?.log_count ?? 0,
+                };
+              })
+              .sort(
+                (a, b) =>
+                  a.bare - b.bare ||
+                  a.sharers - b.sharers ||
+                  b.logs - a.logs ||
+                  a.id - b.id,
+              )
+              .map((g) => g.id);
             return both.length
-              ? [{ ...p, shared: both.length, game_ids: both.slice(0, 3) }]
+              ? [{ ...p, shared: both.length, game_ids: both.slice(0, 5) }]
               : [];
           })
           .sort((a, b) => b.shared - a.shared)
@@ -2112,11 +2317,13 @@ export const createInMemoryRepos = (
     },
 
     notifications: {
-      async listForUser(userId, archived, from, to) {
+      async listForUser(userId, archived, from, to, without) {
         const rows = state.notifications
           .filter(
             (n) =>
-              n.user_id === userId && archived === (n.archived_at !== null),
+              n.user_id === userId &&
+              archived === (n.archived_at !== null) &&
+              !without?.has(n.actor_id ?? ""),
           )
           .sort(
             (a, b) =>
@@ -2126,20 +2333,22 @@ export const createInMemoryRepos = (
           .map(withActor);
         return { rows: rows.slice(from, to + 1), total: rows.length };
       },
-      async countUnread(userId) {
-        return state.notifications.filter(
-          (n) =>
-            n.user_id === userId &&
-            n.read_at === null &&
-            n.archived_at === null,
-        ).length;
-      },
-      async countUnseen(userId, since) {
+      async countUnread(userId, without) {
         return state.notifications.filter(
           (n) =>
             n.user_id === userId &&
             n.read_at === null &&
             n.archived_at === null &&
+            !without?.has(n.actor_id ?? ""),
+        ).length;
+      },
+      async countUnseen(userId, since, without) {
+        return state.notifications.filter(
+          (n) =>
+            n.user_id === userId &&
+            n.read_at === null &&
+            n.archived_at === null &&
+            !without?.has(n.actor_id ?? "") &&
             (since === null || n.created_at > since),
         ).length;
       },
@@ -2150,13 +2359,14 @@ export const createInMemoryRepos = (
             state.profiles.find((p) => p.id === userId)?.timezone ?? null,
         };
       },
-      async unreadForRows(userId) {
+      async unreadForRows(userId, without) {
         return state.notifications
           .filter(
             (n) =>
               n.user_id === userId &&
               n.read_at === null &&
-              n.archived_at === null,
+              n.archived_at === null &&
+              !without?.has(n.actor_id ?? ""),
           )
           .map((n) => ({
             id: n.id,
@@ -2247,7 +2457,7 @@ export const createInMemoryRepos = (
         }
         return added;
       },
-      async bumpThreadActivity(userId, dedupeKey, data) {
+      async bumpFollowedThread(userId, dedupeKey, data) {
         const existing = state.notifications.find(
           (n) => n.user_id === userId && n.dedupe_key === dedupeKey,
         );
@@ -2263,7 +2473,7 @@ export const createInMemoryRepos = (
             archived_at: null,
             created_at: new Date().toISOString(),
           });
-          return;
+          return 1;
         }
         const unread = !existing.read_at && !existing.archived_at;
         Object.assign(existing, {
@@ -2275,13 +2485,7 @@ export const createInMemoryRepos = (
           archived_at: null,
           created_at: new Date().toISOString(),
         });
-      },
-      async bumpFollowedThread(userId, dedupeKey, data) {
-        await this.bumpThreadActivity(userId, dedupeKey, data);
-        const row = state.notifications.find(
-          (n) => n.user_id === userId && n.dedupe_key === dedupeKey,
-        );
-        return Number(row?.data.count ?? 1);
+        return Number(existing.data.count);
       },
       async raiseMilestone(userId, kind, dedupeKey, milestone, data) {
         const existing = state.notifications.find(

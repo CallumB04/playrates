@@ -9,6 +9,8 @@ import { RATING_CATEGORY_LABEL } from "../../constants/ratingCategories";
 import { formatRating } from "../../lib/format";
 import Button from "../ui/Button";
 import Popup from "../ui/Popup";
+import DiscardPopup from "../ui/DiscardPopup";
+import { useDiscardGuard } from "../ui/useDiscardGuard";
 import RatingBadge from "../ui/RatingBadge";
 import RatingMeter from "../ui/RatingMeter";
 import Toggle from "../ui/Toggle";
@@ -65,9 +67,13 @@ const CategoryRatingPopup = ({
         );
     };
 
+    const changed = RATING_CATEGORIES.some((c) => scores[c] !== initial?.[c]);
+    const guard = useDiscardGuard(changed, onClose);
+
     return (
         <Popup
-            onClose={onClose}
+            onClose={guard.requestClose}
+            canClose={guard.canClose}
             titleId={titleId}
             title="Advanced rating"
             eyebrow={gameTitle}
@@ -90,7 +96,7 @@ const CategoryRatingPopup = ({
                     <div className="flex w-full gap-2.5 sm:ml-auto sm:w-auto">
                         <Button
                             variant="secondary"
-                            onClick={onClose}
+                            onClick={guard.requestClose}
                             className="flex-1 sm:flex-none"
                         >
                             Cancel
@@ -169,6 +175,7 @@ const CategoryRatingPopup = ({
                     )}
                 </div>
             </div>
+            <DiscardPopup guard={guard} />
         </Popup>
     );
 };

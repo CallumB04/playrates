@@ -4,6 +4,8 @@ import type {
     GameRelated,
     GameSort,
     GameStats,
+    GameTimeToBeat,
+    GameTimeToBeatAnswer,
     Genre,
     Paginated,
     Platform,
@@ -63,11 +65,23 @@ export const fetchGameStats = async (id: number): Promise<GameStats> => {
     return data;
 };
 
+/** One game's times, asking IGDB for them if it hasn't been lately. */
+export const fetchGameTimeToBeat = async (
+    id: number
+): Promise<GameTimeToBeat | null> => {
+    const { data } = await api.get<GameTimeToBeatAnswer>(
+        `/games/${id}/time-to-beat`
+    );
+    return data.timeToBeat;
+};
+
 /** The pictures a profile can take from this game for its background. */
 export const fetchGameBackdrops = async (
     id: number
 ): Promise<GameBackdrop[]> => {
-    const { data } = await api.get<GameBackdrop[]>(`/games/${id}/backdrops`);
+    const { data } = await api.get<GameBackdrop[]>(`/games/${id}/backdrops`, {
+        anonymous: true,
+    });
     return data;
 };
 

@@ -510,6 +510,22 @@ describe("games", () => {
 });
 
 describe("platforms and stats", () => {
+  it("counts an adult game for whoever chose to see them, and no one else", async () => {
+    const base = baseSeed();
+    base.profiles.find((p) => p.id === USER_A)!.show_sexual_content = true;
+    const { app } = buildTestApp({
+      seed: { ...base, games: [buildGame({ has_sexual_content: true })] },
+    });
+    const stats = (as?: string) => {
+      const get = request(app).get("/api/v1/games/1/stats");
+      return as ? get.set("Authorization", authHeader(as)) : get;
+    };
+
+    expect((await stats(USER_A)).status).toBe(200);
+    expect((await stats(USER_B)).status).toBe(404);
+    expect((await stats()).status).toBe(404);
+  });
+
   it("finds a title however it's typed", async () => {
     const { app } = buildTestApp({ seed: baseSeed() });
 

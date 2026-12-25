@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import sharp from "sharp";
-import { ground } from "../../src/modules/share/art.js";
+import { ground, signature, title } from "../../src/modules/share/art.js";
+import { loadFonts, toPng, type Node } from "../../src/modules/share/draw.js";
 import {
   coverWall,
   formatAverage,
@@ -182,4 +183,53 @@ describe("coverWall", () => {
     expect(wall[5]!.top).toBeGreaterThan(wall[0]!.top);
     expect(wall[4]!.left + wall[4]!.width).toBeGreaterThan(1200);
   });
+});
+
+// The first picture starts satori and resvg, slow with the whole suite at once.
+describe("the words on a picture", () => {
+  const size = { width: 640, height: 400 };
+  /** The rows of the picture with anything drawn on them. */
+  const inked = async (node: Node) => {
+    const { data, info } = await sharp(
+      await toPng(
+        { type: "div", props: { style: { display: "flex" }, children: node } },
+        size,
+        await loadFonts(),
+      ),
+    )
+      .raw()
+      .toBuffer({ resolveWithObject: true });
+    const drawnAt = (x: number, y: number) =>
+      data[(y * info.width + x) * info.channels + 3]! > 128;
+    const across = Array.from({ length: info.width }, (_, x) => x);
+    const rows = Array.from({ length: info.height }, (_, y) => y).filter((y) =>
+      across.some((x) => drawnAt(x, y)),
+    );
+    const lowest = (from: number, to: number) =>
+      Math.max(
+        ...rows.filter((y) =>
+          across.slice(from, to).some((x) => drawnAt(x, y)),
+        ),
+      );
+    return { rows, lowest };
+  };
+
+  it("cuts a title too long for its card at three lines", async () => {
+    const short = await inked(title("Elden Ring", 52));
+    const long = await inked(
+      title("The Battle for Middle-earth ".repeat(8), 52),
+    );
+    expect(long.rows.at(-1)!).toBeGreaterThan(short.rows.at(-1)! + 52);
+    expect(long.rows.at(-1)!).toBeLessThan(52 * 1.06 * 3);
+  }, 60_000);
+
+  it("stands what's beside the wordmark on the letters' own line", async () => {
+    const ring = 44;
+    const width = Math.round((1523 / 238) * ring);
+    const { lowest } = await inked(signature(ring, "2026"));
+    // The ring's stem, then the figures: neither hangs below the line.
+    expect(
+      Math.abs(lowest(0, 9) - lowest(width + 14, 640)),
+    ).toBeLessThanOrEqual(2);
+  }, 60_000);
 });

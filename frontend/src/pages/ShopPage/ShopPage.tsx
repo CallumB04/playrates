@@ -11,6 +11,7 @@ import {
 import PageHeader from "../../components/ui/PageHeader";
 import SegmentedChoice from "../../components/ui/SegmentedChoice";
 import { cardClass } from "../../components/ui/cardClass";
+import LoadFailed from "../../components/ui/LoadFailed";
 import { Skeleton } from "../../components/ui/Skeleton";
 import { TokenCoin } from "../../components/progress/TokenAmount";
 import ItemSheet from "../../components/shop/ItemSheet";
@@ -31,7 +32,7 @@ const kindIn = (hash: string) => SHOP_KINDS.find((k) => hash === `#${k}`);
 /** Where tokens are spent: looks, room on your profile, and the rest. */
 const ShopPage = () => {
     const { user, isLoading } = useAuth();
-    const { data: shop } = useShop();
+    const { data: shop, isError, refetch } = useShop();
     const { hash } = useLocation();
     const [kind, setKind] = useState<ShopKind>(
         () => kindIn(hash) ?? "cosmetic"
@@ -53,6 +54,14 @@ const ShopPage = () => {
             <SignUpPlate
                 title="Sign up to use the shop"
                 body="Spend the tokens you earn on frames, themes, reactions and more."
+            />
+        );
+    }
+    if (user && !shop && isError) {
+        return (
+            <LoadFailed
+                title="The shop didn’t load"
+                onRetry={() => void refetch()}
             />
         );
     }
@@ -108,33 +117,43 @@ const ShopPage = () => {
                 />
             </div>
 
-            {SHOP_GROUPS.map((group) => {
-                const items = shop.items.filter(
-                    (i) => i.kind === kind && i.group === group
-                );
-                if (items.length === 0) return null;
-                return (
-                    <section key={group} aria-labelledby={`shop-${group}`}>
-                        <h2
-                            id={`shop-${group}`}
-                            className="mb-2 text-label font-semibold text-content-secondary"
-                        >
-                            {GROUP_LABELS[group]}
-                        </h2>
-                        <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
-                            {items.map((item) => (
-                                <li key={item.item}>
-                                    <ShopTile
-                                        item={item}
-                                        tokens={shop.tokens}
-                                        onOpen={() => setOpen(item)}
-                                    />
-                                </li>
-                            ))}
-                        </ul>
-                    </section>
-                );
-            })}
+            <div className="flex flex-col gap-8">
+                {SHOP_GROUPS.map((group) => {
+                    const items = shop.items.filter(
+                        (i) => i.kind === kind && i.group === group
+                    );
+                    if (items.length === 0) return null;
+                    return (
+                        <section key={group} aria-labelledby={`shop-${group}`}>
+                            <h2
+                                id={`shop-${group}`}
+                                className="mb-3 font-display text-section text-content"
+                            >
+                                {GROUP_LABELS[group]}
+                            </h2>
+                            {/* Three across unless that leaves a row short that four would fill. */}
+                            <ul
+                                className={cn(
+                                    "grid grid-cols-2 gap-3 sm:gap-4",
+                                    items.length % 4 === 0
+                                        ? "lg:grid-cols-4"
+                                        : "lg:grid-cols-3"
+                                )}
+                            >
+                                {items.map((item) => (
+                                    <li key={item.item}>
+                                        <ShopTile
+                                            item={item}
+                                            tokens={shop.tokens}
+                                            onOpen={() => setOpen(item)}
+                                        />
+                                    </li>
+                                ))}
+                            </ul>
+                        </section>
+                    );
+                })}
+            </div>
 
             {(open ?? shop.items.find((i) => i.item === linked)) && (
                 <ItemSheet
@@ -181,7 +200,8 @@ const ShopTile = ({
                 { padding: "none", tone: worn ? "accent" : "default" }
             )}
         >
-            <span className="grid h-32 place-items-center overflow-hidden bg-surface-sunken/60 sm:h-36">
+            {/* Drawn for a small tile, so scaled up to fill this one. */}
+            <span className="grid h-34 place-items-center overflow-hidden bg-surface-sunken/60 *:scale-115 sm:h-52 sm:*:scale-145">
                 <ItemThumb item={item} />
             </span>
             <span className="flex items-center justify-between gap-2 px-3 py-2.5">

@@ -24,9 +24,7 @@ const ReviewRow = ({
         // Straight to the review on the game's page, not just to the game.
         <Link
             to={`/game/${review.game.id}#review-${review.id}`}
-            className={cn(
-                "flex gap-3 rounded-md p-2 lift hover:bg-surface-hover"
-            )}
+            className="group flex gap-4 rounded-md py-6 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand sm:gap-5"
         >
             <GameCover
                 coverUrl={review.game.coverUrl}
@@ -35,49 +33,42 @@ const ReviewRow = ({
                    height by default, which overrides the aspect ratio — a
                    long review made a cover three times as tall as it is
                    wide. */
-                className="aspect-3/4 w-11 shrink-0 self-start overflow-hidden rounded-xs shadow-cover"
+                className="aspect-3/4 w-20 shrink-0 self-start rounded-sm shadow-cover sm:w-24"
             />
 
             <span className="min-w-0 flex-1">
-                {/* Room for the pin beside the title alone: the words
-                    under it have the row's whole width. */}
                 <span
                     className={cn(
-                        "flex flex-wrap items-baseline gap-x-2.5 gap-y-1",
+                        "flex items-start justify-between gap-4",
                         pin && "pr-10"
                     )}
                 >
-                    <span className="font-display text-base leading-tight text-content sm:text-lg">
+                    <span className="font-display text-[19px] leading-tight font-semibold tracking-[-0.01em] text-content group-hover:text-brand-text sm:text-[20px]">
                         {review.game.title}
                     </span>
                     {review.rating !== null && (
-                        <RatingBadge value={review.rating} />
+                        <RatingBadge
+                            value={review.rating}
+                            size="review"
+                            className="shrink-0"
+                        />
                     )}
                 </span>
-
+                <span className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-body-sm text-content-muted">
+                    {status && <StatusBadge status={status} />}
+                    <span>
+                        {review.hoursPlayed !== null &&
+                            `Reviewed at ${formatHours(review.hoursPlayed)} played, `}
+                        {relativeTime(review.createdAt)}
+                    </span>
+                </span>
                 {review.containsSpoilers ? (
-                    <SpoilerNote className="mt-1.5" />
+                    <SpoilerNote className="mt-3" />
                 ) : (
-                    <span className="mt-1.5 line-clamp-3 text-sm leading-relaxed text-content-secondary">
+                    <span className="mt-3 line-clamp-4 max-w-[68ch] text-body leading-7 text-content-secondary">
                         {review.body}
                     </span>
                 )}
-
-                <span className="mt-1.5 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-label-sm text-content-muted">
-                    {status && <StatusBadge status={status} />}
-                    {/* The hours are what the rating was worth at the time
-                        it was written. */}
-                    {review.hoursPlayed !== null && (
-                        <span>
-                            Reviewed at{" "}
-                            <span className="font-mono">
-                                {formatHours(review.hoursPlayed)}
-                            </span>{" "}
-                            played
-                        </span>
-                    )}
-                    <span>{relativeTime(review.createdAt)}</span>
-                </span>
             </span>
         </Link>
     );
@@ -96,7 +87,7 @@ const ReviewRow = ({
                 }
                 onClick={pin.toggle}
                 className={cn(
-                    "absolute top-2 right-2 grid size-9 cursor-pointer place-items-center rounded-sm",
+                    "absolute top-4 right-0 grid size-9 cursor-pointer place-items-center rounded-sm before:absolute before:-inset-1 before:content-['']",
                     "focus-visible:outline-2 focus-visible:outline-brand",
                     pin.on
                         ? "bg-brand-subtle text-brand-text"

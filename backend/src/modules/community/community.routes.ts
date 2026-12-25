@@ -8,12 +8,14 @@ import {
   MessageIdParamSchema,
   ThreadIdParamSchema,
   ThreadListQuerySchema,
+  ThreadPageQuerySchema,
   UpdateMessageInputSchema,
   PatchNoteSchema,
   type PatchNote,
   type CreateMessageInput,
   type CreateThreadInput,
   type ThreadListQuery,
+  type ThreadPageQuery,
   type UpdateMessageInput,
   ReactBodySchema,
   FollowThreadSchema,
@@ -118,10 +120,16 @@ export const createCommunityRouter = ({
   router.get(
     "/threads/:threadId",
     optionalAuth,
-    validate({ params: ThreadIdParamSchema }),
+    validate({ params: ThreadIdParamSchema, query: ThreadPageQuerySchema }),
     async (req, res) => {
       const { threadId } = req.valid!.params as { threadId: number };
-      res.json(await service.getThread(threadId, req.auth?.userId));
+      const { limit, ...from } = req.valid!.query as ThreadPageQuery;
+      const viewerId = req.auth?.userId;
+      res.json(
+        limit === undefined
+          ? await service.getThread(threadId, viewerId)
+          : await service.getThreadPage(threadId, { ...from, limit }, viewerId),
+      );
     },
   );
 

@@ -31,6 +31,8 @@ import {
     fetchAdminStaying,
     fetchAdminUser,
     fetchAdminUsers,
+    fetchAdminWelcome,
+    fetchWelcomePath,
     fetchAdminReports,
     resolveReport,
     fetchAnnouncements,
@@ -71,6 +73,21 @@ export const useAdminStaying = (range: AdminRange) =>
         queryKey: queryKeys.admin.staying(range),
         queryFn: () => fetchAdminStaying(range),
         placeholderData: keepPreviousData,
+    });
+
+export const useAdminWelcome = (range: AdminRange) =>
+    useQuery({
+        queryKey: queryKeys.admin.welcome(range),
+        queryFn: () => fetchAdminWelcome(range),
+        placeholderData: keepPreviousData,
+    });
+
+/** One member's way through the welcome. Null for one from before it was
+ *  kept. */
+export const useWelcomePath = (userId: string) =>
+    useQuery({
+        queryKey: queryKeys.admin.welcomePath(userId),
+        queryFn: () => fetchWelcomePath(userId),
     });
 
 export const useAdminOverview = (range: AdminRange) =>

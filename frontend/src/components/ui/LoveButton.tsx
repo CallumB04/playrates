@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Heart } from "lucide-react";
-import { formatCount } from "../../lib/format";
+import { formatCount, formatCountOf } from "../../lib/format";
 import { cn } from "../../lib/cn";
 import { buttonClass } from "./buttonClass";
 
@@ -23,7 +23,7 @@ interface LoveButtonProps {
  * A love, for the things that are more than a vote. Button-sized, to sit
  * with the actions beside it, in its own warm colour, with a pop as it fills.
  *
- * Like VoteButton it answers the press at once rather than after the round
+ * Like the reactions, it answers the press at once rather than after the round
  * trip, and puts it back if the request fails.
  */
 const LoveButton = ({
@@ -58,7 +58,7 @@ const LoveButton = ({
             aria-pressed={shown}
             aria-label={
                 disabledReason
-                    ? `${shownCount} loves. ${disabledReason}`
+                    ? `${formatCountOf(shownCount, "love")}. ${disabledReason}`
                     : shown
                       ? `Loved, with ${shownCount}. Press to take it back`
                       : `Love it, with ${shownCount}`

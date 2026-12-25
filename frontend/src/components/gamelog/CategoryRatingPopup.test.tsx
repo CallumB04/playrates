@@ -49,7 +49,9 @@ describe("CategoryRatingPopup", () => {
         await score("Soundtrack", 6);
         await score("Characters", 8);
         expect(save).toBeEnabled();
-        expect(screen.getByText("This will be your rating")).toBeInTheDocument();
+        expect(
+            screen.getByText("This will be your rating")
+        ).toBeInTheDocument();
 
         await userEvent.click(save);
         expect(onSave).toHaveBeenCalledWith(all, 7.5);
@@ -58,7 +60,9 @@ describe("CategoryRatingPopup", () => {
     it("keeps a different rating there already when switched off", async () => {
         const onSave = open(all, 9);
 
-        expect(screen.getByText("Your current rating is 9")).toBeInTheDocument();
+        expect(
+            screen.getByText("Your current rating is 9")
+        ).toBeInTheDocument();
         const swap = screen.getByRole("switch", {
             name: "Use the average as your new rating",
         });
@@ -79,5 +83,23 @@ describe("CategoryRatingPopup", () => {
         const onSave = open(all, 7.5);
         await userEvent.click(screen.getByRole("button", { name: "Remove" }));
         expect(onSave).toHaveBeenCalledWith(null);
+    });
+
+    it("asks before dropping scores just given", async () => {
+        const onClose = vi.fn();
+        renderWithProviders(
+            <CategoryRatingPopup
+                initial={all}
+                current={9}
+                onSave={vi.fn()}
+                onClose={onClose}
+            />
+        );
+        await score("Gameplay", 3);
+        await userEvent.click(screen.getByRole("button", { name: "Cancel" }));
+        expect(
+            await screen.findByRole("dialog", { name: "Discard your changes?" })
+        ).toBeInTheDocument();
+        expect(onClose).not.toHaveBeenCalled();
     });
 });

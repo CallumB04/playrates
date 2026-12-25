@@ -10,7 +10,6 @@ import {
   patchNotesEmail,
   replyEmail,
   streakEmail,
-  taskEmail,
   welcomeEmail,
   wishlistReleaseEmail,
   wrappedNewsEmail,
@@ -21,6 +20,9 @@ import type { SiteWrapped } from "../../src/modules/wrapped/wrapped.mapper.js";
 
 const box = (id: string) =>
   `https://images.igdb.com/igdb/image/upload/t_cover_big_2x/${id}.jpg`;
+
+const art = (id: string) =>
+  `https://images.igdb.com/igdb/image/upload/t_1080p/${id}.jpg`;
 
 /** The whole site's year, as public.site_wrapped might find it. */
 export const SAMPLE_SITE_YEAR: SiteWrapped = {
@@ -50,6 +52,7 @@ export const SAMPLE_GAMES = {
     id: 258466,
     title: "Clair Obscur: Expedition 33",
     coverUrl: box("co9gam"),
+    artUrl: art("scsoe2"),
   },
   eldenRing: { id: 258334, title: "Elden Ring", coverUrl: box("co4jni") },
   balatro: { id: 258778, title: "Balatro", coverUrl: box("co9f4g") },
@@ -166,6 +169,7 @@ export const emailSamples = (links: EmailLinks): EmailSample[] => [
           reviewId: 41,
           gameTitle: G.clair.title,
           coverUrl: G.clair.coverUrl,
+          artUrl: G.clair.artUrl,
         },
       },
       links,
@@ -213,23 +217,6 @@ export const emailSamples = (links: EmailLinks): EmailSample[] => [
     trigger:
       "Your weekly streak is about to end (reminders are off by default)",
     email: streakEmail({ weeks: 6, shield: false, day: "Monday" }, links),
-  },
-  {
-    key: "task",
-    name: "Task nearly done",
-    trigger:
-      "A weekly or monthly task is nearly done, near its end (reminders are off by default)",
-    email: taskEmail(
-      {
-        label: "Rate 3 games you’ve played",
-        count: 2,
-        target: 3,
-        xp: 40,
-        tokens: 5,
-        day: "Monday",
-      },
-      links,
-    ),
   },
   {
     key: "wrapped-ready",
@@ -283,31 +270,100 @@ export const emailSamples = (links: EmailLinks): EmailSample[] => [
       "An admin announces a release (only to members who ticked the box)",
     email: patchNotesEmail(
       {
-        subject: "New patch notes: v1.1.4",
-        title: "v1.1.4",
+        subject: "New patch notes: v1.2.1",
+        title: "v1.2.1",
         doc: { type: "doc", content: [] },
         note: {
-          title: "v1.1.4",
-          intro:
-            "A smaller release, mostly about writing: reviews get room to breathe, and emails got a lot nicer.",
+          title: "v1.2.1",
+          intro: null,
           items: [
             {
               kind: "feature",
-              text: "Write your review in a bigger window, with the expand button beside the count.",
+              text: "Send feedback from the footer or your settings.",
               link: null,
             },
             {
               kind: "improvement",
-              text: "Every email has a new look, with covers in the weekly digest.",
-              link: "/settings?section=emails",
+              text: "A new logo, and gold for the things you’ve earned.",
+              link: null,
+            },
+            {
+              kind: "improvement",
+              text: "The first page you open loads sooner.",
+              link: null,
+            },
+            {
+              kind: "improvement",
+              text: "Game pages put the scores, critics and time to beat in one place.",
+              link: null,
+            },
+            {
+              kind: "improvement",
+              text: "Upcoming games run month by month.",
+              link: "/upcoming",
+            },
+            {
+              kind: "improvement",
+              text: "Events, lists, reviews and friends are easier to read.",
+              link: null,
+            },
+            {
+              kind: "improvement",
+              text: "Find people shows which games you share.",
+              link: null,
+            },
+            {
+              kind: "improvement",
+              text: "Patch notes start with the newest release.",
+              link: null,
+            },
+            {
+              kind: "improvement",
+              text: "Lists say what type they are: list, ranked or tier.",
+              link: null,
+            },
+            {
+              kind: "improvement",
+              text: "Long threads load more as you scroll.",
+              link: null,
+            },
+            {
+              kind: "improvement",
+              text: "Event pages show each event’s logo.",
+              link: "/events",
             },
             {
               kind: "fix",
-              text: "Deep pages of the library load in time again.",
-              link: "/library",
+              text: "“Hide when I’m online” now covers everywhere your status could show.",
+              link: null,
+            },
+            {
+              kind: "fix",
+              text: "People you’ve blocked no longer appear anywhere on the site.",
+              link: null,
+            },
+            {
+              kind: "fix",
+              text: "Closing an editor with unsaved work asks first.",
+              link: null,
+            },
+            {
+              kind: "fix",
+              text: "Pages that fail to load say so, and let you try again.",
+              link: null,
+            },
+            {
+              kind: "fix",
+              text: "Your account export includes more of your data.",
+              link: null,
+            },
+            {
+              kind: "fix",
+              text: "If a game log can’t be saved, it tells you why.",
+              link: null,
             },
           ],
-          outro: "Thanks for playing.",
+          outro: null,
         },
         link: "/community/thread/7#message-41",
       },

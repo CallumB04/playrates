@@ -1,13 +1,14 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { JOB_NAMES } from "../../src/modules/admin/alerts.js";
+import { FONT_FILES } from "../../src/modules/share/draw.js";
 
 const vercel = JSON.parse(
   readFileSync(new URL("../../../vercel.json", import.meta.url), "utf8"),
 ) as {
   crons: { path: string; schedule: string }[];
   rewrites: { source: string; destination: string }[];
-  functions: Record<string, unknown>;
+  functions: Record<string, { includeFiles?: string }>;
 };
 
 const cronRoutes = readFileSync(
@@ -60,5 +61,40 @@ describe("vercel.json", () => {
     expect(pattern.test("/library")).toBe(true);
     expect(pattern.test("/no-such-page")).toBe(true);
     expect(pattern.test("/api/v1/games")).toBe(false);
+  });
+
+  const shipped = (path: string) => {
+    const [, files] = /^\{([^{}]+)\}$/.exec(
+      vercel.functions["api/index.ts"]!.includeFiles!,
+    )!;
+    return files!
+      .split(",")
+      .some((glob) =>
+        new RegExp(
+          `^${glob
+            .replace(/\./g, "\\.")
+            .replace(/\?/g, "[^/]")
+            .replace(/\*/g, "[^/]*")}$`,
+        ).test(path),
+      );
+  };
+
+  /* Read by path as the picture is drawn, so nothing else tells Vercel to
+     ship them: one left out breaks every picture in production alone. */
+  it("ships every font the shared pictures are set in", () => {
+    for (const { file } of FONT_FILES) {
+      expect(shipped(`node_modules/${file}`), file).toBe(true);
+    }
+  });
+
+  it("ships the built page, which every rendered page starts from", () => {
+    expect(shipped("frontend/dist/index.html")).toBe(true);
+  });
+
+  // Vercel refuses the whole deployment past 256, before it builds.
+  it("keeps each list of files within the length Vercel takes", () => {
+    for (const { includeFiles = "" } of Object.values(vercel.functions)) {
+      expect(includeFiles.length).toBeLessThanOrEqual(256);
+    }
   });
 });

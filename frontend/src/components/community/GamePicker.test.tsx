@@ -227,4 +227,26 @@ describe("GamePicker", () => {
             expect.stringContaining("Portal 2"),
         ]);
     });
+
+    it("spends Escape on its open list, and leaves it to the popup once shut", async () => {
+        server.use(
+            http.get(`${API}/games/search`, () =>
+                HttpResponse.json(paginated([buildGame({ title: "Hades" })]))
+            )
+        );
+        const reached = vi.fn();
+        const onKey = (event: KeyboardEvent) =>
+            event.key === "Escape" && reached(event.defaultPrevented);
+        document.addEventListener("keydown", onKey);
+        renderWithProviders(<Harness onChange={vi.fn()} />);
+
+        await userEvent.type(screen.getByRole("combobox"), "hades");
+        await screen.findByRole("option", { name: /Hades/ });
+        await userEvent.keyboard("{Escape}");
+        expect(screen.queryByRole("option")).not.toBeInTheDocument();
+        await userEvent.keyboard("{Escape}");
+        document.removeEventListener("keydown", onKey);
+
+        expect(reached.mock.calls).toEqual([[true], [false]]);
+    });
 });

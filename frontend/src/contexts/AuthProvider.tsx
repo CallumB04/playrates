@@ -2,9 +2,16 @@ import type { Session } from "@supabase/auth-js";
 import { useNavigate } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { effectiveTimeZone, setDisplayTimeZone } from "../lib/format";
-import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import {
+    useEffect,
+    useLayoutEffect,
+    useMemo,
+    useRef,
+    useState,
+    type ReactNode,
+} from "react";
 import type { MyProfile } from "@playrates/shared";
-import { fetchMyProfile, queryKeys, sendHeartbeat } from "../api";
+import { ApiError, fetchMyProfile, queryKeys, sendHeartbeat } from "../api";
 import { isOffline } from "../lib/offline";
 import { readStoredSession } from "../lib/storedSession";
 import { supabase } from "../lib/supabase";
@@ -80,11 +87,27 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
         };
     }, [notify]);
 
+    /* A session can end or change hands without the button: expired, or
+       logged out in another tab. Whatever was kept is the last member's. */
+    const userId = session?.user?.id;
+    const lastUserId = useRef<string | undefined>(undefined);
+    useLayoutEffect(() => {
+        // Offline, a sign-in can read as gone when it only can't refresh.
+        if (isRestoring || isOffline()) return;
+        if (lastUserId.current && lastUserId.current !== userId) {
+            if (userId) {
+                queryClient.removeQueries({ type: "inactive" });
+                void queryClient.resetQueries();
+            } else queryClient.clear();
+        }
+        lastUserId.current = userId;
+    }, [userId, isRestoring, queryClient]);
+
     /* The server marks you online for five minutes after the last beat, so
        beat well inside that window. The first one clears the profile caches,
        which still say offline. */
     useEffect(() => {
-        if (!session) return;
+        if (!userId) return;
         let active = true;
 
         const beat = (first = false) =>
@@ -106,14 +129,37 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
             active = false;
             clearInterval(id);
         };
-    }, [session, queryClient]);
+        // By member, not session: coming back to the tab makes a new session.
+    }, [userId, queryClient]);
 
-    const { data: user, isLoading: isProfileLoading } = useQuery<MyProfile>({
+    const {
+        data: user,
+        isLoading: isProfileLoading,
+        isFetching: isProfileFetching,
+        // Unlike isError, still says so while it's being asked for again.
+        errorUpdateCount: profileFailures,
+        error: profileError,
+        refetch: refetchProfile,
+    } = useQuery<MyProfile>({
         queryKey: queryKeys.profiles.me,
         queryFn: fetchMyProfile,
         enabled: !!session,
         staleTime: 60_000,
     });
+
+    /* Refused rather than broken: the account may be gone, or the session
+       ended elsewhere. Supabase knows, and signs out if so; a 401 alone
+       doesn't say, as the API also gives one when it can't check a token. */
+    useEffect(() => {
+        if (
+            profileError instanceof ApiError &&
+            (profileError.status === 401 || profileError.status === 404)
+        ) {
+            void supabase.auth.refreshSession();
+        }
+    }, [profileError]);
+
+    const hasProfileFailed = !!session && !user && profileFailures > 0;
 
     /* Dates render in the profile's zone. Signed out falls back to the
        browser's, which is the honest guess for someone with no preference. */
@@ -125,7 +171,16 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
         () => ({
             session,
             user: session ? (user ?? null) : null,
-            isLoading: isRestoring || (!!session && isProfileLoading),
+            isLoading:
+                isRestoring ||
+                (!!session && isProfileLoading) ||
+                hasProfileFailed,
+            profileFailure: hasProfileFailed
+                ? {
+                      retry: () => void refetchProfile(),
+                      retrying: isProfileFetching,
+                  }
+                : null,
 
             async signUp(email, password, username, captchaToken, news) {
                 const { data, error } = await supabase.auth.signUp({
@@ -231,7 +286,17 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
                 notify("Logged out", "success");
             },
         }),
-        [session, user, isRestoring, isProfileLoading, queryClient, notify]
+        [
+            session,
+            user,
+            isRestoring,
+            isProfileLoading,
+            hasProfileFailed,
+            isProfileFetching,
+            refetchProfile,
+            queryClient,
+            notify,
+        ]
     );
 
     return (

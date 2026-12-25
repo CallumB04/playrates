@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { X } from "lucide-react";
 import { igdbSized } from "@playrates/shared";
+import BrandPattern from "./BrandPattern";
 import Modal from "./Modal";
 import { BREAKPOINT, useMediaQuery } from "../../hooks/useMediaQuery";
 import { cn } from "../../lib/cn";
@@ -18,7 +19,7 @@ export interface PopupProps {
     art?: string | null;
     /** A game's cover, beside the title of a popup about that game. */
     cover?: string | null;
-    /** Red for something that can't be undone; plain for no light at all,
+    /** Red words for something that can't be undone; plain for no pattern,
      *  where the popup's own content is the picture. */
     tone?: "brand" | "danger" | "plain";
     /** Under the heading and held with it, like the log editor's tabs. */
@@ -81,8 +82,8 @@ const Popup = (props: PopupProps) => (
 );
 
 /* The art leads: a game's, or the art its step card shows, fading into
-   the panel under the title. A popup with no picture, like a confirm, has
-   a soft light in its tone instead, gone well before its foot. */
+   the panel under the title. A popup with no picture has PlayRates' own
+   pattern faint in its corner instead; one that deletes something is flat. */
 const Frame = ({
     onClose,
     titleId,
@@ -102,23 +103,26 @@ const Frame = ({
     const wide = useMediaQuery(BREAKPOINT.sm);
     return (
         <div className="relative isolate">
-            {!art && tone !== "plain" && (
-                /* Clipped to the frame: in a popup shorter than the light, a
-               confirm, it lengthened the panel's scroll and the sheet
+            {!art && tone === "brand" && (
+                /* Clipped to the frame: in a popup shorter than the pattern,
+               a confirm, it lengthened the panel's scroll and the sheet
                scrolled over nothing. */
                 <span
                     aria-hidden
-                    data-testid="popup-light"
+                    data-testid="popup-pattern"
                     className="pointer-events-none absolute inset-0 -z-10 overflow-hidden"
                 >
-                    <span
-                        className={cn(
-                            "absolute inset-x-0 top-0 h-64",
-                            tone === "danger"
-                                ? "bg-[radial-gradient(ellipse_90%_100%_at_50%_0%,color-mix(in_srgb,var(--danger)_16%,transparent),transparent_75%)]"
-                                : "bg-[radial-gradient(ellipse_90%_100%_at_50%_0%,color-mix(in_srgb,var(--brand)_16%,transparent),transparent_75%)]"
-                        )}
-                    />
+                    <span className="absolute top-0 right-0 h-24 w-3/4 overflow-hidden popup-pattern">
+                        {/* Twenty whole logos, held to the right, so none is
+                        cut off at the corner whatever the popup's width. */}
+                        <span className="absolute inset-y-0 right-0 w-[960px]">
+                            <BrandPattern
+                                cell={48}
+                                lit="none"
+                                className="brand-ground-faint"
+                            />
+                        </span>
+                    </span>
                 </span>
             )}
             <header

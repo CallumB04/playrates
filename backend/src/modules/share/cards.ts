@@ -3,6 +3,7 @@ import {
   coverData,
   el,
   encode,
+  heading,
   loadFonts,
   toPng,
   type Fetch,
@@ -265,10 +266,8 @@ export const renderProfileCard = async (
               el(
                 "div",
                 {
-                  fontSize: card.username.length > 16 ? 60 : 76,
-                  fontWeight: 800,
+                  ...heading(card.username.length > 16 ? 60 : 76),
                   color: TEXT,
-                  letterSpacing: -2.5,
                   lineHeight: 1,
                 },
                 card.username,
@@ -444,7 +443,7 @@ export const renderHubCard = async (
                 fontWeight: 500,
                 color: SOFT,
                 lineHeight: 1.3,
-                lineClamp: 2,
+                lineClamp: 3,
               },
               card.lead,
             ),

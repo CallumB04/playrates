@@ -16,6 +16,7 @@ import ActivityFeed from "../activity/ActivityFeed";
 import { MemberEmails } from "../emails/EmailLog";
 import Heatmap from "../components/Heatmap";
 import { bucketLabel } from "../lib/adminFormat";
+import WelcomePath from "./WelcomePath";
 import { fillDays } from "../lib/plot";
 
 const DAY_MS = 86_400_000;
@@ -143,6 +144,8 @@ const UserModal = ({
                             limit={5}
                         />
                     </section>
+
+                    <WelcomePath userId={user.id} />
 
                     <section>
                         <h3 className="border-b border-subtle pb-2 text-label text-content-muted">

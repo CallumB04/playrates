@@ -3,6 +3,7 @@ import type {
   ThreadSort,
   ThreadTopic,
 } from "@playrates/shared";
+import { allPages } from "../../lib/allPages.js";
 import type { Db } from "../../config/supabase.js";
 import type {
   CommunityMessageRow,
@@ -63,6 +64,9 @@ export interface LatestReplyRow {
   author_accent: string | null;
 }
 
+/** Where a message sits in its thread. */
+export type MessagePlace = Pick<MessageCardRow, "id" | "created_at">;
+
 export interface ListThreadsOptions {
   gameId?: number;
   /** Threads about any one game, or about this topic. */
@@ -110,6 +114,26 @@ export interface CommunityRepository {
   findThread(id: number): Promise<ThreadCardRow | null>;
   findPatchNotes(): Promise<ThreadCardRow | null>;
   listMessages(threadId: number): Promise<MessageCardRow[]>;
+  /** The opening message, whatever part of the thread is being read. */
+  findOpening(threadId: number): Promise<MessageCardRow | null>;
+  /** Up to `limit` top-level messages on one side of a place in the thread,
+   *  nearest first, the opening message aside. From the start or the end
+   *  without a place; `inclusive` counts the message at it. */
+  listTopLevel(
+    threadId: number,
+    options: {
+      direction: "after" | "before";
+      place?: MessagePlace;
+      inclusive?: boolean;
+      limit: number;
+    },
+  ): Promise<MessageCardRow[]>;
+  /** Every reply to these messages, oldest first. */
+  listReplies(threadId: number, parentIds: number[]): Promise<MessageCardRow[]>;
+  /** The first few messages still standing, the opening one included. */
+  listFirstStanding(threadId: number, limit: number): Promise<MessageCardRow[]>;
+  /** The newest standing message that isn't a reply. */
+  latestTopLevel(threadId: number): Promise<MessageCardRow | null>;
   findMessage(id: number): Promise<MessageCardRow | null>;
   /** The thread and its opening message, together. Returns the thread id. */
   createThread(input: {
@@ -354,15 +378,97 @@ export const createCommunityRepository = (db: Db): CommunityRepository => ({
   },
 
   async listMessages(threadId) {
+    return allPages(async (from, to) => {
+      const { data, error } = await db
+        .from(MESSAGES)
+        .select("*")
+        .eq("thread_id", threadId)
+        .order("created_at")
+        .order("id")
+        .range(from, to);
+      if (error) throw error;
+      return (data ?? []) as MessageCardRow[];
+    });
+  },
+
+  async findOpening(threadId) {
     const { data, error } = await db
       .from(MESSAGES)
       .select("*")
       .eq("thread_id", threadId)
-      .order("created_at")
-      .order("id")
-      .limit(1000);
+      .eq("is_opening", true)
+      .maybeSingle();
+    if (error) throw error;
+    return (data as MessageCardRow | null) ?? null;
+  },
+
+  async listTopLevel(threadId, { direction, place, inclusive, limit }) {
+    const after = direction === "after";
+    let builder = db
+      .from(MESSAGES)
+      .select("*")
+      .eq("thread_id", threadId)
+      .is("parent_id", null)
+      .eq("is_opening", false);
+    if (place) {
+      const past = after ? "gt" : "lt";
+      // Two can share a moment, where the id says which came first.
+      builder = builder.or(
+        `created_at.${past}."${place.created_at}",` +
+          `and(created_at.eq."${place.created_at}",id.${past}${inclusive ? "e" : ""}.${place.id})`,
+      );
+    }
+    const { data, error } = await builder
+      .order("created_at", { ascending: after })
+      .order("id", { ascending: after })
+      .limit(limit);
     if (error) throw error;
     return (data ?? []) as MessageCardRow[];
+  },
+
+  async listReplies(threadId, parentIds) {
+    if (parentIds.length === 0) return [];
+    return allPages(async (from, to) => {
+      const { data, error } = await db
+        .from(MESSAGES)
+        .select("*")
+        // The thread as well, which is what the index is on.
+        .eq("thread_id", threadId)
+        .in("parent_id", parentIds)
+        .order("created_at")
+        .order("id")
+        .range(from, to);
+      if (error) throw error;
+      return (data ?? []) as MessageCardRow[];
+    });
+  },
+
+  async listFirstStanding(threadId, limit) {
+    const { data, error } = await db
+      .from(MESSAGES)
+      .select("*")
+      .eq("thread_id", threadId)
+      .is("deleted_at", null)
+      .order("created_at")
+      .order("id")
+      .limit(limit);
+    if (error) throw error;
+    return (data ?? []) as MessageCardRow[];
+  },
+
+  async latestTopLevel(threadId) {
+    const { data, error } = await db
+      .from(MESSAGES)
+      .select("*")
+      .eq("thread_id", threadId)
+      .is("parent_id", null)
+      .is("deleted_at", null)
+      .order("created_at", { ascending: false })
+      .order("id", { ascending: false })
+      .limit(1)
+      .maybeSingle();
+    if (error) throw error;
+    return (data as MessageCardRow | null) ?? null;
   },
 
   async findMessage(id) {

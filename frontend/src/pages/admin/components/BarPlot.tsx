@@ -12,7 +12,7 @@ interface BarPlotProps {
     /** The line above the plot. Defaults to `describe`. */
     readout?: (index: number) => ReactNode;
     height?: number;
-    /** A reference level drawn across the plot in ember, the one mark on it
+    /** A reference level drawn across the plot in gold, the one mark on it
      *  that is an answer rather than data. */
     marker?: { value: number; label: string };
     axis?: { start: string; end: string };

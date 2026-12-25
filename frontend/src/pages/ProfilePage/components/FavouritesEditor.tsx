@@ -2,6 +2,8 @@ import { useState } from "react";
 import { ArrowDown, ArrowUp, X } from "lucide-react";
 import { MAX_FAVOURITE_GAMES, type Game } from "@playrates/shared";
 import Popup from "../../../components/ui/Popup";
+import DiscardPopup from "../../../components/ui/DiscardPopup";
+import { useDiscardGuard } from "../../../components/ui/useDiscardGuard";
 import Button from "../../../components/ui/Button";
 import GameCover from "../../../components/game/GameCover";
 import GamePicker, {
@@ -9,7 +11,7 @@ import GamePicker, {
 } from "../../../components/community/GamePicker";
 import { useSetFavourites } from "../../../hooks/queries/useFavourites";
 import { useNotify } from "../../../contexts/NotificationContext";
-import { ApiError } from "../../../api";
+import { memberMessage } from "../../../lib/errorMessage";
 import { moveItem, rankTone } from "../lib/about";
 import { cn } from "../../../lib/cn";
 
@@ -42,19 +44,22 @@ const FavouritesEditor = ({ current, onClose }: FavouritesEditorProps) => {
             onClose();
         } catch (error) {
             notify(
-                error instanceof ApiError &&
-                    error.status !== undefined &&
-                    error.status < 500
-                    ? error.message
-                    : "Your favourites didn’t save, please try again",
+                memberMessage(
+                    error,
+                    "Your favourites didn’t save, please try again"
+                ),
                 "error"
             );
         }
     };
 
+    const ids = (list: { id: number }[]) => list.map((g) => g.id).join();
+    const guard = useDiscardGuard(ids(games) !== ids(current), onClose);
+
     return (
         <Popup
-            onClose={onClose}
+            onClose={guard.requestClose}
+            canClose={guard.canClose}
             titleId="favourites-title"
             width="w-full sm:max-w-lg"
             title="Favourite games"
@@ -63,7 +68,7 @@ const FavouritesEditor = ({ current, onClose }: FavouritesEditorProps) => {
                 <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
                     <Button
                         variant="secondary"
-                        onClick={onClose}
+                        onClick={guard.requestClose}
                         className="w-full sm:w-auto"
                     >
                         Cancel
@@ -150,6 +155,7 @@ const FavouritesEditor = ({ current, onClose }: FavouritesEditorProps) => {
                     <GamePicker value={null} onChange={add} inlineResults />
                 )}
             </div>
+            <DiscardPopup guard={guard} />
         </Popup>
     );
 };

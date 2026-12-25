@@ -48,11 +48,16 @@ const SegmentedChoice = <T extends string>({
     const chosen = segments.findIndex((segment) => segment.value === value);
     useSlidingIndicator(track, pill, () => buttons.current[chosen]);
 
-    // Tabs are one stop for Tab; the arrows move between them.
+    // One stop for Tab; the arrows move between them, up and down too for
+    // radios, as in a native group.
     const onKeyDown = (event: KeyboardEvent, index: number) => {
-        if (!tabs) return;
-        const step =
-            event.key === "ArrowRight" ? 1 : event.key === "ArrowLeft" ? -1 : 0;
+        const forward = tabs ? ["ArrowRight"] : ["ArrowRight", "ArrowDown"];
+        const back = tabs ? ["ArrowLeft"] : ["ArrowLeft", "ArrowUp"];
+        const step = forward.includes(event.key)
+            ? 1
+            : back.includes(event.key)
+              ? -1
+              : 0;
         if (!step) return;
         event.preventDefault();
         const next = (index + step + segments.length) % segments.length;
@@ -93,9 +98,10 @@ const SegmentedChoice = <T extends string>({
                                       id: `${panelId(option)}-tab`,
                                       "aria-selected": isActive,
                                       "aria-controls": panelId(option),
-                                      tabIndex: isActive ? 0 : -1,
                                   }
                                 : { role: "radio", "aria-checked": isActive })}
+                            // With nothing chosen yet, the first takes Tab.
+                            tabIndex={i === Math.max(0, chosen) ? 0 : -1}
                             onClick={() => onChange(option)}
                             onKeyDown={(event) => onKeyDown(event, i)}
                             className={cn(

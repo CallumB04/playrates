@@ -18,6 +18,7 @@ import {
   hubFilters,
   hubPath,
   hubWords,
+  isBrowsable,
   isHubYear,
   mostPlayedHeading,
   type Hub,
@@ -96,6 +97,7 @@ type Repos = Pick<
   | "showcase"
   | "progress"
   | "friends"
+  | "blocks"
   | "wrapped"
   | "gameLogs"
   | "admin"
@@ -289,10 +291,16 @@ export const createPagesService = (
         href: hubPath({ kind: "genre", slug: g.slug, name: g.name }),
         label: `${g.name} games`,
       })),
-      ...platforms.map((p) => ({
-        href: hubPath({ kind: "platform", slug: p.slug, name: p.display_name }),
-        label: `${p.display_name} games`,
-      })),
+      ...platforms
+        .filter((p) => isBrowsable(p.slug))
+        .map((p) => ({
+          href: hubPath({
+            kind: "platform",
+            slug: p.slug,
+            name: p.display_name,
+          }),
+          label: `${p.display_name} games`,
+        })),
     ];
   };
 
@@ -432,7 +440,7 @@ export const createPagesService = (
 
   const threadBody = (
     thread: NonNullable<Awaited<ReturnType<Repos["community"]["findThread"]>>>,
-    messages: Awaited<ReturnType<Repos["community"]["listMessages"]>>,
+    messages: Awaited<ReturnType<Repos["community"]["listFirstStanding"]>>,
   ): PageBody => {
     const plain = (body: unknown) =>
       body ? toPlainText(body as RichTextDoc, { hideSpoilers: true }) : "";
@@ -524,8 +532,9 @@ export const createPagesService = (
         const known =
           asked.kind === "genre"
             ? (await genreList()).find((g) => g.slug === asked.slug)?.name
-            : (await platformList()).find((p) => p.slug === asked.slug)
-                ?.display_name;
+            : (await platformList()).find(
+                (p) => p.slug === asked.slug && isBrowsable(p.slug),
+              )?.display_name;
         if (!known) return null;
         slice = { kind: asked.kind, slug: asked.slug, name: known };
       }
@@ -950,7 +959,8 @@ export const createPagesService = (
       // of the preview. Someone who has chosen still gets it from the app.
       if (!thread || thread.game_has_sexual_content) return null;
       const [messages, game] = await Promise.all([
-        repos.community.listMessages(id),
+        // The opening message, then only the replies the page prints.
+        repos.community.listFirstStanding(id, REPLIES_IN_BODY + 1),
         thread.game_id ? repos.games.findById(thread.game_id) : null,
       ]);
       // The game's own art, as its page shows.
@@ -983,8 +993,7 @@ export const createPagesService = (
                 },
               }
             : {}),
-          commentCount: messages.filter((m) => !m.is_opening && !m.deleted_at)
-            .length,
+          commentCount: Number(thread.message_count) - (opening ? 1 : 0),
           ...(thread.game_title && thread.game_id
             ? {
                 about: {
@@ -1532,10 +1541,16 @@ export const createPagesService = (
         ...genres.map(
           (g) => ({ kind: "genre", slug: g.slug, name: g.name }) as const,
         ),
-        ...platforms.map(
-          (p) =>
-            ({ kind: "platform", slug: p.slug, name: p.display_name }) as const,
-        ),
+        ...platforms
+          .filter((p) => isBrowsable(p.slug))
+          .map(
+            (p) =>
+              ({
+                kind: "platform",
+                slug: p.slug,
+                name: p.display_name,
+              }) as const,
+          ),
       ].map((hub) =>
         hub.kind === "upcoming" ||
         (hub.kind === "year" && hub.year === thisYear)

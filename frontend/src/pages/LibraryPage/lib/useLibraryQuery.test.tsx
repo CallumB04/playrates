@@ -47,6 +47,11 @@ describe("useLibraryQuery", () => {
         });
     });
 
+    it("shows everything for an old link to Game Pass", () => {
+        const { result } = renderQuery("/library?platform=pc-game-pass");
+        expect(result.current.query.platform).toBe("");
+    });
+
     it("takes several consoles and genres, and reads one as before", () => {
         const { result } = renderQuery(
             "/library?platform=nintendo&system=nintendo-ds,nintendo-3ds&genre=rpg"

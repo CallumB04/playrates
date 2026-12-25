@@ -16,10 +16,6 @@ export const friendRequestKey = (actorId: string): string =>
 export const friendAcceptedKey = (actorId: string): string =>
   `friend_accepted:${actorId}`;
 
-/** One activity notification per thread per person. */
-export const communityThreadKey = (threadId: number): string =>
-  `community_thread:${threadId}`;
-
 /** One per reply, so deleting the reply can take its notification too. */
 export const communityReplyKey = (messageId: number): string =>
   `community_reply:${messageId}`;
@@ -284,6 +280,25 @@ export const toNotification = (
       }
       return { ...base, kind: "gaming_25_love_milestone", username, milestone };
     }
+
+    case "tasks_ending": {
+      const period = str(row.data.period);
+      const done = num(row.data.done);
+      const total = num(row.data.total);
+      const endsAt = str(row.data.endsAt);
+      if (
+        (period !== "week" && period !== "month") ||
+        done === null ||
+        total === null ||
+        !endsAt
+      ) {
+        return { ...base, kind: "unknown" };
+      }
+      return { ...base, kind: "tasks_ending", period, done, total, endsAt };
+    }
+
+    case "feedback_ask":
+      return { ...base, kind: "feedback_ask" };
 
     case "wrapped_ready": {
       const year = num(row.data.year);

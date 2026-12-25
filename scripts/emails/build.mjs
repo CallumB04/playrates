@@ -13,21 +13,21 @@ import { fileURLToPath } from "node:url";
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
 const require = createRequire(resolve(root, "backend/package.json"));
 const { Resvg } = require("@resvg/resvg-js");
-const { default: satori } = await import("satori");
-// The backend's own unpacker: satori draws a WOFF font's every letter as a
-// box (see the comment there).
-const { woffToSfnt } = await import("../../backend/src/lib/woff.ts");
 
 const {
   CONTACT_EMAIL: CONTACT,
   EMAIL_COLOURS,
-  EMAIL_DARK_COLOURS,
+  EMAIL_HEROES,
+  EMAIL_HERO_PHONE,
+  LOGO_MARK,
+  LOGO_WORDMARK,
   emailButton: button,
   emailLayout,
   emailNote: note,
   emailParagraph: p,
   emailPlainLink: plainLink,
   emailStrong: strong,
+  logoSvg,
 } = await import("@playrates/shared");
 
 const IRIS = EMAIL_COLOURS.iris;
@@ -61,101 +61,114 @@ for (const [name, component] of Object.entries(ICONS)) {
   console.log(`wrote frontend/public/email/${name}.png`);
 }
 
-/* ------------------------------------------------------------ lockup */
+/* -------------------------------------------------------------- logo */
 
-// The mark beside the name, as frontend/scripts/brand-assets.mjs draws it,
-// once in ink for a light email and once in white for a dark one. PNG at
-// three times the 24px it's shown at: mail apps don't draw SVG.
-const SHOWN = 24;
-const DRAWN = SHOWN * 3;
-const geist = (weight) =>
-  woffToSfnt(
-    readFileSync(
-      resolve(
-        root,
-        `node_modules/@fontsource/geist/files/geist-latin-${weight}-normal.woff`,
-      ),
-    ),
+// The first design's logo, no longer in a new email but loaded by those
+// already sent. The wordmark, in ink for a light email and in white for a dark one. PNG at
+// three times the 128x24 it's shown at (LOCKUP in layout.ts): mail apps
+// don't draw SVG. The name and the canvas are the first logo's, whose
+// emails are still in inboxes and Supabase's own templates: a picture of
+// any other shape would come out squashed there.
+const CANVAS = { width: 383, height: 72 };
+for (const ground of ["light", "dark"]) {
+  const logo = Buffer.from(logoSvg("wordmark", ground)).toString("base64");
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="${CANVAS.width}" height="${CANVAS.height}"><image width="${CANVAS.width}" height="${CANVAS.height}" preserveAspectRatio="xMinYMid meet" xlink:href="data:image/svg+xml;base64,${logo}"/></svg>`;
+  writeFileSync(
+    resolve(iconsOut, `lockup-${ground}.png`),
+    new Resvg(svg).render().asPng(),
   );
-const markSrc = `data:image/svg+xml;base64,${readFileSync(
-  resolve(root, "frontend/public/favicon.svg"),
-).toString("base64")}`;
-const el = (type, style, children) => ({
-  type,
-  props: { style: { display: "flex", ...style }, children },
-});
+  console.log(`wrote frontend/public/email/lockup-${ground}.png`);
+}
 
-const lockupPng = async (color) => {
-  const svg = await satori(
-    el("div", { alignItems: "center", gap: DRAWN * 0.32, height: DRAWN }, [
-      {
-        type: "img",
-        props: {
-          src: markSrc,
-          width: DRAWN,
-          height: DRAWN,
-          style: { borderRadius: DRAWN * 0.23 },
-        },
-      },
-      el(
-        "div",
-        {
-          fontFamily: "Geist",
-          fontSize: DRAWN * 0.86,
-          fontWeight: 700,
-          letterSpacing: DRAWN * -0.03,
-          lineHeight: 1,
-          color,
-        },
-        "PlayRates",
-      ),
-    ]),
-    {
-      width: DRAWN * 8,
-      height: DRAWN,
-      fonts: [
-        { name: "Geist", data: geist(700), weight: 700, style: "normal" },
-      ],
-    },
-  );
-  const image = new Resvg(svg).render();
-  // Cropped to the last column with anything in it, so the width the
-  // layout gives it is the lockup's own.
-  let right = 0;
-  for (let x = image.width - 1; x >= 0 && right === 0; x--) {
-    for (let y = 0; y < image.height; y++) {
-      if (image.pixels[(y * image.width + x) * 4 + 3] > 0) {
-        right = x + 1;
-        break;
-      }
-    }
-  }
-  const cropped = new Resvg(
-    svg.replace(
-      `width="${DRAWN * 8}" height="${DRAWN}" viewBox="0 0 ${DRAWN * 8} ${DRAWN}"`,
-      `width="${right}" height="${DRAWN}" viewBox="0 0 ${right} ${DRAWN}"`,
-    ),
-  )
-    .render()
-    .asPng();
-  return { png: cropped, shownWidth: Math.round((right / DRAWN) * SHOWN) };
+/* ----------------------------------------------------------- banners */
+
+// What every email opens with (EMAIL_HEROES in layout.ts): the logo, and the
+// brand kit's quarter-turn pattern in two rows to its right.
+const PURPLE = "#6a44f0";
+const GOLD = "#ffc933";
+const INK = "#0f0e12";
+const WHITE = "#ffffff";
+
+/** The mark by its ring's centre and outer radius, turned in quarters. */
+const ring = (x, y, radius, fill, dot, turn = 0) =>
+  `<g transform="translate(${x} ${y}) rotate(${turn * 90}) scale(${radius / LOGO_MARK.dot.x}) translate(${-LOGO_MARK.dot.x} ${-LOGO_MARK.dot.y})"><path fill="${fill}" d="${LOGO_MARK.ring}"/><circle cx="${LOGO_MARK.dot.x}" cy="${LOGO_MARK.dot.y}" r="${LOGO_MARK.dot.r}" fill="${dot}"/></g>`;
+
+/** The name, by its left edge and the height of its box. */
+const name = (x, y, height, letters, dot) => {
+  const scale = height / LOGO_WORDMARK.height;
+  return `<g transform="translate(${x} ${y}) scale(${scale})"><g transform="translate(0 9)"><path fill="${letters}" d="${LOGO_MARK.ring}"/><circle cx="${LOGO_MARK.dot.x}" cy="${LOGO_MARK.dot.y}" r="${LOGO_MARK.dot.r}" fill="${dot}"/><path fill="${letters}" d="${LOGO_WORDMARK.letters}"/></g></g>`;
 };
 
-for (const [name, color] of [
-  ["lockup-light", EMAIL_COLOURS.ink],
-  ["lockup-dark", EMAIL_DARK_COLOURS.ink],
-]) {
-  const { png, shownWidth } = await lockupPng(color);
-  writeFileSync(resolve(iconsOut, `${name}.png`), png);
-  console.log(
-    `wrote frontend/public/email/${name}.png (shown at ${shownWidth}x${SHOWN}: LOCKUP in layout.ts)`,
-  );
-}
+/** The logo and the pattern, one mark lit, each a quarter turn on from its
+ *  neighbour. The wide banner and the phone's differ only in these. */
+const WIDE = { ...EMAIL_HEROES.purple, columns: 5, lit: 3, left: 44, logo: 38 };
+const PHONE = { ...EMAIL_HERO_PHONE, columns: 3, lit: 1, left: 24, logo: 29 };
+
+const pattern = (
+  { width, height, columns, lit },
+  [a, b],
+  [litRing, litDot],
+) => {
+  let out = "";
+  const cell = height / 2;
+  const from = width - columns * cell;
+  const radius = cell * 0.32;
+  // The leg makes the mark taller than its ring: centre the two.
+  const lean = radius * 0.21;
+  for (let row = 0; row < 2; row++)
+    for (let col = 0; col < columns; col++) {
+      const on = col === lit && row === 0;
+      const turn = on ? 0 : (col + row) % 4;
+      const [dx, dy] = [
+        [0, -1],
+        [1, 0],
+        [0, 1],
+        [-1, 0],
+      ][turn];
+      const fill = on ? litRing : (col + row) % 2 ? b : a;
+      out += ring(
+        from + (col + 0.5) * cell + dx * lean,
+        (row + 0.5) * cell + dy * lean,
+        radius,
+        fill,
+        on ? litDot : fill,
+        turn,
+      );
+    }
+  return out;
+};
+
+// The pattern's shades are the brand's own (marketing/brand/README.md). The
+// one lit mark is the logo's own colours.
+const HEROES = {
+  purple: { shades: ["#5a35dc", "#8465f7"], mark: [WHITE, GOLD] },
+  gold: { shades: ["#f0b400", "#ffd866"], mark: [INK, WHITE] },
+  ink: { shades: ["#2b2250", "#372c66"], mark: [WHITE, GOLD] },
+};
+for (const [hero, { ground }] of Object.entries(EMAIL_HEROES))
+  for (const [suffix, box] of [
+    ["", WIDE],
+    ["-phone", PHONE],
+  ]) {
+    const { shades, mark } = HEROES[hero];
+    const { width, height, left, logo } = box;
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${width} ${height}"><rect width="${width}" height="${height}" fill="${ground}"/>${pattern(box, shades, mark)}${name(left, (height - logo) / 2, logo, ...mark)}</svg>`;
+    writeFileSync(
+      resolve(iconsOut, `hero-${hero}${suffix}.png`),
+      // Three to a point on a phone, two on a laptop.
+      new Resvg(svg, {
+        fitTo: { mode: "width", value: width * (suffix ? 3 : 2) },
+      })
+        .render()
+        .asPng(),
+    );
+    console.log(`wrote frontend/public/email/hero-${hero}${suffix}.png`);
+  }
 
 /* ------------------------------------------------------------- fonts */
 
-// Geist for the mail apps that load web fonts. Its own copy at a fixed
-// address: the site's are renamed by every build.
+// The site's faces for the mail apps that load web fonts. Their own copies
+// at a fixed address: the site's are renamed by every build.
 const fontsOut = resolve(iconsOut, "fonts");
 mkdirSync(fontsOut, { recursive: true });
 for (const [from, to] of [
@@ -166,6 +179,10 @@ for (const [from, to] of [
   [
     "@fontsource-variable/geist-mono/files/geist-mono-latin-wght-normal.woff2",
     "geist-mono.woff2",
+  ],
+  [
+    "@fontsource/readex-pro/files/readex-pro-latin-700-normal.woff2",
+    "readex-pro.woff2",
   ],
 ]) {
   copyFileSync(resolve(root, "node_modules", from), resolve(fontsOut, to));
@@ -197,6 +214,7 @@ const EMAILS = {
   }),
 
   recovery: layout({
+    hero: "ink",
     preview: "Choose a new password for your account.",
     title: "Reset your password",
     body: [
@@ -214,6 +232,7 @@ const EMAILS = {
   }),
 
   email_change: layout({
+    hero: "ink",
     preview: "Confirm the new email on your account.",
     title: "Confirm your new email",
     body: [
@@ -231,6 +250,7 @@ const EMAILS = {
   }),
 
   password_changed_notification: layout({
+    hero: "ink",
     preview: "The password on your account was just changed.",
     title: "Your password was changed",
     body: [
@@ -244,6 +264,7 @@ const EMAILS = {
   }),
 
   email_changed_notification: layout({
+    hero: "ink",
     preview: "The email on your account was just changed.",
     title: "Your email was changed",
     body: [

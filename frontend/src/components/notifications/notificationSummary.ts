@@ -26,6 +26,12 @@ export const replyPhrase = (reason: ReplyReason = "reply"): string =>
 export const replyTarget = (n: CommunityReplyNotification): string =>
     n.hidden && n.reason === "thread" ? "" : ` ${n.threadTitle}`;
 
+/** The first line of a reminder that tasks are about to end. */
+export const tasksEndingLine = (period: "week" | "month"): string =>
+    `1 day left to complete your ${period === "week" ? "weekly" : "monthly"} tasks`;
+
+export const FEEDBACK_ASK = `How are you finding ${BRAND_NAME}?`;
+
 const one = (n: AppNotification): string => {
     switch (n.kind) {
         case "welcome":
@@ -58,6 +64,10 @@ const one = (n: AppNotification): string => {
             return `Your ${formatCount(n.weeks)} week streak needs something by ${WEEKDAY.format(new Date(n.endsAt))}`;
         case "task_nearly_done":
             return `Nearly there: ${n.label}`;
+        case "tasks_ending":
+            return tasksEndingLine(n.period);
+        case "feedback_ask":
+            return FEEDBACK_ASK;
         case "announcement":
             return n.title;
         case "wrapped_ready":

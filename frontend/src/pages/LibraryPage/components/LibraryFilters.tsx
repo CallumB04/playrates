@@ -1,9 +1,13 @@
 import { useState } from "react";
-import { cardClass } from "../../../components/ui/cardClass";
 import { ListFilter, Search } from "lucide-react";
 import Button from "../../../components/ui/Button";
 import Popup from "../../../components/ui/Popup";
-import type { Genre, Platform, PlatformSystem } from "@playrates/shared";
+import {
+    isBrowsable,
+    type Genre,
+    type Platform,
+    type PlatformSystem,
+} from "@playrates/shared";
 import { SearchInput } from "../../../components/ui/Input";
 import Dropdown, { type DropdownOption } from "../../../components/ui/Dropdown";
 import Field from "../../../components/ui/Field";
@@ -57,7 +61,10 @@ const LibraryFilters = ({
         {
             label: "Platform",
             ariaLabel: "Filter by platform",
-            options: platformOptions(platforms, "All"),
+            options: platformOptions(
+                platforms.filter((p) => isBrowsable(p.slug)),
+                "All"
+            ),
             value: query.platform,
             onChange: (platform: string) => setQuery({ platform }),
             // Four to a line at lg only if each gives a little.
@@ -141,15 +148,13 @@ const LibraryFilters = ({
 
     return (
         <>
-            <div
-                className={cardClass("flex flex-col gap-3.5 p-4", {
-                    padding: "none",
-                })}
-            >
+            {/* A card once it holds the selects too; below that, two controls
+                on the page itself. */}
+            <div className="flex flex-col gap-3.5 lg:rounded-lg lg:border lg:border-subtle lg:bg-surface-raised lg:p-4 lg:shadow-plate">
                 {/* Wraps, so a fourth select (a family's consoles) puts the
                     search on a line of its own rather than crushing it. */}
-                <div className="flex flex-col gap-3 lg:flex-row lg:flex-wrap lg:items-center">
-                    <div className="relative flex-1 lg:min-w-64">
+                <div className="flex flex-col gap-2 sm:flex-row lg:flex-wrap lg:items-center lg:gap-3">
+                    <div className="relative sm:flex-1 lg:min-w-64">
                         <Search
                             size={14}
                             aria-hidden
@@ -170,7 +175,7 @@ const LibraryFilters = ({
                     <Button
                         variant="secondary"
                         onClick={() => setSheetOpen(true)}
-                        className="lg:hidden"
+                        className="w-full sm:w-auto lg:hidden"
                     >
                         <ListFilter size={15} aria-hidden />
                         Filters

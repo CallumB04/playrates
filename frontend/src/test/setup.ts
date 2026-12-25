@@ -21,6 +21,7 @@ vi.mock("../lib/supabase", () => ({
             signInWithPassword: vi.fn(async () => ({ error: null })),
             signUp: vi.fn(async () => ({ error: null })),
             signOut: vi.fn(async () => ({ error: null })),
+            refreshSession: vi.fn(async () => ({ error: null })),
             onAuthStateChange: vi.fn(() => ({
                 data: { subscription: { unsubscribe: vi.fn() } },
             })),

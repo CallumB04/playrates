@@ -45,4 +45,18 @@ describe("CoverCarousel", () => {
         expect(screen.getByText("Japan · 3 of 3")).toBeInTheDocument();
         expect(next).toBeDisabled();
     });
+
+    it("keeps its controls off a small cover, dots giving way to a count past six", async () => {
+        const many = Array.from({ length: 7 }, (_, i) => ({
+            url: `https://example.test/${i}.jpg`,
+            label: null,
+        }));
+        render(<CoverCarousel covers={many} title="Witcher" compact />);
+        const next = screen.getByRole("button", { name: "Next cover" });
+        expect(next.closest(".aspect-3\\/4")).toBeNull();
+        expect(screen.getByText("1 of 7")).toBeInTheDocument();
+
+        await userEvent.click(next);
+        expect(screen.getByText("2 of 7")).toBeInTheDocument();
+    });
 });

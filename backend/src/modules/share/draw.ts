@@ -4,13 +4,6 @@ import { createRequire } from "node:module";
 import { SITE_ORIGIN, igdbSized, type IgdbSize } from "@playrates/shared";
 import { woffToSfnt } from "../../lib/woff.js";
 
-// The brand's iris and ember (frontend/src/styles/theme.css): a picture
-// can't read tokens.
-const IRIS = "#6a44f0";
-const IRIS_LIGHT = "#8f74ff";
-const IRIS_DEEP = "#4a2bc4";
-const EMBER = "#ff8438";
-
 /** IGDB serves any size from the same image id; the grid needs a small
  *  one, and 25 of the large ones would be slow to fetch and to draw. */
 export const coverSize = (url: string): string => igdbSized(url, "cover_big");
@@ -133,32 +126,45 @@ const font = async (
   weight,
   data: woffToSfnt(await readFile(require.resolve(file))),
 });
+const fontFiles = (
+  name: string,
+  id: string,
+  weights: readonly Font["weight"][],
+) =>
+  weights.map((weight) => ({
+    name,
+    weight,
+    file: `@fontsource/${id}/files/${id}-latin-${weight}-normal.woff`,
+  }));
+/** Geist for the words, Readex Pro for the titles and Geist Mono for
+ *  ratings, as the site sets them. vercel.json's includeFiles ships them:
+ *  a font missing there breaks every picture, only once deployed. */
+export const FONT_FILES = [
+  ...fontFiles("Geist", "geist", [500, 700, 800]),
+  ...fontFiles("Readex Pro", "readex-pro", [700]),
+  ...fontFiles("Geist Mono", "geist-mono", [500, 600]),
+];
 let fonts: Promise<Font[]> | undefined;
-/** Geist for the words, and Geist Mono for ratings, as the site sets them. */
 export const loadFonts = () =>
-  (fonts ??= Promise.all([
-    ...([500, 700, 800] as const).map((weight) =>
-      font(
-        "Geist",
-        `@fontsource/geist/files/geist-latin-${weight}-normal.woff`,
-        weight,
-      ),
-    ),
-    ...([500, 600] as const).map((weight) =>
-      font(
-        "Geist Mono",
-        `@fontsource/geist-mono/files/geist-mono-latin-${weight}-normal.woff`,
-        weight,
-      ),
-    ),
-  ]));
+  (fonts ??= Promise.all(
+    FONT_FILES.map(({ name, file, weight }) => font(name, file, weight)),
+  ));
+
+/** A title's type at this size. Letters Readex Pro lacks come from Geist. */
+export const heading = (size: number) => ({
+  fontFamily: "Readex Pro, Geist",
+  fontWeight: 700,
+  fontSize: size,
+  letterSpacing: size * -0.03,
+});
 
 export interface Node {
   type: string;
   props: Record<string, unknown>;
 }
 
-// Satori lays out with flexbox only, so every box says so.
+// Satori lays out with flexbox only, so every box says so, except text cut
+// to a number of lines: it only honours lineClamp on a block.
 export const el = (
   type: string,
   style: Record<string, unknown>,
@@ -166,26 +172,12 @@ export const el = (
   props: Record<string, unknown> = {},
 ): Node => ({
   type,
-  props: { ...props, style: { display: "flex", ...style }, children },
+  props: {
+    ...props,
+    style: { display: "lineClamp" in style ? "block" : "flex", ...style },
+    children,
+  },
 });
-
-export const mark = (size: number) =>
-  el(
-    "div",
-    {
-      width: size,
-      height: size,
-      alignItems: "center",
-      justifyContent: "center",
-      borderRadius: size * 0.24,
-      backgroundImage: `linear-gradient(140deg, ${IRIS_LIGHT} 0%, ${IRIS} 50%, ${IRIS_DEEP} 100%)`,
-      fontWeight: 800,
-      fontSize: size * 0.48,
-      letterSpacing: size * 0.48 * -0.06,
-      color: "#ffffff",
-    },
-    ["PR", el("span", { color: EMBER }, ".")],
-  );
 
 export const host = new URL(SITE_ORIGIN).host;
 

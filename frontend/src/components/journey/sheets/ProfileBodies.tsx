@@ -9,14 +9,16 @@ import {
     useUpdateAvatar,
     useUpdateProfile,
 } from "../../../hooks/queries/useProfiles";
+import { useTellDirty } from "../../ui/useDiscardGuard";
 import SheetActions from "./SheetActions";
 import type { SheetBodyProps } from "./sheetProps";
 
 const BIO_MAX = 160;
 
-export const PictureBody = ({ onDone, onSkip }: SheetBodyProps) => {
+export const PictureBody = ({ onDone, onSkip, onDirty }: SheetBodyProps) => {
     const user = useAuth().user!;
     const [avatar, setAvatar] = useState<AvatarChoice>({ kind: "unchanged" });
+    useTellDirty(avatar.kind === "picked", onDirty);
     const updateAvatar = useUpdateAvatar();
     const notify = useNotify();
 
@@ -55,12 +57,13 @@ export const PictureBody = ({ onDone, onSkip }: SheetBodyProps) => {
     );
 };
 
-export const BioBody = ({ onDone, onSkip }: SheetBodyProps) => {
+export const BioBody = ({ onDone, onSkip, onDirty }: SheetBodyProps) => {
     const user = useAuth().user!;
     const [bio, setBio] = useState(user.bio ?? "");
     const updateProfile = useUpdateProfile();
     const notify = useNotify();
     const text = bio.trim();
+    useTellDirty(text !== (user.bio ?? "").trim(), onDirty);
 
     const save = async () => {
         try {

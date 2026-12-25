@@ -1,5 +1,17 @@
-import type { CardThemeKey } from "@playrates/shared";
-import { el, fetchPicture, host, mark, type Fetch, type Node } from "./draw.js";
+import {
+  LOGO_MARK,
+  LOGO_WORDMARK,
+  logoSvg,
+  type CardThemeKey,
+} from "@playrates/shared";
+import {
+  el,
+  fetchPicture,
+  heading,
+  host,
+  type Fetch,
+  type Node,
+} from "./draw.js";
 
 // Vellum's own values (frontend/src/styles/theme.css): a picture can't
 // read tokens.
@@ -318,30 +330,64 @@ export const stat = (figure: string, label: string, size = 44) =>
     ),
   ]);
 
-/** The mark and the name, with what the picture is beside them. */
-export const signature = (size = 36, extra?: string) =>
-  el("div", { alignItems: "center", gap: 12 }, [
-    mark(size),
-    el(
-      "div",
-      { fontSize: Math.round(size * 0.62), fontWeight: 700, color: TEXT },
-      "PlayRates",
-    ),
-    ...(extra
-      ? [
-          el(
-            "div",
-            {
-              fontSize: Math.round(size * 0.55),
-              fontWeight: 500,
-              color: MUTED,
-              marginLeft: 4,
-            },
-            extra,
-          ),
-        ]
-      : []),
-  ]);
+const WORDMARK = `data:image/svg+xml;base64,${Buffer.from(
+  logoSvg("wordmark", "dark"),
+).toString("base64")}`;
+// How far the wordmark's "l" stands over the ring, and its letters' foot,
+// in the logo's own units.
+const [, WORDMARK_TOP] = LOGO_WORDMARK.viewBox.split(" ").map(Number);
+const WORDMARK_BASELINE = 233.4;
+// Geist's descent in a line as tall as its type.
+const GEIST_FOOT = 0.145;
+
+/**
+ * The wordmark, its ring this tall, with what the picture is beside it.
+ * The box is the ring's own height, so a layout lines up on the letters
+ * and the tail of the "y" hangs below.
+ */
+export const signature = (size = 30, extra?: string) => {
+  const unit = size / LOGO_MARK.height;
+  const type = Math.round(size * 0.66);
+  const width = LOGO_WORDMARK.width * unit;
+  const height = LOGO_WORDMARK.height * unit;
+  return el(
+    "div",
+    { height: size, alignItems: "flex-end", gap: Math.round(size * 0.32) },
+    [
+      el("div", { position: "relative", width, height: size }, [
+        el(
+          "img",
+          {
+            position: "absolute",
+            left: 0,
+            top: WORDMARK_TOP! * unit,
+            width,
+            height,
+          },
+          [],
+          { src: WORDMARK, width, height },
+        ),
+      ]),
+      ...(extra
+        ? [
+            el(
+              "div",
+              {
+                fontSize: type,
+                lineHeight: 1,
+                fontWeight: 500,
+                color: MUTED,
+                marginBottom:
+                  (LOGO_MARK.height - WORDMARK_BASELINE) * unit -
+                  type * GEIST_FOOT,
+              },
+              extra,
+            ),
+          ]
+        : []),
+    ],
+  );
+};
 
 /** A small line over a title. */
 export const eyebrow = (text: string, size = 26) =>
@@ -359,11 +405,9 @@ export const title = (text: string, size = titleSize(text)) =>
   el(
     "div",
     {
-      fontSize: size,
-      fontWeight: 800,
+      ...heading(size),
       color: TEXT,
-      letterSpacing: -size * 0.033,
-      lineHeight: 1.04,
+      lineHeight: 1.06,
       lineClamp: 3,
     },
     text,

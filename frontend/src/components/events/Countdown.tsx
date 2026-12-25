@@ -45,12 +45,12 @@ const Countdown = ({
                     className="relative mt-1.5 flex size-2 shrink-0"
                 >
                     {!over && (
-                        <span className="absolute inset-0 rounded-full bg-danger opacity-60 motion-safe:animate-ping" />
+                        <span className="absolute inset-0 rounded-full bg-accent opacity-60 motion-safe:animate-ping" />
                     )}
                     <span
                         className={cn(
                             "relative size-2 rounded-full",
-                            over ? "bg-content-muted" : "bg-danger"
+                            over ? "bg-content-muted" : "bg-accent"
                         )}
                     />
                 </span>

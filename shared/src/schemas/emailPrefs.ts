@@ -42,9 +42,8 @@ export const EMAIL_CATEGORIES = [
   },
   {
     key: "reminders",
-    label: "Streak and task reminders",
-    description:
-      "When your streak needs something this week, or a task is nearly done.",
+    label: "Streak reminders",
+    description: "When your streak needs something before the week ends.",
     // Asked for, not assumed: a nudge nobody wanted is how people leave.
     defaultOn: false,
   },
@@ -126,7 +125,6 @@ export const EMAIL_CATEGORY_OF: Partial<
   referral_joined: "gifts_invites",
   referral_active: "gifts_invites",
   streak_at_risk: "reminders",
-  task_nearly_done: "reminders",
 };
 
 export const EmailPrefsPatchSchema = z

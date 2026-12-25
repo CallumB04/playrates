@@ -11,7 +11,7 @@ import {
     type NotificationType,
     type ToastAction,
 } from "./notificationQueue";
-import { NotificationContext } from "./NotificationContext";
+import { NotificationContext, NotifyContext } from "./NotificationContext";
 import { isOffline, OFFLINE_CHANGE_MESSAGE } from "../lib/offline";
 import {
     errorToastText,
@@ -76,8 +76,10 @@ export const NotificationProvider = ({ children }: { children: ReactNode }) => {
     );
 
     return (
-        <NotificationContext.Provider value={value}>
-            {children}
-        </NotificationContext.Provider>
+        <NotifyContext.Provider value={notify}>
+            <NotificationContext.Provider value={value}>
+                {children}
+            </NotificationContext.Provider>
+        </NotifyContext.Provider>
     );
 };

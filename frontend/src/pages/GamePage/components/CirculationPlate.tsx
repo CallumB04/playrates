@@ -1,5 +1,7 @@
 import { useRef, useState } from "react";
+import { ChevronDown } from "lucide-react";
 import { cardClass } from "../../../components/ui/cardClass";
+import { figureClass } from "../../../components/ui/figureClass";
 import { popoverClass } from "../../../components/ui/popover";
 import {
     GAME_STATUSES,
@@ -26,48 +28,54 @@ interface Ending {
 }
 
 /* Written out whole so Tailwind finds them. */
-const TINT: Record<DisplayStatus, string> = {
-    played: "bg-status-played-quiet",
-    playing: "bg-status-playing-quiet",
-    backlog: "bg-status-backlog-quiet",
-    wishlist: "bg-status-wishlist-quiet",
-    finished: "bg-status-finished-quiet",
-    mastered: "bg-status-mastered-quiet",
-    shelved: "bg-status-shelved-quiet",
-    retired: "bg-status-retired-quiet",
+const FILL: Record<(typeof GAME_STATUSES)[number], string> = {
+    played: "bg-status-played",
+    playing: "bg-status-playing",
+    backlog: "bg-status-backlog",
+    wishlist: "bg-status-wishlist",
 };
 
-/** A row filled to its share in its status's tint, the figures over it. */
-const ShareRow = ({
+/** A shelf: its name, how many hold the game there, and their share. */
+const Shelf = ({
     status,
     count,
     share,
+    opens = false,
 }: {
     status: DisplayStatus;
     count: number;
     share: number;
+    /** There's more to see by pressing it. */
+    opens?: boolean;
 }) => {
     const { label, icon: Mark, markTone } = STATUS_PRESENTATION[status];
     return (
-        <span className="relative block overflow-hidden rounded-md bg-surface-sunken">
-            <span
-                aria-hidden
-                className={cn("absolute inset-y-0 left-0", TINT[status])}
-                style={{ width: `${Math.min(1, share) * 100}%` }}
-            />
-            <span className="relative flex min-h-11 items-center gap-2.5 px-3 py-2">
+        <span
+            className={cn(
+                "flex flex-col gap-1.5 text-left",
+                count === 0 && "opacity-60"
+            )}
+        >
+            <span className="flex items-center gap-1.5 text-body-sm text-content-secondary">
                 <Mark
                     size={15}
                     aria-hidden
                     className={cn("shrink-0", markTone)}
                 />
-                <span className="min-w-0 flex-1 truncate text-left text-body-sm font-medium text-content">
-                    {label}
-                </span>
-                <span className="font-mono text-body-sm font-semibold text-content tabular-nums">
+                {label}
+                {opens && (
+                    <ChevronDown
+                        size={13}
+                        aria-hidden
+                        className="text-content-muted"
+                    />
+                )}
+            </span>
+            <span className="flex items-baseline gap-2">
+                <span className={figureClass("lg", "leading-none")}>
                     {formatCount(count)}
                 </span>
-                <span className="w-10 text-right font-mono text-label-sm text-content-muted tabular-nums">
+                <span className="font-mono text-label-sm text-content-muted tabular-nums">
                     {formatPercent(share)}
                 </span>
             </span>
@@ -75,7 +83,8 @@ const ShareRow = ({
     );
 };
 
-/** How the shelves hold this game, a row a state. Played shows how those
+/** How the shelves hold this game: one bar split between them, and a figure
+ *  for each, whose part of the bar lights as you point at it. Played shows how those
  *  plays ended over it: on hover, or a tap where there's no hover. */
 const CirculationPlate = ({
     byStatus,
@@ -83,6 +92,7 @@ const CirculationPlate = ({
     logCount,
 }: CirculationPlateProps) => {
     const [open, setOpen] = useState(false);
+    const [lit, setLit] = useState<string | null>(null);
     /* A tap fires the mouse's enter as well as the click, which shut what
        it had just opened: a mouse opens it by hovering, anything else by
        pressing. */
@@ -117,34 +127,68 @@ const CirculationPlate = ({
     ];
 
     return (
-        <section className={cardClass("px-5 py-5", { padding: "none" })}>
-            <h2 className="mb-3 text-label text-content-muted">
+        <section className={cardClass("p-5 sm:p-6", { padding: "none" })}>
+            <h2 className="font-display text-base font-semibold text-content">
                 {/* People, not logs: each counts once, by their furthest
                     log, so the shares sum to the whole. */}
                 {formatCount(logCount)} {plural(logCount, "player")}
             </h2>
-            <ul className="space-y-1.5">
+            {/* The figures under it say the same in words. */}
+            <div
+                aria-hidden
+                className="mt-3.5 flex h-3.5 gap-[3px] overflow-hidden rounded-xs"
+            >
                 {GAME_STATUSES.map((status) => {
                     const count = byStatus[status] ?? 0;
-                    const row = (
-                        <ShareRow
+                    return count > 0 ? (
+                        <span
+                            key={status}
+                            // One in a thousand is still a sliver you can see.
+                            className={cn(
+                                "min-w-1 basis-0 transition-opacity duration-150",
+                                FILL[status],
+                                lit !== null && lit !== status && "opacity-30"
+                            )}
+                            style={{ flexGrow: count }}
+                        />
+                    ) : null;
+                })}
+            </div>
+            <ul className="mt-5 grid grid-cols-2 gap-x-4 gap-y-5 sm:grid-cols-4">
+                {GAME_STATUSES.map((status) => {
+                    const count = byStatus[status] ?? 0;
+                    const opens = status === "played" && played > 0;
+                    const shelf = (
+                        <Shelf
                             status={status}
                             count={count}
                             share={shareOf(count)}
+                            opens={opens}
                         />
                     );
-                    if (status !== "played" || played === 0) {
-                        return <li key={status}>{row}</li>;
+                    const light = () => setLit(count > 0 ? status : null);
+                    if (!opens) {
+                        return (
+                            <li
+                                key={status}
+                                onPointerEnter={light}
+                                onPointerLeave={() => setLit(null)}
+                            >
+                                {shelf}
+                            </li>
+                        );
                     }
                     return (
                         <li
                             key={status}
                             className="relative"
                             onPointerEnter={(event) => {
+                                light();
                                 if (event.pointerType === "mouse")
                                     setOpen(true);
                             }}
                             onPointerLeave={(event) => {
+                                setLit(null);
                                 if (event.pointerType === "mouse")
                                     setOpen(false);
                             }}
@@ -171,16 +215,16 @@ const CirculationPlate = ({
                                 }}
                                 aria-expanded={open}
                                 aria-controls="played-endings"
-                                className="block w-full cursor-pointer rounded-md"
+                                className="block w-full cursor-pointer rounded-xs"
                             >
-                                {row}
+                                {shelf}
                             </button>
                             {open && (
                                 <ul
                                     id="played-endings"
                                     aria-label="How the plays ended"
                                     className={popoverClass(
-                                        "absolute top-full right-0 z-20 mt-1.5 w-64 p-1.5 [--pop-origin:top_right]"
+                                        "absolute top-full left-0 z-20 mt-1.5 w-64 p-1.5 [--pop-origin:top_left]"
                                     )}
                                 >
                                     {/* Shares of the plays, not of every

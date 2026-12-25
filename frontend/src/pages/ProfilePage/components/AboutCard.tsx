@@ -70,9 +70,10 @@ const LinkChip = ({ field, value }: { field: AboutField; value: string }) => {
                 type="button"
                 aria-label={`Copy ${label} ${copy} ${value}`}
                 onClick={() =>
-                    void navigator.clipboard
-                        .writeText(value)
-                        .then(() => notify(`Copied ${value}`, "success", "low"))
+                    void navigator.clipboard.writeText(value).then(
+                        () => notify(`Copied ${value}`, "success", "low"),
+                        () => notify(`Couldn’t copy ${value}`, "error")
+                    )
                 }
                 className={cn(CHIP, "cursor-pointer")}
             >

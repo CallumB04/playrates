@@ -10,6 +10,7 @@ import {
   baseSeed,
   buildFriendship,
   buildGameLog,
+  buildProfile,
 } from "../helpers/fixtures.js";
 
 describe("friends", () => {
@@ -240,5 +241,41 @@ describe("friends", () => {
       .send({ userId: USER_B });
 
     expect(response.status).toBe(401);
+  });
+});
+
+describe("someone else's friends", () => {
+  const USER_C = "33333333-3333-3333-3333-333333333333";
+  const seed = () => {
+    const base = baseSeed();
+    return {
+      ...base,
+      profiles: [
+        ...base.profiles,
+        buildProfile({ id: USER_C, username: "cy" }),
+      ],
+      friendships: [
+        buildFriendship({ status: "accepted" }),
+        buildFriendship({ user_b_id: USER_C, requested_by: USER_A }),
+      ],
+    };
+  };
+  const names = async (as: string | null, query = "") => {
+    const { app } = buildTestApp({ seed: seed() });
+    const get = request(app).get(`/api/v1/users/devuser/friends${query}`);
+    if (as) get.set("Authorization", authHeader(as));
+    return (await get).body.data.map(
+      (e: { user: { username: string } }) => e.user.username,
+    );
+  };
+
+  it("never shows a visitor who asked whom", async () => {
+    expect(await names(null)).toEqual(["frienduser"]);
+    expect(await names(USER_B)).toEqual(["frienduser"]);
+    expect(await names(USER_B, "?status=request-sent")).toEqual([]);
+  });
+
+  it("still shows the owner their own requests", async () => {
+    expect(await names(USER_A)).toEqual(["frienduser", "cy"]);
   });
 });

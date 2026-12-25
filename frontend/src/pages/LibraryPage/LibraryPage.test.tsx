@@ -208,4 +208,43 @@ describe("LibraryPage past the last page", () => {
             screen.queryByText("No titles match those filters")
         ).not.toBeInTheDocument();
     });
+
+    it("says when the library didn't load, rather than that nothing matched", async () => {
+        server.use(
+            http.get(
+                `${API}/games`,
+                () => new HttpResponse(null, { status: 500 })
+            )
+        );
+        renderWithProviders(<LibraryPage />, { route: "/library" });
+        expect(
+            await screen.findByText("These games didn’t load")
+        ).toBeInTheDocument();
+        expect(screen.queryByText("No titles match those filters")).toBeNull();
+    });
+
+    it("keeps the games it has when refreshing them fails", async () => {
+        let broken = false;
+        server.use(
+            http.get(`${API}/games`, () =>
+                broken
+                    ? new HttpResponse(null, { status: 500 })
+                    : HttpResponse.json(page([silksong]))
+            )
+        );
+        const { queryClient } = renderWithProviders(<LibraryPage />, {
+            route: "/library",
+        });
+        await screen.findByText("Hollow Knight: Silksong");
+        broken = true;
+        await act(() => queryClient.invalidateQueries());
+        expect(
+            queryClient
+                .getQueryCache()
+                .findAll({ queryKey: ["games"] })
+                .some((q) => q.state.status === "error")
+        ).toBe(true);
+        expect(screen.getByText("Hollow Knight: Silksong")).toBeInTheDocument();
+        expect(screen.queryByText("These games didn’t load")).toBeNull();
+    });
 });

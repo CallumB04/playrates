@@ -13,5 +13,5 @@ export const toFriendUser = (
   avatarUrl: row.avatar_url,
   accent: toAccent(row.accent),
   bio: row.bio,
-  online: isOnline(row.last_seen_at, now),
+  online: !row.hide_online && isOnline(row.last_seen_at, now),
 });

@@ -51,3 +51,43 @@ describe("SegmentedChoice as tabs", () => {
         expect(screen.getByRole("tab", { name: "First" })).toHaveFocus();
     });
 });
+
+describe("SegmentedChoice as a choice", () => {
+    const Choice = ({ start }: { start: string }) => {
+        const [value, setValue] = useState(start);
+        return (
+            <SegmentedChoice
+                label="Size"
+                segments={[
+                    { value: "s", label: "Small" },
+                    { value: "l", label: "Large" },
+                ]}
+                value={value}
+                onChange={setValue}
+            />
+        );
+    };
+
+    it("is one stop for Tab, and every arrow moves the choice", async () => {
+        const user = userEvent.setup({ delay: null });
+        render(<Choice start="l" />);
+        const small = screen.getByRole("radio", { name: "Small" });
+        const large = screen.getByRole("radio", { name: "Large" });
+
+        await user.tab();
+        expect(large).toHaveFocus();
+        await user.keyboard("{ArrowDown}");
+        expect(small).toHaveFocus();
+        expect(small).toBeChecked();
+        await user.keyboard("{ArrowLeft}");
+        expect(large).toBeChecked();
+        await user.tab();
+        expect(document.body).toHaveFocus();
+    });
+
+    it("takes Tab on the first while nothing is chosen", async () => {
+        render(<Choice start="" />);
+        await userEvent.tab();
+        expect(screen.getByRole("radio", { name: "Small" })).toHaveFocus();
+    });
+});

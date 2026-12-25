@@ -1,0 +1,18 @@
+GIMP Palette
+Name: PlayRates
+Columns: 4
+#
+106  68 240	Purple
+124  92 255	Purple on dark
+ 90  53 220	Pattern purple, deep
+132 101 247	Pattern purple, light
+255 224 138	Gold 300
+255 211  92	Gold 400
+255 201  51	Gold 500
+247 171   0	Gold 600
+184 116   0	Gold 700
+138  86   0	Gold 800
+ 15  14  18	Ink
+244 242 248	Paper
+255 255 255	White
+  0   0   0	Black

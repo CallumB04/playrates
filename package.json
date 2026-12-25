@@ -24,7 +24,8 @@
         "seed:games": "npm run seed:games -w backend",
         "tiktok": "node marketing/tiktok/render.mjs",
         "tiktok:next": "node marketing/tiktok/next.mjs",
-        "smoke": "node scripts/smoke.mjs"
+        "smoke": "node scripts/smoke.mjs",
+        "shots": "node scripts/shots.mjs"
     },
     "repository": {
         "type": "git",

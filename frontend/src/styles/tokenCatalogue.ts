@@ -53,8 +53,13 @@ export const RAMPS: Ramp[] = [
         ]),
     },
     {
-        name: "Ember: the secondary",
-        note: "warmth, used sparingly for what should feel earned",
+        name: "Gold: the secondary",
+        note: "the logo’s dot, used sparingly for what should feel earned",
+        steps: ramp("gold", ["300", "400", "500", "600", "700", "800"]),
+    },
+    {
+        name: "Ember: the orange",
+        note: "flames, warnings and a game being played",
         steps: ramp("ember", ["300", "400", "500", "600"]),
     },
 ];
@@ -123,7 +128,7 @@ export const SEMANTIC_GROUPS: SemanticGroup[] = [
     },
     {
         title: "Accent",
-        blurb: "Ember is a genuine secondary, not a warning, which frees red to mean only danger. Used sparingly, for what should feel earned.",
+        blurb: "Gold is a genuine secondary, not a warning. Used sparingly, for what should feel earned.",
         tokens: [
             {
                 name: "accent",
@@ -139,6 +144,26 @@ export const SEMANTIC_GROUPS: SemanticGroup[] = [
                 name: "accent-content",
                 cssVar: "--accent-content",
                 description: "Ink on an accent tint",
+            },
+            {
+                name: "accent-fill",
+                cssVar: "--accent-fill",
+                description: "The brand’s own gold, as a solid fill",
+            },
+            {
+                name: "accent-ink",
+                cssVar: "--accent-ink",
+                description: "Ink on that fill, in both themes",
+            },
+            {
+                name: "flame",
+                cssVar: "--flame",
+                description: "Hype, streaks and trending: fire stays orange",
+            },
+            {
+                name: "flame-quiet",
+                cssVar: "--flame-quiet",
+                description: "Tinted background behind a lit flame",
             },
         ],
     },

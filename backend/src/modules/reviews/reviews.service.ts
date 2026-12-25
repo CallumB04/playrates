@@ -33,6 +33,7 @@ import type { GameLogsRepository } from "../game-logs/gameLogs.repository.js";
 import { pickLegacyLog } from "../game-logs/legacyLog.js";
 import { toReview } from "./reviews.mapper.js";
 import type { ProfileGate } from "../profiles/profileGate.js";
+import type { BlocksRepository } from "../friends/blocks.repository.js";
 import type { FriendsRepository } from "../friends/friends.repository.js";
 import type {
   ReviewRowJoined,
@@ -54,7 +55,12 @@ export const createReviewsService = (
   gate: ProfileGate,
   friends: FriendsRepository,
   reactionsFor: ReactionsFor,
+  blocks: Pick<BlocksRepository, "between" | "hiddenFrom">,
 ) => {
+  /** Whoever the viewer has blocked, or been blocked by. */
+  const hiddenFrom = async (viewerId?: string): Promise<Set<string>> =>
+    viewerId ? blocks.hiddenFrom(viewerId) : new Set();
+
   /** Opt-in, so signed out and unknown both mean no. */
   const canSeeExplicit = async (viewerId?: string): Promise<boolean> =>
     viewerId
@@ -103,6 +109,7 @@ export const createReviewsService = (
     rows: ReviewRowJoined[],
     stateOf: (id: number, voteCount: number) => ReactionState,
     visible: Set<string>,
+    hidingOnline: Set<string>,
   ): ReviewWithAuthor[] =>
     rows.map((row) => {
       const shown = visible.has(row.user_id);
@@ -114,9 +121,10 @@ export const createReviewsService = (
               username: row.author_username ?? "Unknown user",
               avatarUrl: row.author_avatar_url ?? null,
               accent: toAccent(row.author_accent),
-              online: row.author_last_seen_at
-                ? isOnline(row.author_last_seen_at)
-                : false,
+              online:
+                !!row.author_last_seen_at &&
+                !hidingOnline.has(row.user_id) &&
+                isOnline(row.author_last_seen_at),
             }
           : null,
         // The verdict stays with the review; the log behind it is profile.
@@ -143,7 +151,7 @@ export const createReviewsService = (
     viewerId: string | undefined,
     rows: ReviewRowJoined[],
   ): Promise<ReviewWithAuthor[]> => {
-    const [stateOf, visible, art] = await Promise.all([
+    const [stateOf, visible, art, hidingOnline] = await Promise.all([
       reactionStates(
         repo.reactions,
         viewerId,
@@ -151,8 +159,9 @@ export const createReviewsService = (
       ),
       visibleAuthors(viewerId, rows),
       artworkFor(rows.map((r) => r.game_id)),
+      profiles.hidingOnline(rows.map((r) => r.user_id)),
     ]);
-    return withAuthors(rows, stateOf, visible).map((review) => ({
+    return withAuthors(rows, stateOf, visible, hidingOnline).map((review) => ({
       ...review,
       game: { ...review.game, artworkUrl: art.get(review.game.id) ?? null },
     }));
@@ -161,7 +170,8 @@ export const createReviewsService = (
   return {
     /** One review, on a page of its own. Missing to anyone who couldn't
      *  see it in a listing: a private one to all but its author, one of an
-     *  adult game to those who haven't chosen to see them. */
+     *  adult game to those who haven't chosen to see them, and one across a
+     *  block to either side of it. */
     async getById(
       id: number,
       viewerId: string | undefined,
@@ -170,7 +180,10 @@ export const createReviewsService = (
       if (
         !row ||
         (!row.is_public && row.user_id !== viewerId) ||
-        (row.game_has_sexual_content && !(await canSeeExplicit(viewerId)))
+        (row.game_has_sexual_content && !(await canSeeExplicit(viewerId))) ||
+        (viewerId &&
+          viewerId !== row.user_id &&
+          (await blocks.between(viewerId, row.user_id)))
       ) {
         throw AppError.notFound("Review");
       }
@@ -183,7 +196,10 @@ export const createReviewsService = (
       pagination: Pagination,
       sort?: ReviewSort,
     ): Promise<Paginated<ReviewWithAuthor>> {
-      const game = await games.findById(gameId);
+      const [game, hidden] = await Promise.all([
+        games.findById(gameId),
+        hiddenFrom(viewerId),
+      ]);
       // Missing, as the game is, to anyone who hasn't chosen to see it.
       if (
         !game ||
@@ -199,8 +215,10 @@ export const createReviewsService = (
         from,
         to,
         sort,
+        hidden,
       );
-      return paginate(await present(viewerId, rows), pagination, total);
+      const shown = rows.filter((r) => !hidden.has(r.user_id));
+      return paginate(await present(viewerId, shown), pagination, total);
     },
 
     async listByUsername(
@@ -250,12 +268,13 @@ export const createReviewsService = (
       viewerId?: string,
     ): Promise<Paginated<ReviewWithAuthor>> {
       const { from, to } = toRange(pagination);
-      const { rows, total } = await repo.listRecent(
-        from,
-        to,
-        await canSeeExplicit(viewerId),
-      );
-      return paginate(await present(viewerId, rows), pagination, total);
+      const [explicit, hidden] = await Promise.all([
+        canSeeExplicit(viewerId),
+        hiddenFrom(viewerId),
+      ]);
+      const { rows, total } = await repo.listRecent(from, to, explicit, hidden);
+      const shown = rows.filter((r) => !hidden.has(r.user_id));
+      return paginate(await present(viewerId, shown), pagination, total);
     },
 
     /** One reaction per person per review, by primary key: the same one
@@ -269,7 +288,9 @@ export const createReviewsService = (
       // As missing to vote on as it is to read.
       if (
         !review ||
-        (review.game_has_sexual_content && !(await canSeeExplicit(userId)))
+        (!review.is_public && review.user_id !== userId) ||
+        (review.game_has_sexual_content && !(await canSeeExplicit(userId))) ||
+        (await blocks.between(userId, review.user_id))
       ) {
         throw AppError.notFound("Review");
       }

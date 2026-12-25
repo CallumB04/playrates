@@ -4,8 +4,17 @@ import Popup from "./Popup";
 
 describe("Popup", () => {
     /* jsdom has no layout to scroll, so this pins the structure that keeps
-       the light from lengthening a short popup's scroll. */
-    it("keeps the light behind a confirm inside the frame, so a short popup has nothing to scroll", () => {
+       the pattern from lengthening a short popup's scroll. */
+    it("keeps the pattern inside the frame, so a short popup has nothing to scroll", () => {
+        render(<Popup onClose={vi.fn()} titleId="t" title="New list" />);
+        expect(screen.getByTestId("popup-pattern")).toHaveClass(
+            "absolute",
+            "inset-0",
+            "overflow-hidden"
+        );
+    });
+
+    it("is flat when it deletes something", () => {
         render(
             <Popup
                 onClose={vi.fn()}
@@ -14,13 +23,10 @@ describe("Popup", () => {
                 tone="danger"
             />
         );
-
-        const light = screen.getByTestId("popup-light");
-        expect(light).toHaveClass("absolute", "inset-0", "overflow-hidden");
-        expect(light.firstElementChild).toHaveClass("h-64");
+        expect(screen.queryByTestId("popup-pattern")).not.toBeInTheDocument();
     });
 
-    it("leaves the light out when the game's art leads", () => {
+    it("leaves the pattern out when the game's art leads", () => {
         render(
             <Popup
                 onClose={vi.fn()}
@@ -30,6 +36,6 @@ describe("Popup", () => {
             />
         );
 
-        expect(screen.queryByTestId("popup-light")).not.toBeInTheDocument();
+        expect(screen.queryByTestId("popup-pattern")).not.toBeInTheDocument();
     });
 });

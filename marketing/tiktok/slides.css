@@ -7,6 +7,11 @@
   font-weight: 100 900;
 }
 @font-face {
+  font-family: "Readex Pro";
+  src: url("fonts/readex-pro.woff2") format("woff2-variations");
+  font-weight: 160 700;
+}
+@font-face {
   font-family: "Geist Mono";
   src: url("fonts/geist-mono.woff2") format("woff2-variations");
   font-weight: 100 900;
@@ -17,8 +22,7 @@
   --iris-400: #9a83ff;
   --iris-500: #7c5cff;
   --iris-600: #6a44f0;
-  --ember-300: #ffc08a;
-  --ember-500: #ff8438;
+  --gold-500: #ffc933;
   --ink-50: #f9f8fc;
   --ink-300: #bdb7c7;
   --ink-400: #948da3;
@@ -37,7 +41,7 @@
   --border-strong: color-mix(in srgb, #fff 13%, transparent);
 
   --status-finished: #34d399;
-  --status-playing: var(--ember-500);
+  --status-playing: #ff8438;
   --status-backlog: #4fd1e0;
   --status-wishlist: #ff8ab5;
   --status-played: var(--iris-500);
@@ -66,6 +70,12 @@ body {
   font-family: "Geist", system-ui, sans-serif;
   color: var(--content);
   -webkit-font-smoothing: antialiased;
+}
+
+h1,
+h2,
+h3 {
+  font-family: "Readex Pro", "Geist", system-ui, sans-serif;
 }
 
 .slide {
@@ -103,11 +113,8 @@ em {
   font-weight: 700;
   letter-spacing: -0.03em;
 }
-.brand .logo {
-  width: 64px;
+.brand .wordmark {
   height: 64px;
-  border-radius: 15px;
-  box-shadow: 0 10px 30px -10px rgba(124, 92, 255, 0.7);
 }
 
 /* ---- Hook -------------------------------------------------------------- */
@@ -157,7 +164,7 @@ em {
   font-size: 132px;
   font-weight: 700;
   line-height: 0.95;
-  letter-spacing: -0.045em;
+  letter-spacing: -0.03em;
   max-width: 900px;
   text-wrap: balance;
 }
@@ -195,7 +202,7 @@ em {
     ),
     radial-gradient(
       ellipse 70% 35% at 0% 100%,
-      rgba(255, 132, 56, 0.14),
+      rgba(255, 201, 51, 0.1),
       transparent 70%
     ),
     var(--surface);
@@ -210,14 +217,14 @@ em {
   font-size: 40px;
   font-weight: 650;
   letter-spacing: -0.01em;
-  color: var(--ember-500);
+  color: var(--gold-500);
 }
 .cta h2 {
   margin-top: 24px;
   font-size: 108px;
   font-weight: 700;
   line-height: 0.96;
-  letter-spacing: -0.045em;
+  letter-spacing: -0.03em;
   text-wrap: balance;
 }
 .cta p {
@@ -303,7 +310,7 @@ em {
   color: var(--hue);
 }
 
-/* The address as words, with the logo's ember full stop after it. Nothing
+/* The address as words, with the logo's gold dot after it. Nothing
    on a photo post can be tapped, so it isn't drawn as something to tap. */
 .signoff {
   flex: none;
@@ -319,8 +326,8 @@ em {
 .signoff i {
   width: 16px;
   height: 16px;
-  border-radius: 3px;
-  background: var(--ember-500);
+  border-radius: 50%;
+  background: var(--gold-500);
 }
 
 /* ---- Game -------------------------------------------------------------- */
@@ -560,9 +567,9 @@ em {
 .feature .caption .meta {
   margin-top: 26px;
 }
-/* The one dot of ember on a slide, between the year and the studio. */
+/* The one dot of gold on a slide, between the year and the studio. */
 .feature .meta .dot {
-  background: var(--ember-500);
+  background: var(--gold-500);
 }
 .feature .line {
   margin-top: 34px;
@@ -598,7 +605,7 @@ em {
   font-size: 108px;
   font-weight: 700;
   line-height: 0.96;
-  letter-spacing: -0.045em;
+  letter-spacing: -0.03em;
   text-wrap: balance;
 }
 .tips-outro .fan {
@@ -766,7 +773,7 @@ em {
   font-size: 40px;
   font-weight: 650;
   letter-spacing: -0.01em;
-  color: var(--ember-500);
+  color: var(--gold-500);
 }
 .take-claim {
   position: relative;
@@ -774,7 +781,7 @@ em {
   font-size: 108px;
   font-weight: 700;
   line-height: 0.96;
-  letter-spacing: -0.045em;
+  letter-spacing: -0.03em;
   text-wrap: balance;
 }
 .take-hook p {
@@ -799,7 +806,7 @@ em {
   font-size: 96px;
   font-weight: 700;
   line-height: 0.96;
-  letter-spacing: -0.045em;
+  letter-spacing: -0.03em;
   text-wrap: balance;
 }
 .take-outro .fan {
@@ -819,7 +826,7 @@ em {
   font-size: 40px;
   font-weight: 600;
   letter-spacing: -0.01em;
-  color: var(--ember-500);
+  color: var(--gold-500);
 }
 .feature-kicker b {
   font-weight: 700;
@@ -845,7 +852,7 @@ em {
   font-size: 108px;
   font-weight: 700;
   line-height: 0.96;
-  letter-spacing: -0.045em;
+  letter-spacing: -0.03em;
   text-wrap: balance;
 }
 .pairs-outro p {
@@ -946,7 +953,7 @@ em {
   font-size: 116px;
   font-weight: 700;
   line-height: 0.95;
-  letter-spacing: -0.045em;
+  letter-spacing: -0.03em;
   text-wrap: balance;
 }
 .tiers-copy p {
@@ -1079,7 +1086,7 @@ em {
   font-size: 96px;
   font-weight: 700;
   line-height: 0.96;
-  letter-spacing: -0.045em;
+  letter-spacing: -0.03em;
   text-wrap: balance;
 }
 .board {
@@ -1228,7 +1235,7 @@ em {
   font-size: 112px;
   font-weight: 700;
   line-height: 0.95;
-  letter-spacing: -0.045em;
+  letter-spacing: -0.03em;
   text-wrap: balance;
 }
 .upcoming-copy p {
@@ -1342,7 +1349,7 @@ em {
   margin-top: 6px;
   font-size: 104px;
   line-height: 1;
-  letter-spacing: -0.045em;
+  letter-spacing: -0.03em;
 }
 .release-body h3 {
   margin-top: 56px;
@@ -1367,7 +1374,7 @@ em {
   font-size: 96px;
   font-weight: 700;
   line-height: 0.96;
-  letter-spacing: -0.045em;
+  letter-spacing: -0.03em;
   text-wrap: balance;
 }
 .app.dated {
@@ -1455,8 +1462,6 @@ em {
   display: block;
   width: 150px;
   height: 150px;
-  border-radius: 34px;
-  box-shadow: 0 24px 60px -16px rgba(106, 68, 240, 0.8);
 }
 .v-outro-copy h2 {
   margin-top: 48px;
@@ -1491,14 +1496,14 @@ em {
   font-size: 40px;
   font-weight: 650;
   letter-spacing: -0.01em;
-  color: var(--ember-500);
+  color: var(--gold-500);
 }
 .v-intro h1 {
   margin-top: 28px;
   font-size: 104px;
   font-weight: 700;
   line-height: 0.95;
-  letter-spacing: -0.045em;
+  letter-spacing: -0.03em;
   text-wrap: balance;
 }
 .v-intro p,
@@ -1645,7 +1650,7 @@ em {
   font-size: 96px;
   font-weight: 700;
   line-height: 0.96;
-  letter-spacing: -0.045em;
+  letter-spacing: -0.03em;
   text-wrap: balance;
 }
 .v-outro .signoff {
@@ -1725,7 +1730,7 @@ em {
   font-size: 40px;
   font-weight: 650;
   letter-spacing: -0.01em;
-  color: var(--ember-500);
+  color: var(--gold-500);
   opacity: 0;
 }
 .gs-prompt {
@@ -1734,7 +1739,7 @@ em {
   font-size: 104px;
   font-weight: 700;
   line-height: 0.96;
-  letter-spacing: -0.045em;
+  letter-spacing: -0.03em;
   opacity: 0;
 }
 .gs-answer {
@@ -1748,7 +1753,7 @@ em {
   font-size: 112px;
   font-weight: 700;
   line-height: 0.96;
-  letter-spacing: -0.045em;
+  letter-spacing: -0.03em;
   text-wrap: balance;
 }
 .stage .v-outro {
@@ -1834,7 +1839,7 @@ em {
   gap: 12px;
   font-size: 40px;
   font-weight: 700;
-  color: var(--ember-500);
+  color: var(--gold-500);
   opacity: var(--decided);
 }
 .hl-card.lose .hl-verdict {
@@ -1897,7 +1902,7 @@ em {
   font-size: 40px;
   font-weight: 650;
   letter-spacing: -0.01em;
-  color: var(--ember-500);
+  color: var(--gold-500);
   text-shadow: 0 2px 20px rgba(0, 0, 0, 0.6);
 }
 .hl-q {
@@ -1927,7 +1932,7 @@ em {
   left: 72px;
   font-size: 40px;
   font-weight: 650;
-  color: var(--ember-500);
+  color: var(--gold-500);
   text-shadow: 0 2px 20px rgba(0, 0, 0, 0.6);
 }
 .gy-game {
@@ -1964,7 +1969,7 @@ em {
   font-size: 104px;
   font-weight: 700;
   line-height: 0.96;
-  letter-spacing: -0.045em;
+  letter-spacing: -0.03em;
   text-wrap: balance;
   text-shadow: 0 4px 30px rgba(0, 0, 0, 0.55);
 }
@@ -1984,7 +1989,7 @@ em {
 }
 .gy-count {
   margin-left: 18px;
-  color: var(--ember-500);
+  color: var(--gold-500);
 }
 .gy-n {
   margin-top: 6px;

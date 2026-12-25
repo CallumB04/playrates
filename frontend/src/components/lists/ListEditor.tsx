@@ -1,11 +1,5 @@
 import { useId, useState } from "react";
-import {
-    Check,
-    LayoutGrid,
-    ListOrdered,
-    Rows3,
-    type LucideIcon,
-} from "lucide-react";
+import { Check, type LucideIcon } from "lucide-react";
 import {
     LIST_DESCRIPTION_MAX,
     LIST_NAME_MAX,
@@ -17,6 +11,8 @@ import {
     type UpdateListInput,
 } from "@playrates/shared";
 import Popup from "../ui/Popup";
+import DiscardPopup from "../ui/DiscardPopup";
+import { useDiscardGuard } from "../ui/useDiscardGuard";
 import Button from "../ui/Button";
 import Field from "../ui/Field";
 import { Input, Textarea } from "../ui/Input";
@@ -24,20 +20,21 @@ import SegmentedChoice from "../ui/SegmentedChoice";
 import AccentPicker from "../ui/AccentPicker";
 import GameCover from "../game/GameCover";
 import CoverGrid from "../game/CoverGrid";
-import { ApiError } from "../../api";
+import { memberMessage } from "../../lib/errorMessage";
 import { useNotify } from "../../contexts/NotificationContext";
 import { useAuth } from "../../contexts/AuthContext";
 import { useCreateList, useUpdateList } from "../../hooks/queries/useLists";
 import { PRIVACY_OPTIONS } from "../../pages/ProfilePage/components/privacyOptions";
 import { cn } from "../../lib/cn";
+import { LIST_KIND_ICONS } from "../../lib/listKinds";
 import { coversFor } from "../../lib/lists";
 
 export type ListEditorView = "details" | "look";
 
 const KINDS: { value: ListKind; label: string; icon: LucideIcon }[] = [
-    { value: "list", label: "List", icon: LayoutGrid },
-    { value: "ranked", label: "Ranked", icon: ListOrdered },
-    { value: "tier", label: "Tier list", icon: Rows3 },
+    { value: "list", label: "List", icon: LIST_KIND_ICONS.list },
+    { value: "ranked", label: "Ranked", icon: LIST_KIND_ICONS.ranked },
+    { value: "tier", label: "Tier list", icon: LIST_KIND_ICONS.tier },
 ];
 
 const KIND_HELP: Record<ListKind, string> = {
@@ -140,20 +137,25 @@ const ListEditor = ({
             onSaved?.(saved);
             onClose();
         } catch (error) {
-            notify(
-                error instanceof ApiError &&
-                    error.status !== undefined &&
-                    error.status < 500
-                    ? error.message
-                    : "Couldn’t save the list",
-                "error"
-            );
+            notify(memberMessage(error, "Couldn’t save the list"), "error");
         }
     };
 
+    const filledIn = JSON.stringify([
+        name,
+        description,
+        visibility,
+        kind,
+        colour,
+        covers,
+    ]);
+    const [opened] = useState(filledIn);
+    const guard = useDiscardGuard(filledIn !== opened, onClose);
+
     return (
         <Popup
-            onClose={onClose}
+            onClose={guard.requestClose}
+            canClose={guard.canClose}
             titleId={titleId}
             width="w-full sm:max-w-[520px]"
             title={list ? "Edit list" : "New list"}
@@ -161,7 +163,7 @@ const ListEditor = ({
                 <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
                     <Button
                         variant="secondary"
-                        onClick={onClose}
+                        onClick={guard.requestClose}
                         className="w-full sm:w-auto"
                     >
                         Cancel
@@ -380,6 +382,7 @@ const ListEditor = ({
                     </div>
                 </div>
             </div>
+            <DiscardPopup guard={guard} />
         </Popup>
     );
 };

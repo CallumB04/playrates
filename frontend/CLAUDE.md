@@ -50,6 +50,22 @@ must work; `/admin/design` renders the component library. Dark stays the
 default even when the system asks for light: it's what the site is built
 for (decided in December 2026; don't propose following the system).
 
+The logo is `ui/Wordmark` (the name with the ring as its P) or `/favicon.svg`
+as a tile; never type the name beside the mark. In the name the P takes the
+letters' colour with a gold dot, never purple, which reads as "layRates" when
+small; purple is for the mark by itself. Its shape lives once, in
+`shared/src/brand.ts`, and `npm run brand-assets -w frontend` draws the
+pictures from it. Gold (`accent`) is for what's earned and for PlayRates' own
+news, with `accent-ink` on an `accent-fill`; ordinary highlights are the
+brand purple. Flames, warnings and "Playing" stay orange, as gold already
+means Mastered. `ui/BrandPattern` is the logo repeated, for where a page or
+card about PlayRates itself has no game's art to stand on (`BrandBackdrop`
+behind a page); never behind a member's or a game's own things. The full kit
+is in `marketing/brand`. The logo draws itself with `<Wordmark drawn>` and
+`logo-draw-once` (arriving) or `logo-draw-again` (already there): once, never
+looping, and behind `whenSettled` where the page is still loading. Headings
+are `font-display` (Readex Pro), the rest is Geist.
+
 Layers stack page, then popover, then overlay, then toast. A toast sits
 above every overlay, so an error raised inside a popup can be read rather
 than blurred behind its backdrop.
@@ -153,7 +169,7 @@ variant or tone instead of overriding it at the call site.
 - Pictures members upload get a description (the editor asks for one);
   covers use the game's title.
 - New animations are `--animate-*` tokens added to the reduced-motion list in
-  `theme.css`; motion driven from JS checks `usePrefersReducedMotion`.
+  `theme.css` (the logo's `logo-draw-*` utilities have a rule of their own); motion driven from JS checks `usePrefersReducedMotion`.
 - The app moves focus to `<main>` on navigation and has a skip link; a new
   layout keeps both.
 
@@ -234,7 +250,8 @@ is the en dash, never 0: an average of no ratings is "–", not "0.0".
   reports to the API and reloads into a new build when a chunk has gone.
   Caught errors that matter go through `reportError`.
 - Offline, the app is read-only. `public/sw.js` keeps the build's files
-  (listed in `asset-manifest.json`; their names change with their contents)
+  (listed in `asset-manifest.json`; their names change with their contents;
+  `build/offlineFiles.ts` leaves out the admin's pages and other alphabets)
   and a copy of the last page, which every route shares; pages still come
   from the network first, so a deploy is never held back. It never caches
   API responses: `app/persistCache.ts` keeps the signed-in member's queries

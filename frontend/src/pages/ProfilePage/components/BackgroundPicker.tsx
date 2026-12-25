@@ -7,7 +7,7 @@ import {
     backgroundPrice,
     type Profile,
 } from "@playrates/shared";
-import { ApiError } from "../../../api";
+import { memberMessage } from "../../../lib/errorMessage";
 import Popup from "../../../components/ui/Popup";
 import Button from "../../../components/ui/Button";
 import { buttonClass } from "../../../components/ui/buttonClass";
@@ -129,12 +129,7 @@ const BackgroundPicker = ({ profile, onClose }: BackgroundPickerProps) => {
         try {
             await buy.mutateAsync({ gameId: game.id, url: chosen });
         } catch (error) {
-            notify(
-                error instanceof ApiError
-                    ? error.message
-                    : "Couldn’t buy that picture",
-                "error"
-            );
+            notify(memberMessage(error, "Couldn’t buy that picture"), "error");
             return;
         }
         await onSave();
@@ -381,7 +376,7 @@ const BackgroundPicker = ({ profile, onClose }: BackgroundPickerProps) => {
                                             </span>
                                         )}
                                         {!mine && (
-                                            <span className="absolute bottom-1.5 left-1.5 inline-flex items-center gap-1 rounded-full bg-media-scrim-strong px-2 py-0.5 font-mono text-label-sm font-semibold text-content-on-media">
+                                            <span className="absolute bottom-1.5 left-1.5 inline-flex items-center gap-1 rounded-xs bg-media-scrim-strong px-2 py-0.5 font-mono text-label-sm font-semibold text-content-on-media">
                                                 {free ? (
                                                     "Free"
                                                 ) : (
@@ -510,7 +505,10 @@ const BackgroundPicker = ({ profile, onClose }: BackgroundPickerProps) => {
                         </div>
                         {pagination.pageCount > 1 && (
                             <div className="mt-3 flex justify-center">
-                                <Pagination pagination={pagination} scrollToTop={false} />
+                                <Pagination
+                                    pagination={pagination}
+                                    scrollToTop={false}
+                                />
                             </div>
                         )}
                     </>

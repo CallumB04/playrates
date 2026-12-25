@@ -97,7 +97,7 @@ describe("gameEventMark", () => {
         expect(
             gameEventMark(event({ kind: "trending_set", group: "controls" }))
                 ?.className
-        ).toBe("text-accent");
+        ).toBe("text-flame");
     });
 
     it("leaves ordinary arrivals alone", () => {

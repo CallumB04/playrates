@@ -10,10 +10,10 @@ const ContactPage = () => (
         <div className="flex flex-col gap-4 rounded-lg border border-subtle bg-surface-raised p-5 shadow-plate sm:flex-row sm:items-center sm:justify-between sm:p-6">
             <div>
                 <p className="font-display text-section text-content">
-                    Send me an email
+                    Send us an email
                 </p>
                 <p className="mt-1 text-body-sm text-content-secondary">
-                    I reply to every email.
+                    We reply to every email.
                 </p>
             </div>
             <a
@@ -31,7 +31,7 @@ const ContactPage = () => (
 
         <h2>Found a bug?</h2>
         <p>
-            Tell me what you were doing and what went wrong. A screenshot helps
+            Tell us what you were doing and what went wrong. A screenshot helps
             a lot. You can also post it in #help-and-bugs on the{" "}
             <a
                 href={DISCORD_INVITE_URL}
@@ -61,22 +61,22 @@ const ContactPage = () => (
             >
                 Discord
             </a>
-            , where other players can vote for it, or email me.
+            , where other players can vote for it, or email us.
         </p>
 
         <h2>Your data</h2>
         <p>
             You can download a copy of your data or delete your account yourself
-            from <Link to="/settings">Settings</Link>. If you’d rather I did
+            from <Link to="/settings">Settings</Link>. If you’d rather we did
             either for you, or you have any other question about your data,
-            email me from the address on your account so I can check it’s you.
+            email us from the address on your account so we can check it’s you.
             There’s more in the <Link to="/privacy">privacy policy</Link>.
         </p>
 
         <h2>Reporting something</h2>
         <p>
             If you have an account, use the Report button on the post, review or
-            profile. If you don’t, or it’s about something else, email me a link
+            profile. If you don’t, or it’s about something else, email us a link
             to it and a line on what’s wrong. If someone is in immediate danger,
             contact the police first.
         </p>

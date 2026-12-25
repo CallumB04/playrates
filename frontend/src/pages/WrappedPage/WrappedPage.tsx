@@ -9,6 +9,7 @@ import { useFriendRelation } from "../../hooks/queries/useFriends";
 import { useWrapped } from "../../hooks/queries/useWrapped";
 import { usePageMeta } from "../../hooks/usePageMeta";
 import PageShell from "../../components/layout/PageShell";
+import LoadFailed from "../../components/ui/LoadFailed";
 import { Skeleton } from "../../components/ui/Skeleton";
 import { buttonClass } from "../../components/ui/buttonClass";
 import { profilePath } from "../../lib/profilePaths";
@@ -26,7 +27,11 @@ const WrappedPage = () => {
     const year = Number(yearParam);
     const valid = Number.isInteger(year) && year >= WRAPPED_FIRST_YEAR;
     const { user } = useAuth();
-    const { data: wrapped, error } = useWrapped(username, valid ? year : null);
+    const {
+        data: wrapped,
+        error,
+        refetch,
+    } = useWrapped(username, valid ? year : null);
     const { data: profile } = useProfile(username);
     const name = profile?.username ?? username;
     const isOwner = !!user && user.username === name;
@@ -54,6 +59,19 @@ const WrappedPage = () => {
         avatarUrl: profile?.avatarUrl,
         accent: profile?.accent,
     };
+
+    if (error && !wrapped) {
+        return (
+            <Stage {...stage}>
+                <div className="flex flex-1 flex-col justify-center py-12">
+                    <LoadFailed
+                        title="This Wrapped didn’t load"
+                        onRetry={() => void refetch()}
+                    />
+                </div>
+            </Stage>
+        );
+    }
 
     if (!wrapped) {
         return (

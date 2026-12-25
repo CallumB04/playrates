@@ -1,7 +1,8 @@
 import { EmailPrefsPatchSchema, type EmailPrefs } from "./emailPrefs.js";
 import { z } from "zod";
 import { FriendRequestsFromSchema, type FriendRequestsFrom } from "./friend.js";
-import { ProfileAccentSchema, type ProfileAccent } from "./profileAccent.js";
+import type { ProfileAccent } from "./profileAccent.js";
+import { ProfileAccentSchema } from "./profileAccentInput.js";
 import {
   AboutFieldsSchema,
   AboutVisibilitySchema,

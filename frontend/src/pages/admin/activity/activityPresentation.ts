@@ -2,7 +2,7 @@ import { EyeOff, Trash2, TriangleAlert, type LucideIcon } from "lucide-react";
 import {
     GAMING_25_CATEGORIES,
     METALS,
-    QUESTS,
+    questDef,
     REACTIONS,
     badgeDef,
     emailScopeLabel,
@@ -234,7 +234,7 @@ const categoryOf = (value: unknown): string =>
     ).toLowerCase();
 
 const questOf = (value: unknown): string =>
-    QUESTS.find((q) => q.key === value)?.label ?? "a task";
+    (typeof value === "string" && questDef(value)?.label) || "a task";
 
 const tokensAfter = (value: unknown): string | null => {
     const n = num(value);

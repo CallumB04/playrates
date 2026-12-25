@@ -27,11 +27,12 @@ const SetupStepContent = ({
     step,
     onDone,
     onSkip,
+    onDirty,
 }: SheetBodyProps & { step: SetupStepKey }) => {
     const Body = BODIES[step];
     return (
         <div className="flex flex-1 flex-col gap-5">
-            <Body onDone={onDone} onSkip={onSkip} />
+            <Body onDone={onDone} onSkip={onSkip} onDirty={onDirty} />
         </div>
     );
 };

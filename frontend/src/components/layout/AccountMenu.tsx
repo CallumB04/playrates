@@ -170,7 +170,7 @@ const AccountMenu = ({
     /** Steps left in setting up the profile; null once there are none. */
     setup?: SetupStep[] | null;
 }) => {
-    // Outside the menu, so the share sheet outlives the menu closing.
+    // Outside the menu, so what they open outlives the menu closing.
     const invite = useInviteFor(user);
     const [open, setOpen] = useState(false);
     const wrapRef = useRef<HTMLDivElement>(null);

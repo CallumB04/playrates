@@ -1,5 +1,7 @@
 import {
     keepPreviousData,
+    onlineManager,
+    useInfiniteQuery,
     useMutation,
     useQuery,
     useQueryClient,
@@ -10,7 +12,6 @@ import type {
     PatchNote,
     RichTextDoc,
     ReactionKey,
-    ThreadDetail,
 } from "@playrates/shared";
 import {
     createThread,
@@ -21,7 +22,7 @@ import {
     fetchLatestReplies,
     fetchPatchNotes,
     fetchTalkedAboutGames,
-    fetchThread,
+    fetchThreadPart,
     fetchThreads,
     fetchTrendingThreads,
     postMessage,
@@ -31,6 +32,15 @@ import {
     type ThreadListFilters,
 } from "../../api";
 import { setThreadFollowing } from "../../api/endpoints/social";
+import {
+    addMessage,
+    changeMessage,
+    freshenThread,
+    joinParts,
+    removeMessage,
+    type ThreadPart,
+    type ThreadParts,
+} from "../../lib/threadParts";
 
 export const useThreads = (filters: ThreadListFilters, enabled = true) =>
     useQuery({
@@ -68,36 +78,89 @@ export const usePatchNotes = () =>
         staleTime: 5 * 60_000,
     });
 
-export const useThread = (threadId: number | undefined) =>
-    useQuery({
-        queryKey: queryKeys.community.thread(threadId ?? 0),
-        queryFn: () => fetchThread(threadId!),
-        enabled: typeof threadId === "number" && threadId > 0,
+/**
+ * A thread, loaded part by part from the start, or from around one message.
+ * The patch notes come whole, in one part.
+ */
+export const useThreadParts = (threadId: number, around: number | null) => {
+    const client = useQueryClient();
+    const family = queryKeys.community.thread(threadId);
+    const query = useInfiniteQuery({
+        queryKey: queryKeys.community.threadFrom(threadId, around),
+        queryFn: ({ pageParam }) => fetchThreadPart(threadId, pageParam),
+        initialPageParam: (around === null ? {} : { around }) as ThreadPart,
+        getNextPageParam: (last): ThreadPart | undefined =>
+            last.nextAfter ? { after: last.nextAfter } : undefined,
+        getPreviousPageParam: (first): ThreadPart | undefined =>
+            first.previousBefore ? { before: first.previousBefore } : undefined,
+        select: joinParts,
+        // Moving to another part of the thread keeps this one up meanwhile.
+        // Offline there's no meanwhile: any part kept is better than none.
+        placeholderData: (previous, previousQuery) =>
+            previousQuery?.queryKey[2] === threadId
+                ? previous
+                : onlineManager.isOnline()
+                  ? undefined
+                  : client
+                        .getQueriesData<ThreadParts>({ queryKey: family })
+                        .find(([, parts]) => parts)?.[1],
+        enabled: threadId > 0,
     });
+
+    /** The counts, after a change already on screen, and anything others
+     *  posted at the end meanwhile. One request, however much is loaded. */
+    const freshen = async () => {
+        const last = query.data?.messages.at(-1)?.id;
+        try {
+            const latest = await fetchThreadPart(
+                threadId,
+                last ? { after: last } : {}
+            );
+            client.setQueriesData<ThreadParts>(
+                { queryKey: family },
+                (parts) =>
+                    parts &&
+                    latest.messages
+                        .filter((m) => !m.isOpening && !latest.nextAfter)
+                        .reduce(addMessage, freshenThread(parts, latest))
+            );
+        } catch {
+            // The change is saved and showing; the counts catch up next visit.
+        }
+    };
+
+    return { ...query, freshen };
+};
 
 /** Following shows at once and goes back if the save fails. */
 export const useFollowThread = (threadId: number) => {
     const client = useQueryClient();
-    const key = queryKeys.community.thread(threadId);
+    const filter = { queryKey: queryKeys.community.thread(threadId) };
     return useMutation({
         mutationFn: (following: boolean) =>
             setThreadFollowing(threadId, following),
         onMutate: async (following) => {
-            await client.cancelQueries({ queryKey: key });
-            const before = client.getQueryData<ThreadDetail>(key);
-            if (before) client.setQueryData(key, { ...before, following });
+            await client.cancelQueries(filter);
+            const before = client.getQueriesData<ThreadParts>(filter);
+            client.setQueriesData<ThreadParts>(
+                filter,
+                (parts) =>
+                    parts &&
+                    freshenThread(parts, { ...parts.pages[0]!, following })
+            );
             return { before };
         },
         onError: (_error, _following, context) => {
-            if (context?.before) client.setQueryData(key, context.before);
+            for (const [key, parts] of context?.before ?? [])
+                client.setQueryData(key, parts);
         },
     });
 };
 
-/** Most recently posted in first, which the full list cannot do: it sorts
- *  by the threads' own activity. */
 /** Refetch rather than patch, as reviews do: one message moves a thread's
- *  tallies, its place in the list, trending and a profile at once. */
+ *  tallies, its place in the list, trending and a profile at once. The thread
+ *  being read is the exception: a long one is many parts, and one reaction
+ *  shouldn't fetch them all again. */
 export const useCommunityMutations = () => {
     const client = useQueryClient();
     const invalidate = () =>
@@ -106,6 +169,22 @@ export const useCommunityMutations = () => {
             // A patch notes entry is only sendable once it is in this list.
             client.invalidateQueries({ queryKey: queryKeys.admin.patchNotes }),
         ]);
+    /** Changes the message in the threads loaded, and refetches the rest. */
+    const changeThreads = (change: (parts: ThreadParts) => ThreadParts) => {
+        const threads = { queryKey: queryKeys.community.anyThread };
+        client.setQueriesData<ThreadParts>(
+            threads,
+            (parts) => parts && change(parts)
+        );
+        return Promise.all([
+            client.invalidateQueries({ ...threads, type: "inactive" }),
+            client.invalidateQueries({
+                queryKey: queryKeys.community.all,
+                predicate: ({ queryKey }) => queryKey[1] !== "thread",
+            }),
+            client.invalidateQueries({ queryKey: queryKeys.admin.patchNotes }),
+        ]);
+    };
 
     return {
         createThread: useMutation({
@@ -120,7 +199,12 @@ export const useCommunityMutations = () => {
                 threadId: number;
                 input: CreateMessageInput;
             }) => postMessage(threadId, input),
-            onSuccess: invalidate,
+            onSuccess: (message, { threadId }) =>
+                changeThreads((parts) =>
+                    parts.pages[0]?.thread.id === threadId
+                        ? addMessage(parts, message)
+                        : parts
+                ),
         }),
         edit: useMutation({
             mutationFn: ({
@@ -130,7 +214,14 @@ export const useCommunityMutations = () => {
                 messageId: number;
                 body: RichTextDoc;
             }) => editMessage(messageId, body),
-            onSuccess: invalidate,
+            onSuccess: (edited, { messageId }) =>
+                changeThreads((parts) =>
+                    changeMessage(parts, messageId, (m) => ({
+                        ...edited,
+                        // An edit's answer comes without them.
+                        replies: m.replies,
+                    }))
+                ),
         }),
         postPatchNote: useMutation({
             mutationFn: (note: PatchNote) => postPatchNote(note),
@@ -148,7 +239,8 @@ export const useCommunityMutations = () => {
         }),
         remove: useMutation({
             mutationFn: (messageId: number) => deleteMessage(messageId),
-            onSuccess: invalidate,
+            onSuccess: (_, messageId) =>
+                changeThreads((parts) => removeMessage(parts, messageId)),
         }),
         removeThread: useMutation({
             mutationFn: (threadId: number) => deleteThread(threadId),
@@ -162,7 +254,13 @@ export const useCommunityMutations = () => {
                 messageId: number;
                 reaction?: ReactionKey;
             }) => toggleMessageVote(messageId, reaction),
-            onSuccess: invalidate,
+            onSuccess: (state, { messageId }) =>
+                changeThreads((parts) =>
+                    changeMessage(parts, messageId, (m) => ({
+                        ...m,
+                        ...state,
+                    }))
+                ),
         }),
     };
 };

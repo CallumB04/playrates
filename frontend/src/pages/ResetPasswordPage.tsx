@@ -23,7 +23,8 @@ const ResetPasswordPage = () => {
     const [confirmError, setConfirmError] = useState<string>();
     const [isSubmitting, setIsSubmitting] = useState(false);
 
-    if (isLoading) return <TextSkeleton lines={4} />;
+    // The link's session is all this needs, not the profile.
+    if (isLoading && !session) return <TextSkeleton lines={4} />;
 
     if (!session) {
         return (
