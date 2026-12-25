@@ -129,6 +129,8 @@ question ("is that legal?", "what's this page for?") is answered in chat too.
 - Anything they raised goes in phase `n + 1`, built the same way, with its own
   before pictures (how it looked at the end of the last phase).
 - An earlier phase is never rewritten. It's what they looked at.
+- The page picks the phase with arrows and a dropdown (`#phase-3` links to
+  one), so it stays the same size however many there are. Keep it that way.
 - Something new, or too big for this version, becomes a Linear ticket.
 - Taste that will come up again goes in memory.
 

@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>__TITLE__</title>
-<meta name="claude:search" content="A build review: a tab for each phase, numbered sections with before and after screenshots, and numbered questions. Dark purple, with large pictures.">
+<meta name="claude:search" content="A build review: a picker for the phase, numbered sections with before and after screenshots, and numbered questions. Dark purple, with large pictures.">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Readex+Pro:wght@500;600&display=swap">
 <style>
 :root{color-scheme:dark;--bg:#0f0e13;--up:#1a181f;--line:#2d2a35;--ink:#f4f2f8;--soft:#b9b3c7;--iris:#9a83ff;--fill:#6a44f0;--deep:#5733d4;--gold:#ffd23f;--side:256px}
@@ -20,9 +20,14 @@ button{background:none;border:0;padding:0;cursor:pointer}
 
 nav{position:fixed;inset:0 auto 0 0;width:var(--side);padding:32px 20px 24px;overflow-y:auto;border-right:1px solid var(--line);background:var(--bg);z-index:2;display:flex;flex-direction:column}
 #name{font:600 18px/1.3 "Readex Pro",sans-serif}
-.phases{display:flex;flex-wrap:wrap;gap:4px;margin-top:18px;padding:4px;background:var(--up);border-radius:10px}
-.phases button{flex:1 0 34px;min-height:36px;border-radius:7px;color:var(--soft)}
-.phases [aria-selected=true]{background:var(--fill);color:#fff;font-weight:600}
+/* Arrows and a dropdown, one size however many phases there are. */
+.phases{display:flex;gap:4px;margin-top:18px}
+.phases button,.phases select{height:42px;border:1px solid var(--line);border-radius:9px;background-color:var(--up);color:var(--ink)}
+.phases button{flex:none;width:34px;font-size:20px;line-height:1}
+.phases select{flex:1;font:600 16px/1 Geist,system-ui,sans-serif;padding:0 26px 0 12px;cursor:pointer;appearance:none;background-image:linear-gradient(45deg,#0000 50%,var(--soft) 50%),linear-gradient(-45deg,#0000 50%,var(--soft) 50%);background-size:6px 6px;background-position:right 16px center,right 10px center;background-repeat:no-repeat}
+.phases option{background:var(--up);color:var(--ink);font-weight:400}
+.phases button:hover:enabled,.phases select:hover{border-color:var(--iris)}
+.phases button:disabled{opacity:.35;cursor:default}
 #list{margin-top:18px}
 #list a{display:flex;gap:10px;align-items:center;min-height:42px;padding:0 10px;border-radius:8px;color:var(--soft);line-height:1.25}
 #list a:hover{background:var(--up);color:var(--ink)}
@@ -69,7 +74,7 @@ dialog{border:0;padding:0;margin:0;width:100vw;height:100dvh;max-width:none;max-
 @media(max-width:1000px){
   :root{--side:0px}
   nav{position:sticky;inset:0 0 auto;width:auto;flex-direction:row;align-items:center;gap:8px;padding:6px 12px;overflow-x:auto;border-right:0;border-bottom:1px solid var(--line)}
-  #name{display:none}.phases{margin:0;flex:none;flex-wrap:nowrap}.phases button{flex:none;padding:0 12px;white-space:nowrap}
+  #name{display:none}.phases{margin:0;flex:none}.phases select{flex:none;width:118px}
   #list{display:flex;margin:0}#list li{flex:none}#list a{white-space:nowrap}#list b{width:auto}
   html{scroll-padding-top:60px}
 }
@@ -78,7 +83,7 @@ dialog{border:0;padding:0;margin:0;width:100vw;height:100dvh;max-width:none;max-
 </style>
 </head>
 <body>
-<nav aria-label="Contents"><a href="#top" id="name"></a><div class="phases" id="phases" role="tablist" aria-label="Phase"></div><ol id="list"></ol></nav>
+<nav aria-label="Contents"><a href="#top" id="name"></a><div class="phases"><button id="prev" aria-label="Phase before">&lsaquo;</button><select id="phases" aria-label="Phase"></select><button id="next" aria-label="Phase after">&rsaquo;</button></div><ol id="list"></ol></nav>
 <main>
   <div id="top"><div class="wrap"><h1 id="title"></h1><p id="intro"></p></div></div>
   <div id="body"></div>
@@ -95,7 +100,7 @@ let P;
 
 const figure = (i, k, side, label) => {
   const s = P.items[i].shots[k], p = s[side];
-  return `<figure class="${side}"><figcaption>${esc(label)}</figcaption><button class="shot" data-at="${i},${k},${side}" aria-label="${esc(`${label}: ${P.items[i].title}, full size`)}"><img src="${esc(p.src)}" width="${p.w}" height="${p.h}" alt="" loading="lazy"></button></figure>`;
+  return `<figure class="${side}"><figcaption>${esc(label)}</figcaption><button class="shot" data-at="${i},${k},${side}" aria-label="${esc(`${label}: ${P.items[i].title}, full size`)}"><img src="${esc(p.src)}" width="${p.w}" height="${p.h}" alt="" decoding="async"></button></figure>`;
 };
 const pictures = (item, i) => {
   let html = "", run = "";
@@ -114,7 +119,9 @@ const pictures = (item, i) => {
 const open = (n, to) => {
   P = D.phases.find((p) => p.n === n) ?? D.phases.at(-1);
   $("name").textContent = D.name;
-  $("phases").innerHTML = D.phases.map((p) => `<button role="tab" data-n="${p.n}" aria-selected="${p === P}">${D.phases.length > 3 ? p.n : `Phase ${p.n}`}</button>`).join("");
+  // Closed, it says only the phase, as more wouldn't fit. Open, each says when it was.
+  $("phases").innerHTML = D.phases.map((p) => `<option value="${p.n}"${p === P ? " selected" : ""}>Phase ${p.n}${p === P ? "" : `: ${esc(p.date)}`}</option>`).join("");
+  $("prev").disabled = P === D.phases[0]; $("next").disabled = P === D.phases.at(-1);
   $("title").textContent = P.title; $("intro").textContent = P.intro;
   const words = P.words ?? [], questions = P.questions ?? [], untested = P.untested ?? [];
   let last = P.items.length;
@@ -157,13 +164,16 @@ const show = (side) => {
   $("zb").setAttribute("aria-pressed", side === "before"); $("za").setAttribute("aria-pressed", side === "after");
 };
 document.addEventListener("click", (e) => {
-  const tab = e.target.closest(".phases button"), shot = e.target.closest(".shot");
-  if (tab) open(+tab.dataset.n);
+  const shot = e.target.closest(".shot");
   if (shot) { const [i, k, side] = shot.dataset.at.split(","); at = [+i, +k]; show(side); $("zoom").showModal(); $("zoom").scrollTop = 0; }
 });
+$("phases").onchange = (e) => open(+e.target.value);
+$("prev").onclick = () => open(D.phases[D.phases.indexOf(P) - 1].n);
+$("next").onclick = () => open(D.phases[D.phases.indexOf(P) + 1].n);
 $("zb").onclick = () => show("before"); $("za").onclick = () => show("after"); $("zx").onclick = () => $("zoom").close();
 $("zoom").addEventListener("keydown", (e) => { if (e.key === "ArrowLeft") show("before"); if (e.key === "ArrowRight") show("after"); });
-open(D.phases.at(-1).n, location.hash.slice(1));
+const asked = D.phases.find((p) => location.hash === `#phase-${p.n}`);
+open((asked ?? D.phases.at(-1)).n, asked ? "" : location.hash.slice(1));
 
 }
 </script>
