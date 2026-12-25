@@ -33,7 +33,7 @@ The other colourways are for one-offs. There’s no gold logo for white or paper
 
 ## Which banner
 
-X, YouTube and Discord have all four: pattern, wordmark, gold and ink. The other sites, and a portfolio, have the ones that suit their shape. For YouTube, everything that matters sits in the middle 1546 × 423, which is the part a phone shows.
+X, YouTube and Discord have all four: pattern, wordmark, gold and ink. The other sites have the ones that suit their shape. The portfolio has its own layout, name left and one line right. For YouTube, everything that matters sits in the middle 1546 × 423, which is the part a phone shows.
 
 Sites move their avatars and crops around now and then, so look at the banner once it’s up.
 

@@ -1,5 +1,6 @@
-import {T,save,done,k,strip,cell,pattern,wm,wmW,wmFor,lines,body,tw,mark,mw,URL_,MOTTO,LRR,P,PD,DK,LT,S,SL,WHITE,INK,PAPER,GOLD,WAYS} from "./lib.mjs";
+import {T,save,done,k,strip,cell,pattern,wm,wmW,wmFor,lines,body,tw,mark,mw,URL_,MOTTO,LRR,P,PD,DK,LT,S,SL,WHITE,INK,PAPER,GOLD,WAYS,HERE} from "./lib.mjs";
 import {IC} from "./2-icons.mjs";
+import {shape} from "./text.mjs";
 // ---- avatars: the platform cuts the circle, so the art is square and the mark sits well inside it
 for(const[n,[bg,b,d]]of Object.entries(IC)){const H=1080*.52;save(`social/avatars/avatar-${n}`,1080,1080,mark(k,540-mw(k,H)/2+H*.012,540-H/2,H,b,d),{bg})}
 save("social/steam/steam-group-avatar-184",184,184,mark(k,92-mw(k,100)/2+1,42,100,WHITE,S),{bg:P});
@@ -15,7 +16,6 @@ const PL={
  bluesky:{w:3000,h:1000,s:[180,120,2820,880]},
  reddit:{w:1920,h:384,s:[400,40,1520,344]},
  linkedin:{w:1128,h:191,s:[230,16,1090,175]},
- portfolio:{w:2800,h:400,s:[80,40,2720,360]},
  facebook:{w:1640,h:624,s:[270,60,1370,564]}};
 const D={
  // Quarter turns, with the middle rows cleared for the name.
@@ -35,11 +35,15 @@ const D={
   const top=p.v?v0:Math.min(s[1],vh*.12),z=Math.min((y-top)*.5,wmFor((s[2]-s[0])*.6)),x=wide&&s[0]>200?(s[0]+s[2])/2:w/2;
   return[t.bg,o+wm(x,(top+y)/2+z*.3,z,t.wm,.5)]}};
 const dir={x:"x",youtube:"youtube","discord-server-banner":"discord","discord-invite-splash":"discord","twitch-banner":"twitch","twitch-offline":"twitch"};
-const all=Object.keys(D),pick={x:all,youtube:all,"discord-server-banner":all,"twitch-banner":["pattern","gold","ink"],"twitch-offline":["pattern","wordmark","gold"],bluesky:["pattern","ink"],reddit:["pattern","ink"],linkedin:["pattern","wordmark","gold"],portfolio:["pattern","wordmark"],facebook:["pattern","wordmark","gold"]};
+const all=Object.keys(D),pick={x:all,youtube:all,"discord-server-banner":all,"twitch-banner":["pattern","gold","ink"],"twitch-offline":["pattern","wordmark","gold"],bluesky:["pattern","ink"],reddit:["pattern","ink"],linkedin:["pattern","wordmark","gold"],facebook:["pattern","wordmark","gold"]};
 for(const[pl,ds]of Object.entries(pick))for(const d of ds){const p=PL[pl],[bg,o]=D[d](p);save(`social/${dir[pl]||pl}/${pl}-${d}-${p.w}x${p.h}`,p.w,p.h,o,{bg})}
 // Discord puts the invite box over the middle, so the art keeps to the edges.
 {const w=1920,h=1080,n="social/discord/discord-invite-splash-";
  const c=216;save(n+"pattern-1920x1080",w,h,pattern(T.ink,w,h,c,{ox:-(9*c-w)/2,z:.8,keep:(a,b,d,e)=>a<2*c-20||d>w-2*c+20}),{bg:INK});}
 // Instagram shows a circle from the middle of the picture.
 {const w=1080,h=1920,H=430;for(const n of["purple","gold","ink","paper"]){const t=T[n];save(`social/instagram/highlight-symbol-${n}`,w,h,mark(k,540-mw(k,H)/2+5,960-H/2,H,...t.wm.slice(1)),{bg:t.bg})}}
+// The portfolio's own layout: name at the left, one line in Geist Mono at the right, 200 in from each end.
+{const w=2800,h=400,z=172,mono=(str,y,s,f,wght)=>{const t=shape(HERE+"inputs/GeistMono-latin.ttf",{wght},str,s);return `<path transform="translate(${(2600-t.w).toFixed(2)} ${y})" fill="${f}" d="${t.d}"/>`};
+ for(const[n,quiet]of[["purple","#d6ccff"],["ink","#8f8a9e"]]){const t=T[n],name=wm(200,h/2+z*.35,z,t.wm);
+  save(`social/portfolio/portfolio-project-${n}-2800x400`,w,h,name+mono("playrates.app",213,44,quiet,400),{bg:t.bg});}}
 await done();
