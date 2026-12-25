@@ -102,6 +102,9 @@ import {
   createAdminFeedbackRouter,
   createFeedbackRouter,
 } from "./modules/feedback/feedback.routes.js";
+import { createFeatureUsesService } from "./modules/featureUses/featureUses.service.js";
+import { createFeatureUsesRouter } from "./modules/featureUses/featureUses.routes.js";
+import { createGaming25Nudge } from "./modules/gaming25/gaming25.nudge.js";
 import { createWelcomeService } from "./modules/welcome/welcome.service.js";
 import {
   createAdminWelcomeRouter,
@@ -308,6 +311,10 @@ export const buildRoutes = ({
   );
   const gamesLogged = (userId: string) =>
     email.defer(wrappedReady.tellIfReady(userId));
+  const gaming25Nudge = createGaming25Nudge(
+    repos.gaming25,
+    repos.notifications,
+  );
   const gameLogs = afterLogging(
     createGameLogsService(
       repos.gameLogs,
@@ -315,6 +322,8 @@ export const buildRoutes = ({
       repos.reviews,
       profileGate,
       canSeeExplicit,
+      (userId, gameId, logId) =>
+        email.defer(gaming25Nudge(userId, gameId, logId)),
     ),
     ["create", "replace", "patch", "upsertOwn", "patchOwn"],
     gamesLogged,
@@ -398,6 +407,12 @@ export const buildRoutes = ({
   });
 
   const welcome = createWelcomeService(repos.welcome);
+  const featureUses = createFeatureUsesService({
+    repo: repos.featureUses,
+    gate: profileGate,
+    settings: repos.admin,
+    logger,
+  });
 
   const admin = createAdminService({
     repo: repos.admin,
@@ -467,6 +482,8 @@ export const buildRoutes = ({
           gameLogs: repos.gameLogs,
           gameEvents: repos.gameEvents,
           profiles: repos.profiles,
+          imported: (userId, result) =>
+            featureUses.imported(userId, "steam", result),
         }),
         ["import"],
         gamesLogged,
@@ -484,12 +501,19 @@ export const buildRoutes = ({
           gameLogs: repos.gameLogs,
           platforms: repos.platforms,
           profiles: repos.profiles,
+          imported: (userId, result) =>
+            featureUses.imported(userId, "spreadsheet", result),
         }),
         ["import"],
         gamesLogged,
       ),
       requireAuth,
     }),
+  );
+
+  router.use(
+    "/me/uses",
+    createFeatureUsesRouter({ service: featureUses, requireAuth }),
   );
 
   router.use(

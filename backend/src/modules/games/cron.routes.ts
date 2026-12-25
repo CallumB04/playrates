@@ -18,7 +18,7 @@ interface Deps {
   progress: Pick<ProgressService, "nudge">;
   feedback: Pick<FeedbackService, "ask">;
   emails: Pick<EmailService, "sendWishlistReleases" | "reconcileAudience">;
-  admin: Pick<AdminRepository, "pruneOldRows">;
+  admin: Pick<AdminRepository, "pruneOldRows" | "recordDatabaseSize">;
   alerts: Pick<Alerts, "jobFailed">;
   /** Vercel sends it as a bearer token on each scheduled call. Without
    *  one set, the jobs can't be run from outside at all. */
@@ -139,7 +139,12 @@ export const createCronRouter = ({
   router.get("/tidy", async (req, res) => {
     const { part, finish } = jobOf(req, res, "tidy");
     const pruned = await part("Tidying old logs", admin.pruneOldRows());
-    await finish({ pruned });
+    // After the tidying, so what's kept is the size it left.
+    const databaseBytes = await part(
+      "Database size",
+      admin.recordDatabaseSize(),
+    );
+    await finish({ pruned, databaseBytes });
   });
 
   return router;

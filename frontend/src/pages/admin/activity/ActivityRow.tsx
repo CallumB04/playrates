@@ -1,4 +1,4 @@
-import { useId, useState } from "react";
+import { useId, useState, type ReactNode } from "react";
 import { Link } from "react-router-dom";
 import type { AdminActivityEvent } from "@playrates/shared";
 import GameCover from "../../../components/game/GameCover";
@@ -9,7 +9,11 @@ import { plateClass } from "../../../components/ui/plateClass";
 import { cn } from "../../../lib/cn";
 import { relativeTime } from "../../../lib/format";
 import { timeInDay } from "../lib/plot";
-import { activityMark, activitySummary } from "./activityPresentation";
+import {
+    activityMark,
+    activitySummary,
+    type ActivitySummary,
+} from "./activityPresentation";
 
 const at = (iso: string) =>
     new Date(iso).toLocaleString("en-GB", {
@@ -21,7 +25,7 @@ const LINK =
     "inline-flex min-h-11 items-center text-label font-medium text-brand-text underline-offset-2 hover:underline sm:min-h-0";
 
 /** The row's figure, when there is one worth showing. */
-const Face = ({ event }: { event: AdminActivityEvent }) =>
+export const Face = ({ event }: { event: AdminActivityEvent }) =>
     event.actor ? (
         <span className="shrink-0 [&>*]:size-9">
             <ProfilePicture
@@ -40,6 +44,65 @@ const Face = ({ event }: { event: AdminActivityEvent }) =>
         />
     );
 
+/** The sentence. Under a line that already says who, it starts at what. */
+export const ActivityLine = ({
+    summary,
+    nested = false,
+}: {
+    summary: ActivitySummary;
+    nested?: boolean;
+}) => (
+    <>
+        {nested ? (
+            `${summary.action.charAt(0).toUpperCase()}${summary.action.slice(1)}`
+        ) : (
+            <>
+                <span className="font-medium text-content">{summary.who}</span>{" "}
+                {summary.action}
+            </>
+        )}
+        {summary.target && (
+            <>
+                {" "}
+                <span className="font-medium text-content">
+                    {summary.target}
+                </span>
+            </>
+        )}
+        {summary.after && <> {summary.after}</>}
+    </>
+);
+
+/** The quiet line beneath it: its mark, a rating, and when. */
+export const ActivityMeta = ({
+    event,
+    rating,
+    children,
+}: {
+    event: AdminActivityEvent;
+    rating: number | null;
+    children: ReactNode;
+}) => {
+    const mark = activityMark(event);
+    return (
+        <>
+            {mark && (
+                <span
+                    className={cn(
+                        "inline-flex items-center gap-1",
+                        mark.className
+                    )}
+                >
+                    <mark.icon size={11} aria-hidden />
+                    {mark.label}
+                </span>
+            )}
+            {rating !== null && <RatingBadge value={rating} />}
+            {children}
+        </>
+    );
+};
+
 /**
  * One thing someone did, as a sentence, the way the home feed says it. The
  * detail opens in a well beneath it; the whole sentence is the control, so
@@ -50,6 +113,7 @@ const ActivityRow = ({
     day,
     onFilterUser,
     onFilterGame,
+    nested = false,
 }: {
     event: AdminActivityEvent;
     /** The heading of the day it sits under, so its time doesn't repeat it. */
@@ -58,11 +122,12 @@ const ActivityRow = ({
     onFilterUser?: (userId: string) => void;
     /** Narrows it to this game. */
     onFilterGame?: (gameId: number) => void;
+    /** One of a run, under a row that says who. */
+    nested?: boolean;
 }) => {
     const [open, setOpen] = useState(false);
     const detailsId = useId();
     const summary = activitySummary(event);
-    const mark = activityMark(event);
     const change =
         event.kind === "log_updated"
             ? (event.data as { from?: unknown; to?: unknown })
@@ -81,43 +146,19 @@ const ActivityRow = ({
                     open && "bg-surface-hover"
                 )}
             >
-                <Face event={event} />
+                {!nested && <Face event={event} />}
 
                 <span className="min-w-0 flex-1">
                     <span className="block text-body-sm break-words text-content-secondary">
-                        <span className="font-medium text-content">
-                            {summary.who}
-                        </span>{" "}
-                        {summary.action}
-                        {summary.target && (
-                            <>
-                                {" "}
-                                <span className="font-medium text-content">
-                                    {summary.target}
-                                </span>
-                            </>
-                        )}
-                        {summary.after && <> {summary.after}</>}
+                        <ActivityLine summary={summary} nested={nested} />
                     </span>
                     <span className="mt-1 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-label-sm text-content-muted">
-                        {mark && (
-                            <span
-                                className={cn(
-                                    "inline-flex items-center gap-1",
-                                    mark.className
-                                )}
-                            >
-                                <mark.icon size={11} aria-hidden />
-                                {mark.label}
-                            </span>
-                        )}
-                        {summary.rating !== null && (
-                            <RatingBadge value={summary.rating} />
-                        )}
-                        <time dateTime={event.createdAt}>
-                            {timeInDay(event.createdAt, day) ||
-                                relativeTime(event.createdAt)}
-                        </time>
+                        <ActivityMeta event={event} rating={summary.rating}>
+                            <time dateTime={event.createdAt}>
+                                {timeInDay(event.createdAt, day) ||
+                                    relativeTime(event.createdAt)}
+                            </time>
+                        </ActivityMeta>
                     </span>
                 </span>
 
@@ -131,7 +172,10 @@ const ActivityRow = ({
             </button>
 
             {open && (
-                <div id={detailsId} className="pb-2 pl-2 sm:pl-14">
+                <div
+                    id={detailsId}
+                    className={cn("pb-2 pl-2", !nested && "sm:pl-14")}
+                >
                     <div
                         className={plateClass(
                             "pressed",

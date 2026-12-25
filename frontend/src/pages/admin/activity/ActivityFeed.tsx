@@ -3,13 +3,15 @@ import { cardClass } from "../../../components/ui/cardClass";
 import EmptyPlate, { EmptyNote } from "../../../components/ui/EmptyPlate";
 import { TextSkeleton } from "../../../components/ui/Skeleton";
 import { cn } from "../../../lib/cn";
-import { useAdminActivity } from "../../../hooks/queries/useAdmin";
+import { formatCount } from "../../../lib/format";
+import { useAdminActivityRuns } from "../../../hooks/queries/useAdmin";
 import ShowOlder from "../components/ShowOlder";
 import { groupByDay } from "../lib/plot";
-import ActivityRow from "./ActivityRow";
+import ActivityRunRow from "./ActivityRunRow";
 
 /** The activity log for whatever the filters say, one day at a time: every
- *  person, one kind, or a single account's history. */
+ *  person, one kind, or a single account's history. What someone did over and
+ *  over in a day is one row. */
 const ActivityFeed = ({
     filters,
     onFilterUser,
@@ -25,9 +27,9 @@ const ActivityFeed = ({
     /** Show only the first few, with no way to page on. */
     limit?: number;
 }) => {
-    const feed = useAdminActivity(filters);
+    const feed = useAdminActivityRuns(filters);
     const all = feed.data?.pages.flatMap((page) => page.data) ?? [];
-    const events = limit ? all.slice(0, limit) : all;
+    const runs = limit ? all.slice(0, limit) : all;
 
     if (feed.isPending) return <TextSkeleton lines={8} />;
     if (feed.isError) {
@@ -38,7 +40,7 @@ const ActivityFeed = ({
             />
         );
     }
-    if (events.length === 0) {
+    if (runs.length === 0) {
         return compact ? (
             <EmptyNote>Nothing yet.</EmptyNote>
         ) : (
@@ -65,19 +67,22 @@ const ActivityFeed = ({
                           })
                 }
             >
-                {groupByDay(events, (e) => e.createdAt).map((day) => (
+                {groupByDay(runs, (r) => r.latest.createdAt).map((day) => (
                     <section key={day.key}>
                         <h3 className="flex items-baseline justify-between px-2 pt-3.5 pb-1 text-label text-content-muted">
                             {day.label}
                             <span className="font-mono text-label-sm">
-                                {day.items.length}
+                                {formatCount(
+                                    day.items.reduce((n, r) => n + r.count, 0)
+                                )}
                             </span>
                         </h3>
                         <ul className="flex flex-col">
-                            {day.items.map((event) => (
-                                <ActivityRow
-                                    key={event.id}
-                                    event={event}
+                            {day.items.map((run) => (
+                                <ActivityRunRow
+                                    key={run.latest.id}
+                                    run={run}
+                                    scope={filters}
                                     day={day.label}
                                     onFilterUser={onFilterUser}
                                     onFilterGame={onFilterGame}

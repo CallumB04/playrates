@@ -62,6 +62,7 @@ export const createSteamService = ({
   gameLogs,
   gameEvents,
   profiles,
+  imported,
 }: {
   /** Null without a Steam key: the import isn't offered. */
   client: SteamClient | null;
@@ -76,6 +77,11 @@ export const createSteamService = ({
   >;
   gameEvents: Pick<GameEventsRepository, "record">;
   profiles: Pick<ProfilesRepository, "findById">;
+  /** Told how many games each import brought in. */
+  imported: (
+    userId: string,
+    result: { added: number; updated: number },
+  ) => Promise<void>;
 }) => {
   const ready = (): SteamClient => {
     if (!client || !provider.isConfigured)
@@ -283,6 +289,7 @@ export const createSteamService = ({
         );
       }
 
+      await imported(userId, { added, updated: patches.length });
       return {
         added,
         skipped: input.games.length - fresh.length,

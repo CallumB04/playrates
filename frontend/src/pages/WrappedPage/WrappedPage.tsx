@@ -1,3 +1,4 @@
+import { useEffect } from "react";
 import { Link, useParams } from "react-router-dom";
 import { ArrowLeft, ArrowRight } from "lucide-react";
 import { WRAPPED_FIRST_YEAR, WRAPPED_MIN_GAMES } from "@playrates/shared";
@@ -12,6 +13,7 @@ import PageShell from "../../components/layout/PageShell";
 import LoadFailed from "../../components/ui/LoadFailed";
 import { Skeleton } from "../../components/ui/Skeleton";
 import { buttonClass } from "../../components/ui/buttonClass";
+import { recordUse } from "../../lib/featureUse";
 import { profilePath } from "../../lib/profilePaths";
 import { PrivateProfile } from "../ProfilePage/components/PrivateProfile";
 import WrappedStory from "./components/WrappedStory";
@@ -35,6 +37,12 @@ const WrappedPage = () => {
     const { data: profile } = useProfile(username);
     const name = profile?.username ?? username;
     const isOwner = !!user && user.username === name;
+
+    const reader = user?.id;
+    const shown = !!wrapped?.eligible;
+    useEffect(() => {
+        if (reader && shown) recordUse({ feature: "wrapped", username, year });
+    }, [reader, shown, username, year]);
 
     usePageMeta({
         title: `${name}’s PlayRates Wrapped ${yearParam}`,

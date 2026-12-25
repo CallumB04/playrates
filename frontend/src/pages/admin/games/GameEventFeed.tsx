@@ -15,17 +15,30 @@ import { plateClass } from "../../../components/ui/plateClass";
 import { cn } from "../../../lib/cn";
 import { relativeTime } from "../../../lib/format";
 import { useAdminGameEvents } from "../../../hooks/queries/useAdmin";
+import RunRow from "../components/RunRow";
 import SectionHeader from "../components/SectionHeader";
 import ShowOlder from "../components/ShowOlder";
 import { SeeAllButton, SeeAllModal } from "../components/SeeAll";
 import { useSeeAll } from "../components/useSeeAll";
+import { gather, runCount, type Gathered } from "../lib/gather";
 import { groupByDay, timeInDay } from "../lib/plot";
 import {
     GAME_GROUP_LABELS,
+    RUN_SOURCE_WORDS,
     SOURCE_WORDS,
     gameEventMark,
     gameEventSummary,
+    gameRunSummary,
 } from "./gamePresentation";
+
+/** A call to IGDB is about many games or none; its place stays so the
+ *  sentences still line up. */
+const NoCover = () => (
+    <span
+        aria-hidden
+        className="aspect-3/4 w-9 shrink-0 rounded-xs border border-dashed border-strong"
+    />
+);
 
 const EventRow = ({ event, day }: { event: AdminGameEvent; day: string }) => {
     const [open, setOpen] = useState(false);
@@ -52,12 +65,7 @@ const EventRow = ({ event, day }: { event: AdminGameEvent; day: string }) => {
                         className="aspect-3/4 w-9 shrink-0 overflow-hidden rounded-xs shadow-cover"
                     />
                 ) : (
-                    // A call to IGDB is about many games or none; its place
-                    // stays so the sentences still line up.
-                    <span
-                        aria-hidden
-                        className="aspect-3/4 w-9 shrink-0 rounded-xs border border-dashed border-strong"
-                    />
+                    <NoCover />
                 )}
                 <span className="min-w-0 flex-1">
                     <span className="block text-body-sm break-words text-content-secondary">
@@ -147,18 +155,112 @@ const EventRow = ({ event, day }: { event: AdminGameEvent; day: string }) => {
     );
 };
 
-const Days = ({ events }: { events: AdminGameEvent[] }) => (
+/** One kind of thing happening to many games, or many calls to IGDB. */
+const EventRun = ({
+    run,
+    day,
+}: {
+    run: Gathered<AdminGameEvent>;
+    day: string;
+}) => {
+    const first = run.items[0]!;
+    if (run.items.length === 1) return <EventRow event={first} day={day} />;
+    const mark = gameEventMark(first);
+    const games = run.items.flatMap((e) => (e.game ? [e.game] : []));
+    const { count, text } = gameRunSummary(first, runCount(run));
+    return (
+        <RunRow
+            leading={
+                games[0] ? (
+                    <span className="relative aspect-3/4 w-9 shrink-0">
+                        {games.slice(0, 2).map((game, i) => (
+                            <span
+                                key={`${game.id}-${i}`}
+                                className={cn(
+                                    "absolute w-7",
+                                    i === 0
+                                        ? "bottom-0 left-0 z-1"
+                                        : "top-0 right-0"
+                                )}
+                            >
+                                <GameCover
+                                    coverUrl={game.coverUrl}
+                                    title={game.title}
+                                    className="aspect-3/4 w-full overflow-hidden rounded-xs shadow-cover"
+                                />
+                            </span>
+                        ))}
+                    </span>
+                ) : (
+                    <NoCover />
+                )
+            }
+            meta={
+                <>
+                    {mark && (
+                        <span
+                            className={cn(
+                                "inline-flex items-center gap-1",
+                                mark.className
+                            )}
+                        >
+                            <mark.icon size={11} aria-hidden />
+                            {mark.label}
+                        </span>
+                    )}
+                    {first.source && (
+                        <span>
+                            {RUN_SOURCE_WORDS[first.source] ??
+                                SOURCE_WORDS[first.source] ??
+                                first.source}
+                        </span>
+                    )}
+                    <time dateTime={first.createdAt}>
+                        {timeInDay(first.createdAt, day) ||
+                            relativeTime(first.createdAt)}
+                    </time>
+                </>
+            }
+            renderItems={() =>
+                run.items.map((event) => (
+                    <EventRow key={event.id} event={event} day={day} />
+                ))
+            }
+        >
+            <span className="font-medium text-content">{count}</span> {text}
+        </RunRow>
+    );
+};
+
+/** A failed call and one that worked are never the same line. */
+const runKey = (e: AdminGameEvent) =>
+    `${e.kind}|${e.source}|${gameEventMark(e)?.label}`;
+
+const Days = ({
+    events,
+    hasMore,
+    limit,
+}: {
+    events: AdminGameEvent[];
+    /** Older ones than these are still to load. */
+    hasMore: boolean;
+    /** Show only the first few rows. */
+    limit?: number;
+}) => (
     <div className={cardClass("px-1.5 pt-1 pb-2 sm:px-2", { padding: "none" })}>
-        {groupByDay(events, (e) => e.createdAt).map((day) => (
+        {groupByDay(
+            gather(events, (e) => e.createdAt, runKey, hasMore).slice(0, limit),
+            (run) => run.items[0]!.createdAt
+        ).map((day) => (
             <section key={day.key}>
                 <h3 className="px-2 pt-3.5 pb-1 text-label text-content-muted">
                     {day.label}
                 </h3>
                 <ul className="flex flex-col">
-                    {day.items.map((event) => (
-                        <EventRow
-                            key={event.id}
-                            event={event}
+                    {day.items.map((run) => (
+                        <EventRun
+                            key={run.items[0]!.id}
+                            run={run}
                             day={day.label}
                         />
                     ))}
@@ -201,7 +303,7 @@ const FullLog = () => {
                         feed.isPlaceholderData && "opacity-60"
                     )}
                 >
-                    <Days events={events} />
+                    <Days events={events} hasMore={feed.hasNextPage} />
                     <ShowOlder
                         hasMore={feed.hasNextPage}
                         loading={feed.isFetchingNextPage}
@@ -218,7 +320,7 @@ const FullLog = () => {
  *  popup. */
 const GameEventFeed = () => {
     const feed = useAdminGameEvents(undefined);
-    const events = (feed.data?.pages[0]?.data ?? []).slice(0, 5);
+    const events = feed.data?.pages[0]?.data ?? [];
     const all = useSeeAll();
 
     return (
@@ -237,7 +339,7 @@ const GameEventFeed = () => {
                     here.
                 </EmptyNote>
             ) : (
-                <Days events={events} />
+                <Days events={events} hasMore={feed.hasNextPage} limit={5} />
             )}
             {all.open && (
                 <SeeAllModal title="The catalogue log" onClose={all.hide} wide>

@@ -239,12 +239,20 @@ export const ACTIVITY_GROUPS = {
     "list_loved",
   ],
   gaming25: ["g25_picked", "g25_unpicked", "g25_completed", "g25_loved"],
+  events: ["award_picked", "reveal_hyped"],
+  features: [
+    "wrapped_opened",
+    "pick_used",
+    "import_finished",
+    "game_requested",
+  ],
   progress: [
     "level_up",
     "badge_earned",
     "task_done",
     "task_swapped",
     "streak_kept",
+    "chest_opened",
     "setup_done",
   ],
   shop: ["item_bought", "background_bought", "gift_sent", "tokens_granted"],
@@ -258,6 +266,7 @@ export const ACTIVITY_GROUPS = {
   moderation: [
     "report_filed",
     "report_resolved",
+    "member_blocked",
     "announcement_sent",
     "announcement_emailed",
     "announcement_retracted",
@@ -316,6 +325,39 @@ export type AdminActivityQuery = z.infer<typeof AdminActivityQuerySchema>;
 /** How many of each kind there are in a scope, for the filters. */
 export type AdminActivityCounts = Partial<Record<ActivityKind, number>>;
 
+/** The reader's time zone, which decides where one day's runs end. */
+const TimeZoneSchema = z
+  .string()
+  .max(64)
+  .refine(
+    (zone) => {
+      try {
+        new Intl.DateTimeFormat("en-GB", { timeZone: zone });
+        return true;
+      } catch {
+        return false;
+      }
+    },
+    { message: "Not a time zone" },
+  )
+  .default("UTC");
+
+export const AdminActivityRunsQuerySchema = AdminActivityQuerySchema.extend({
+  zone: TimeZoneSchema,
+});
+export type AdminActivityRunsQuery = z.infer<
+  typeof AdminActivityRunsQuerySchema
+>;
+
+/** What's in one run: its newest event names it. */
+export const AdminActivityRunParamSchema = z.object({
+  id: z.coerce.number().int().positive(),
+});
+export const AdminActivityRunQuerySchema = CursorQuerySchema.merge(
+  AdminActivityScopeSchema.pick({ gameId: true, period: true }),
+).extend({ zone: TimeZoneSchema });
+export type AdminActivityRunQuery = z.infer<typeof AdminActivityRunQuerySchema>;
+
 export interface AdminPerson {
   id: string;
   username: string;
@@ -343,6 +385,16 @@ export interface AdminActivityEvent {
   /** A message's words as they stand now, or a review's opening. */
   excerpt: string | null;
   data: Record<string, unknown>;
+}
+
+/** The same person doing the same kind of thing on the same day. */
+export interface AdminActivityRun {
+  latest: AdminActivityEvent;
+  /** One, for something done once. */
+  count: number;
+  startedAt: string;
+  /** Its newest few, the latest among them, to draw it by. */
+  samples: AdminActivityEvent[];
 }
 
 // Users --------------------------------------------------------------------------
@@ -731,6 +783,33 @@ export const patchNoteAnnouncement = (
 
 // Health -------------------------------------------------------------------------
 
+/** The plan's limit on the database: Supabase Free's 500 MB, as it counts
+ *  a megabyte. On Pro it's 8 GB, and this is the one line to change. */
+export const DATABASE_LIMIT_BYTES = 500 * 1024 * 1024;
+
+/** The shares of the limit that want the admin. */
+export const DATABASE_WARN_AT = [0.8, 0.9] as const;
+
+export interface AdminDatabaseSize {
+  bytes: number;
+  limit: number;
+  /** One a day, oldest first. */
+  days: { day: string; bytes: number }[];
+  /** What it's grown by a day lately. Null until there's a week to go by. */
+  perDay: number | null;
+  /** When it fills up at that pace, YYYY-MM-DD. Null when it isn't growing,
+   *  or not for years. */
+  fullOn: string | null;
+}
+
+/** A thread nobody but its author has posted in. */
+export interface AdminUnansweredThread {
+  id: number;
+  title: string;
+  author: string;
+  createdAt: string;
+}
+
 export interface AdminHealth {
   checkedAt: string;
   api: {
@@ -746,6 +825,8 @@ export interface AdminHealth {
     ok: boolean;
     latencyMs: number | null;
     error: string | null;
+    /** How full it is. Absent from an API older than it, or while down. */
+    size?: AdminDatabaseSize | null;
   };
   igdb: {
     configured: boolean;
@@ -776,6 +857,12 @@ export interface AdminAttention {
   /** From 1 December, a year's Wrapped not sent yet. Absent from an API
    *  older than the manual send. */
   wrapped?: AdminWrappedWaiting | null;
+  /** Recent threads still waiting on a first reply, newest first. Absent
+   *  from an API older than them. */
+  threads?: AdminUnansweredThread[];
+  /** Share of the database's limit in use, once it's past the first
+   *  warning. */
+  databaseFull?: number | null;
 }
 
 /** Of those a window has closed for, how many came back in it. */

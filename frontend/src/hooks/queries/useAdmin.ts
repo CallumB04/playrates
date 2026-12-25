@@ -16,7 +16,9 @@ import type {
     SendAnnouncementInput,
 } from "@playrates/shared";
 import {
-    fetchAdminActivity,
+    fetchAdminActivityMembers,
+    fetchAdminActivityRun,
+    fetchAdminActivityRuns,
     fetchAdminActivityCounts,
     fetchAdminAttention,
     fetchAdminWrapped,
@@ -112,10 +114,31 @@ export const useAdminActivityCounts = (scope: AdminActivityScope) =>
         placeholderData: keepPreviousData,
     });
 
-export const useAdminActivity = (filters: AdminActivityFilters) =>
+export const useAdminActivityMembers = (scope: AdminActivityScope) =>
+    useQuery({
+        queryKey: queryKeys.admin.activityMembers({ ...scope }),
+        queryFn: () => fetchAdminActivityMembers(scope),
+        placeholderData: keepPreviousData,
+    });
+
+export const useAdminActivityRun = (
+    latestId: number,
+    { gameId, period }: AdminActivityScope,
+    enabled: boolean
+) =>
+    useInfiniteQuery({
+        queryKey: queryKeys.admin.activityRun(latestId, { gameId, period }),
+        queryFn: ({ pageParam }) =>
+            fetchAdminActivityRun(latestId, { gameId, period }, pageParam),
+        initialPageParam: undefined as number | undefined,
+        getNextPageParam: (last) => last.nextBefore ?? undefined,
+        enabled,
+    });
+
+export const useAdminActivityRuns = (filters: AdminActivityFilters) =>
     useInfiniteQuery({
         queryKey: queryKeys.admin.activity({ ...filters }),
-        queryFn: ({ pageParam }) => fetchAdminActivity(filters, pageParam),
+        queryFn: ({ pageParam }) => fetchAdminActivityRuns(filters, pageParam),
         initialPageParam: undefined as number | undefined,
         getNextPageParam: (last) => last.nextBefore ?? undefined,
         placeholderData: keepPreviousData,

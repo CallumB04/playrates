@@ -1,6 +1,9 @@
 import { Router } from "express";
 import {
   AdminActivityQuerySchema,
+  AdminActivityRunParamSchema,
+  AdminActivityRunQuerySchema,
+  AdminActivityRunsQuerySchema,
   AdminActivityScopeSchema,
   AdminGameEventsQuerySchema,
   AdminEmailMessagesQuerySchema,
@@ -96,6 +99,50 @@ export const createAdminRouter = ({
     },
   );
 
+  router.get(
+    "/activity/members",
+    validate({ query: AdminActivityScopeSchema }),
+    async (req, res) => {
+      res.json(
+        await service.activityMembers(
+          req.valid!.query as z.infer<typeof AdminActivityScopeSchema>,
+        ),
+      );
+    },
+  );
+
+  router.get(
+    "/activity/runs",
+    validate({ query: AdminActivityRunsQuerySchema }),
+    async (req, res) => {
+      res.json(
+        await service.activityRuns(
+          req.valid!.query as z.infer<typeof AdminActivityRunsQuerySchema>,
+        ),
+      );
+    },
+  );
+
+  router.get(
+    "/activity/runs/:id",
+    validate({
+      params: AdminActivityRunParamSchema,
+      query: AdminActivityRunQuerySchema,
+    }),
+    async (req, res) => {
+      const { id } = req.valid!.params as z.infer<
+        typeof AdminActivityRunParamSchema
+      >;
+      res.json(
+        await service.activityRun(
+          id,
+          req.valid!.query as z.infer<typeof AdminActivityRunQuerySchema>,
+        ),
+      );
+    },
+  );
+
+  // One row an event: the page before runs, for a tab still open on it.
   router.get(
     "/activity",
     validate({ query: AdminActivityQuerySchema }),

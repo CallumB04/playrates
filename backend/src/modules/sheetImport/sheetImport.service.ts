@@ -94,6 +94,7 @@ export const createSheetImportService = ({
   gameLogs,
   platforms,
   profiles,
+  imported,
 }: {
   games: Pick<GamesRepository, "matchTitles" | "findByIds">;
   gameLogs: Pick<
@@ -102,6 +103,11 @@ export const createSheetImportService = ({
   >;
   platforms: Pick<PlatformsRepository, "listSystems">;
   profiles: Pick<ProfilesRepository, "findById">;
+  /** Told how many games each import brought in. */
+  imported: (
+    userId: string,
+    result: { added: number; updated: number },
+  ) => Promise<void>;
 }) => {
   const showsAdult = async (userId: string) =>
     (await profiles.findById(userId))?.show_sexual_content ?? false;
@@ -193,6 +199,7 @@ export const createSheetImportService = ({
         );
       }
 
+      await imported(userId, { added, updated: patches.length });
       return {
         added,
         updated: patches.length,

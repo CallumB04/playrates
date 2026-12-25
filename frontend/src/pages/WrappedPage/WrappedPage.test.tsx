@@ -1,6 +1,12 @@
 import { lazy, Suspense } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { act, fireEvent, screen, within } from "@testing-library/react";
+import {
+    act,
+    fireEvent,
+    screen,
+    waitFor,
+    within,
+} from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { Route, Routes } from "react-router-dom";
 import { http, HttpResponse } from "msw";
@@ -416,6 +422,29 @@ describe("WrappedPage", () => {
             await screen.findByText("tester’s profile is private")
         ).toBeInTheDocument();
         expect(screen.queryByText("24")).not.toBeInTheDocument();
+    });
+
+    it("notes that a member opened it, and nothing for a visitor", async () => {
+        const uses: unknown[] = [];
+        server.use(
+            http.post(`${API}/me/uses`, async ({ request }) => {
+                uses.push(await request.json());
+                return new HttpResponse(null, { status: 204 });
+            })
+        );
+        serve();
+        const visitor = open();
+        await screen.findByRole("region", { name: /of \d+$/ });
+        visitor.unmount();
+        expect(uses).toEqual([]);
+
+        auth.user = buildProfile({ id: "u9", username: "bee" });
+        open();
+        await waitFor(() =>
+            expect(uses).toEqual([
+                { feature: "wrapped", username: "tester", year: 2026 },
+            ])
+        );
     });
 
     it("answers 404 for a year with no Wrapped", async () => {

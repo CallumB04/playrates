@@ -162,6 +162,30 @@ describe("EmailsPage", () => {
         expect(screen.getByText("Mailbox full")).toBeInTheDocument();
     });
 
+    it("makes one row of the same email to many people", async () => {
+        open(stats());
+        messages(
+            [1, 2, 3].map((id) => ({
+                ...delivered,
+                id,
+                kind: "patch_notes",
+                subject: "What’s new",
+                status: id === 1 ? "bounced" : "delivered",
+                member: { ...delivered.member!, username: `member${id}` },
+            }))
+        );
+        const row = await screen.findByRole("button", {
+            name: /What’s new to 3 people/,
+        });
+        expect(row).toHaveTextContent("2 delivered");
+        expect(row).toHaveTextContent("1 bounced");
+
+        await userEvent.click(row);
+        expect(
+            screen.getByRole("button", { name: /member2Delivered/ })
+        ).toBeInTheDocument();
+    });
+
     it("narrows the whole log to the problems", async () => {
         server.use(
             http.get(`${API}/admin/email/stats`, () =>

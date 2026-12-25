@@ -159,6 +159,8 @@ export interface SeedData {
   gaming25s?: Gaming25Row[];
   gaming25Picks?: Gaming25PickState[];
   gaming25Loves?: Gaming25Love[];
+  databaseBytes?: number;
+  databaseSizes?: { day: string; bytes: number }[];
   events?: EventRow[];
   awardShows?: AwardShowRow[];
   awardCategories?: AwardCategoryRow[];
@@ -232,6 +234,11 @@ export interface InMemoryState {
   gaming25s: Gaming25Row[];
   gaming25Picks: Gaming25PickState[];
   gaming25Loves: Gaming25Love[];
+  gaming25Plays: { user_id: string; game_id: number }[];
+  databaseBytes: number;
+  databaseSizes: { day: string; bytes: number }[];
+  /** When each game was last read from IGDB, by its IGDB id. */
+  gameRechecks: Map<number, string>;
   events: EventRow[];
   awardShows: AwardShowRow[];
   awardCategories: AwardCategoryRow[];
@@ -364,6 +371,10 @@ export const createInMemoryRepos = (
     gaming25s: (seed.gaming25s ?? []).map((g) => ({ ...g })),
     gaming25Picks: [...(seed.gaming25Picks ?? [])],
     gaming25Loves: [...(seed.gaming25Loves ?? [])],
+    gaming25Plays: [],
+    databaseBytes: seed.databaseBytes ?? 100 * 1024 * 1024,
+    databaseSizes: [...(seed.databaseSizes ?? [])],
+    gameRechecks: new Map(),
     events: (seed.events ?? []).map((e) => ({ ...e })),
     awardShows: (seed.awardShows ?? []).map((a) => ({ ...a })),
     awardCategories: (seed.awardCategories ?? []).map((c) => ({ ...c })),
@@ -760,6 +771,28 @@ export const createInMemoryRepos = (
             });
       },
     },
+    featureUses: {
+      async record({ userId, kind, subjectId = null, data = {} }) {
+        const again = state.activityEvents.some(
+          (e) =>
+            e.actor_id === userId &&
+            e.kind === kind &&
+            e.subject_id === subjectId &&
+            JSON.stringify(e.data) === JSON.stringify(data) &&
+            Date.parse(e.created_at) > Date.now() - 3_600_000,
+        );
+        if (again) return;
+        state.activityEvents.push({
+          id: (state.activityEvents.at(-1)?.id ?? 0) + 1,
+          actor_id: userId,
+          kind,
+          game_id: null,
+          subject_id: subjectId,
+          data,
+          created_at: new Date().toISOString(),
+        });
+      },
+    },
     welcome: {
       async record(user_id, step, action) {
         state.welcomeEvents.push({ user_id, step, action });
@@ -933,6 +966,9 @@ export const createInMemoryRepos = (
           ),
           gaming25Loves: state.gaming25Loves.filter(
             (l) => l.user_id === userId,
+          ),
+          gaming25Plays: state.gaming25Plays.filter(
+            (p) => p.user_id === userId,
           ),
           awardPicks: state.awardPicks.filter((p) => p.user_id === userId),
           showcaseHype: state.showcaseHype.filter((h) => h.user_id === userId),
@@ -1373,11 +1409,16 @@ export const createInMemoryRepos = (
               g.igdb_id !== null &&
               g.release_date !== null &&
               g.release_date >= from &&
-              (g.synced_at === null || g.synced_at < stale),
+              (g.synced_at === null || g.synced_at < stale) &&
+              (state.gameRechecks.get(g.igdb_id) ?? "") < stale,
           )
           .sort((a, b) => (a.synced_at ?? "").localeCompare(b.synced_at ?? ""))
           .slice(0, limit)
           .map((g) => g.igdb_id!);
+      },
+      async markRechecked(igdbIds) {
+        const at = new Date().toISOString();
+        for (const id of igdbIds) state.gameRechecks.set(id, at);
       },
       async markTimesToBeatChecked(ids) {
         const now = new Date().toISOString();
@@ -2730,6 +2771,9 @@ export const createInMemoryRepos = (
       );
       // Their grid, its picks, its loves, and the loves they gave.
       state.gaming25s = state.gaming25s.filter((g) => g.user_id !== userId);
+      state.gaming25Plays = state.gaming25Plays.filter(
+        (p) => p.user_id !== userId,
+      );
       state.gaming25Picks = state.gaming25Picks.filter(
         (p) => p.user_id !== userId,
       );

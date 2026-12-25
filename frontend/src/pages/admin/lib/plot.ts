@@ -68,7 +68,7 @@ export const addedIn = (count: number, range: string): string =>
 export const plural = (count: number, one: string, many = `${one}s`): string =>
     `${count.toLocaleString("en-GB")} ${count === 1 ? one : many}`;
 
-const dayKey = (date: Date, zone: string): string =>
+export const dayKey = (date: Date, zone = displayTimeZone()): string =>
     new Intl.DateTimeFormat("en-CA", {
         timeZone: zone,
         year: "numeric",

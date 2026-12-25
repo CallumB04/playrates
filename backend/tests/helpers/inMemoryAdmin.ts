@@ -1,4 +1,8 @@
-import { ACTIVITY_GROUPS, GAME_EVENT_GROUPS } from "@playrates/shared";
+import {
+  ACTIVITY_GROUPS,
+  ACTIVITY_KINDS,
+  GAME_EVENT_GROUPS,
+} from "@playrates/shared";
 import type { AdminRepository } from "../../src/modules/admin/admin.repository.js";
 import { announcementKey } from "../../src/modules/admin/admin.repository.js";
 import type { GameEventsRepository } from "../../src/modules/games/gameEvents.repository.js";
@@ -78,6 +82,25 @@ export const createInMemoryAdmin = (state: InMemoryState): AdminRepository => {
     };
   };
 
+  /** What activity_run_keys and the day make one run, as the SQL has it. */
+  const runOf = (e: AdminActivityFeedRow, zone: string): string => {
+    if (!e.actor_id) return `alone:${e.id}`;
+    const day = new Date(e.created_at).toLocaleDateString("en-CA", {
+      timeZone: zone,
+    });
+    const key =
+      e.kind === "log_added"
+        ? `${e.data.status}:${e.data.playedStatus}`
+        : e.kind.startsWith("list_game_")
+          ? e.subject_id
+          : e.kind.startsWith("message_")
+            ? e.data.threadId
+            : ["award_picked", "reveal_hyped"].includes(e.kind)
+              ? e.data.eventSlug
+              : "";
+    return [day, e.actor_id, e.kind, key].join("|");
+  };
+
   const page = <T extends { id: number }>(
     rows: T[],
     before: number | undefined,
@@ -88,7 +111,7 @@ export const createInMemoryAdmin = (state: InMemoryState): AdminRepository => {
       .filter((r) => before === undefined || r.id < before)
       .slice(0, limit + 1);
 
-  return {
+  const repo: AdminRepository = {
     async pruneOldRows() {
       return {
         serverErrors: 0,
@@ -238,6 +261,93 @@ export const createInMemoryAdmin = (state: InMemoryState): AdminRepository => {
           };
         });
       return page(rows, before, limit);
+    },
+
+    async activityRuns({ before, limit, zone, ...filter }) {
+      const all = await repo.activity({ ...filter, limit: Infinity });
+      const runs = new Map<string, AdminActivityFeedRow[]>();
+      for (const e of all) {
+        const key = runOf(e, zone);
+        runs.set(key, [...(runs.get(key) ?? []), e]);
+      }
+      return [...runs.values()]
+        .map((events) => ({
+          latest_id: events[0]!.id,
+          events: events.length,
+          started_at: events.at(-1)!.created_at,
+          samples: events.slice(0, 6),
+        }))
+        .filter((r) => before === undefined || r.latest_id < before)
+        .slice(0, limit + 1);
+    },
+
+    async activityRun(latestId, { before, limit, zone, ...scope }) {
+      const all = await repo.activity({ ...scope, limit: Infinity });
+      const head = all.find((e) => e.id === latestId);
+      if (!head) return [];
+      return page(
+        all.filter(
+          (e) => e.id <= latestId && runOf(e, zone) === runOf(head, zone),
+        ),
+        before,
+        limit,
+      );
+    },
+
+    async activityMembers(scope) {
+      const members: Record<string, number> = {};
+      for (const kind of ACTIVITY_KINDS) {
+        const rows = await repo.activity({ ...scope, kind, limit: Infinity });
+        const who = new Set(rows.flatMap((e) => e.actor_id ?? []));
+        if (who.size > 0) members[kind] = who.size;
+      }
+      return members;
+    },
+
+    async unansweredThreads(since, limit) {
+      return state.communityThreads
+        .flatMap((t) => {
+          const author = state.profiles.find((p) => p.id === t.author_id);
+          const messages = state.communityMessages.filter(
+            (m) => m.thread_id === t.id && !m.deleted_at,
+          );
+          const waiting =
+            !!author &&
+            !author.is_admin &&
+            t.subject_kind !== "patch_notes" &&
+            t.created_at >= since &&
+            messages.some((m) => m.is_opening) &&
+            !messages.some(
+              (m) => !m.is_opening && m.author_id !== t.author_id,
+            );
+          return waiting
+            ? [
+                {
+                  id: t.id,
+                  title: t.title,
+                  author: author.username,
+                  created_at: t.created_at,
+                },
+              ]
+            : [];
+        })
+        .sort((a, b) => b.created_at.localeCompare(a.created_at))
+        .slice(0, limit);
+    },
+
+    async databaseBytes() {
+      return state.databaseBytes;
+    },
+    async recordDatabaseSize() {
+      const day = new Date().toISOString().slice(0, 10);
+      state.databaseSizes = [
+        ...state.databaseSizes.filter((d) => d.day !== day),
+        { day, bytes: state.databaseBytes },
+      ];
+      return state.databaseBytes;
+    },
+    async databaseSizes(from) {
+      return state.databaseSizes.filter((d) => d.day >= from);
     },
 
     async activityCounts({ userId, gameId, since }) {
@@ -546,4 +656,5 @@ export const createInMemoryAdmin = (state: InMemoryState): AdminRepository => {
         .map((a) => card(a.id)!);
     },
   };
+  return repo;
 };

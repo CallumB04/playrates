@@ -199,8 +199,12 @@ export const queryKeys = {
             ["admin", "metric", metric, range] as const,
         activityCounts: (scope: Record<string, unknown>) =>
             ["admin", "activity-counts", scope] as const,
+        activityMembers: (scope: Record<string, unknown>) =>
+            ["admin", "activity-members", scope] as const,
         activity: (filters: Record<string, unknown>) =>
             ["admin", "activity", filters] as const,
+        activityRun: (id: number, scope: Record<string, unknown>) =>
+            ["admin", "activity-run", id, scope] as const,
         users: (filters: Record<string, unknown>) =>
             ["admin", "users", filters] as const,
         user: (id: string) => ["admin", "user", id] as const,

@@ -1,5 +1,5 @@
 import { Link } from "react-router-dom";
-import { ChevronRight } from "lucide-react";
+import { ChevronRight, MessagesSquare } from "lucide-react";
 import { cardClass } from "../../../components/ui/cardClass";
 import { Skeleton } from "../../../components/ui/Skeleton";
 import { tagClass } from "../../../components/ui/tagClass";
@@ -26,7 +26,11 @@ const Dot = ({ className }: { className: string }) => (
 
 const Body = ({ item }: { item: NeedsYouItem }) => (
     <>
-        {item.count === undefined ? (
+        {item.key.startsWith("thread-") ? (
+            <span className="flex w-9 shrink-0 justify-center text-content-muted">
+                <MessagesSquare size={16} aria-hidden />
+            </span>
+        ) : item.count === undefined ? (
             <Dot className={STATE[item.state ?? "slow"].dot} />
         ) : (
             <span

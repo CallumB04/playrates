@@ -3,6 +3,7 @@ import {
     EMAIL_MESSAGE_GROUP_NAMES,
     type AdminEmailMessage,
     type EmailMessageGroup,
+    type EmailMessageStatus,
 } from "@playrates/shared";
 import { cardClass } from "../../../components/ui/cardClass";
 import Chip from "../../../components/ui/Chip";
@@ -12,12 +13,14 @@ import LedgerRow, { LedgerList } from "../../../components/ui/LedgerRow";
 import ProfilePicture from "../../../components/ProfilePicture";
 import { plateClass } from "../../../components/ui/plateClass";
 import { cn } from "../../../lib/cn";
-import { relativeTime } from "../../../lib/format";
+import { formatCount, relativeTime } from "../../../lib/format";
 import { useAdminEmailMessages } from "../../../hooks/queries/useAdmin";
+import RunRow from "../components/RunRow";
 import SectionHeader from "../components/SectionHeader";
 import ShowOlder from "../components/ShowOlder";
 import { SeeAllButton, SeeAllModal } from "../components/SeeAll";
 import { useSeeAll } from "../components/useSeeAll";
+import { gather, runCount, type Gathered } from "../lib/gather";
 import { groupByDay, timeInDay } from "../lib/plot";
 import { GROUP_LABELS, kindLabel, statusMark } from "./emailStatsView";
 
@@ -27,9 +30,20 @@ const at = (iso: string) =>
         timeStyle: "short",
     });
 
-const Face = ({ email }: { email: AdminEmailMessage }) =>
+const Face = ({
+    email,
+    small = false,
+}: {
+    email: AdminEmailMessage;
+    small?: boolean;
+}) =>
     email.member ? (
-        <span className="shrink-0 [&>*]:size-9">
+        <span
+            className={cn(
+                "shrink-0",
+                small ? "block [&>*]:size-6" : "[&>*]:size-9"
+            )}
+        >
             <ProfilePicture
                 variant="nav"
                 file={email.member.avatarUrl ?? ""}
@@ -41,16 +55,36 @@ const Face = ({ email }: { email: AdminEmailMessage }) =>
     ) : (
         <span
             aria-hidden
-            className="size-9 shrink-0 rounded-full border border-dashed border-strong"
+            className={cn(
+                "block shrink-0 rounded-full border border-dashed border-strong",
+                small ? "size-6" : "size-9"
+            )}
         />
     );
+
+/** Two of them, overlapped, in the width of one. */
+const Faces = ({ emails }: { emails: AdminEmailMessage[] }) => (
+    <span className="relative size-9 shrink-0 [&>*]:absolute">
+        {emails.slice(0, 2).map((email, i) => (
+            <span
+                key={email.id}
+                className={i === 0 ? "right-0 bottom-0 z-1" : "top-0 left-0"}
+            >
+                <Face email={email} small />
+            </span>
+        ))}
+    </span>
+);
 
 const EmailRow = ({
     email,
     day,
+    nested = false,
 }: {
     email: AdminEmailMessage;
     day: string;
+    /** One of many of the same email, under a row that says which. */
+    nested?: boolean;
 }) => {
     const [open, setOpen] = useState(false);
     const mark = statusMark(email.status);
@@ -70,14 +104,20 @@ const EmailRow = ({
                 <Face email={email} />
                 <span className="min-w-0 flex-1">
                     <span className="block text-body-sm break-words text-content-secondary">
-                        <span className="font-medium text-content">
-                            {email.subject}
-                        </span>{" "}
-                        to {email.member?.username ?? email.to}
+                        {nested ? (
+                            (email.member?.username ?? email.to)
+                        ) : (
+                            <>
+                                <span className="font-medium text-content">
+                                    {email.subject}
+                                </span>{" "}
+                                to {email.member?.username ?? email.to}
+                            </>
+                        )}
                     </span>
                     <span className="mt-1 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-label-sm text-content-muted">
                         <span className={mark.className}>{mark.label}</span>
-                        <span>{kindLabel(email.kind)}</span>
+                        {!nested && <span>{kindLabel(email.kind)}</span>}
                         <time dateTime={email.sentAt}>
                             {timeInDay(email.sentAt, day) ||
                                 relativeTime(email.sentAt)}
@@ -140,12 +180,66 @@ const EmailRow = ({
     );
 };
 
+/** The same email to many people: what it was, and what became of them. */
+const EmailRun = ({
+    run,
+    day,
+}: {
+    run: Gathered<AdminEmailMessage>;
+    day: string;
+}) => {
+    const first = run.items[0]!;
+    if (run.items.length === 1) return <EmailRow email={first} day={day} />;
+    const statuses = new Map<EmailMessageStatus, number>();
+    for (const { status } of run.items)
+        statuses.set(status, (statuses.get(status) ?? 0) + 1);
+    return (
+        <RunRow
+            leading={<Faces emails={run.items} />}
+            meta={
+                <>
+                    {[...statuses].map(([status, n]) => (
+                        <span
+                            key={status}
+                            className={statusMark(status).className}
+                        >
+                            {formatCount(n)}{" "}
+                            {statusMark(status).label.toLowerCase()}
+                        </span>
+                    ))}
+                    <span>{kindLabel(first.kind)}</span>
+                    <time dateTime={first.sentAt}>
+                        {timeInDay(first.sentAt, day) ||
+                            relativeTime(first.sentAt)}
+                    </time>
+                </>
+            }
+            renderItems={() =>
+                run.items.map((email) => (
+                    <EmailRow key={email.id} email={email} day={day} nested />
+                ))
+            }
+        >
+            <span className="font-medium text-content">{first.subject}</span> to{" "}
+            {runCount(run)} people
+        </RunRow>
+    );
+};
+
+const runKey = (e: AdminEmailMessage) => `${e.kind}|${e.subject}`;
+
 const Days = ({
     emails,
     compact = false,
+    hasMore = false,
+    limit,
 }: {
     emails: AdminEmailMessage[];
     compact?: boolean;
+    /** Older ones than these are still to load. */
+    hasMore?: boolean;
+    /** Show only the first few rows. */
+    limit?: number;
 }) => (
     <div
         className={
@@ -154,16 +248,19 @@ const Days = ({
                 : cardClass("px-1.5 pt-1 pb-2 sm:px-2", { padding: "none" })
         }
     >
-        {groupByDay(emails, (e) => e.sentAt).map((day) => (
+        {groupByDay(
+            gather(emails, (e) => e.sentAt, runKey, hasMore).slice(0, limit),
+            (run) => run.items[0]!.sentAt
+        ).map((day) => (
             <section key={day.key}>
                 <h3 className="px-2 pt-3.5 pb-1 text-label text-content-muted">
                     {day.label}
                 </h3>
                 <ul className="flex flex-col">
-                    {day.items.map((email) => (
-                        <EmailRow
-                            key={email.id}
-                            email={email}
+                    {day.items.map((run) => (
+                        <EmailRun
+                            key={run.items[0]!.id}
+                            run={run}
                             day={day.label}
                         />
                     ))}
@@ -206,7 +303,7 @@ const FullLog = () => {
                         feed.isPlaceholderData && "opacity-60"
                     )}
                 >
-                    <Days emails={emails} />
+                    <Days emails={emails} hasMore={feed.hasNextPage} />
                     <ShowOlder
                         hasMore={feed.hasNextPage}
                         loading={feed.isFetchingNextPage}
@@ -221,7 +318,7 @@ const FullLog = () => {
 
 /** The last few emails and who they went to; the rest behind a popup. */
 const EmailLog = () => {
-    const feed = useAdminEmailMessages({}, 5);
+    const feed = useAdminEmailMessages({});
     const emails = feed.data?.pages[0]?.data ?? [];
     const all = useSeeAll();
 
@@ -241,7 +338,7 @@ const EmailLog = () => {
                     it went to and whether it arrived.
                 </EmptyNote>
             ) : (
-                <Days emails={emails} />
+                <Days emails={emails} hasMore={feed.hasNextPage} limit={5} />
             )}
             {all.open && (
                 <SeeAllModal

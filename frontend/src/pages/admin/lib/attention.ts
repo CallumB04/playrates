@@ -1,4 +1,11 @@
-import type { AdminAttention, AdminHealth } from "@playrates/shared";
+import {
+    DATABASE_WARN_AT,
+    type AdminAttention,
+    type AdminHealth,
+} from "@playrates/shared";
+import { threadPath } from "../../../components/community/paths";
+import { relativeTime } from "../../../lib/format";
+import { bucketDate } from "./adminFormat";
 import {
     headline,
     systemStates,
@@ -37,7 +44,12 @@ export const attentionWords = (section: AttentionSection, n: number) => {
 
 /** One thing on the overview that wants the admin. */
 export interface NeedsYouItem {
-    key: AttentionSection | "systems" | "wrapped";
+    key:
+        | AttentionSection
+        | "systems"
+        | "wrapped"
+        | "database"
+        | `thread-${number}`;
     /** How many, set beside the words; none for a system's state. */
     count?: number;
     text: string;
@@ -51,8 +63,8 @@ export interface NeedsYouItem {
 const plural = (n: number, one: string, many: string) => (n === 1 ? one : many);
 
 /**
- * What wants the admin, worst first: a system in trouble, errors, reports,
- * feedback, then patch notes and the year's Wrapped to send. Empty when
+ * What wants the admin, worst first: a system in trouble, the database
+ * filling up, errors, reports, threads nobody has answered, feedback, then patch notes and the year's Wrapped to send. Empty when
  * nothing does. Errors are left out of the systems' state since they have a
  * row of their own.
  */
@@ -69,6 +81,20 @@ export const needsYou = (
         }
     }
     if (!attention) return items;
+
+    if (attention.databaseFull) {
+        const fullOn = health?.database.size?.fullOn;
+        items.push({
+            key: "database",
+            text: `The database is ${Math.floor(attention.databaseFull * 100)}% full`,
+            detail: fullOn
+                ? `Full around ${bucketDate(fullOn)} at this pace`
+                : undefined,
+            to: "/admin/health",
+            state:
+                attention.databaseFull >= DATABASE_WARN_AT[1] ? "down" : "slow",
+        });
+    }
 
     const { serverErrors: api, clientErrors: browsers } = attention;
     const errors = api + browsers;
@@ -96,6 +122,14 @@ export const needsYou = (
                 "reports to look at"
             ),
             to: "/admin/reports",
+        });
+    }
+    for (const thread of attention.threads ?? []) {
+        items.push({
+            key: `thread-${thread.id}`,
+            text: thread.title,
+            detail: `No replies yet · ${thread.author}, ${relativeTime(thread.createdAt)}`,
+            to: threadPath(thread.id),
         });
     }
     if (attention.feedback) {

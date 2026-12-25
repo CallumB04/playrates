@@ -199,4 +199,55 @@ describe("needsYou", () => {
             }),
         ]);
     });
+
+    it("lists each thread nobody has answered, opening the thread", () => {
+        const items = needsYou(
+            {
+                ...nothing,
+                feedback: 1,
+                threads: [
+                    {
+                        id: 4,
+                        title: "Best boss?",
+                        author: "bee",
+                        createdAt: new Date().toISOString(),
+                    },
+                ],
+            },
+            undefined
+        );
+        expect(items.map((i) => i.key)).toEqual(["thread-4", "feedback"]);
+        expect(items[0]).toMatchObject({
+            text: "Best boss?",
+            detail: "No replies yet · bee, just now",
+            to: "/community/thread/4",
+        });
+    });
+
+    it("warns as the database fills up, worse from nine tenths", () => {
+        const size = {
+            bytes: 1,
+            limit: 1,
+            days: [],
+            perDay: 1,
+            fullOn: "2027-04-14",
+        };
+        expect(
+            needsYou(
+                { ...nothing, databaseFull: 0.849 },
+                health({ database: { size } })
+            )
+        ).toEqual([
+            {
+                key: "database",
+                text: "The database is 84% full",
+                detail: "Full around 14 April 2027 at this pace",
+                to: "/admin/health",
+                state: "slow",
+            },
+        ]);
+        expect(
+            needsYou({ ...nothing, databaseFull: 0.9 }, undefined)[0]
+        ).toMatchObject({ detail: undefined, state: "down" });
+    });
 });

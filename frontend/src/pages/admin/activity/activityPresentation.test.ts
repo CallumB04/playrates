@@ -347,3 +347,79 @@ describe("activitySummary, for what v1.1 added", () => {
         }
     });
 });
+
+describe("the kinds added in v1.2.2", () => {
+    const words = (overrides: Partial<AdminActivityEvent>) => {
+        const { action, target, after } = activitySummary(event(overrides));
+        return [action, target, after].filter(Boolean).join(" ");
+    };
+
+    it.each([
+        [
+            "chest_opened",
+            { tokens: 3 },
+            "opened their daily chest and got 3 tokens",
+        ],
+        [
+            "chest_opened",
+            { tokens: 1 },
+            "opened their daily chest and got 1 token",
+        ],
+        [
+            "award_picked",
+            { category: "Best RPG", nominee: null },
+            "picked Hades for Best RPG",
+        ],
+        [
+            "reveal_hyped",
+            { reveal: "A new trailer", event: "Winter Showcase" },
+            "is hyped for A new trailer at Winter Showcase",
+        ],
+        ["game_requested", { title: "Mina" }, "asked for Mina"],
+        ["pick_used", {}, "used the game picker"],
+        [
+            "import_finished",
+            { source: "steam", added: 1312, updated: 4 },
+            "imported 1,312 games from Steam and updated 4",
+        ],
+        [
+            "import_finished",
+            { source: "spreadsheet", added: 0, updated: 1 },
+            "updated 1 game from a spreadsheet",
+        ],
+        [
+            "import_finished",
+            { source: "spreadsheet", added: 2, updated: 0 },
+            "imported 2 games from a spreadsheet",
+        ],
+    ])("words %s", (kind, data, expected) => {
+        expect(words({ kind, data })).toBe(expected);
+    });
+
+    it("says whose Wrapped was opened, and links to it", () => {
+        const opened = (subjectId: string, subjectUsername: string | null) =>
+            activitySummary(
+                event({
+                    kind: "wrapped_opened",
+                    subjectId,
+                    subjectUsername,
+                    data: { year: 2026 },
+                })
+            );
+        expect(opened("u1", "bee").target).toBe("their own Wrapped 2026");
+        expect(opened("u2", "ana")).toMatchObject({
+            target: "ana’s Wrapped 2026",
+            href: "/user/ana/wrapped/2026",
+        });
+        expect(opened("u3", null)).toMatchObject({
+            target: "someone’s Wrapped 2026",
+            href: null,
+        });
+    });
+
+    it("names who was blocked", () => {
+        expect(words({ kind: "member_blocked", subjectUsername: "ana" })).toBe(
+            "blocked ana"
+        );
+    });
+});

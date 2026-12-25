@@ -429,6 +429,20 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"database_sizes": {
+                  Row: {
+                    "bytes": number,"day": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "bytes": number,"day": string
+                  }
+                  Update: {
+                    "bytes"?: number,"day"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
                 },"email_log": {
                   Row: {
                     "id": number,"kind": string,"ref": string,"sent_at": string,"user_id": string
@@ -849,6 +863,26 @@ isOneToOne: false
       referencedColumns: ["slug"]
     }
                   ]
+                },"game_rechecks": {
+                  Row: {
+                    "checked_at": string,"game_id": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "checked_at"?: string,"game_id": number
+                  }
+                  Update: {
+                    "checked_at"?: string,"game_id"?: number
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "game_rechecks_game_id_fkey"
+      columns: ["game_id"]
+isOneToOne: true
+      referencedRelation: "games"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"game_requests": {
                   Row: {
                     "created_at": string,"id": number,"note": string | null,"resolved_at": string | null,"status": string,"title": string,"user_id": string
@@ -979,6 +1013,38 @@ isOneToOne: false
       referencedColumns: ["user_id"]
     },{
       foreignKeyName: "gaming_25_picks_user_id_fkey"
+      columns: ["user_id"]
+isOneToOne: false
+      referencedRelation: "gaming_25s"
+      referencedColumns: ["user_id"]
+    }
+                  ]
+                },"gaming_25_plays": {
+                  Row: {
+                    "game_id": number,"played_at": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "game_id": number,"played_at"?: string,"user_id": string
+                  }
+                  Update: {
+                    "game_id"?: number,"played_at"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "gaming_25_plays_game_id_fkey"
+      columns: ["game_id"]
+isOneToOne: false
+      referencedRelation: "games"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "gaming_25_plays_user_id_fkey"
+      columns: ["user_id"]
+isOneToOne: false
+      referencedRelation: "gaming_25_cards"
+      referencedColumns: ["user_id"]
+    },{
+      foreignKeyName: "gaming_25_plays_user_id_fkey"
       columns: ["user_id"]
 isOneToOne: false
       referencedRelation: "gaming_25s"
@@ -1736,7 +1802,21 @@ isOneToOne: false
                 }
           }
           Views: {
-            "admin_activity_feed": {
+            "activity_run_keys": {
+                  Row: {
+                    "actor_id": string | null,"created_at": string,"game_id": number | null,"id": number,"kind": string,"run_key": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                           "actor_id"?: string | null,"created_at"?: string | null,"game_id"?: number | null,"id"?: number | null,"kind"?: string | null,"run_key"?: never
+                         }
+                        Update: {
+                           "actor_id"?: string | null,"created_at"?: string | null,"game_id"?: number | null,"id"?: number | null,"kind"?: string | null,"run_key"?: never
+                         }
+                        Relationships: [
+                    
+                  ]
+                },"admin_activity_feed": {
                   Row: {
                     "actor_accent": string | null,"actor_avatar_url": string | null,"actor_id": string | null,"actor_username": string | null,"created_at": string,"data": NonNullable<Json>,"game_cover_url": string | null,"game_id": number | null,"game_title": string | null,"id": number,"kind": string,"message_excerpt": string | null,"subject_id": string | null,"subject_username": string | null
                   }
@@ -2058,6 +2138,21 @@ isOneToOne: false
               "events": number,"kind": string
             }[]
                            },
+"admin_activity_members":
+{ Args: { "p_game": number,"p_since": string,"p_user": string }; Returns: {
+              "kind": string,"members": number
+            }[]
+                           },
+"admin_activity_run_ids":
+{ Args: { "p_before": number,"p_game": number,"p_limit": number,"p_of": number,"p_since": string,"p_zone": string }; Returns: {
+              "id": number
+            }[]
+                           },
+"admin_activity_runs":
+{ Args: { "p_before": number,"p_game": number,"p_kinds": (string)[],"p_limit": number,"p_since": string,"p_user": string,"p_zone": string }; Returns: {
+              "events": number,"latest_id": number,"sample_ids": (number)[],"started_at": string
+            }[]
+                           },
 "admin_cohorts":
 { Args: { "p_weeks"?: number }; Returns: {
               "back_month": number,"back_week": number,"logged_three": number,"month_due": number,"onboarded": number,"referred": number,"referred_back_week": number,"referred_going": number,"referred_onboarded": number,"referred_week_due": number,"signed_up": number,"week": string,"week_due": number
@@ -2086,6 +2181,11 @@ isOneToOne: false
                            },
 "admin_totals":
 { Args: Record<PropertyKey, never>; Returns: Json
+                           },
+"admin_unanswered_threads":
+{ Args: { "p_limit": number,"p_since": string }; Returns: {
+              "author": string,"created_at": string,"id": number,"title": string
+            }[]
                            },
 "admin_welcome":
 { Args: { "p_from": string,"p_to": string }; Returns: Json
@@ -2184,6 +2284,9 @@ isOneToOne: false
 "create_topic_thread":
 { Args: { "p_author_id": string,"p_body": Json,"p_title": string,"p_topic": string }; Returns: number
                            },
+"database_bytes":
+{ Args: Record<PropertyKey, never>; Returns: number
+                           },
 "email_send_totals":
 { Args: { "p_since": string }; Returns: {
               "day": string,"kind": string,"recipients": number,"sends": number,"status": string,"transactional": boolean
@@ -2221,6 +2324,11 @@ isOneToOne: false
               "backlog": number,"finished": number,"mastered": number,"played": number,"playing": number,"retired": number,"shelved": number,"total": number,"wishlist": number
             }[]
                            },
+"games_to_recheck":
+{ Args: { "p_limit": number }; Returns: {
+              "igdb_id": number
+            }[]
+                           },
 "gift_item":
 { Args: { "p_giver": string,"p_item": string,"p_recipient": string }; Returns: Json
                            },
@@ -2232,6 +2340,9 @@ isOneToOne: false
                            },
 "log_rank":
 { Args: { "p_played_status": string,"p_status": string }; Returns: number
+                           },
+"mark_games_rechecked":
+{ Args: { "p_igdb_ids": (number)[] }; Returns: undefined
                            },
 "mark_games_time_to_beat_checked":
 { Args: { "p_ids": (number)[] }; Returns: undefined
@@ -2295,8 +2406,17 @@ isOneToOne: false
 "random_profile_accent":
 { Args: Record<PropertyKey, never>; Returns: string
                            },
+"record_activity_once":
+{ Args: { "p_actor": string,"p_data": Json,"p_kind": string,"p_subject": string,"p_window": string }; Returns: boolean
+                           },
+"record_database_size":
+{ Args: Record<PropertyKey, never>; Returns: number
+                           },
 "record_email_event":
 { Args: { "p_broadcast_id": string,"p_detail": string,"p_resend_id": string,"p_status": string,"p_to": string }; Returns: number
+                           },
+"record_gaming_25_play":
+{ Args: { "p_game": number,"p_log": number,"p_user": string }; Returns: number
                            },
 "revoke_xp":
 { Args: { "p_key": string,"p_user": string }; Returns: undefined

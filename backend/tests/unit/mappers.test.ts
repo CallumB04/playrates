@@ -593,6 +593,7 @@ describe("notification mapper", () => {
       },
       { period: "month", done: 1, total: 3 },
     ],
+    ["gaming_25_nudge", { games: 5 }, { games: 5 }],
     ["wrapped_ready", { year: 2026 }, { year: 2026 }],
   ])("maps %s, and refuses one without its data", (kind, data, expected) => {
     expect(

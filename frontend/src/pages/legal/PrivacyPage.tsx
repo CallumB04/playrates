@@ -137,8 +137,9 @@ const PrivacyPage = () => (
             </li>
             <li>
                 An activity log of things like new logs, reviews and posts,
-                which we use to keep an eye on the site. It includes your
-                username and short excerpts of what you post.
+                members you block, and when you use features such as the game
+                picker or open a Wrapped. We use it to keep an eye on the site.
+                It includes your username and short excerpts of what you post.
             </li>
             <li>
                 Searches that had to look beyond the PlayRates catalogue, along

@@ -22,6 +22,7 @@ import { formatCount } from "../../../lib/format";
 import { cn } from "../../../lib/cn";
 import AdminPageHeader from "../components/AdminPageHeader";
 import ActivityFeed from "./ActivityFeed";
+import FeatureTotals from "./FeatureTotals";
 import PersonFilter from "./PersonFilter";
 import { GROUP_LABELS, KIND_LABELS } from "./activityPresentation";
 
@@ -40,7 +41,7 @@ const PERIODS: { value: ActivityPeriod | "all"; label: string }[] = [
     { value: "all", label: "All" },
 ];
 
-/* A phone has ten groups to fit: one row it scrolls along, rather than
+/* A phone has a dozen groups to fit: one row it scrolls along, rather than
    half the screen of chips before the log starts. */
 const CHIP_ROW =
     "-mx-4 flex items-center gap-2 overflow-x-auto px-4 pb-1 [&>*]:shrink-0 sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0 sm:pb-0";
@@ -234,6 +235,10 @@ const ActivityPage = () => {
                     </div>
                 )}
             </div>
+
+            {group === "features" && (
+                <FeatureTotals scope={{ userId, gameId, period }} />
+            )}
 
             <ActivityFeed
                 filters={{ group, kind, userId, gameId, period }}

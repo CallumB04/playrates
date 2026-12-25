@@ -32,6 +32,7 @@ export interface AccountData {
   gaming25: unknown[];
   gaming25Picks: unknown[];
   gaming25Loves: unknown[];
+  gaming25Plays: unknown[];
   awardPicks: unknown[];
   showcaseHype: unknown[];
   xpEvents: unknown[];
@@ -122,6 +123,7 @@ export const createAccountExportRepository = (
         gaming25,
         gaming25Picks,
         gaming25Loves,
+        gaming25Plays,
         awardPicks,
         showcaseHype,
         xpEvents,
@@ -166,6 +168,7 @@ export const createAccountExportRepository = (
         everything("gaming_25s", "user_id", own("user_id")),
         everything("gaming_25_picks", "category", own("user_id")),
         everything("gaming_25_loves", "owner_id", own("user_id")),
+        everything("gaming_25_plays", "game_id", own("user_id")),
         everything("award_picks", "category_id", own("user_id")),
         everything("showcase_hype", "reveal_id", own("user_id")),
         everything("xp_events", "id", own("user_id")),
@@ -227,6 +230,7 @@ export const createAccountExportRepository = (
         gaming25,
         gaming25Picks,
         gaming25Loves,
+        gaming25Plays,
         awardPicks,
         showcaseHype,
         xpEvents,

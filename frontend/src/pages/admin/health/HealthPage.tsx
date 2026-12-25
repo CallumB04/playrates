@@ -17,6 +17,7 @@ import ShowOlder from "../components/ShowOlder";
 import { SeeAllButton, SeeAllModal } from "../components/SeeAll";
 import { useSeeAll } from "../components/useSeeAll";
 import { headline, systemStates, type SystemState } from "./healthState";
+import DatabaseSize from "./DatabaseSize";
 import HealthSystems from "./HealthSystems";
 import { ErrorList, type ErrorEntry } from "./ErrorRow";
 
@@ -34,7 +35,7 @@ const AllErrors = ({ useErrors }: { useErrors: () => ErrorsQuery }) => {
     const entries = errors.data?.pages.flatMap((p) => p.data) ?? [];
     return (
         <>
-            <ErrorList entries={entries} />
+            <ErrorList entries={entries} hasMore={errors.hasNextPage} />
             <ShowOlder
                 hasMore={errors.hasNextPage}
                 loading={errors.isFetchingNextPage}
@@ -59,7 +60,7 @@ const Errors = ({
     useErrors: () => ErrorsQuery;
 }) => {
     const errors = useErrors();
-    const entries = (errors.data?.pages[0]?.data ?? []).slice(0, 3);
+    const entries = errors.data?.pages[0]?.data ?? [];
     const all = useSeeAll();
     return (
         <section>
@@ -79,7 +80,11 @@ const Errors = ({
             ) : entries.length === 0 ? (
                 <EmptyNote>{empty}</EmptyNote>
             ) : (
-                <ErrorList entries={entries} />
+                <ErrorList
+                    entries={entries}
+                    hasMore={errors.hasNextPage}
+                    limit={3}
+                />
             )}
             {all.open && (
                 <SeeAllModal title={title} onClose={all.hide} wide>
@@ -169,6 +174,8 @@ const HealthPage = () => {
                 ) : (
                     body(h, health.dataUpdatedAt)
                 )}
+
+                {h?.database.size && <DatabaseSize size={h.database.size} />}
 
                 <Errors
                     title="Failed requests"

@@ -6,6 +6,7 @@ import {
     REACTIONS,
     badgeDef,
     emailScopeLabel,
+    wrappedPath,
     type ActivityGroup,
     type ActivityKind,
     type AdminActivityEvent,
@@ -21,6 +22,7 @@ import {
 } from "../../../constants/gameStatus";
 import { threadPath } from "../../../components/community/paths";
 import { itemName } from "../../../components/shop/shopItems";
+import { formatCount, formatCountOf } from "../../../lib/format";
 import { gaming25Path, listPath } from "../../../lib/profilePaths";
 
 export const GROUP_LABELS: Record<ActivityGroup, string> = {
@@ -30,6 +32,8 @@ export const GROUP_LABELS: Record<ActivityGroup, string> = {
     community: "Community",
     lists: "Lists",
     gaming25: "Gaming 25",
+    events: "Events",
+    features: "Features",
     progress: "Progress",
     shop: "Shop",
     social: "Friends",
@@ -66,11 +70,18 @@ export const KIND_LABELS: Record<ActivityKind, string> = {
     g25_unpicked: "Picks cleared",
     g25_completed: "Finished",
     g25_loved: "Loved",
+    award_picked: "Award picks",
+    reveal_hyped: "Hype on reveals",
+    wrapped_opened: "Wrappeds opened",
+    pick_used: "Game picker",
+    import_finished: "Imports",
+    game_requested: "Games asked for",
     level_up: "Levels",
     badge_earned: "Badges",
     task_done: "Tasks done",
     task_swapped: "Tasks swapped",
     streak_kept: "Streaks kept",
+    chest_opened: "Daily chests",
     setup_done: "Getting started finished",
     item_bought: "Shop purchases",
     background_bought: "Backgrounds",
@@ -83,6 +94,7 @@ export const KIND_LABELS: Record<ActivityKind, string> = {
     referral_active: "Invites paid",
     report_filed: "Reports",
     report_resolved: "Reports handled",
+    member_blocked: "Blocks",
     announcement_sent: "Announcements",
     announcement_emailed: "Announcements emailed",
     announcement_retracted: "Announcements taken back",
@@ -138,6 +150,12 @@ const VERB: Record<DisplayStatus, string> = {
     mastered: "mastered",
     shelved: "shelved",
     retired: "gave up on",
+};
+
+/** What someone did by logging it: "finished", "wishlisted". */
+export const logVerb = (data: unknown): string => {
+    const shelf = shelfOf(asLog(data));
+    return shelf ? VERB[shelf] : "logged";
 };
 
 /** The one mark a row's meta line carries: the shelf a log is on, in its own
@@ -259,6 +277,8 @@ export const activitySummary = (event: AdminActivityEvent): ActivitySummary => {
         event.actor && event.subjectId
             ? listPath(event.actor.username, Number(event.subjectId))
             : null;
+    const slug = str(d.eventSlug);
+    const eventHref = slug ? `/events/${slug}` : null;
     const personHref = event.subjectUsername
         ? `/user/${event.subjectUsername}`
         : null;
@@ -309,8 +329,7 @@ export const activitySummary = (event: AdminActivityEvent): ActivitySummary => {
 
         case "log_added": {
             const log = asLog(d);
-            const shelf = shelfOf(log);
-            return line(shelf ? VERB[shelf] : "logged", game, gameHref, {
+            return line(logVerb(log), game, gameHref, {
                 rating: ratingOf(log),
             });
         }
@@ -421,6 +440,47 @@ export const activitySummary = (event: AdminActivityEvent): ActivitySummary => {
                     : null
             );
 
+        case "award_picked":
+            return line("picked", str(d.nominee) ?? game, eventHref, {
+                after: `for ${str(d.category) ?? "an award"}`,
+            });
+        case "reveal_hyped":
+            return line("is hyped for", str(d.reveal) ?? game, eventHref, {
+                after: `at ${str(d.event) ?? "a showcase"}`,
+            });
+
+        case "wrapped_opened": {
+            const year = num(d.year);
+            const own =
+                event.actor !== null && event.subjectId === event.actor.id;
+            return line(
+                "opened",
+                `${own ? "their own" : `${person}’s`} Wrapped${year ? ` ${year}` : ""}`,
+                event.subjectUsername && year
+                    ? wrappedPath(event.subjectUsername, year)
+                    : null
+            );
+        }
+        case "pick_used":
+            return line("used the game picker");
+        case "import_finished": {
+            const added = num(d.added) ?? 0;
+            const updated = num(d.updated) ?? 0;
+            const from = d.source === "steam" ? "Steam" : "a spreadsheet";
+            return added > 0
+                ? line("imported", formatCountOf(added, "game"), null, {
+                      after:
+                          updated > 0
+                              ? `from ${from} and updated ${formatCount(updated)}`
+                              : `from ${from}`,
+                  })
+                : line("updated", formatCountOf(updated, "game"), null, {
+                      after: `from ${from}`,
+                  });
+        }
+        case "game_requested":
+            return line("asked for", str(d.title) ?? "a game", "/admin/games");
+
         case "level_up":
             return line(`reached level ${num(d.level) ?? "?"}`);
         case "badge_earned": {
@@ -445,6 +505,10 @@ export const activitySummary = (event: AdminActivityEvent): ActivitySummary => {
         case "streak_kept":
             return line("kept their weekly streak", null, null, {
                 after: xpAfter(d.xp),
+            });
+        case "chest_opened":
+            return line("opened their daily chest", null, null, {
+                after: `and got ${formatCountOf(num(d.tokens) ?? 0, "token")}`,
             });
         case "setup_done":
             return line("finished getting started", null, null, {
@@ -481,6 +545,8 @@ export const activitySummary = (event: AdminActivityEvent): ActivitySummary => {
             return line(
                 `${str(d.status) === "dismissed" ? "dismissed" : "dealt with"} a report on a ${str(d.targetType) ?? "post"}`
             );
+        case "member_blocked":
+            return line("blocked", person, personHref);
         case "announcement_sent":
             return line(
                 d.patchNotes === true

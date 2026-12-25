@@ -23,6 +23,23 @@ export const bucketLabel = (bucket: string, size: AdminBucket): string => {
     return size === "week" ? `w/c ${label}` : label;
 };
 
+/** "14 April 2027", for a day far enough off to need its year. */
+export const bucketDate = (day: string): string =>
+    new Intl.DateTimeFormat("en-GB", {
+        timeZone: "UTC",
+        day: "numeric",
+        month: "long",
+        year: "numeric",
+    }).format(new Date(`${day}T00:00:00Z`));
+
+const MB = 1024 * 1024;
+
+/** "372 MB", or "0.6 MB" where a whole one would round it away. */
+export const megabytes = (bytes: number): string => {
+    const mb = bytes / MB;
+    return `${mb.toLocaleString("en-GB", { maximumFractionDigits: Math.abs(mb) < 10 ? 1 : 0 })} MB`;
+};
+
 export const RANGE_LABELS = {
     "7d": "7 days",
     "30d": "30 days",
