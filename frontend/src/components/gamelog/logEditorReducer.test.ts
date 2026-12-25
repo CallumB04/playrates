@@ -316,6 +316,7 @@ describe("fieldsFor", () => {
             "rating",
             "review",
             "hoursPlayed",
+            "hoursToBeat",
             "startDate",
             "finishDate",
             "achievements",

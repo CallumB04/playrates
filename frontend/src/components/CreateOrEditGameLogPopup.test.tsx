@@ -5,7 +5,11 @@ import { http, HttpResponse } from "msw";
 import { fromPlainText, type RichTextDoc } from "@playrates/shared";
 import { server } from "../test/msw/server";
 import { buildGameLog, buildProfile } from "../test/msw/handlers";
-import { renderWithProviders } from "../test/renderWithProviders";
+import {
+    createTestQueryClient,
+    renderWithProviders,
+} from "../test/renderWithProviders";
+import { queryKeys } from "../api";
 import ToastStack from "./feedback/ToastStack";
 import CreateOrEditGameLogPopup from "./CreateOrEditGameLogPopup";
 
@@ -49,13 +53,14 @@ beforeEach(() => {
     );
 });
 
-const open = () => {
+const open = (queryClient = createTestQueryClient()) => {
     const onClose = vi.fn();
     renderWithProviders(
         <>
             <CreateOrEditGameLogPopup gameId={1} onClose={onClose} />
             <ToastStack />
-        </>
+        </>,
+        { queryClient }
     );
     return onClose;
 };
@@ -155,5 +160,92 @@ describe("CreateOrEditGameLogPopup", () => {
         // It's about that tab, so it goes when you leave it.
         await userEvent.click(tabs[0]!);
         expect(screen.queryByText(why)).toBeNull();
+    });
+
+    const shelved = (status: "backlog" | "wishlist") => ({
+        gameId: 1,
+        logs: [
+            {
+                ...buildGameLog({
+                    id: 5,
+                    status,
+                    playedStatus: null,
+                    rating: null,
+                    hoursPlayed: null,
+                }),
+                review: null,
+            },
+        ],
+        rollup: null,
+    });
+    const plate = (name: string) => screen.getByRole("button", { name });
+
+    /* Moved to the wishlist and opened again, it still said Backlog, so
+       choosing Backlog to put it back changed nothing. */
+    it("opens on the log as it is now, not as it was last seen", async () => {
+        const client = createTestQueryClient();
+        client.setQueryData(
+            queryKeys.gameLogs.mineForGame(1),
+            shelved("backlog")
+        );
+        await client.invalidateQueries();
+        server.use(
+            http.get(`${API}/me/logs`, () =>
+                HttpResponse.json(shelved("wishlist"))
+            )
+        );
+        const onClose = open(client);
+        expect(save()).toBeDisabled();
+        await waitFor(() => expect(save()).toBeEnabled());
+        expect(plate("Wishlist")).toHaveAttribute("aria-pressed", "true");
+
+        await userEvent.click(plate("Backlog"));
+        await userEvent.click(save());
+        await waitFor(() => expect(onClose).toHaveBeenCalled());
+        expect(writes).toEqual(["update 5"]);
+    });
+
+    it("won't open on an old copy when the log can't be checked", async () => {
+        const client = createTestQueryClient();
+        client.setQueryData(
+            queryKeys.gameLogs.mineForGame(1),
+            shelved("backlog")
+        );
+        await client.invalidateQueries();
+        server.use(
+            http.get(
+                `${API}/me/logs`,
+                () => new HttpResponse(null, { status: 500 })
+            )
+        );
+        open(client);
+        expect(
+            await screen.findByText("Your log didn’t load")
+        ).toBeInTheDocument();
+        expect(save()).toBeDisabled();
+    });
+
+    it("asks a backlog or wishlist game for its platform outright, and no hours", async () => {
+        server.use(
+            http.get(`${API}/me/logs`, () =>
+                HttpResponse.json(shelved("backlog"))
+            )
+        );
+        open();
+        await waitFor(() => expect(save()).toBeEnabled());
+        const platform = () => screen.queryByLabelText("Platform");
+        const details = () => screen.queryByRole("button", { name: /details/ });
+
+        for (const shelf of ["Backlog", "Wishlist"]) {
+            await userEvent.click(plate(shelf));
+            expect(platform()).toBeInTheDocument();
+            expect(details()).toBeNull();
+            expect(screen.queryByLabelText("Hours to beat")).toBeNull();
+        }
+
+        await userEvent.click(plate("Playing"));
+        expect(details()).toBeInTheDocument();
+        expect(screen.getByLabelText("Hours to beat")).toBeInTheDocument();
+        expect(screen.getAllByLabelText("Platform")).toHaveLength(1);
     });
 });

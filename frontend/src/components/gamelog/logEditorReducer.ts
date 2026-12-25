@@ -271,6 +271,7 @@ export type LogField =
     | "rating"
     | "review"
     | "hoursPlayed"
+    | "hoursToBeat"
     | "startDate"
     | "finishDate"
     | "achievements"
@@ -280,14 +281,15 @@ const EVERY: LogField[] = [
     "rating",
     "review",
     "hoursPlayed",
+    "hoursToBeat",
     "startDate",
     "finishDate",
     "achievements",
 ];
 
 /**
- * What a log at this status asks for, beyond the platform and hours to beat
- * every log can have. A wishlist entry has nothing to rate, review or date.
+ * What a log at this status asks for, beyond the platform every log can have.
+ * A wishlist entry has nothing to rate, review or time.
  * A field it doesn't ask for keeps its value, so changing status by mistake
  * and back loses nothing.
  */
@@ -303,6 +305,11 @@ export const fieldsFor = (status: GameStatus): ReadonlySet<LogField> => {
             return new Set();
     }
 };
+
+/** Whether a log at this status has details to tuck away. On a shelf only the
+ *  platform is left, so it's asked for outright. */
+export const hasDetails = (status: GameStatus): boolean =>
+    status === "played" || status === "playing";
 
 /** How many of the tucked-away details hold something, so they open on
  *  their own for a log that has them. */

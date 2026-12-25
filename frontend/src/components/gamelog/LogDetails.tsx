@@ -1,11 +1,8 @@
 import { useMemo } from "react";
 import { ChevronDown } from "lucide-react";
-import type { PlatformSystem } from "@playrates/shared";
 import { cn } from "../../lib/cn";
 import { completionTone } from "../../lib/completionTone";
 import { formatPercent } from "../../lib/format";
-import { systemOptions } from "../../lib/platformIcons";
-import Dropdown from "../ui/Dropdown";
 import Field from "../ui/Field";
 import { Input, NumberInput } from "../ui/Input";
 import Progress from "../ui/Progress";
@@ -18,6 +15,7 @@ import {
     type LogAction,
     type LogDraft,
 } from "./logEditorReducer";
+import LogPlatform, { type LogPlatformProps } from "./LogPlatform";
 import TodayButton from "./TodayButton";
 
 interface LogDetailsProps {
@@ -26,13 +24,7 @@ interface LogDetailsProps {
     open: boolean;
     onToggle: () => void;
     /** Null where the platform isn't asked for here. */
-    platform: {
-        systems: PlatformSystem[];
-        /** Has to name one, so "Not set" isn't offered. */
-        required: boolean;
-        onChange: (system: string) => void;
-        error: string | null;
-    } | null;
+    platform: Omit<LogPlatformProps, "value"> | null;
 }
 
 /** The rest is detail most logs never fill in, so it waits behind one press,
@@ -198,34 +190,7 @@ const LogDetails = ({
 
                     <div className="grid gap-5 lg:grid-cols-2">
                         {platform && (
-                            <div>
-                                <span
-                                    id="log-platform-label"
-                                    className="mb-2 block text-label text-content-muted"
-                                >
-                                    Platform
-                                </span>
-                                <Dropdown
-                                    options={systemOptions(
-                                        platform.systems,
-                                        platform.required
-                                            ? undefined
-                                            : "Not set"
-                                    )}
-                                    value={draft.system}
-                                    placeholder="Not set"
-                                    aria-labelledby="log-platform-label"
-                                    onChange={platform.onChange}
-                                />
-                                {platform.error && (
-                                    <p
-                                        role="alert"
-                                        className="mt-2 text-body-sm text-danger"
-                                    >
-                                        {platform.error}
-                                    </p>
-                                )}
-                            </div>
+                            <LogPlatform value={draft.system} {...platform} />
                         )}
 
                         {fields.has("achievements") && (

@@ -16,9 +16,14 @@ import DeleteGameLogPopup from "./gamelog/DeleteGameLogPopup";
 import CategoryRatingPopup from "./gamelog/CategoryRatingPopup";
 import ExpandedReview from "./gamelog/ExpandedReview";
 import LogDetails from "./gamelog/LogDetails";
+import LogPlatform from "./gamelog/LogPlatform";
 import LogTabStrip from "./gamelog/LogTabStrip";
 import ReviewControls from "./gamelog/ReviewControls";
-import { fieldsFor, filledDetails } from "./gamelog/logEditorReducer";
+import {
+    fieldsFor,
+    filledDetails,
+    hasDetails,
+} from "./gamelog/logEditorReducer";
 import {
     hasChanges,
     isDirty,
@@ -61,9 +66,16 @@ const CreateOrEditGameLogPopup = ({
     /* Fetched rather than handed in: opened from a rail or a tile there is
        only a game id to hand, and hydrating from nothing put every existing
        log back to "played" on save. */
-    const { data: bundle, isError, refetch } = useMyLogBundle(gameId);
-    // Nothing to fill in or save until what's logged is known.
-    const failed = isError && !bundle;
+    const {
+        data: bundle,
+        isError,
+        fetchStatus,
+        refetch,
+    } = useMyLogBundle(gameId);
+    /* An older copy is shown while a new one loads, but not here: the form
+       is filled in once, so a game just moved to the wishlist opened as
+       Backlog, and choosing Backlog again saved nothing. */
+    const current = fetchStatus === "idle" && !isError ? bundle : undefined;
 
     const {
         tabs,
@@ -80,7 +92,9 @@ const CreateOrEditGameLogPopup = ({
         setSystem,
         addTab,
         removeTab,
-    } = useLogTabs({ bundle, logId, game });
+    } = useLogTabs({ bundle: current, logId, game });
+    // Nothing to fill in or save until what's logged is known.
+    const failed = isError && fetchStatus === "idle" && !hydrated;
     const [error, setError] = useState<string | null>(null);
     const [consoleError, setConsoleError] = useState<string | null>(null);
     const [confirmingDelete, setConfirmingDelete] = useState(false);
@@ -183,6 +197,17 @@ const CreateOrEditGameLogPopup = ({
             : "Write your review";
     const reviewControls = <ReviewControls draft={draft} dispatch={dispatch} />;
 
+    // "+" has asked for a new log's already.
+    const platform =
+        tab?.logId === null && savedCount > 0
+            ? null
+            : {
+                  systems: available.filter((s) => !taken.includes(s.slug)),
+                  required: !!tab && mustNameConsole(tab, tabs),
+                  onChange: chooseSystem,
+                  error: consoleError,
+              };
+
     const year = game?.releaseDate ? releaseYear(game.releaseDate) : null;
 
     return (
@@ -197,6 +222,7 @@ const CreateOrEditGameLogPopup = ({
             art={game?.artworkUrl}
             cover={game?.coverUrl}
             tabs={
+                hydrated &&
                 savedCount > 0 && (
                     <LogTabStrip
                         tabs={tabs}
@@ -253,13 +279,13 @@ const CreateOrEditGameLogPopup = ({
                     onRetry={() => void refetch()}
                 />
             ) : (
-                !bundle && (
+                !hydrated && (
                     <div aria-busy>
                         <TextSkeleton lines={6} />
                     </div>
                 )
             )}
-            <div className={cn("flex flex-col gap-5", !bundle && "hidden")}>
+            <div className={cn("flex flex-col gap-5", !hydrated && "hidden")}>
                 {tab?.logId === null && savedCount > 0 && consoleError && (
                     <p role="alert" className="text-body-sm text-danger">
                         {consoleError}
@@ -313,6 +339,10 @@ const CreateOrEditGameLogPopup = ({
                     </div>
                 )}
 
+                {!hasDetails(draft.status) && platform && (
+                    <LogPlatform value={draft.system} {...platform} />
+                )}
+
                 {fields.has("hype") && (
                     <div className="rounded-md border border-subtle bg-surface-sunken/50 px-5 py-4">
                         <HypeMeter
@@ -357,25 +387,15 @@ const CreateOrEditGameLogPopup = ({
                     </div>
                 )}
 
-                <LogDetails
-                    draft={draft}
-                    dispatch={dispatch}
-                    open={detailsOpen}
-                    onToggle={() => setDetailsOpen((open) => !open)}
-                    platform={
-                        // "+" has asked for a new log's already.
-                        tab?.logId === null && savedCount > 0
-                            ? null
-                            : {
-                                  systems: available.filter(
-                                      (s) => !taken.includes(s.slug)
-                                  ),
-                                  required: !!tab && mustNameConsole(tab, tabs),
-                                  onChange: chooseSystem,
-                                  error: consoleError,
-                              }
-                    }
-                />
+                {hasDetails(draft.status) && (
+                    <LogDetails
+                        draft={draft}
+                        dispatch={dispatch}
+                        open={detailsOpen}
+                        onToggle={() => setDetailsOpen((open) => !open)}
+                        platform={platform}
+                    />
+                )}
 
                 {error && (
                     <p role="alert" className="text-body-sm text-danger">

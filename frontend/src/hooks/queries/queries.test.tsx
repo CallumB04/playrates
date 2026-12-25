@@ -9,16 +9,28 @@ import { createTestQueryClient } from "../../test/renderWithProviders";
 import {
     buildGame,
     buildGameLog,
+    buildLogBundle,
+    buildProfile,
     buildShelfEntry,
     paginated,
 } from "../../test/msw/handlers";
 import { useGame, useGames, useGameTimeToBeat, useSiteStats } from "./useGames";
-import { useLogMutations, useQuickAdd, useUserShelf } from "./useGameLogs";
+import {
+    useLogMutations,
+    useMyGameLogIds,
+    useMyLogBundle,
+    useQuickAdd,
+    useUserShelf,
+} from "./useGameLogs";
 import { NotificationProvider } from "../../contexts/NotificationProvider";
 import { useUserReviews } from "./useReviews";
 import { useProfile } from "./useProfiles";
 import { useCommunityMutations } from "./useCommunity";
 import { queryKeys } from "../../api";
+
+vi.mock("../../contexts/AuthContext", () => ({
+    useAuth: () => ({ user: buildProfile() }),
+}));
 
 const API = "http://localhost:3000/api/v1";
 
@@ -217,6 +229,98 @@ describe("quick add", () => {
         expect(client.getQueryData(["gamelogs", "me", "ids"])).toEqual([
             expect.objectContaining({ gameId: 8 }),
         ]);
+    });
+
+    const onBacklog = buildGameLog({
+        id: 70,
+        gameId: 7,
+        status: "backlog",
+        playedStatus: null,
+        system: null,
+        platform: null,
+    });
+
+    /* A slow phone gives up waiting on a save that did land: it said
+       "Couldn't add that" of a game sitting on the backlog. */
+    it("counts a save that landed though its answer never came", async () => {
+        server.use(
+            http.post(`${API}/me/logs`, () => HttpResponse.error()),
+            http.get(`${API}/me/logs`, () =>
+                HttpResponse.json(buildLogBundle([onBacklog]))
+            )
+        );
+        const { quickAdd } = setup();
+        await expect(
+            quickAdd(7, "Lanternfall", "backlog")
+        ).resolves.toBeUndefined();
+    });
+
+    it("counts a game already on that shelf, but not one on another", async () => {
+        server.use(
+            http.post(`${API}/me/logs`, () =>
+                HttpResponse.json(
+                    { error: { code: "platform_taken", message: "taken" } },
+                    { status: 409 }
+                )
+            ),
+            http.get(`${API}/me/logs`, () =>
+                HttpResponse.json(buildLogBundle([onBacklog]))
+            )
+        );
+        const { quickAdd } = setup();
+        await expect(
+            quickAdd(7, "Lanternfall", "backlog")
+        ).resolves.toBeUndefined();
+        await expect(quickAdd(7, "Lanternfall", "wishlist")).rejects.toThrow();
+    });
+
+    /* Two added in a row on a slow connection: the first one's refresh
+       offered the second to be added again. */
+    it("keeps a game still being added through a refresh, and waits for it before reading its log", async () => {
+        let finish!: () => void;
+        let landed = false;
+        server.use(
+            http.post(`${API}/me/logs`, async () => {
+                await new Promise<void>((resolve) => (finish = resolve));
+                landed = true;
+                return HttpResponse.json(onBacklog);
+            }),
+            http.get(`${API}/me/game-logs/ids`, () =>
+                HttpResponse.json({ data: [] })
+            ),
+            http.get(`${API}/me/logs`, () =>
+                HttpResponse.json(buildLogBundle(landed ? [onBacklog] : []))
+            )
+        );
+        const { client, quickAdd } = setup();
+        const Wrapper = ({ children }: { children: ReactNode }) => (
+            <QueryClientProvider client={client}>
+                {children}
+            </QueryClientProvider>
+        );
+        const saving = quickAdd(7, "Lanternfall", "backlog");
+        await waitFor(() => expect(finish).toBeDefined());
+
+        const ids = renderHook(() => useMyGameLogIds(), { wrapper: Wrapper });
+        await ids.result.current.refetch();
+        expect(ids.result.current.data).toEqual([
+            expect.objectContaining({ gameId: 7, status: "backlog" }),
+        ]);
+
+        const seen: number[] = [];
+        renderHook(
+            () => {
+                const { data } = useMyLogBundle(7);
+                if (data) seen.push(data.logs.length);
+            },
+            { wrapper: Wrapper }
+        );
+        await new Promise((resolve) => setTimeout(resolve, 50));
+        expect(seen).toEqual([]);
+        finish();
+        await saving;
+        await waitFor(() => expect(seen.at(-1)).toBe(1));
+        expect(seen).not.toContain(0);
     });
 });
 

@@ -5,12 +5,14 @@ import {
     useQueryClient,
 } from "@tanstack/react-query";
 import type {
+    GameLog,
     GameLogCreate,
     GameLogInput,
     GameLogSummary,
     ReviewInput,
 } from "@playrates/shared";
 import {
+    ApiError,
     createLog,
     deleteLog,
     patchLog,
@@ -29,6 +31,11 @@ import {
 } from "../../api";
 import { useAuth } from "../../contexts/AuthContext";
 import { useNotify } from "../../contexts/NotificationContext";
+import {
+    addSettled,
+    pendingAdds,
+    withPendingAdds,
+} from "../../lib/pendingAdds";
 import { orderSaved, WISHLIST_ORDER } from "../../lib/orderSaves";
 import { STATUS_PRESENTATION } from "../../constants/gameStatus";
 
@@ -68,9 +75,13 @@ export const useUserShelf = (
 /** The caller's logs of one game, a review on each, and the totals. */
 export const useMyLogBundle = (gameId: number, enabled = true) => {
     const { user } = useAuth();
+    const queryClient = useQueryClient();
     return useQuery({
         queryKey: queryKeys.gameLogs.mineForGame(gameId),
-        queryFn: () => fetchMyLogBundle(gameId),
+        queryFn: async () => {
+            await addSettled(queryClient, gameId);
+            return fetchMyLogBundle(gameId);
+        },
         enabled: enabled && !!user && gameId > 0,
     });
 };
@@ -90,9 +101,11 @@ export const useUserLogBundle = (
  *  "have I logged this?" needs a complete answer. */
 export const useMyGameLogIds = () => {
     const { user } = useAuth();
+    const queryClient = useQueryClient();
     return useQuery({
         queryKey: queryKeys.gameLogs.mineIds,
-        queryFn: fetchMyGameLogIds,
+        queryFn: async () =>
+            withPendingAdds(queryClient, await fetchMyGameLogIds()),
         enabled: !!user,
         staleTime: 60_000,
     });
@@ -110,6 +123,39 @@ export const useUserStats = (username: string, year?: number, enabled = true) =>
 const unmovedByLogs = (filters: GameListFilters): boolean =>
     !filters.excludeLogged &&
     (!!filters.trending || filters.sort === "released");
+
+/** Sent, and no answer: it may have saved all the same. */
+const unanswered = (error: unknown): boolean =>
+    error instanceof ApiError &&
+    error.status === undefined &&
+    error.code !== "offline";
+
+/**
+ * Logs a game, and looks before calling it a failure. On a slow connection
+ * the answer can be lost after the log is in, and pressing again was then
+ * turned down as logged already. A bare add to a shelf the game is on has
+ * nothing left to save either.
+ */
+const createLogSurely = async (input: GameLogCreate): Promise<GameLog> => {
+    try {
+        return await createLog(input);
+    } catch (error) {
+        const bare = Object.keys(input).every(
+            (field) => field === "gameId" || field === "status"
+        );
+        const taken =
+            error instanceof ApiError && error.code === "platform_taken";
+        if (!unanswered(error) && !(bare && taken)) throw error;
+        const bundle = await fetchMyLogBundle(input.gameId).catch(() => null);
+        const landed = bundle?.logs.find(
+            (log) =>
+                log.status === input.status &&
+                (log.system ?? null) === (input.system ?? null)
+        );
+        if (!landed) throw error;
+        return landed;
+    }
+};
 
 /** Writes invalidate the lists, the game's stats and the site totals, so no
  *  caller has to know what else went stale. */
@@ -143,6 +189,11 @@ export const useLogMutations = ({
         queryClient.invalidateQueries({ queryKey: queryKeys.friends.matches });
     };
 
+    // It may have saved without saying so, so what's on screen is a guess.
+    const onError = (error: unknown) => {
+        if (unanswered(error)) invalidate();
+    };
+
     /* A log can put a game on the wishlist or take it off, and the server
        turns down an order that no longer matches what's there. */
     const afterReorder = async <T>(save: () => Promise<T>): Promise<T> => {
@@ -152,8 +203,9 @@ export const useLogMutations = ({
 
     const create = useMutation({
         mutationFn: (input: GameLogCreate) =>
-            afterReorder(() => createLog(input)),
+            afterReorder(() => createLogSurely(input)),
         onSuccess: invalidate,
+        onError,
         meta: { quiet },
     });
 
@@ -166,6 +218,7 @@ export const useLogMutations = ({
             input: GameLogInput;
         }) => afterReorder(() => updateLog(logId, input)),
         onSuccess: invalidate,
+        onError,
     });
 
     const patch = useMutation({
@@ -177,22 +230,26 @@ export const useLogMutations = ({
             input: Partial<GameLogInput>;
         }) => afterReorder(() => patchLog(logId, input)),
         onSuccess: invalidate,
+        onError,
     });
 
     const remove = useMutation({
         mutationFn: (logId: number) => afterReorder(() => deleteLog(logId)),
         onSuccess: invalidate,
+        onError,
     });
 
     const saveReview = useMutation({
         mutationFn: ({ logId, input }: { logId: number; input: ReviewInput }) =>
             saveLogReview(logId, input),
         onSuccess: invalidate,
+        onError,
     });
 
     const removeReview = useMutation({
         mutationFn: (logId: number) => deleteLogReview(logId),
         onSuccess: invalidate,
+        onError,
     });
 
     return { create, update, patch, remove, saveReview, removeReview };
@@ -217,31 +274,32 @@ export const useQuickAdd = () => {
            once, rather than a round trip later; a failure puts it back. */
         const key = queryKeys.gameLogs.mineIds;
         await queryClient.cancelQueries({ queryKey: key });
-        const before = queryClient.getQueryData<GameLogSummary[]>(key);
-        if (before && !before.some((log) => log.gameId === gameId)) {
-            queryClient.setQueryData<GameLogSummary[]>(key, [
-                ...before,
+        const summary: GameLogSummary = {
+            gameId,
+            status,
+            playedStatus: null,
+            rating: null,
+            // A real id comes with the refetch the save sets off.
+            logs: [
                 {
-                    gameId,
+                    id: -gameId,
+                    system: null,
                     status,
                     playedStatus: null,
                     rating: null,
-                    // A real id comes with the refetch the save sets off.
-                    logs: [
-                        {
-                            id: -gameId,
-                            system: null,
-                            status,
-                            playedStatus: null,
-                            rating: null,
-                        },
-                    ],
                 },
-            ]);
-        }
+            ],
+        };
+        const adding = pendingAdds(queryClient);
+        const saved = create.mutateAsync({ gameId, status });
+        adding.set(gameId, { summary, saved });
+        queryClient.setQueryData<GameLogSummary[]>(
+            key,
+            (logs) => logs && withPendingAdds(queryClient, logs)
+        );
 
         try {
-            await create.mutateAsync({ gameId, status });
+            await saved.finally(() => adding.delete(gameId));
             notify(`${title} added to your ${shelf}`, "success");
         } catch (error) {
             // Only this game: another may have been added meanwhile.
