@@ -1,4 +1,4 @@
-import webpush from "web-push";
+import { sendNotification } from "web-push";
 import type { Env } from "./env.js";
 
 /** A browser's push address and the keys to write to it. */
@@ -40,7 +40,7 @@ export const pushFromEnv = (
     publicKey,
     async send(target, payload) {
       try {
-        await webpush.sendNotification(
+        await sendNotification(
           {
             endpoint: target.endpoint,
             keys: { p256dh: target.p256dh, auth: target.auth },
