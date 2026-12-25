@@ -17,6 +17,9 @@ const { Resvg } = require("@resvg/resvg-js");
 const {
   CONTACT_EMAIL: CONTACT,
   EMAIL_COLOURS,
+  EMAIL_HEROES,
+  LOGO_MARK,
+  LOGO_WORDMARK,
   emailButton: button,
   emailLayout,
   emailNote: note,
@@ -59,7 +62,8 @@ for (const [name, component] of Object.entries(ICONS)) {
 
 /* -------------------------------------------------------------- logo */
 
-// The wordmark, in ink for a light email and in white for a dark one. PNG at
+// The first design's logo, no longer in a new email but loaded by those
+// already sent. The wordmark, in ink for a light email and in white for a dark one. PNG at
 // three times the 128x24 it's shown at (LOCKUP in layout.ts): mail apps
 // don't draw SVG. The name and the canvas are the first logo's, whose
 // emails are still in inboxes and Supabase's own templates: a picture of
@@ -73,6 +77,79 @@ for (const ground of ["light", "dark"]) {
     new Resvg(svg).render().asPng(),
   );
   console.log(`wrote frontend/public/email/lockup-${ground}.png`);
+}
+
+/* ----------------------------------------------------------- banners */
+
+// What every email opens with (EMAIL_HEROES in layout.ts): the logo, and the
+// brand kit's quarter-turn pattern in two rows to its right.
+const PURPLE = "#6a44f0";
+const GOLD = "#ffc933";
+const INK = "#0f0e12";
+const WHITE = "#ffffff";
+
+/** The mark by its ring's centre and outer radius, turned in quarters. */
+const ring = (x, y, radius, fill, dot, turn = 0) =>
+  `<g transform="translate(${x} ${y}) rotate(${turn * 90}) scale(${radius / LOGO_MARK.dot.x}) translate(${-LOGO_MARK.dot.x} ${-LOGO_MARK.dot.y})"><path fill="${fill}" d="${LOGO_MARK.ring}"/><circle cx="${LOGO_MARK.dot.x}" cy="${LOGO_MARK.dot.y}" r="${LOGO_MARK.dot.r}" fill="${dot}"/></g>`;
+
+/** The name, by its left edge and the height of its box. */
+const name = (x, y, height, letters, dot) => {
+  const scale = height / LOGO_WORDMARK.height;
+  return `<g transform="translate(${x} ${y}) scale(${scale})"><g transform="translate(0 9)"><path fill="${letters}" d="${LOGO_MARK.ring}"/><circle cx="${LOGO_MARK.dot.x}" cy="${LOGO_MARK.dot.y}" r="${LOGO_MARK.dot.r}" fill="${dot}"/><path fill="${letters}" d="${LOGO_WORDMARK.letters}"/></g></g>`;
+};
+
+const { width: WIDTH, height: HEIGHT } = EMAIL_HEROES.purple;
+const CELL = HEIGHT / 2;
+const COLUMNS = 5;
+
+/** The pattern, each mark a quarter turn on from its neighbour, one lit. */
+const pattern = ([a, b], [litRing, litDot]) => {
+  let out = "";
+  const from = WIDTH - COLUMNS * CELL;
+  const radius = CELL * 0.32;
+  for (let row = 0; row < 2; row++)
+    for (let col = 0; col < COLUMNS; col++) {
+      const on = col === 3 && row === 0;
+      const turn = on ? 0 : (col + row) % 4;
+      // The leg makes the mark taller than its ring: centre the two.
+      const lean = radius * 0.21;
+      const [dx, dy] = [
+        [0, -1],
+        [1, 0],
+        [0, 1],
+        [-1, 0],
+      ][turn];
+      const fill = on ? litRing : (col + row) % 2 ? b : a;
+      out += ring(
+        from + (col + 0.5) * CELL + dx * lean,
+        (row + 0.5) * CELL + dy * lean,
+        radius,
+        fill,
+        on ? litDot : fill,
+        turn,
+      );
+    }
+  return out;
+};
+
+const LOGO_H = 40;
+const logo = (letters, dot) =>
+  name(44, (HEIGHT - LOGO_H) / 2, LOGO_H, letters, dot);
+// The pattern's shades are the brand's own (marketing/brand/README.md).
+const HEROES = {
+  purple: pattern(["#5a35dc", "#8465f7"], [WHITE, GOLD]) + logo(WHITE, GOLD),
+  gold: pattern(["#f0b400", "#ffd866"], [PURPLE, WHITE]) + logo(INK, WHITE),
+  ink: pattern(["#2b2250", "#372c66"], [WHITE, GOLD]) + logo(WHITE, GOLD),
+};
+for (const [hero, { width, height, ground }] of Object.entries(EMAIL_HEROES)) {
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${width} ${height}"><rect width="${width}" height="${height}" fill="${ground}"/>${HEROES[hero]}</svg>`;
+  writeFileSync(
+    resolve(iconsOut, `hero-${hero}.png`),
+    new Resvg(svg, { fitTo: { mode: "width", value: width * 2 } })
+      .render()
+      .asPng(),
+  );
+  console.log(`wrote frontend/public/email/hero-${hero}.png`);
 }
 
 /* ------------------------------------------------------------- fonts */
@@ -124,6 +201,7 @@ const EMAILS = {
   }),
 
   recovery: layout({
+    hero: "ink",
     preview: "Choose a new password for your account.",
     title: "Reset your password",
     body: [
@@ -141,6 +219,7 @@ const EMAILS = {
   }),
 
   email_change: layout({
+    hero: "ink",
     preview: "Confirm the new email on your account.",
     title: "Confirm your new email",
     body: [
@@ -158,6 +237,7 @@ const EMAILS = {
   }),
 
   password_changed_notification: layout({
+    hero: "ink",
     preview: "The password on your account was just changed.",
     title: "Your password was changed",
     body: [
@@ -171,6 +251,7 @@ const EMAILS = {
   }),
 
   email_changed_notification: layout({
+    hero: "ink",
     preview: "The email on your account was just changed.",
     title: "Your email was changed",
     body: [

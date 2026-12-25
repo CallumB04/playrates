@@ -1,12 +1,11 @@
 import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import type { RichTextDoc } from "@playrates/shared";
+import type { PatchNoteKind, RichTextDoc } from "@playrates/shared";
 import {
   announcementEmail,
   endDay,
   streakEmail,
-  taskEmail,
   friendRequestEmail,
   giftEmail,
   giftItemName,
@@ -255,6 +254,40 @@ describe("email templates", () => {
     );
   });
 
+  it("opens every email with the same banner, whatever it's about", () => {
+    for (const { key, email } of emailSamples(links)) {
+      const banner = email.html.match(/<img [^>]*\/email\/hero-[^>]*>/g);
+      expect(banner, key).toHaveLength(1);
+      expect(banner![0], key).toContain('height="112"');
+    }
+  });
+
+  it("draws each release's cover with its name, up to nine", () => {
+    const release = (n: number, coverUrl: string | null) =>
+      wishlistReleaseEmail(
+        {
+          games: Array.from({ length: n }, (_, i) => ({
+            id: i + 1,
+            title: `Game ${i + 1}`,
+            coverUrl,
+          })),
+          username: "bo",
+        },
+        links,
+      );
+    const cover = "https://images.test/c.jpg";
+    const covers = (n: number) =>
+      release(n, cover).html.match(/images\.test\/c\.jpg/g);
+    expect(covers(4)).toHaveLength(4);
+    expect(covers(12)).toHaveLength(9);
+    // The rest are in the plain text, and a press away.
+    expect(release(12, cover).text).toContain("Game 12:");
+    // No cover: the name still leads to the game.
+    const bare = release(3, null).html;
+    expect(bare).toContain('href="https://playrates.test/game/3"');
+    expect(bare).toContain("Game 3");
+  });
+
   it("makes an announcement's in-app links absolute and leaves others be", () => {
     const email = announcementEmail(
       {
@@ -314,6 +347,52 @@ describe("email templates", () => {
     expect(email.html).toContain(
       "https://playrates.test/community/thread/7#message-41",
     );
+  });
+
+  const release = (kinds: PatchNoteKind[]) =>
+    patchNotesEmail(
+      {
+        subject: "New patch notes: v1.3",
+        title: "v1.3",
+        doc: { type: "doc", content: [] },
+        note: {
+          title: "v1.3",
+          intro: null,
+          items: kinds.map((kind, i) => ({
+            kind,
+            text: `Change ${i + 1}.`,
+            link: null,
+          })),
+          outro: null,
+        },
+        link: "/community/thread/7#message-41",
+      },
+      links,
+    );
+  const shown = (kinds: PatchNoteKind[]) =>
+    release(kinds).html.match(/Change \d+\./g);
+
+  it("shows the first of each kind of change, then the second of each", () => {
+    const long = release([
+      ...["improvement", "improvement", "improvement"],
+      ...["fix", "fix", "fix", "other", "feature"],
+    ] as PatchNoteKind[]);
+    // One new, two improved, one fixed, one other: grouped, new first.
+    expect(long.html.match(/Change \d+\./g)).toEqual([
+      "Change 8.",
+      "Change 1.",
+      "Change 2.",
+      "Change 4.",
+      "Change 7.",
+    ]);
+    expect(long.html).toContain("See all 8 changes");
+    expect(long.text).toContain("- New: Change 8.");
+    expect(long.text).not.toContain("Change 3.");
+  });
+
+  it("fills up with one kind of change where that's all there is", () => {
+    expect(shown(Array(9).fill("improvement"))).toHaveLength(5);
+    expect(release(["fix", "fix"]).html).toContain("Read on PlayRates");
   });
 
   it("uses no em dashes anywhere", () => {
@@ -378,9 +457,7 @@ describe("every email as a member gets it", () => {
       { actor: "ana", actorAvatar: null, recipient: "bo" },
       { ...links, assets: "http://localhost:5173" },
     ).html;
-    expect(html).toContain(
-      'src="http://localhost:5173/email/lockup-light.png"',
-    );
+    expect(html).toContain('src="http://localhost:5173/email/hero-purple.png"');
     expect(html).toContain(
       "url(http://localhost:5173/email/fonts/geist.woff2)",
     );
@@ -532,25 +609,6 @@ describe("reminders", () => {
     expect(endDay("2026-11-02T00:00:00.000Z", "Not/AZone")).toBe("Monday");
   });
 
-  it("escapes a task's name and says what finishing it pays", () => {
-    const email = taskEmail(
-      {
-        label: "Rate <3> games",
-        count: 2,
-        target: 3,
-        xp: 40,
-        tokens: 5,
-        day: "Monday",
-      },
-      links,
-    );
-    expect(email.subject).toBe("Nearly there: Rate <3> games");
-    expect(email.html).toContain("Rate &lt;3&gt; games");
-    expect(email.text).toContain("2 of 3, ends Monday.");
-    expect(email.text).toContain("Finish it for 40 XP and 5 tokens.");
-    expect(email.text).toContain("turned on streak and task reminder emails");
-  });
-
   it("says a shield will cover the week when one would", () => {
     const email = streakEmail(
       { weeks: 4, shield: false, day: "Monday" },
@@ -586,15 +644,15 @@ describe("patchNotesEmail from a note", () => {
     expect(email.html).toContain('href="https://playrates.test/settings"');
     expect(email.html).toContain("Fixed &lt;it&gt;.");
     // By kind, as the page lists them: the feature first, though written second.
-    expect(email.html.indexOf(">Feature<")).toBeLessThan(
-      email.html.indexOf(">Fix<"),
+    expect(email.html.indexOf(">New<")).toBeLessThan(
+      email.html.indexOf(">Fixed<"),
     );
-    expect(email.text.indexOf("- Feature:")).toBeLessThan(
-      email.text.indexOf("- Fix:"),
+    expect(email.text.indexOf("- New:")).toBeLessThan(
+      email.text.indexOf("- Fixed:"),
     );
-    expect(email.text).toContain("- Fix: Fixed <it>.");
+    expect(email.text).toContain("- Fixed: Fixed <it>.");
     expect(email.text).toContain(
-      "- Feature: Steam import (https://playrates.test/settings)",
+      "- New: Steam import (https://playrates.test/settings)",
     );
     expect(email.text).toContain("A big one.");
     // The closing message comes after the changes, in both.
