@@ -87,6 +87,40 @@ describe("Resend client", () => {
     expect(calls).toHaveLength(2);
   });
 
+  it("gives every try of one email the same key, so it can't arrive twice", async () => {
+    const { calls, client } = upstream([
+      () => {
+        throw new TypeError("fetch failed");
+      },
+      status(502),
+      ok({ id: "e1" }),
+      ok({ id: "e2" }),
+      ok({ data: [] }),
+    ]);
+    await client.request("POST", "/emails", {});
+    await client.request("POST", "/emails", {});
+    await client.request("POST", "/emails/batch", []);
+    const keys = calls.map((c) => c.headers.get("idempotency-key"));
+    expect(keys[0]).toBeTruthy();
+    expect(new Set(keys.slice(0, 3)).size).toBe(1);
+    expect(new Set(keys).size).toBe(3);
+  });
+
+  it("asks again while the first try is still going through", async () => {
+    const { calls, client } = upstream([
+      status(409, { name: "concurrent_idempotent_requests" }),
+      ok({ id: "e1" }),
+    ]);
+    await expect(client.request("POST", "/emails", {})).resolves.toEqual({ id: "e1" });
+    expect(calls).toHaveLength(2);
+  });
+
+  it("puts no key on anything but an email", async () => {
+    const { calls, client } = upstream([ok()]);
+    await client.request("POST", "/contacts", {});
+    expect(calls[0]!.headers.has("idempotency-key")).toBe(false);
+  });
+
   it("gives up after three 5xx", async () => {
     const { calls, client } = upstream([status(500), status(500), status(500)]);
     await expect(client.request("POST", "/emails", {})).rejects.toMatchObject({ status: 500 });
