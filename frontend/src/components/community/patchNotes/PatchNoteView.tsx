@@ -130,16 +130,12 @@ const PatchNoteView = ({
                                         <li
                                             key={i}
                                             className={cn(
-                                                "relative max-w-[62ch] pl-4.5",
+                                                "relative max-w-[62ch] pl-4.5 text-content-secondary",
                                                 "before:absolute before:left-0 before:size-1.5 before:rounded-full before:content-['']",
                                                 KIND_TONES[kind].bullet,
                                                 small
-                                                    ? "text-body-sm leading-6 text-content-secondary before:top-[9px]"
-                                                    : "leading-7 before:top-[11px]",
-                                                !small &&
-                                                    (kind === "feature"
-                                                        ? "text-base font-medium text-content sm:text-[17px]"
-                                                        : "text-body text-content-secondary")
+                                                    ? "text-body-sm leading-6 before:top-[9px]"
+                                                    : "text-body leading-7 before:top-[11px]"
                                             )}
                                         >
                                             <Change item={item} />
