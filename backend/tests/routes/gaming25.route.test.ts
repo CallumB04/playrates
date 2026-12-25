@@ -140,6 +140,68 @@ describe("picking", () => {
   });
 });
 
+describe("the nudge to look at it again", () => {
+  const more = [...games, ...[10, 11, 12, 13, 14, 15].map((id) => buildGame({ id, slug: `more-${id}` }))];
+  const played = (app: Express, gameId: number, status = "played") =>
+    request(app)
+      .post("/api/v1/me/logs")
+      .set(as(USER_A))
+      .send({ gameId, status });
+  const nudges = (state: { notifications: { kind: string }[] }) =>
+    state.notifications.filter((n) => n.kind === "gaming_25_nudge");
+
+  it("comes with the fifth new game played, and only then", async () => {
+    const { app, pick, state } = setup({ games: more });
+    await pick("best_story", 1);
+    for (const id of [2, 3, 4, 5]) await played(app, id);
+    // In the grid already, on the backlog, and played before.
+    await played(app, 1);
+    await played(app, 6, "backlog");
+    expect(nudges(state)).toEqual([]);
+
+    await played(app, 10);
+    expect(nudges(state)).toMatchObject([
+      { user_id: USER_A, data: { games: 5 }, read_at: null },
+    ]);
+    await played(app, 11);
+    expect(nudges(state)).toHaveLength(1);
+  });
+
+  it("counts a game moved to played, once", async () => {
+    const { app, pick, state } = setup({ games: more });
+    await pick("best_story", 1);
+    for (const id of [2, 3, 4, 5]) await played(app, id);
+    const { body } = await played(app, 10, "playing");
+    const patch = (status: string) =>
+      request(app)
+        .patch(`/api/v1/me/logs/${body.id}`)
+        .set(as(USER_A))
+        .send({ status });
+    expect(nudges(state)).toEqual([]);
+    await patch("played");
+    expect(nudges(state)).toHaveLength(1);
+    await patch("playing");
+    await patch("played");
+    expect(state.gaming25Plays).toHaveLength(5);
+  });
+
+  it("starts again once they've changed it, and stops asking", async () => {
+    const { app, pick, state } = setup({ games: more });
+    await pick("best_story", 1);
+    for (const id of [2, 3, 4, 5, 10]) await played(app, id);
+    await pick("best_story", 10);
+    expect(nudges(state)[0]).toMatchObject({ read_at: expect.any(String) });
+    await played(app, 11);
+    expect(state.gaming25Plays).toHaveLength(1);
+  });
+
+  it("leaves alone anyone without a Gaming 25", async () => {
+    const { app, state } = setup({ games: more });
+    for (const id of [1, 2, 3, 4, 5]) await played(app, id);
+    expect(nudges(state)).toEqual([]);
+  });
+});
+
 describe("who sees a Gaming 25", () => {
   it("follows the profile: friends see a friends-only one, strangers don't", async () => {
     const { pick, get } = setup({

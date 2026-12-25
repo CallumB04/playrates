@@ -19,6 +19,7 @@ export const NOTIFICATION_KINDS = [
   "review_upvote_milestone",
   "list_upvote_milestone",
   "gaming_25_love_milestone",
+  "gaming_25_nudge",
   "referral_joined",
   "referral_active",
   "gift_received",
@@ -32,6 +33,9 @@ export const NOTIFICATION_KINDS = [
 
 /** The upvote counts that are worth telling someone about. */
 export const UPVOTE_MILESTONES = [5, 10, 20, 50, 100, 250] as const;
+
+/** Every so many new games played, a Gaming 25 is worth another look. */
+export const GAMING_25_NUDGE_EVERY = 5;
 
 /** Votes arrive one at a time, so every milestone is passed exactly. */
 export const isUpvoteMilestone = (count: number): boolean =>
@@ -157,6 +161,13 @@ export interface Gaming25LoveMilestoneNotification extends NotificationBase {
   milestone: number;
 }
 
+/** Games played since they last changed their Gaming 25, and whether any
+ *  of them belongs in it. */
+export interface Gaming25NudgeNotification extends NotificationBase {
+  kind: "gaming_25_nudge";
+  games: number;
+}
+
 /** Someone you invited signed up and said so. */
 export interface ReferralJoinedNotification extends NotificationBase {
   kind: "referral_joined";
@@ -262,6 +273,7 @@ export type AppNotification =
   | ReviewUpvoteMilestoneNotification
   | ListUpvoteMilestoneNotification
   | Gaming25LoveMilestoneNotification
+  | Gaming25NudgeNotification
   | ReferralJoinedNotification
   | ReferralActiveNotification
   | GiftReceivedNotification

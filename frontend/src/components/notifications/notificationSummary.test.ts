@@ -54,6 +54,18 @@ describe("summaryOf", () => {
                 } as AppNotification,
             ])
         ).toBe("PlayRates Wrapped 2026 is ready");
+        expect(
+            summaryOf([
+                {
+                    ...base,
+                    id: 4,
+                    kind: "gaming_25_nudge",
+                    games: 10,
+                } as AppNotification,
+            ])
+        ).toBe(
+            "You’ve played 10 new games since you last changed your Gaming 25"
+        );
     });
 
     it("says why a reply reached you", () => {

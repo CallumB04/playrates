@@ -41,6 +41,13 @@ export interface Gaming25Repository {
   addLove(userId: string, ownerId: string): Promise<void>;
   removeLove(userId: string, ownerId: string): Promise<void>;
   loveCount(ownerId: string): Promise<number>;
+  /** Counts a game just played towards the next nudge: how many since the
+   *  grid last changed, or null for one that doesn't count. */
+  recordPlay(
+    userId: string,
+    gameId: number,
+    logId: number,
+  ): Promise<number | null>;
 }
 
 export const createGaming25Repository = (db: Db): Gaming25Repository => ({
@@ -86,6 +93,16 @@ export const createGaming25Repository = (db: Db): Gaming25Repository => ({
       p_game_id: gameId,
     });
     if (error) throw error;
+  },
+
+  async recordPlay(userId, gameId, logId) {
+    const { data, error } = await db.rpc("record_gaming_25_play", {
+      p_user: userId,
+      p_game: gameId,
+      p_log: logId,
+    });
+    if (error) throw error;
+    return (data as number | null) ?? null;
   },
 
   async hasLoved(userId, ownerId) {

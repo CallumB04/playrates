@@ -36,6 +36,9 @@ export const listUpvotesKey = (listId: number): string =>
 export const gaming25LovesKey = (ownerId: string): string =>
   `gaming_25_loves:${ownerId}`;
 
+/** One row, raised again in place at the next five. */
+export const gaming25NudgeKey = "gaming_25_nudge";
+
 const num = (value: unknown): number | null =>
   typeof value === "number" && Number.isFinite(value) ? value : null;
 const str = (value: unknown): string | null =>
@@ -279,6 +282,12 @@ export const toNotification = (
         return { ...base, kind: "unknown" };
       }
       return { ...base, kind: "gaming_25_love_milestone", username, milestone };
+    }
+
+    case "gaming_25_nudge": {
+      const games = num(row.data.games);
+      if (games === null) return { ...base, kind: "unknown" };
+      return { ...base, kind: "gaming_25_nudge", games };
     }
 
     case "tasks_ending": {

@@ -10,6 +10,7 @@ import type {
     ReviewUpvoteMilestoneNotification,
     ListUpvoteMilestoneNotification,
     Gaming25LoveMilestoneNotification,
+    Gaming25NudgeNotification,
     ReferralJoinedNotification,
     ReferralActiveNotification,
     StreakAtRiskNotification,
@@ -25,6 +26,7 @@ import type {
 } from "@playrates/shared";
 import { wrappedPath } from "@playrates/shared";
 import Button from "../ui/Button";
+import { buttonClass } from "../ui/buttonClass";
 import {
     BRAND_NAME,
     BRAND_PITCH,
@@ -53,6 +55,7 @@ import { announcementLook } from "./announcementTones";
 import type { ContentProps } from "./registry";
 import {
     FEEDBACK_ASK,
+    gaming25NudgeLine,
     replyPhrase,
     replyTarget,
     tasksEndingLine,
@@ -649,6 +652,27 @@ export const TasksEndingContent = ({
                 {formatCount(notification.total)} done.
             </p>
         </Link>
+    );
+};
+
+export const Gaming25NudgeContent = ({
+    notification,
+    onNavigate,
+}: ContentProps<Gaming25NudgeNotification>) => {
+    const open = useOpen(notification, onNavigate);
+    const { user } = useAuth();
+    return (
+        <>
+            <p className={TITLE}>{gaming25NudgeLine(notification.games)}</p>
+            <p className={BODY}>Do any of them belong in it?</p>
+            <Link
+                to={user ? gaming25Path(user.username) : "/"}
+                onClick={open}
+                className={buttonClass("primary", "mt-2")}
+            >
+                Open your Gaming 25
+            </Link>
+        </>
     );
 };
 

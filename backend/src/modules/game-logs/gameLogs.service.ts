@@ -47,7 +47,19 @@ export const createGameLogsService = (
   gate: ProfileGate,
   /** Whether this viewer has chosen to see adult games. */
   canSeeExplicit: (viewerId?: string) => Promise<boolean>,
+  /** A log has just become a played one. Not for an import, which adds
+   *  years of them at once. */
+  played: (userId: string, gameId: number, logId: number) => void = () => {},
 ) => {
+  const noteIfPlayed = (
+    userId: string,
+    before: { status: string } | null,
+    after: { id: number; game_id: number; status: string },
+  ) => {
+    if (after.status === "played" && before?.status !== "played")
+      played(userId, after.game_id, after.id);
+  };
+
   const visibleProfileId = async (
     username: string,
     viewerId: string | undefined,
@@ -362,7 +374,9 @@ export const createGameLogsService = (
       const game = await games.findById(gameId);
       if (!game) throw AppError.notFound("Game");
       await assertSystemOnGame(gameId, fields.system, null);
-      return toGameLog(await repo.create(userId, gameId, toGameLogRow(fields)));
+      const row = await repo.create(userId, gameId, toGameLogRow(fields));
+      noteIfPlayed(userId, null, row);
+      return toGameLog(row);
     },
 
     /** A full replace of one log, as the editor sends it. */
@@ -380,7 +394,9 @@ export const createGameLogsService = (
         input.system,
         existing.system_slug,
       );
-      return toGameLog(await repo.update(existing.id, toGameLogRow(input)));
+      const row = await repo.update(existing.id, toGameLogRow(input));
+      noteIfPlayed(userId, existing, row);
+      return toGameLog(row);
     },
 
     async patch(
@@ -404,7 +420,9 @@ export const createGameLogsService = (
       // don't rewrite status if the caller didn't ask to change it
       if (input.status === undefined) delete patch.status;
 
-      return toGameLog(await repo.update(existing.id, patch));
+      const row = await repo.update(existing.id, patch);
+      noteIfPlayed(userId, existing, row);
+      return toGameLog(row);
     },
 
     async remove(userId: string, logId: number): Promise<void> {
@@ -435,10 +453,12 @@ export const createGameLogsService = (
       const existing = await legacyTarget(userId, gameId, input.system);
       if (existing) {
         const row = await repo.update(existing.id, toGameLogRow(input));
+        noteIfPlayed(userId, existing, row);
         return { log: toGameLogWithGame(row), created: false };
       }
       try {
         const row = await repo.create(userId, gameId, toGameLogRow(input));
+        noteIfPlayed(userId, null, row);
         return { log: toGameLogWithGame(row), created: true };
       } catch (error) {
         /* Two saves for one game in flight together both found nothing, and
@@ -450,6 +470,7 @@ export const createGameLogsService = (
         const winner = await legacyTarget(userId, gameId, input.system);
         if (!winner) throw error;
         const row = await repo.update(winner.id, toGameLogRow(input));
+        noteIfPlayed(userId, winner, row);
         return { log: toGameLogWithGame(row), created: false };
       }
     },

@@ -82,7 +82,32 @@ export const createInMemoryGaming25 = (
         .map(({ category, game_id }) => ({ category, game_id }));
     },
 
+    async recordPlay(userId, gameId, logId) {
+      const mine = state.gaming25Picks.filter((p) => p.user_id === userId);
+      const counted = state.gaming25Plays.filter((p) => p.user_id === userId);
+      if (
+        mine.length === 0 ||
+        mine.some((p) => p.game_id === gameId) ||
+        counted.some((p) => p.game_id === gameId) ||
+        state.gameLogs.some(
+          (l) =>
+            l.user_id === userId &&
+            l.game_id === gameId &&
+            l.status === "played" &&
+            l.id !== logId,
+        )
+      ) {
+        return null;
+      }
+      state.gaming25Plays.push({ user_id: userId, game_id: gameId });
+      return counted.length + 1;
+    },
+
     async setPick(userId, category, gameId) {
+      // Plays from before a change to the grid no longer count.
+      state.gaming25Plays = state.gaming25Plays.filter(
+        (p) => p.user_id !== userId,
+      );
       const at = tick();
       const grid = state.gaming25s.find((g) => g.user_id === userId);
       if (grid) grid.updated_at = at;

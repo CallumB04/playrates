@@ -4,6 +4,7 @@ import {
     Bell,
     Flame,
     Gift,
+    Grid3x3,
     Heart,
     MessageSquareHeart,
     MessageSquareReply,
@@ -28,6 +29,7 @@ import {
     FriendAcceptedContent,
     FriendRequestContent,
     Gaming25MilestoneContent,
+    Gaming25NudgeContent,
     GiftFace,
     GiftReceivedContent,
     ListMilestoneContent,
@@ -151,6 +153,11 @@ export const NOTIFICATION_RENDERERS: {
         icon: ListChecks,
         tone: "brand",
         Content: TasksEndingContent,
+    },
+    gaming_25_nudge: {
+        icon: Grid3x3,
+        tone: "brand",
+        Content: Gaming25NudgeContent,
     },
     feedback_ask: {
         icon: MessageSquareHeart,
