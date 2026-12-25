@@ -176,6 +176,7 @@ export const buildRoutes = ({
   const emails = createEmailService({
     repo: baseRepos.email,
     profiles: baseRepos.profiles,
+    games: baseRepos.games,
     sender: email.sender,
     audience: email.audience,
     activity: email.activity,

@@ -36,6 +36,7 @@ const setup = (
   const service = createEmailService({
     repo: repos.email,
     profiles: repos.profiles,
+    games: repos.games,
     ...fakes.deps,
     settings: { ...TEST_EMAIL_SETTINGS, ...settings },
     logger: createLogger(),
@@ -105,6 +106,54 @@ describe("event emails", () => {
     expect(email.sent).toHaveLength(1);
     expect(email.sent[0]!.subject).toBe("10 reactions on your review of Hades");
     expect(email.sent[0]!.text).toContain("/game/1#review-3");
+  });
+
+  it("leads with a game's banner, but never an adult one's or a logo", async () => {
+    const { service, state, email } = setup();
+    const banner = "https://images.igdb.com/igdb/image/upload/t_1080p/scene.jpg";
+    const [game] = state.games;
+    game!.banner_url = banner;
+    game!.cover_url = "https://images.igdb.com/igdb/image/upload/t_1080p/logo.jpg";
+    const send = (milestone: number) =>
+      service.sendEvent({
+        userId: USER_A,
+        kind: "review_upvote_milestone",
+        data: { reviewId: 3, gameId: 1, gameTitle: "Hades II", milestone },
+        dedupeKey: `review_upvotes:3:${milestone}`,
+      });
+
+    await send(10);
+    expect(email.sent[0]!.html).toContain("scene.jpg");
+    expect(email.sent[0]!.html).not.toContain("logo.jpg");
+
+    game!.has_sexual_content = true;
+    await send(25);
+    expect(email.sent[1]!.html).not.toContain("scene.jpg");
+  });
+
+  it("still sends when a game's picture can't be read", async () => {
+    const { repos, state } = createInMemoryRepos({
+      profiles: [buildProfile()],
+      games: [buildGame({ id: 1, title: "Hades II", release_date: "2026-11-05" })],
+    });
+    state.gameLogs.push(
+      buildGameLog({ id: 1, user_id: USER_A, game_id: 1, status: "wishlist" }),
+    );
+    const fakes = createEmailFakes();
+    const service = createEmailService({
+      repo: repos.email,
+      profiles: repos.profiles,
+      games: {
+        findByIds: async () => {
+          throw new Error("database timeout");
+        },
+      },
+      ...fakes.deps,
+      settings: TEST_EMAIL_SETTINGS,
+      logger: createLogger(),
+    });
+    expect(await service.sendWishlistReleases("2026-11-05")).toEqual({ sent: 1 });
+    expect(fakes.recorder.sent[0]!.subject).toBe("Hades II is out today");
   });
 
   it("respects the category's switch", async () => {
@@ -480,6 +529,7 @@ describe("who each email went to", () => {
         },
       },
       profiles: repos.profiles,
+      games: repos.games,
       ...fakes.deps,
       settings: TEST_EMAIL_SETTINGS,
       logger: createLogger(),

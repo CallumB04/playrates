@@ -24,6 +24,7 @@ import {
   groupWishlistReleases,
   planReconcile,
 } from "./email.events.js";
+import type { GamesRepository } from "../games/games.repository.js";
 import type { EmailRepository, NewEmailMessage } from "./email.repository.js";
 import { emailStatsStart, toEmailStats } from "./email.stats.js";
 import {
@@ -82,6 +83,7 @@ export type NewsContent =
 export interface EmailServiceDeps {
   repo: EmailRepository;
   profiles: Pick<ProfilesRepository, "findById">;
+  games: Pick<GamesRepository, "findByIds">;
   sender: EmailSender;
   /** Null where there is no Resend segment: the local stack, tests. */
   audience: NewsAudience | null;
@@ -132,6 +134,7 @@ const renderNews = (content: NewsContent, links: EmailLinks): RenderedEmail =>
 export const createEmailService = ({
   repo,
   profiles,
+  games,
   sender,
   audience,
   activity,
@@ -140,6 +143,26 @@ export const createEmailService = ({
   defer,
 }: EmailServiceDeps) => {
   const settingsUrl = `${settings.site}/settings?section=emails`;
+
+  /** Each game's banner, for an email about just that one. Never the link
+   *  preview's art, which is often the game's logo. A game with sexual
+   *  content keeps to its cover, as an inbox is read anywhere, and an email
+   *  is never held up for a picture. */
+  const wideArt = async (ids: number[]): Promise<Map<number, string>> => {
+    if (ids.length === 0) return new Map();
+    try {
+      return new Map(
+        (await games.findByIds([...new Set(ids)])).flatMap((g) =>
+          g.banner_url && !g.has_sexual_content
+            ? [[g.id, g.banner_url] as const]
+            : [],
+        ),
+      );
+    } catch (error) {
+      logger.warn({ err: error }, "email: no art for a game");
+      return new Map();
+    }
+  };
 
   /** A member's links and one-click headers for a scope. Null without a
    *  signing secret: nothing goes out that can't be stopped. */
@@ -376,9 +399,15 @@ export const createEmailService = ({
       const actor = draft.actorId
         ? await profiles.findById(draft.actorId)
         : null;
+      const data = draft.data ?? {};
+      const gameId = Number(data.gameId);
+      const art =
+        draft.kind === "review_upvote_milestone" && gameId
+          ? (await wideArt([gameId])).get(gameId)
+          : undefined;
       const email = eventEmail(
         draft.kind,
-        draft.data ?? {},
+        art ? { ...data, artUrl: art } : data,
         { username: member.username, avatar_url: null },
         actor,
         target.links,
@@ -463,6 +492,12 @@ export const createEmailService = ({
       ) {
         return { sent: 0 };
       }
+      // Only a lone game has the room for it.
+      const alone = wanted.flatMap((m) => {
+        const theirs = byUser.get(m.id)!;
+        return theirs.length === 1 ? [theirs[0]!.id] : [];
+      });
+      const art = await wideArt(alone);
       const sent = await sendOnce(
         "wishlist_release",
         wanted.map((member) => {
@@ -473,7 +508,12 @@ export const createEmailService = ({
             message: message(
               member.email,
               wishlistReleaseEmail(
-                { games: byUser.get(member.id)!, username: member.username },
+                {
+                  games: byUser
+                    .get(member.id)!
+                    .map((g) => ({ ...g, artUrl: art.get(g.id) ?? null })),
+                  username: member.username,
+                },
                 target.links,
               ),
               target.headers,

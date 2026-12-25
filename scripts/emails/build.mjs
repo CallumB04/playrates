@@ -18,6 +18,7 @@ const {
   CONTACT_EMAIL: CONTACT,
   EMAIL_COLOURS,
   EMAIL_HEROES,
+  EMAIL_HERO_PHONE,
   LOGO_MARK,
   LOGO_WORDMARK,
   emailButton: button,
@@ -98,21 +99,26 @@ const name = (x, y, height, letters, dot) => {
   return `<g transform="translate(${x} ${y}) scale(${scale})"><g transform="translate(0 9)"><path fill="${letters}" d="${LOGO_MARK.ring}"/><circle cx="${LOGO_MARK.dot.x}" cy="${LOGO_MARK.dot.y}" r="${LOGO_MARK.dot.r}" fill="${dot}"/><path fill="${letters}" d="${LOGO_WORDMARK.letters}"/></g></g>`;
 };
 
-const { width: WIDTH, height: HEIGHT } = EMAIL_HEROES.purple;
-const CELL = HEIGHT / 2;
-const COLUMNS = 5;
+/** The logo and the pattern, one mark lit, each a quarter turn on from its
+ *  neighbour. The wide banner and the phone's differ only in these. */
+const WIDE = { ...EMAIL_HEROES.purple, columns: 5, lit: 3, left: 44, logo: 42 };
+const PHONE = { ...EMAIL_HERO_PHONE, columns: 3, lit: 1, left: 24, logo: 36 };
 
-/** The pattern, each mark a quarter turn on from its neighbour, one lit. */
-const pattern = ([a, b], [litRing, litDot]) => {
+const pattern = (
+  { width, height, columns, lit },
+  [a, b],
+  [litRing, litDot],
+) => {
   let out = "";
-  const from = WIDTH - COLUMNS * CELL;
-  const radius = CELL * 0.32;
+  const cell = height / 2;
+  const from = width - columns * cell;
+  const radius = cell * 0.32;
+  // The leg makes the mark taller than its ring: centre the two.
+  const lean = radius * 0.21;
   for (let row = 0; row < 2; row++)
-    for (let col = 0; col < COLUMNS; col++) {
-      const on = col === 3 && row === 0;
+    for (let col = 0; col < columns; col++) {
+      const on = col === lit && row === 0;
       const turn = on ? 0 : (col + row) % 4;
-      // The leg makes the mark taller than its ring: centre the two.
-      const lean = radius * 0.21;
       const [dx, dy] = [
         [0, -1],
         [1, 0],
@@ -121,8 +127,8 @@ const pattern = ([a, b], [litRing, litDot]) => {
       ][turn];
       const fill = on ? litRing : (col + row) % 2 ? b : a;
       out += ring(
-        from + (col + 0.5) * CELL + dx * lean,
-        (row + 0.5) * CELL + dy * lean,
+        from + (col + 0.5) * cell + dx * lean,
+        (row + 0.5) * cell + dy * lean,
         radius,
         fill,
         on ? litDot : fill,
@@ -132,25 +138,32 @@ const pattern = ([a, b], [litRing, litDot]) => {
   return out;
 };
 
-const LOGO_H = 40;
-const logo = (letters, dot) =>
-  name(44, (HEIGHT - LOGO_H) / 2, LOGO_H, letters, dot);
-// The pattern's shades are the brand's own (marketing/brand/README.md).
+// The pattern's shades are the brand's own (marketing/brand/README.md). The
+// one lit mark is the logo's own colours.
 const HEROES = {
-  purple: pattern(["#5a35dc", "#8465f7"], [WHITE, GOLD]) + logo(WHITE, GOLD),
-  gold: pattern(["#f0b400", "#ffd866"], [PURPLE, WHITE]) + logo(INK, WHITE),
-  ink: pattern(["#2b2250", "#372c66"], [WHITE, GOLD]) + logo(WHITE, GOLD),
+  purple: { shades: ["#5a35dc", "#8465f7"], mark: [WHITE, GOLD] },
+  gold: { shades: ["#f0b400", "#ffd866"], mark: [INK, WHITE] },
+  ink: { shades: ["#2b2250", "#372c66"], mark: [WHITE, GOLD] },
 };
-for (const [hero, { width, height, ground }] of Object.entries(EMAIL_HEROES)) {
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${width} ${height}"><rect width="${width}" height="${height}" fill="${ground}"/>${HEROES[hero]}</svg>`;
-  writeFileSync(
-    resolve(iconsOut, `hero-${hero}.png`),
-    new Resvg(svg, { fitTo: { mode: "width", value: width * 2 } })
-      .render()
-      .asPng(),
-  );
-  console.log(`wrote frontend/public/email/hero-${hero}.png`);
-}
+for (const [hero, { ground }] of Object.entries(EMAIL_HEROES))
+  for (const [suffix, box] of [
+    ["", WIDE],
+    ["-phone", PHONE],
+  ]) {
+    const { shades, mark } = HEROES[hero];
+    const { width, height, left, logo } = box;
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${width} ${height}"><rect width="${width}" height="${height}" fill="${ground}"/>${pattern(box, shades, mark)}${name(left, (height - logo) / 2, logo, ...mark)}</svg>`;
+    writeFileSync(
+      resolve(iconsOut, `hero-${hero}${suffix}.png`),
+      // Three to a point on a phone, two on a laptop.
+      new Resvg(svg, {
+        fitTo: { mode: "width", value: width * (suffix ? 3 : 2) },
+      })
+        .render()
+        .asPng(),
+    );
+    console.log(`wrote frontend/public/email/hero-${hero}${suffix}.png`);
+  }
 
 /* ------------------------------------------------------------- fonts */
 

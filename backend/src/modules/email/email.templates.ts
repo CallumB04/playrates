@@ -4,7 +4,6 @@ import {
   EMAIL_COLOURS,
   EMAIL_SANS,
   emailButton,
-  emailFigure,
   emailGame,
   emailGames,
   emailGroup,
@@ -15,7 +14,6 @@ import {
   emailParagraph,
   emailPerson,
   emailQuote,
-  emailStats,
   emailStrong,
   emailText,
   escapeHtml,
@@ -142,12 +140,6 @@ const build = ({
 };
 
 const url = (links: EmailLinks, path: string) => `${links.site}${path}`;
-
-/** What an invite pays, as the figures it adds. */
-const rewardStats = (xp: number, tokens: number) => [
-  { value: `+${xp}`, label: "XP" },
-  { value: `+${tokens}`, label: "tokens" },
-];
 
 /* ------------------------------------------------------- friend request */
 
@@ -284,7 +276,7 @@ export const giftEmail = (
 ): RenderedEmail => {
   const href = url(links, giftPath(data.item, data.recipient));
   const item = giftItemName(data.item);
-  const line = `${data.giver} gifted you ${item}. It’s yours now, ready to use.`;
+  const line = `${data.giver} gifted you ${item}.`;
   return build({
     scope: "gifts_invites",
     links,
@@ -296,7 +288,7 @@ export const giftEmail = (
       emailPerson(
         data.giver,
         data.giverAvatar,
-        `${emailStrong(escapeHtml(item.charAt(0).toUpperCase() + item.slice(1)))}<br>It’s yours now, ready to use.`,
+        `You’ve got ${emailStrong(escapeHtml(item))}.`,
       ),
       emailButton(href, "Use your gift"),
     ].join("\n"),
@@ -312,17 +304,16 @@ export const inviteJoinedEmail = (
 ): RenderedEmail => {
   const href = url(links, `/user/${encodeURIComponent(data.username)}`);
   const reward = `${data.xp} XP and ${data.tokens} tokens`;
-  const line = `${data.username} signed up and said you sent them. You’ve earned ${reward}.`;
+  const line = `You’ve earned ${reward}.`;
   return build({
     scope: "gifts_invites",
     links,
     subject: `${data.username} joined PlayRates from your invite`,
-    preview: `You’ve earned ${reward} for the invite.`,
+    preview: line,
     hero: "gold",
     title: `${data.username} joined from your invite`,
     body: [
-      emailParagraph(escapeHtml(line)),
-      emailStats(rewardStats(data.xp, data.tokens)),
+      emailParagraph(`You’ve earned ${emailStrong(reward)}.`),
       emailButton(href, "See their profile"),
     ].join("\n"),
     lines: [line, "", `See their profile: ${href}`],
@@ -335,7 +326,8 @@ export const inviteActiveEmail = (
 ): RenderedEmail => {
   const href = url(links, "/progress");
   const reward = `${data.xp} XP and ${data.tokens} tokens`;
-  const line = `${data.username}, who joined from your invite, has played enough games to count. You’ve earned ${reward}.`;
+  const happened = `${data.username}, who joined from your invite, has played enough games to count.`;
+  const line = `${happened} You’ve earned ${reward}.`;
   return build({
     scope: "gifts_invites",
     links,
@@ -344,8 +336,9 @@ export const inviteActiveEmail = (
     hero: "gold",
     title: `${data.username} got going`,
     body: [
-      emailParagraph(escapeHtml(line)),
-      emailStats(rewardStats(data.xp, data.tokens)),
+      emailParagraph(
+        `${escapeHtml(happened)} You’ve earned ${emailStrong(reward)}.`,
+      ),
       emailButton(href, "See your progress"),
     ].join("\n"),
     lines: [line, "", `See your progress: ${href}`],
@@ -358,6 +351,8 @@ export interface ReleasedGame {
   id: number;
   title: string;
   coverUrl: string | null;
+  /** Its wide art, drawn where it's the only game. */
+  artUrl?: string | null;
 }
 
 export const wishlistReleaseEmail = (
@@ -392,11 +387,9 @@ export const wishlistReleaseEmail = (
     title,
     body: [
       single
-        ? emailGame(
-            game(single),
-            `${emailParagraph(escapeHtml(intro))}${emailButton(href, label)}`,
-          )
-        : `${emailGames(data.games.map(game))}${emailButton(href, label)}`,
+        ? emailGame({ ...game(single), art: single.artUrl ?? null })
+        : emailGames(data.games.map(game)),
+      emailButton(href, label),
     ].join("\n"),
     lines: [
       intro,
@@ -416,12 +409,12 @@ export const friendAcceptedEmail = (
 ): RenderedEmail => {
   const href = url(links, `/user/${encodeURIComponent(data.actor)}`);
   const title = `${data.actor} accepted your friend request`;
-  const line = `You and ${data.actor} are friends on PlayRates now. See what they’ve been playing.`;
+  const line = "See what they’ve been playing.";
   return build({
     scope: "friend_requests",
     links,
     subject: title,
-    preview: `You and ${data.actor} are friends on PlayRates now.`,
+    preview: line,
     title,
     body: [
       emailPerson(data.actor, data.actorAvatar, escapeHtml(line)),
@@ -448,6 +441,7 @@ export type MilestoneSubject =
       reviewId: number;
       gameTitle: string;
       coverUrl?: string | null;
+      artUrl?: string | null;
     }
   | { kind: "list"; listId: number; listName: string; username: string }
   | { kind: "gaming25"; username: string };
@@ -491,19 +485,19 @@ export const milestoneEmail = (
     preview: excerpt || title,
     hero: "gold",
     title,
-    body:
+    body: [
       s.kind === "review"
-        ? emailGame(
-            { href: link, title: s.gameTitle, cover: s.coverUrl ?? null },
-            `${emailFigure(String(n), "reactions")}${emailButton(link, label)}`,
-            { gold: true },
-          )
-        : [
-            excerpt
-              ? emailQuote(escapeHtml(excerpt))
-              : emailStats([{ value: String(n), label: "loves" }]),
-            emailButton(link, label),
-          ].join("\n"),
+        ? emailGame({
+            href: link,
+            title: s.gameTitle,
+            cover: s.coverUrl ?? null,
+            art: s.artUrl ?? null,
+          })
+        : excerpt
+          ? emailQuote(escapeHtml(excerpt))
+          : "",
+      emailButton(link, label),
+    ].join("\n"),
     lines: [...(excerpt ? [`"${excerpt}"`, ""] : []), `${label}: ${link}`],
   });
 };
@@ -542,17 +536,9 @@ export const streakEmail = (
     preview: body,
     hero: "gold",
     title,
-    body: [
-      emailStats([
-        {
-          value: String(data.weeks),
-          label: data.weeks === 1 ? "week" : "weeks",
-        },
-        { value: data.day.slice(0, 3), label: "to keep it by" },
-      ]),
-      emailParagraph(body),
-      emailButton(href, "See your streak"),
-    ].join("\n"),
+    body: [emailParagraph(body), emailButton(href, "See your streak")].join(
+      "\n",
+    ),
     lines: [body, "", `See your streak: ${href}`],
   });
 };

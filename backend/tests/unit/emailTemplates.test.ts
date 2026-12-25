@@ -12,6 +12,7 @@ import {
   giftPath,
   inviteActiveEmail,
   inviteJoinedEmail,
+  milestoneEmail,
   patchNotesEmail,
   replyEmail,
   welcomeEmail,
@@ -257,9 +258,48 @@ describe("email templates", () => {
   it("opens every email with the same banner, whatever it's about", () => {
     for (const { key, email } of emailSamples(links)) {
       const banner = email.html.match(/<img [^>]*\/email\/hero-[^>]*>/g);
-      expect(banner, key).toHaveLength(1);
-      expect(banner![0], key).toContain('height="112"');
+      // The wide one, and the phone's, which stays hidden until it's needed.
+      expect(banner, key).toHaveLength(2);
+      expect(banner![0], key).toContain('height="128"');
+      expect(banner![1], key).toContain('-phone.png" width="360"');
+      expect(email.html, key).toContain(
+        '<!--[if !mso]><!--><span class="pr-hero-phone" style="display:none;',
+      );
     }
+  });
+
+  it("leads one game with its wide art, or its cover where it has none", () => {
+    const one = (artUrl: string | null) =>
+      wishlistReleaseEmail(
+        {
+          games: [
+            {
+              id: 4,
+              title: "Hades II",
+              coverUrl: "https://images.test/c.jpg",
+              artUrl,
+            },
+          ],
+          username: "bo",
+        },
+        links,
+      ).html;
+    expect(one("https://images.test/wide.jpg")).toContain("wide.jpg");
+    expect(one("https://images.test/wide.jpg")).not.toContain("c.jpg");
+    expect(one(null)).toContain("images.test/c.jpg");
+  });
+
+  it("doesn't repeat a milestone's title under it", () => {
+    const list = milestoneEmail(
+      {
+        milestone: 50,
+        subject: { kind: "list", listId: 1, listName: "Cosy", username: "bo" },
+      },
+      links,
+    );
+    const body = list.html.slice(list.html.indexOf("</h1>"));
+    expect(body).not.toContain("50");
+    expect(body).toContain("https://playrates.test/user/bo/lists/1");
   });
 
   it("draws each release's cover with its name, up to nine", () => {

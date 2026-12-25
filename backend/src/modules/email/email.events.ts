@@ -192,6 +192,7 @@ const milestoneSubject = (
             reviewId,
             gameTitle,
             coverUrl: str(data.coverUrl),
+            artUrl: str(data.artUrl),
           };
     }
     case "list_upvote_milestone": {

@@ -21,6 +21,9 @@ import type { SiteWrapped } from "../../src/modules/wrapped/wrapped.mapper.js";
 const box = (id: string) =>
   `https://images.igdb.com/igdb/image/upload/t_cover_big_2x/${id}.jpg`;
 
+const art = (id: string) =>
+  `https://images.igdb.com/igdb/image/upload/t_1080p/${id}.jpg`;
+
 /** The whole site's year, as public.site_wrapped might find it. */
 export const SAMPLE_SITE_YEAR: SiteWrapped = {
   members: 903,
@@ -39,7 +42,12 @@ export const SAMPLE_SITE_YEAR: SiteWrapped = {
 
 /** Real covers, so a preview looks like the email a member gets. */
 export const SAMPLE_GAMES = {
-  hades2: { id: 259435, title: "Hades II", coverUrl: box("coaknx") },
+  hades2: {
+    id: 259435,
+    title: "Hades II",
+    coverUrl: box("coaknx"),
+    artUrl: art("scka7e"),
+  },
   silksong: {
     id: 258659,
     title: "Hollow Knight: Silksong",
@@ -49,6 +57,7 @@ export const SAMPLE_GAMES = {
     id: 258466,
     title: "Clair Obscur: Expedition 33",
     coverUrl: box("co9gam"),
+    artUrl: art("scsoe2"),
   },
   eldenRing: { id: 258334, title: "Elden Ring", coverUrl: box("co4jni") },
   balatro: { id: 258778, title: "Balatro", coverUrl: box("co9f4g") },
@@ -165,6 +174,7 @@ export const emailSamples = (links: EmailLinks): EmailSample[] => [
           reviewId: 41,
           gameTitle: G.clair.title,
           coverUrl: G.clair.coverUrl,
+          artUrl: G.clair.artUrl,
         },
       },
       links,
