@@ -16,8 +16,7 @@ const TONE = {
     /** A card holding something that cannot be undone. */
     danger: "border-danger/40 bg-surface-raised",
     /** The page's one invitation: tinted in the brand's colour. */
-    feature:
-        "border-brand/30 bg-linear-to-br from-brand-subtle to-surface-raised",
+    feature: "border-brand/30 bg-brand-subtle",
 } as const;
 
 export type CardPadding = keyof typeof PADDING;

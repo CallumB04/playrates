@@ -1002,6 +1002,20 @@
     --mark-light: var(--gold-400);
 }
 
+/* No ground of its own: faint enough to sit behind a popup's title. */
+@utility brand-ground-faint {
+    --mark-deep: color-mix(in srgb, var(--brand) 9%, transparent);
+    --mark-light: color-mix(in srgb, var(--brand) 15%, transparent);
+}
+
+/* From the corner, gone before it reaches the words. */
+@utility popup-pattern {
+    mask-image:
+        linear-gradient(to left, black 25%, transparent),
+        linear-gradient(to bottom, black 20%, transparent 95%);
+    mask-composite: intersect;
+}
+
 @utility brand-mark-deep {
     --logo-ring: var(--mark-deep);
     --logo-dot: var(--mark-deep);
