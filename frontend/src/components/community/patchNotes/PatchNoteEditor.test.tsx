@@ -32,7 +32,7 @@ describe("PatchNoteEditor", () => {
         await user.click(
             screen.getByRole("button", { name: "Change 1: kind" })
         );
-        await user.click(screen.getByRole("option", { name: /Feature/ }));
+        await user.click(screen.getByRole("option", { name: /New/ }));
 
         const preview = screen.getByRole("region", {
             name: "How it will look",

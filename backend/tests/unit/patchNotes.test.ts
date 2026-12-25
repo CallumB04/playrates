@@ -75,7 +75,7 @@ describe("patchNoteDoc", () => {
       "First line.",
       "Second line.",
       "Fix: Fixed a thing",
-      "Feature: Added Steam import",
+      "New: Added Steam import",
       "Bye",
     ]) {
       expect(text).toContain(part);

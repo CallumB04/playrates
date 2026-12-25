@@ -992,7 +992,7 @@ describe("structured patch notes", () => {
     expect(saved.thread_id).toBe(2);
     // The body lists features before fixes, whatever order they came in.
     expect(JSON.stringify(saved.body)).toMatch(
-      /v1\.1\.2.*A big one.*Feature: .*Import from Steam.*Fix: .*Fixed the thing/,
+      /v1\.1\.2.*A big one.*New: .*Import from Steam.*Fix: .*Fixed the thing/,
     );
 
     const summary = await request(app).get("/api/v1/community/patch-notes");

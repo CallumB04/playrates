@@ -15,7 +15,7 @@ export type PatchNoteKind = (typeof PATCH_NOTE_KINDS)[number];
 
 /** Each kind's name, in the picker and beside a change in an email. */
 export const PATCH_NOTE_KIND_NAMES: Record<PatchNoteKind, string> = {
-  feature: "Feature",
+  feature: "New",
   improvement: "Improvement",
   fix: "Fix",
   removed: "Removed",
