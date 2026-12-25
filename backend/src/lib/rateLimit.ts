@@ -1,4 +1,5 @@
-import rateLimit, {
+import {
+  rateLimit,
   ipKeyGenerator,
   type ClientRateLimitInfo,
   type Options,
