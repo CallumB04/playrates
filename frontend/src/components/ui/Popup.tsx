@@ -112,12 +112,16 @@ const Frame = ({
                     data-testid="popup-pattern"
                     className="pointer-events-none absolute inset-0 -z-10 overflow-hidden"
                 >
-                    <span className="popup-pattern absolute top-0 right-0 h-24 w-72 max-w-3/4">
-                        <BrandPattern
-                            cell={48}
-                            lit="none"
-                            className="brand-ground-faint"
-                        />
+                    <span className="absolute top-0 right-0 h-24 w-3/4 overflow-hidden popup-pattern">
+                        {/* Twenty whole logos, held to the right, so none is
+                        cut off at the corner whatever the popup's width. */}
+                        <span className="absolute inset-y-0 right-0 w-[960px]">
+                            <BrandPattern
+                                cell={48}
+                                lit="none"
+                                className="brand-ground-faint"
+                            />
+                        </span>
                     </span>
                 </span>
             )}

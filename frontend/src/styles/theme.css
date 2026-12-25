@@ -1008,10 +1008,10 @@
     --mark-light: color-mix(in srgb, var(--brand) 15%, transparent);
 }
 
-/* From the corner, gone before it reaches the words. */
+/* Strongest in the corner, nearly gone where the title starts. */
 @utility popup-pattern {
     mask-image:
-        linear-gradient(to left, black 25%, transparent),
+        linear-gradient(to left, black 30%, transparent),
         linear-gradient(to bottom, black 20%, transparent 95%);
     mask-composite: intersect;
 }
