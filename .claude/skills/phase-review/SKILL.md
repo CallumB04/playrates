@@ -60,6 +60,8 @@ node S/shoot.mjs R/phase-1 after            # --only=menu,tasks to redo some
 - `crop`: a target (with `pad`). Crop to a small change, with enough round it
   to know the page. `height` cuts a long page. `screen: true` takes only what
   fits on the screen, for a popup or a sheet.
+- An email's banner and fonts load from the site, so something must be serving
+  `frontend/public` on :5173 or they come out blank.
 - `theme: "light"`, `file` for a page on disk such as an email, `before:
   false` for something new, and `before` or `after` as an object to override
   anything for that side. `css` adds styles to the page, to show an option
