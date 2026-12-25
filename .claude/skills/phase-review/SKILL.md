@@ -31,7 +31,8 @@ built. This one shows what's really in the branch.
 
 Everything on the list, on the version's branch, by the rules in the
 CLAUDE.md files, with the full checks passing at the end. A small commit per
-ticket. Wording Callum hasn't seen goes on the page to approve. Nothing goes
+ticket. Callum reads new wording in the pictures, so it gets no list of its
+own (see `words` below). Nothing goes
 live, and no migration is applied to the live database: that's the release.
 
 ## 3. Pictures
@@ -85,7 +86,7 @@ the after looks wrong, fix the app, not the picture.
     "shots": [{ "id": "tasks", "label": "On a laptop", "size": "d" }],
     "status": "done"
   }],
-  "words": ["Every new line of copy that needs a yes."],
+  "words": ["Only a line that matters and no picture shows."],
   "questions": [{ "id": "xp", "q": "Keep the XP the same?", "why": "What it changes.", "pick": "Keep it" }],
   "untested": ["What you couldn’t check, and why."]
 }
@@ -99,6 +100,8 @@ the after looks wrong, fix the app, not the picture.
   similar pictures such as emails. A press opens any picture full size.
 - Few words. If a picture says it, don't. No file names, commits or test
   counts, no em dashes, British English.
+- `words` is left out by default. Use it only for something important that no
+  picture shows, such as a legal promise or an email's subject.
 - Every section is numbered (`1.1`, `1.2`…), wording and questions too, as
   that is how Callum refers to them. **Questions go last**, each answerable in
   a few words. `pick` is what you built or would do. Don't ask what you can decide.
