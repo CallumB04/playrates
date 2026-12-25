@@ -132,13 +132,7 @@ describe("event emails", () => {
   });
 
   it("still sends when a game's picture can't be read", async () => {
-    const { repos, state } = createInMemoryRepos({
-      profiles: [buildProfile()],
-      games: [buildGame({ id: 1, title: "Hades II", release_date: "2026-11-05" })],
-    });
-    state.gameLogs.push(
-      buildGameLog({ id: 1, user_id: USER_A, game_id: 1, status: "wishlist" }),
-    );
+    const { repos } = createInMemoryRepos({ profiles: [buildProfile()] });
     const fakes = createEmailFakes();
     const service = createEmailService({
       repo: repos.email,
@@ -152,8 +146,14 @@ describe("event emails", () => {
       settings: TEST_EMAIL_SETTINGS,
       logger: createLogger(),
     });
-    expect(await service.sendWishlistReleases("2026-11-05")).toEqual({ sent: 1 });
-    expect(fakes.recorder.sent[0]!.subject).toBe("Hades II is out today");
+    const sent = await service.sendEvent({
+      userId: USER_A,
+      kind: "review_upvote_milestone",
+      data: { reviewId: 3, gameId: 1, gameTitle: "Hades II", milestone: 10 },
+      dedupeKey: "review_upvotes:3:10",
+    });
+    expect(sent).toBe(true);
+    expect(fakes.recorder.sent).toHaveLength(1);
   });
 
   it("respects the category's switch", async () => {

@@ -62,8 +62,8 @@ export const EMAIL_HEADING = `'Readex Pro', ${EMAIL_SANS}`;
  * picture, so a mail app that recolours a dark email can't lose the logo.
  * Their addresses are fixed: emails in inboxes load them for good.
  */
-const BANNER = { width: 600, height: 128 } as const;
-export const EMAIL_HERO_PHONE = { width: 360, height: 104 } as const;
+const BANNER = { width: 600, height: 104 } as const;
+export const EMAIL_HERO_PHONE = { width: 360, height: 84 } as const;
 export const EMAIL_HEROES = {
   /** People, news, and anything else. */
   purple: { ...BANNER, ground: "#6a44f0" },
@@ -192,12 +192,15 @@ const cover = (game: EmailGame, width: number) =>
     ? `<a href="${game.href}" target="_blank" style="text-decoration:none;"><img src="${escapeHtml(igdbSized(game.cover, "cover_big_2x"))}" width="${width}" height="${coverHeight(width)}" alt="${escapeHtml(game.title)}" style="display:block;width:100%;max-width:${width}px;height:auto;border:0;border-radius:12px;background-color:${C.irisSoft};font-family:${SANS};font-size:13px;color:${C.quiet};"></a>`
     : "";
 
-/** One game: its wide art across the email, or its cover where it has none.
- *  The title has already named it. */
-export const emailGame = (game: EmailGame & { art: string | null }) => {
-  const picture = isAbsolute(game.art)
-    ? `<a href="${game.href}" target="_blank" style="text-decoration:none;"><img src="${escapeHtml(igdbSized(game.art, "screenshot_huge"))}" width="504" height="284" alt="${escapeHtml(game.title)}" style="display:block;width:100%;max-width:504px;height:auto;border:0;border-radius:14px;background-color:${C.irisSoft};font-family:${SANS};font-size:13px;color:${C.quiet};"></a>`
-    : cover(game, 168);
+/** One game: its cover, or a scene from it across the email where `art` is
+ *  given. The title has already named it. */
+export const emailGame = ({
+  art = null,
+  ...game
+}: EmailGame & { art?: string | null }) => {
+  const picture = isAbsolute(art)
+    ? `<a href="${game.href}" target="_blank" style="text-decoration:none;"><img src="${escapeHtml(igdbSized(art, "screenshot_huge"))}" width="504" height="284" alt="${escapeHtml(game.title)}" style="display:block;width:100%;max-width:504px;height:auto;border:0;border-radius:14px;background-color:${C.irisSoft};font-family:${SANS};font-size:13px;color:${C.quiet};"></a>`
+    : cover(game, 240);
   return picture ? `<div style="padding:4px 0 16px;">${picture}</div>` : "";
 };
 

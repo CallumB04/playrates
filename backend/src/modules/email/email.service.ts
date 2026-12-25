@@ -144,23 +144,17 @@ export const createEmailService = ({
 }: EmailServiceDeps) => {
   const settingsUrl = `${settings.site}/settings?section=emails`;
 
-  /** Each game's banner, for an email about just that one. Never the link
-   *  preview's art, which is often the game's logo. A game with sexual
-   *  content keeps to its cover, as an inbox is read anywhere, and an email
-   *  is never held up for a picture. */
-  const wideArt = async (ids: number[]): Promise<Map<number, string>> => {
-    if (ids.length === 0) return new Map();
+  /** A scene from the game, for the email about someone's review of it: its
+   *  banner, never the link preview's art, which is often a logo. A game with
+   *  sexual content keeps to its cover, as an inbox is read anywhere, and an
+   *  email is never held up for a picture. */
+  const sceneFrom = async (gameId: number): Promise<string | null> => {
     try {
-      return new Map(
-        (await games.findByIds([...new Set(ids)])).flatMap((g) =>
-          g.banner_url && !g.has_sexual_content
-            ? [[g.id, g.banner_url] as const]
-            : [],
-        ),
-      );
+      const [game] = await games.findByIds([gameId]);
+      return game && !game.has_sexual_content ? game.banner_url : null;
     } catch (error) {
       logger.warn({ err: error }, "email: no art for a game");
-      return new Map();
+      return null;
     }
   };
 
@@ -403,8 +397,8 @@ export const createEmailService = ({
       const gameId = Number(data.gameId);
       const art =
         draft.kind === "review_upvote_milestone" && gameId
-          ? (await wideArt([gameId])).get(gameId)
-          : undefined;
+          ? await sceneFrom(gameId)
+          : null;
       const email = eventEmail(
         draft.kind,
         art ? { ...data, artUrl: art } : data,
@@ -492,12 +486,6 @@ export const createEmailService = ({
       ) {
         return { sent: 0 };
       }
-      // Only a lone game has the room for it.
-      const alone = wanted.flatMap((m) => {
-        const theirs = byUser.get(m.id)!;
-        return theirs.length === 1 ? [theirs[0]!.id] : [];
-      });
-      const art = await wideArt(alone);
       const sent = await sendOnce(
         "wishlist_release",
         wanted.map((member) => {
@@ -508,12 +496,7 @@ export const createEmailService = ({
             message: message(
               member.email,
               wishlistReleaseEmail(
-                {
-                  games: byUser
-                    .get(member.id)!
-                    .map((g) => ({ ...g, artUrl: art.get(g.id) ?? null })),
-                  username: member.username,
-                },
+                { games: byUser.get(member.id)!, username: member.username },
                 target.links,
               ),
               target.headers,

@@ -351,8 +351,6 @@ export interface ReleasedGame {
   id: number;
   title: string;
   coverUrl: string | null;
-  /** Its wide art, drawn where it's the only game. */
-  artUrl?: string | null;
 }
 
 export const wishlistReleaseEmail = (
@@ -386,9 +384,7 @@ export const wishlistReleaseEmail = (
     preview: intro,
     title,
     body: [
-      single
-        ? emailGame({ ...game(single), art: single.artUrl ?? null })
-        : emailGames(data.games.map(game)),
+      single ? emailGame(game(single)) : emailGames(data.games.map(game)),
       emailButton(href, label),
     ].join("\n"),
     lines: [

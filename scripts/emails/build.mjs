@@ -101,8 +101,8 @@ const name = (x, y, height, letters, dot) => {
 
 /** The logo and the pattern, one mark lit, each a quarter turn on from its
  *  neighbour. The wide banner and the phone's differ only in these. */
-const WIDE = { ...EMAIL_HEROES.purple, columns: 5, lit: 3, left: 44, logo: 42 };
-const PHONE = { ...EMAIL_HERO_PHONE, columns: 3, lit: 1, left: 24, logo: 36 };
+const WIDE = { ...EMAIL_HEROES.purple, columns: 5, lit: 3, left: 44, logo: 38 };
+const PHONE = { ...EMAIL_HERO_PHONE, columns: 3, lit: 1, left: 24, logo: 29 };
 
 const pattern = (
   { width, height, columns, lit },

@@ -260,7 +260,7 @@ describe("email templates", () => {
       const banner = email.html.match(/<img [^>]*\/email\/hero-[^>]*>/g);
       // The wide one, and the phone's, which stays hidden until it's needed.
       expect(banner, key).toHaveLength(2);
-      expect(banner![0], key).toContain('height="128"');
+      expect(banner![0], key).toContain('height="104"');
       expect(banner![1], key).toContain('-phone.png" width="360"');
       expect(email.html, key).toContain(
         '<!--[if !mso]><!--><span class="pr-hero-phone" style="display:none;',
@@ -268,25 +268,25 @@ describe("email templates", () => {
     }
   });
 
-  it("leads one game with its wide art, or its cover where it has none", () => {
-    const one = (artUrl: string | null) =>
-      wishlistReleaseEmail(
+  it("shows a scene from a reviewed game, or its cover where it has none", () => {
+    const review = (artUrl: string | null) =>
+      milestoneEmail(
         {
-          games: [
-            {
-              id: 4,
-              title: "Hades II",
-              coverUrl: "https://images.test/c.jpg",
-              artUrl,
-            },
-          ],
-          username: "bo",
+          milestone: 25,
+          subject: {
+            kind: "review",
+            gameId: 4,
+            reviewId: 9,
+            gameTitle: "Hades II",
+            coverUrl: "https://images.test/c.jpg",
+            artUrl,
+          },
         },
         links,
       ).html;
-    expect(one("https://images.test/wide.jpg")).toContain("wide.jpg");
-    expect(one("https://images.test/wide.jpg")).not.toContain("c.jpg");
-    expect(one(null)).toContain("images.test/c.jpg");
+    expect(review("https://images.test/wide.jpg")).toContain("wide.jpg");
+    expect(review("https://images.test/wide.jpg")).not.toContain("c.jpg");
+    expect(review(null)).toContain("images.test/c.jpg");
   });
 
   it("doesn't repeat a milestone's title under it", () => {

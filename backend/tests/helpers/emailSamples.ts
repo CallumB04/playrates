@@ -42,12 +42,7 @@ export const SAMPLE_SITE_YEAR: SiteWrapped = {
 
 /** Real covers, so a preview looks like the email a member gets. */
 export const SAMPLE_GAMES = {
-  hades2: {
-    id: 259435,
-    title: "Hades II",
-    coverUrl: box("coaknx"),
-    artUrl: art("scka7e"),
-  },
+  hades2: { id: 259435, title: "Hades II", coverUrl: box("coaknx") },
   silksong: {
     id: 258659,
     title: "Hollow Knight: Silksong",
