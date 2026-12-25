@@ -61,7 +61,7 @@ window._when = async (day, hh, mm, nextMonth) => {
   await wait(1000);
   const panel = () => [...document.querySelectorAll(".Picker__panel")].find((p) => p.offsetParent);
   if (nextMonth) {
-    const next = [...panel().querySelectorAll("button")].find((b) => b.textContent.trim() === "›");
+    const next = panel().querySelector('button[aria-label="Next month"]');
     if (!next) return "no next-month button";
     next.click();
     await wait(800);
