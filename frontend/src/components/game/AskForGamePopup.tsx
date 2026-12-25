@@ -35,7 +35,7 @@ const AskForGamePopup = ({ initialTitle, onClose }: AskForGamePopupProps) => {
                 note: note.trim() || undefined,
             }),
         onSuccess: () => {
-            notify("Thanks. I’ll look for it.", "success");
+            notify("Thanks. We’ll look for it.", "success");
             onClose();
         },
     });
@@ -55,7 +55,7 @@ const AskForGamePopup = ({ initialTitle, onClose }: AskForGamePopupProps) => {
                 titleId={titleId}
                 width="w-full sm:max-w-md"
                 title="Ask for a game"
-                blurb="Tell me which game is missing and I’ll look into adding it."
+                blurb="Tell us which game is missing and we’ll look into adding it."
                 footer={
                     <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
                         <Button
@@ -104,7 +104,7 @@ const AskForGamePopup = ({ initialTitle, onClose }: AskForGamePopupProps) => {
                         )}
                     </Field>
                     <Field
-                        label="Anything that helps me find it"
+                        label="Anything that helps us find it"
                         help="Optional. The year, the platform, a link."
                     >
                         {(a11y) => (

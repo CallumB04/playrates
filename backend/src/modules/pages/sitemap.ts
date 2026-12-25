@@ -12,7 +12,6 @@ export const STATIC_PATHS = [
   ...THREAD_CATEGORIES.map(topicPath),
   "/people",
   "/contact",
-  "/parents",
   "/privacy",
   "/terms",
 ];

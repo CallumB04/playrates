@@ -14,7 +14,7 @@ vi.mock("../contexts/AuthContext", () => ({
 afterEach(() => act(() => closeFeedback()));
 
 describe("Footer", () => {
-    it("opens the feedback box for a member, apart from the page links", async () => {
+    it("opens the feedback box for a member, beside Contact", async () => {
         renderWithProviders(
             <>
                 <Footer />
@@ -26,7 +26,7 @@ describe("Footer", () => {
         });
         expect(
             screen.getByRole("navigation", { name: "Footer" })
-        ).not.toContainElement(button);
+        ).toContainElement(button);
         await userEvent.click(button);
         expect(
             await screen.findByRole("dialog", { name: "Send feedback" })

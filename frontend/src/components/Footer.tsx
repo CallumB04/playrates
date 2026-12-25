@@ -1,5 +1,6 @@
+import { Fragment } from "react";
 import { Link } from "react-router-dom";
-import { ArrowUp, ArrowUpRight, MessageSquareHeart } from "lucide-react";
+import { ArrowUp, ArrowUpRight } from "lucide-react";
 import { SiGithub } from "@icons-pack/react-simple-icons";
 import {
     BRAND_MOTTO,
@@ -8,7 +9,6 @@ import {
     TIKTOK_URL,
 } from "../constants/brand";
 import { cn } from "../lib/cn";
-import Button from "./ui/Button";
 import Wordmark from "./ui/Wordmark";
 import { useAuth } from "../contexts/AuthContext";
 import { openFeedback } from "../lib/feedbackBox";
@@ -35,7 +35,6 @@ const COLUMNS: { heading: string; links: FooterLink[] }[] = [
         heading: "Info",
         links: [
             { to: "/contact", label: "Contact" },
-            { to: "/parents", label: "For parents" },
             { to: "/privacy", label: "Privacy" },
             { to: "/terms", label: "Terms" },
         ],
@@ -56,20 +55,21 @@ const LINK =
 const SMALL_LINK =
     "inline-flex min-h-11 items-center gap-1.5 text-label text-content-muted lift hover:text-content sm:min-h-0";
 
-/** For someone signed in. It opens a box where the columns are all links to
- *  pages, so it's a button, on its own under the motto. */
-const FeedbackButton = () => {
+/** For someone signed in, under Contact. It looks like its neighbours but
+ *  opens a box, so it's a button. */
+const FeedbackLink = () => {
     const { user } = useAuth();
     if (!user) return null;
     return (
-        <Button
-            variant="secondary"
-            size="sm"
-            className="mt-4"
-            onClick={openFeedback}
-        >
-            <MessageSquareHeart size={14} aria-hidden /> Send feedback
-        </Button>
+        <li>
+            <button
+                type="button"
+                className={cn(LINK, "cursor-pointer")}
+                onClick={openFeedback}
+            >
+                Send feedback
+            </button>
+        </li>
     );
 };
 
@@ -87,7 +87,6 @@ const Footer = () => (
                     <p className="max-w-[32ch] text-body-sm text-content-secondary sm:mt-2 sm:text-body">
                         {BRAND_MOTTO}
                     </p>
-                    <FeedbackButton />
                 </div>
 
                 <nav
@@ -102,26 +101,37 @@ const Footer = () => (
                             </h2>
                             <ul className="mt-2 flex flex-col">
                                 {column.links.map((link) => (
-                                    <li key={link.to ?? link.href}>
-                                        {link.to ? (
-                                            <Link to={link.to} className={LINK}>
-                                                {link.label}
-                                            </Link>
-                                        ) : (
-                                            <a
-                                                href={link.href}
-                                                target="_blank"
-                                                rel="noreferrer noopener"
-                                                className={cn(LINK, "gap-1.5")}
-                                            >
-                                                {link.label}
-                                                <ArrowUpRight
-                                                    size={13}
-                                                    aria-hidden
-                                                />
-                                            </a>
+                                    <Fragment key={link.to ?? link.href}>
+                                        <li>
+                                            {link.to ? (
+                                                <Link
+                                                    to={link.to}
+                                                    className={LINK}
+                                                >
+                                                    {link.label}
+                                                </Link>
+                                            ) : (
+                                                <a
+                                                    href={link.href}
+                                                    target="_blank"
+                                                    rel="noreferrer noopener"
+                                                    className={cn(
+                                                        LINK,
+                                                        "gap-1.5"
+                                                    )}
+                                                >
+                                                    {link.label}
+                                                    <ArrowUpRight
+                                                        size={13}
+                                                        aria-hidden
+                                                    />
+                                                </a>
+                                            )}
+                                        </li>
+                                        {link.to === "/contact" && (
+                                            <FeedbackLink />
                                         )}
-                                    </li>
+                                    </Fragment>
                                 ))}
                             </ul>
                         </div>

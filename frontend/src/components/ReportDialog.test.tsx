@@ -42,7 +42,7 @@ describe("ReportDialog", () => {
 
         await userEvent.click(screen.getByLabelText("Bullying or harassment"));
         await userEvent.type(
-            screen.getByLabelText("Anything else I should know?"),
+            screen.getByLabelText("Anything else we should know?"),
             "  Third time this week  "
         );
         await userEvent.click(

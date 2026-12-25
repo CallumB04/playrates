@@ -50,7 +50,7 @@ const ReportDialog = ({ targetType, targetId, onClose }: ReportDialogProps) => {
                 details: details.trim() || undefined,
             }),
         onSuccess: () => {
-            notify("Thanks. I’ll take a look.", "success");
+            notify("Thanks. We’ll take a look.", "success");
             onClose();
         },
         onError: (err) => {
@@ -138,7 +138,7 @@ const ReportDialog = ({ targetType, targetId, onClose }: ReportDialogProps) => {
                 </fieldset>
 
                 <Field
-                    label="Anything else I should know?"
+                    label="Anything else we should know?"
                     help="Optional."
                     error={error ?? undefined}
                 >
@@ -154,7 +154,7 @@ const ReportDialog = ({ targetType, targetId, onClose }: ReportDialogProps) => {
                 </Field>
 
                 <p className="text-label text-content-muted">
-                    Reports go to me, not to the person you&rsquo;re reporting.
+                    Reports go to us, not to the person you&rsquo;re reporting.
                     If someone is in danger, contact the police first. More in
                     the{" "}
                     <Link

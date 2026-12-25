@@ -219,6 +219,9 @@ export const createPagesRouter = ({
     }, MEMBER_CACHE),
   );
 
+  // A page of its own until v1.2.1.
+  router.get("/parents", (_req, res) => res.redirect(301, "/privacy#parents"));
+
   // A topic for a few days in December 2026, long enough to be in the
   // sitemap.
   router.get("/community/topic/parents", (_req, res) =>

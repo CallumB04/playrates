@@ -2,7 +2,6 @@ const PATHS = new Set([
     "/privacy",
     "/terms",
     "/contact",
-    "/parents",
     "/unsubscribe",
     // These need the session at most, and send a signed-in member on.
     "/reset-password",

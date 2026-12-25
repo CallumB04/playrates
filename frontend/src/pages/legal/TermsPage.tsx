@@ -5,7 +5,7 @@ import ProsePage from "./ProsePage";
 const Email = () => <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a>;
 
 /* When the substance of this page changes, move the date. */
-const UPDATED = "2026-11-17";
+const UPDATED = "2026-12-25";
 
 const TermsPage = () => (
     <ProsePage
@@ -16,15 +16,16 @@ const TermsPage = () => (
     >
         <h2>The basics</h2>
         <p>
-            These terms are an agreement between you and me, Callum Burgoyne,
-            the person who runs PlayRates. By making an account you agree to
-            them, and to the way your data is handled in the{" "}
+            These terms are an agreement between you and Callum Burgoyne, an
+            individual in the UK who runs PlayRates. “We” on this page means
+            PlayRates. By making an account you agree to them, and to the way
+            your data is handled in the{" "}
             <Link to="/privacy">privacy policy</Link>. If you don’t agree,
             please don’t use the site.
         </p>
         <p>
-            PlayRates is free and isn’t run as a business. It’s a place to track
-            the games you play, with reviews and a community forum alongside.
+            PlayRates is free. It’s a place to track the games you play, with
+            reviews and a community forum alongside.
         </p>
 
         <h2>Your account</h2>
@@ -36,7 +37,7 @@ const TermsPage = () => (
             </li>
             <li>
                 Your username shouldn’t pretend to be someone else or be
-                offensive. I may change or remove one that is.
+                offensive. We may change or remove one that is.
             </li>
             <li>
                 Keep your password to yourself. You’re responsible for what
@@ -47,7 +48,7 @@ const TermsPage = () => (
         <h2>What you post</h2>
         <p>
             Your reviews, ratings, threads, messages, pictures and profile are
-            yours. By posting them here you give me permission to store them and
+            yours. By posting them here you give us permission to store them and
             show them on PlayRates, including in search results and link
             previews, for as long as they’re on the site. Only post pictures you
             have the right to share.
@@ -88,25 +89,25 @@ const TermsPage = () => (
         <p>
             If you see something that breaks these rules, use the Report button
             on it. If you don’t have an account, email <Email /> with a link to
-            it. Reports come to me, and the person you report isn’t told who
+            it. Reports come to us, and the person you report isn’t told who
             sent it.
         </p>
         <p>
-            I look at every report. If something breaks the rules or the law I
-            remove it, and depending on how serious it is, I may also clear
+            We look at every report. If something breaks the rules or the law we
+            remove it, and depending on how serious it is, we may also clear
             parts of a profile or close the account. Illegal content comes down
-            as soon as I know about it, and I’ll pass it on to the police or the
-            right authority where I have to.
+            as soon as we know about it, and we’ll pass it on to the police or
+            the right authority where we have to.
         </p>
         <p>
-            I’m the person responsible for keeping PlayRates safe under the UK’s
-            Online Safety Act. Posts aren’t scanned automatically. Moderation is
-            done by me, by hand.
+            Callum Burgoyne is the person responsible for keeping PlayRates safe
+            under the UK’s Online Safety Act. Posts aren’t scanned
+            automatically. Moderation is done by hand.
         </p>
         <p>
-            If I’ve removed something of yours or closed your account and you
-            think I got it wrong, email me and say why. I’ll look at it again
-            and tell you what I decide. The same address takes any other
+            If we’ve removed something of yours or closed your account and you
+            think we got it wrong, email us and say why. We’ll look at it again
+            and tell you what we decide. The same address takes any other
             complaint about how the site deals with harmful content.
         </p>
 
@@ -131,31 +132,31 @@ const TermsPage = () => (
 
         <h2>No guarantees</h2>
         <p>
-            I run PlayRates in my spare time. I’ll do my best to keep it up and
-            keep your data safe, but the site is provided as it is, with no
-            promise that it’ll always be available or free of mistakes. Please
-            don’t make it the only place you keep something you’d hate to lose.
-            You can export your data at any time.
+            We’ll do our best to keep PlayRates up and keep your data safe, but
+            the site is provided as it is, with no promise that it’ll always be
+            available or free of mistakes. Please don’t make it the only place
+            you keep something you’d hate to lose. You can export your data at
+            any time.
         </p>
         <p>
-            As far as the law allows, I’m not liable for indirect losses or lost
-            data from using PlayRates. Nothing in these terms limits liability
-            for death or personal injury caused by negligence, for fraud, or for
-            anything else the law says can’t be limited.
+            As far as the law allows, we’re not liable for indirect losses or
+            lost data from using PlayRates. Nothing in these terms limits
+            liability for death or personal injury caused by negligence, for
+            fraud, or for anything else the law says can’t be limited.
         </p>
 
         <h2>Ending things</h2>
         <p>
             You can delete your account from{" "}
-            <Link to="/settings">Settings</Link> whenever you like. I can
-            suspend or close an account that breaks these terms. If I ever shut
-            PlayRates down, I’ll try to give at least 30 days’ notice on the
+            <Link to="/settings">Settings</Link> whenever you like. We can
+            suspend or close an account that breaks these terms. If we ever shut
+            PlayRates down, we’ll try to give at least 30 days’ notice on the
             site so you can export your data first.
         </p>
 
         <h2>Changes to these terms</h2>
         <p>
-            I may update these terms. If a change matters, I’ll say so on the
+            We may update these terms. If a change matters, we’ll say so on the
             site before it takes effect, and carrying on using PlayRates after
             that means you accept it.
         </p>

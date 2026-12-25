@@ -538,6 +538,13 @@ describe("every other page", () => {
     expect(response.body.error.code).toBe("not_found");
   });
 
+  it("sends the old page for parents to its part of the privacy policy", async () => {
+    const { app } = buildTestApp({ seed: baseSeed() });
+    const response = await request(app).get("/parents");
+    expect(response.status).toBe(301);
+    expect(response.headers.location).toBe("/privacy#parents");
+  });
+
   /* The app's routes are in App.tsx; a new one there without a page here
      would be served as a 404. */
   it("has a page for every route in the app", async () => {

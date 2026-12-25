@@ -444,7 +444,7 @@ const SettingsPage = () => {
                 </Group>
                 <Group title="Feedback">
                     <Setting
-                        label="Tell me what you think of PlayRates"
+                        label="Tell us what you think of PlayRates"
                         help="Ideas, problems, anything."
                     >
                         <Button
