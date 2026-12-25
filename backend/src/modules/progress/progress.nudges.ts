@@ -1,12 +1,8 @@
 import {
-  nearlyDone,
   periodsFor,
   questCount,
   questsOf,
-  TASK_TOKENS,
   type Period,
-  type QuestDef,
-  type SourceCounts,
 } from "@playrates/shared";
 import type { NotificationDraft } from "../notifications/notifications.repository.js";
 import { localDay, shiftWeek, streakOf } from "./progress.logic.js";
@@ -14,15 +10,17 @@ import type { NudgeCandidate } from "./progress.repository.js";
 
 /** From Friday a week left empty is worth a word. Monday is 0. */
 export const STREAK_NUDGE_FROM = 4;
-/** A task is nudged once its period has this long left. */
-export const TASK_NUDGE_WITHIN_MS = 2 * 24 * 60 * 60 * 1000;
+/** Tasks are nudged once their period has this long left. The job runs once
+ *  a day, so the first run inside it comes 12 to 36 hours before the end:
+ *  about a day, in every time zone. */
+export const TASK_NUDGE_WITHIN_MS = 36 * 60 * 60 * 1000;
 /** Only members seen this recently are nudged at all. */
 export const NUDGE_ACTIVE_DAYS = 60;
 
 export const streakNudgeKey = (week: Period): string =>
   `streak_at_risk:${week.key}`;
 export const taskNudgeKey = (period: Period): string =>
-  `task_nearly_done:${period.key}`;
+  `tasks_ending:${period.key}`;
 
 /** Monday 0 to Sunday 6, of a calendar date. */
 const weekdayOf = (day: string): number =>
@@ -30,7 +28,7 @@ const weekdayOf = (day: string): number =>
 
 /**
  * What to tell one member today, if anything: a streak about to be lost,
- * and a task nearly done as its week or month runs out. Each is keyed to
+ * and tasks still to do with a day of the week or month left. Each is keyed to
  * its period, so raising it once is enough however often this runs.
  */
 export const nudgesFor = (
@@ -84,45 +82,22 @@ export const nudgesFor = (
     [periods.month, member.monthCounts, []],
   ] as const) {
     if (Date.parse(period.end) - now.getTime() > TASK_NUDGE_WITHIN_MS) continue;
-    const closest = closestTask(
-      // None dealt, none seen: there's nothing to remind them of.
-      questsOf(member.deals[period.key] ?? [], swaps),
-      counts,
-    );
-    if (!closest) continue;
+    // None dealt, none seen: there's nothing to remind them of.
+    const quests = questsOf(member.deals[period.key] ?? [], swaps);
+    const done = quests.filter((q) => questCount(q, counts) >= q.target).length;
+    if (done === quests.length) continue;
     drafts.push({
       userId: member.userId,
-      kind: "task_nearly_done",
+      kind: "tasks_ending",
       data: {
         period: period.kind,
-        quest: closest.quest.key,
-        label: closest.quest.label,
-        count: closest.count,
-        target: closest.quest.target,
-        xp: closest.quest.xp,
-        tokens: TASK_TOKENS[period.kind],
+        done,
+        total: quests.length,
         endsAt: period.end,
-        zone,
       },
       dedupeKey: taskNudgeKey(period),
     });
   }
 
   return drafts;
-};
-
-/** The nearly done task furthest along, if there is one. */
-const closestTask = (
-  quests: QuestDef[],
-  counts: SourceCounts,
-): { quest: QuestDef; count: number } | null => {
-  let best: { quest: QuestDef; count: number } | null = null;
-  for (const quest of quests) {
-    const count = questCount(quest, counts);
-    const state = { count, target: quest.target, done: count >= quest.target };
-    if (!nearlyDone(state)) continue;
-    if (!best || count / quest.target > best.count / best.quest.target)
-      best = { quest, count };
-  }
-  return best;
 };

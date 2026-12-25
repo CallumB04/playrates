@@ -26,29 +26,36 @@ describe("FeedbackPopup", () => {
     it("sends a score alone, with the page and no kind", async () => {
         const { sent, onClose } = open();
         expect(button()).toBeDisabled();
-        await userEvent.click(screen.getByRole("radio", { name: "4" }));
+        await userEvent.click(screen.getByRole("radio", { name: "Likely" }));
         await userEvent.click(button());
         await waitFor(() => expect(onClose).toHaveBeenCalled());
         expect(sent).toEqual([{ page: "/library", rating: 4 }]);
     });
 
-    it("sends a message alone, with what it's about", async () => {
+    it("sends a message alone", async () => {
         const { sent, onClose } = open();
-        await userEvent.click(screen.getByRole("radio", { name: "Problem" }));
         await userEvent.type(
             screen.getByLabelText(/Your message/),
             "  It broke "
         );
         await userEvent.click(button());
         await waitFor(() => expect(onClose).toHaveBeenCalled());
-        expect(sent).toEqual([
-            { page: "/library", kind: "problem", message: "It broke" },
-        ]);
+        expect(sent).toEqual([{ page: "/library", message: "It broke" }]);
     });
 
-    it("says which page goes with it", () => {
+    it("shows five faces, from least to most likely", () => {
         open();
-        expect(screen.getByText("/library")).toBeInTheDocument();
+        expect(
+            screen
+                .getAllByRole("radio")
+                .map((face) => face.getAttribute("aria-label"))
+        ).toEqual([
+            "Not at all likely",
+            "Not very likely",
+            "Not sure",
+            "Likely",
+            "Very likely",
+        ]);
     });
 
     it("asks before losing what's written", async () => {
@@ -76,7 +83,9 @@ describe("FeedbackPopup", () => {
                 )
             )
         );
-        await userEvent.click(screen.getByRole("radio", { name: "1" }));
+        await userEvent.click(
+            screen.getByRole("radio", { name: "Not at all likely" })
+        );
         await userEvent.click(button());
         expect(await screen.findByText(/Try again/)).toBeInTheDocument();
         expect(onClose).not.toHaveBeenCalled();

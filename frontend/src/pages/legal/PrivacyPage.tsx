@@ -69,7 +69,7 @@ const PrivacyPage = () => (
                 Which emails you want. Account emails, like password resets,
                 always send. The others, about friend requests, replies,
                 reactions and loves, gifts and invites, wishlist release days,
-                streak and task reminders and news, you can turn on or off one
+                streak reminders and news, you can turn on or off one
                 by one in{" "}
                 <Link to="/settings?section=emails">Settings</Link> or with the
                 link at the bottom of any email. Reminders are off unless you
@@ -97,7 +97,7 @@ const PrivacyPage = () => (
             <li>Reports you send about other people’s posts.</li>
             <li>
                 Feedback you send: your score, your message and the page you
-                were on. Only I see it.
+                were on. Only I see it, and I might email you back about it.
             </li>
             <li>
                 Your picks for who wins at events like awards nights. Only the

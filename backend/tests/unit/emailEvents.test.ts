@@ -66,28 +66,22 @@ describe("eventEmail for the newer kinds", () => {
     ["list_upvote_milestone", { listId: 1, milestone: 5 }],
     ["gaming_25_love_milestone", {}],
     ["streak_at_risk", { weeks: 2 }],
-    ["task_nearly_done", { label: "Rate 3", count: 2 }],
   ] as const)("sends nothing for %s missing what it needs", (kind, data) => {
     expect(eventEmail(kind, data, me, null, links)).toBeNull();
   });
 
-  it("counts a task's reward as nothing when the data leaves it out", () => {
-    const email = eventEmail(
-      "task_nearly_done",
-      { label: "Rate 3", count: 2, target: 3, endsAt: "2026-11-02T00:00:00Z" },
-      me,
-      null,
-      links,
-    );
-    expect(email?.text).toContain("Finish it for 0 XP and 0 tokens.");
-    expect(email?.text).toContain("ends Monday");
-  });
-
   it("sends no email of its own for Wrapped: the year's broadcast is the email", () => {
-    expect(eventEmail("wrapped_ready", { year: 2026 }, me, null, links)).toBeNull();
+    expect(
+      eventEmail("wrapped_ready", { year: 2026 }, me, null, links),
+    ).toBeNull();
   });
 
   it("sends nothing for a kind with no email", () => {
-    expect(eventEmail("announcement", {}, me, null, links)).toBeNull();
+    for (const kind of [
+      "announcement",
+      "tasks_ending",
+      "feedback_ask",
+    ] as const)
+      expect(eventEmail(kind, {}, me, null, links)).toBeNull();
   });
 });

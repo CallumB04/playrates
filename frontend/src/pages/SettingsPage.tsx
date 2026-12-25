@@ -35,6 +35,7 @@ import { deleteMyAccount, fetchMyData } from "../api";
 import { useSteamAvailable } from "../components/steam/useSteamAvailable";
 import { ApiError } from "../api/client";
 import { signedInRecently } from "../lib/recentSignIn";
+import { openFeedback } from "../lib/feedbackBox";
 import { saveFile } from "../lib/saveFile";
 import {
     DEFAULT_ABOUT_VISIBILITY,
@@ -162,7 +163,7 @@ const Group = ({
 );
 
 const PUSH_ON =
-    "Friend requests, replies and gifts, and your streak and task reminders if they’re on under Emails.";
+    "Friend requests, replies and gifts, and your streak reminders if they’re on under Emails.";
 
 const PUSH_HELP: Record<PushState, string> = {
     checking: PUSH_ON,
@@ -440,6 +441,20 @@ const SettingsPage = () => {
                     <FieldSetting label="Password">
                         <PasswordRow />
                     </FieldSetting>
+                </Group>
+                <Group title="Feedback">
+                    <Setting
+                        label="Tell me what you think of PlayRates"
+                        help="Ideas, problems, anything."
+                    >
+                        <Button
+                            variant="secondary"
+                            size="sm"
+                            onClick={openFeedback}
+                        >
+                            Send feedback
+                        </Button>
+                    </Setting>
                 </Group>
             </>
         ),

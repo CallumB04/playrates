@@ -567,6 +567,32 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"feedback_asks": {
+                  Row: {
+                    "asked_at": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "asked_at"?: string,"user_id": string
+                  }
+                  Update: {
+                    "asked_at"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "feedback_asks_user_id_fkey"
+      columns: ["user_id"]
+isOneToOne: true
+      referencedRelation: "admin_user_directory"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "feedback_asks_user_id_fkey"
+      columns: ["user_id"]
+isOneToOne: true
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"friendships": {
                   Row: {
                     "created_at": string,"requested_by": string,"status": string,"updated_at": string,"user_a_id": string,"user_b_id": string
@@ -2119,6 +2145,9 @@ isOneToOne: false
                            },
 "erase_account_traces":
 { Args: { "p_id": string }; Returns: undefined
+                           },
+"feedback_ask_members":
+{ Args: { "p_limit"?: number,"p_now"?: string }; Returns: string[]
                            },
 "feedback_summary":
 { Args: { "p_weeks"?: number }; Returns: Json

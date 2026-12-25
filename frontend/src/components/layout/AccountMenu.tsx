@@ -4,7 +4,6 @@ import { Link } from "react-router-dom";
 import {
     ListChecks,
     LogOut,
-    MessageSquareHeart,
     Moon,
     Settings,
     Shield,
@@ -23,7 +22,6 @@ import TokenAmount from "../progress/TokenAmount";
 import XpBar from "../progress/XpBar";
 import { useProgressQuery } from "../../hooks/queries/useProgress";
 import { useInviteFor } from "../progress/useInviteFor";
-import { useFeedbackPopup } from "../feedback/useFeedbackPopup";
 import { cn } from "../../lib/cn";
 import { shelfPath } from "../../lib/profilePaths";
 import { useDismiss } from "../../hooks/useDismiss";
@@ -174,7 +172,6 @@ const AccountMenu = ({
 }) => {
     // Outside the menu, so what they open outlives the menu closing.
     const invite = useInviteFor(user);
-    const feedback = useFeedbackPopup();
     const [open, setOpen] = useState(false);
     const wrapRef = useRef<HTMLDivElement>(null);
     const { theme, toggleTheme } = useTheme();
@@ -346,18 +343,6 @@ const AccountMenu = ({
                         )}
                         {theme === "dark" ? "Day mode" : "Night mode"}
                     </button>
-                    <button
-                        type="button"
-                        role="menuitem"
-                        onClick={() => {
-                            setOpen(false);
-                            feedback.open();
-                        }}
-                        className={cn(ITEM, "cursor-pointer")}
-                    >
-                        <MessageSquareHeart size={15} aria-hidden /> Send
-                        feedback
-                    </button>
                     {user.isAdmin && (
                         <Link
                             to="/admin"
@@ -385,7 +370,6 @@ const AccountMenu = ({
                 </div>
             )}
             {invite.sheet}
-            {feedback.popup}
         </div>
     );
 };

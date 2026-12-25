@@ -503,7 +503,7 @@ export const createEmailService = ({
       );
 
       let sent = 0;
-      for (const kind of ["streak_at_risk", "task_nearly_done"] as const) {
+      for (const kind of ["streak_at_risk"] as const) {
         const items: Queued[] = [];
         for (const draft of wanted) {
           const member = members.get(draft.userId);

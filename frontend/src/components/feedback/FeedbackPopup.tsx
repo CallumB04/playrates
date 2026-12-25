@@ -1,12 +1,7 @@
 import { useId, useState } from "react";
 import { useMutation } from "@tanstack/react-query";
-import {
-    FEEDBACK_KIND_LABELS,
-    FEEDBACK_KINDS,
-    FEEDBACK_MESSAGE_MAX,
-    FEEDBACK_SCORES,
-    type FeedbackKind,
-} from "@playrates/shared";
+import { Angry, Frown, Laugh, Meh, Smile, type LucideIcon } from "lucide-react";
+import { FEEDBACK_MESSAGE_MAX, FEEDBACK_SCORES } from "@playrates/shared";
 import { sendFeedback } from "../../api";
 import { useNotify } from "../../contexts/NotificationContext";
 import { cn } from "../../lib/cn";
@@ -16,21 +11,29 @@ import DiscardPopup from "../ui/DiscardPopup";
 import Field from "../ui/Field";
 import { Textarea } from "../ui/Input";
 import Popup from "../ui/Popup";
-import SegmentedChoice from "../ui/SegmentedChoice";
 import { useDiscardGuard } from "../ui/useDiscardGuard";
 
-const KINDS = FEEDBACK_KINDS.map((value) => ({
-    value,
-    label: FEEDBACK_KIND_LABELS[value],
-}));
+type FeedbackScore = (typeof FEEDBACK_SCORES)[number];
 
-/** 1 to 5, as radios, so the arrows move between them. */
+/** 1 to 5 as faces, each in its own colour once picked. */
+const FACES: Record<
+    FeedbackScore,
+    { icon: LucideIcon; label: string; picked: string }
+> = {
+    1: { icon: Angry, label: "Not at all likely", picked: "text-danger" },
+    2: { icon: Frown, label: "Not very likely", picked: "text-warning-strong" },
+    3: { icon: Meh, label: "Not sure", picked: "text-gold" },
+    4: { icon: Smile, label: "Likely", picked: "text-success" },
+    5: { icon: Laugh, label: "Very likely", picked: "text-success" },
+};
+
+/** The faces are radios, so the arrows move between them. */
 const Score = ({
     value,
     onChange,
 }: {
-    value: number | null;
-    onChange: (score: number) => void;
+    value: FeedbackScore | null;
+    onChange: (score: FeedbackScore) => void;
 }) => {
     const name = useId();
     return (
@@ -38,33 +41,38 @@ const Score = ({
             <legend className="text-body-sm font-medium text-content">
                 How likely are you to recommend PlayRates to a friend?
             </legend>
-            <div className="mt-2.5 grid grid-cols-5 gap-2">
-                {FEEDBACK_SCORES.map((score) => (
-                    <label
-                        key={score}
-                        className={cn(
-                            "grid h-12 cursor-pointer place-items-center rounded-md border font-mono text-body font-semibold tabular-nums lift",
-                            "has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-brand",
-                            value === score
-                                ? "border-action bg-action text-action-ink"
-                                : "border-subtle bg-surface-sunken text-content-secondary hover:border-strong hover:text-content"
-                        )}
-                    >
-                        <input
-                            type="radio"
-                            name={name}
-                            value={score}
-                            checked={value === score}
-                            onChange={() => onChange(score)}
-                            className="sr-only"
-                        />
-                        {score}
-                    </label>
-                ))}
-            </div>
-            <div className="mt-1.5 flex justify-between text-label text-content-muted">
-                <span>Not likely</span>
-                <span>Very likely</span>
+            <div className="mt-3 flex justify-between gap-1">
+                {FEEDBACK_SCORES.map((score) => {
+                    const { icon: Face, label, picked } = FACES[score];
+                    return (
+                        <label
+                            key={score}
+                            title={label}
+                            className={cn(
+                                "grid size-14 cursor-pointer place-items-center rounded-md lift",
+                                "has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-brand",
+                                value === score
+                                    ? cn("bg-surface-hover", picked)
+                                    : "text-content-muted hover:text-content"
+                            )}
+                        >
+                            <input
+                                type="radio"
+                                name={name}
+                                value={score}
+                                checked={value === score}
+                                onChange={() => onChange(score)}
+                                aria-label={label}
+                                className="sr-only"
+                            />
+                            <Face
+                                size={38}
+                                strokeWidth={value === score ? 2 : 1.5}
+                                aria-hidden
+                            />
+                        </label>
+                    );
+                })}
             </div>
         </fieldset>
     );
@@ -75,15 +83,14 @@ const FeedbackPopup = ({
     page,
     onClose,
 }: {
-    /** Where they were, sent along and said so. */
+    /** Where they were, sent along; the privacy policy says so. */
     page: string;
     onClose: () => void;
 }) => {
     const titleId = useId();
     const formId = useId();
     const notify = useNotify();
-    const [rating, setRating] = useState<number | null>(null);
-    const [kind, setKind] = useState<FeedbackKind>("idea");
+    const [rating, setRating] = useState<FeedbackScore | null>(null);
     const [message, setMessage] = useState("");
     const written = message.trim();
     const ready = rating !== null || written !== "";
@@ -93,7 +100,7 @@ const FeedbackPopup = ({
             sendFeedback({
                 page,
                 ...(rating !== null && { rating }),
-                ...(written && { kind, message: written }),
+                ...(written && { message: written }),
             }),
         onSuccess: () => {
             notify("Thanks, that’s been sent.", "success");
@@ -138,43 +145,27 @@ const FeedbackPopup = ({
                 }}
             >
                 <Score value={rating} onChange={setRating} />
-                <div className="flex flex-col gap-3 border-t border-subtle pt-5">
-                    <SegmentedChoice
-                        label="What’s it about?"
-                        segments={KINDS}
-                        value={kind}
-                        onChange={setKind}
-                        fill
-                        dense
-                    />
-                    <Field
-                        label="Your message (optional)"
-                        error={
-                            send.isError
-                                ? memberMessage(
-                                      send.error,
-                                      "Couldn’t send that. Try again in a moment."
-                                  )
-                                : undefined
-                        }
-                    >
-                        {(a11y) => (
-                            <Textarea
-                                {...a11y}
-                                rows={4}
-                                maxLength={FEEDBACK_MESSAGE_MAX}
-                                value={message}
-                                onChange={(event) =>
-                                    setMessage(event.target.value)
-                                }
-                            />
-                        )}
-                    </Field>
-                </div>
-                <p className="text-label break-words text-content-muted">
-                    Only I see this, with your username and the page you’re on (
-                    <span className="font-mono">{page}</span>).
-                </p>
+                <Field
+                    label="Your message (optional)"
+                    error={
+                        send.isError
+                            ? memberMessage(
+                                  send.error,
+                                  "Couldn’t send that. Try again in a moment."
+                              )
+                            : undefined
+                    }
+                >
+                    {(a11y) => (
+                        <Textarea
+                            {...a11y}
+                            rows={4}
+                            maxLength={FEEDBACK_MESSAGE_MAX}
+                            value={message}
+                            onChange={(event) => setMessage(event.target.value)}
+                        />
+                    )}
+                </Field>
             </form>
             <DiscardPopup
                 guard={guard}

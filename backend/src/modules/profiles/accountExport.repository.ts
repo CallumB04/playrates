@@ -21,6 +21,7 @@ export interface AccountData {
   activity: unknown[];
   reportsFiled: unknown[];
   feedback: unknown[];
+  feedbackAsks: unknown[];
   gameRequests: unknown[];
   favouriteGames: unknown[];
   wishlistOrder: unknown[];
@@ -110,6 +111,7 @@ export const createAccountExportRepository = (
         activity,
         reportsFiled,
         feedback,
+        feedbackAsks,
         gameRequests,
         favouriteGames,
         wishlistOrder,
@@ -152,6 +154,7 @@ export const createAccountExportRepository = (
         everything("activity_events", "id", own("actor_id")),
         everything("content_reports", "id", own("reporter_id")),
         everything("feedback", "id", own("user_id")),
+        everything("feedback_asks", "asked_at", own("user_id")),
         everything("game_requests", "id", own("user_id")),
         everything("favourite_games", "position", own("user_id")),
         everything("wishlist_ranks", "position", own("user_id")),
@@ -210,6 +213,7 @@ export const createAccountExportRepository = (
         activity,
         reportsFiled,
         feedback,
+        feedbackAsks,
         gameRequests,
         favouriteGames,
         wishlistOrder,

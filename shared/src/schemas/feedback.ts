@@ -2,15 +2,9 @@ import { z } from "zod";
 import { PaginationSchema } from "./common.js";
 import type { ProfileAccent } from "./profileAccent.js";
 
+/** What a message is about. The box doesn't ask, so new ones are "other". */
 export const FEEDBACK_KINDS = ["idea", "problem", "other"] as const;
 export type FeedbackKind = (typeof FEEDBACK_KINDS)[number];
-
-/** As the box and the admin's list name them. */
-export const FEEDBACK_KIND_LABELS: Record<FeedbackKind, string> = {
-  idea: "Idea",
-  problem: "Problem",
-  other: "Something else",
-};
 
 export const FEEDBACK_MESSAGE_MAX = 2000;
 export const FEEDBACK_SCORES = [1, 2, 3, 4, 5] as const;
@@ -52,7 +46,13 @@ export type MarkFeedbackInput = z.infer<typeof MarkFeedbackSchema>;
 
 export interface AdminFeedback {
   id: number;
-  from: { username: string; avatarUrl: string | null; accent: ProfileAccent };
+  from: {
+    username: string;
+    avatarUrl: string | null;
+    accent: ProfileAccent;
+    /** To write back to them. */
+    email: string | null;
+  };
   rating: number | null;
   /** Null with only a score. */
   kind: FeedbackKind | null;

@@ -15,6 +15,9 @@ const BY_SOURCE: Record<string, (username: string) => string> = {
     list: (u) => profilePath(u, "lists"),
     thread: () => "/community",
     friend: () => "/community",
+    reply: () => "/community",
+    react: () => "/community",
+    start: (u) => shelfPath(u, "backlog"),
     review_upvote: () => "/community",
 };
 

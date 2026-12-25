@@ -25,6 +25,7 @@ import type {
   ServerErrorRow,
   ClientErrorRow,
   ContentReportRow,
+  FeedbackAskRow,
   FeedbackRow,
   GameRequestRow,
   CommunityMessageRow,
@@ -211,6 +212,9 @@ export interface InMemoryState {
   announcements: AnnouncementRow[];
   contentReports: ContentReportRow[];
   feedback: FeedbackRow[];
+  feedbackAsks: FeedbackAskRow[];
+  /** Who the database would say has used the site enough to ask. */
+  feedbackReady: string[];
   gameRequests: GameRequestRow[];
   favouriteGames: { user_id: string; game_id: number; position: number }[];
   wishlistRanks: { user_id: string; game_id: number; position: number }[];
@@ -339,6 +343,8 @@ export const createInMemoryRepos = (
     announcements: [],
     contentReports: [...(seed.contentReports ?? [])],
     feedback: [],
+    feedbackAsks: [],
+    feedbackReady: [],
     gameRequests: [...(seed.gameRequests ?? [])],
     favouriteGames: [...(seed.favouriteGames ?? [])],
     wishlistRanks: [...(seed.wishlistRanks ?? [])],
@@ -727,6 +733,21 @@ export const createInMemoryRepos = (
       async summary() {
         return { average: null, people: 0, scores: [0, 0, 0, 0, 0], trend: [] };
       },
+      async toAsk() {
+        return state.feedbackReady.filter(
+          (id) =>
+            !state.feedbackAsks.some((a) => a.user_id === id) &&
+            !state.feedback.some((f) => f.user_id === id),
+        );
+      },
+      async markAsked(userIds) {
+        for (const user_id of userIds)
+          if (!state.feedbackAsks.some((a) => a.user_id === user_id))
+            state.feedbackAsks.push({
+              user_id,
+              asked_at: new Date().toISOString(),
+            });
+      },
     },
     gameRequests: {
       async create({ userId, title, note }) {
@@ -810,6 +831,7 @@ export const createInMemoryRepos = (
           activeDays: [],
           activity: state.activityEvents.filter((e) => e.actor_id === userId),
           feedback: state.feedback.filter((f) => f.user_id === userId),
+          feedbackAsks: state.feedbackAsks.filter((f) => f.user_id === userId),
           reportsFiled: state.contentReports.filter(
             (r) => r.reporter_id === userId,
           ),

@@ -385,6 +385,8 @@ export const buildRoutes = ({
   const feedback = createFeedbackService({
     repo: repos.feedback,
     profiles: repos.profiles,
+    addresses: repos.email,
+    notifications: repos.notifications,
     sent: push.afterFeedback,
   });
 
@@ -711,6 +713,7 @@ export const buildRoutes = ({
       provider,
       repo: repos.games,
       progress,
+      feedback,
       emails,
       admin: repos.admin,
       alerts,

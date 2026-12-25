@@ -11,7 +11,12 @@ const API = "http://localhost:3000/api/v1";
 
 const item: AdminFeedback = {
     id: 7,
-    from: { username: "bee", avatarUrl: null, accent: "violet" },
+    from: {
+        username: "bee",
+        avatarUrl: null,
+        accent: "violet",
+        email: "bee@example.com",
+    },
     rating: 2,
     kind: "problem",
     message: "The stars went back to empty",
@@ -62,6 +67,11 @@ describe("FeedbackPage", () => {
         expect(await screen.findByText("4.3")).toBeInTheDocument();
         expect(await screen.findByText(item.message!)).toBeInTheDocument();
         expect(screen.getByText("2/5")).toBeInTheDocument();
+        expect(
+            screen
+                .getByRole("link", { name: "bee@example.com" })
+                .getAttribute("href")
+        ).toMatch(/^mailto:bee@example\.com\?/);
         expect(screen.getByRole("link", { name: "/library" })).toHaveAttribute(
             "href",
             "/library"
@@ -79,15 +89,10 @@ describe("FeedbackPage", () => {
         expect(marked).toEqual([{ id: "7", read: true }]);
     });
 
-    it("asks for one kind, or for what's been read", async () => {
+    it("asks for what's been read", async () => {
         const { asked } = open([item]);
         await screen.findByText(item.message!);
         await userEvent.click(screen.getByRole("radio", { name: "Read" }));
         await waitFor(() => expect(asked.at(-1)).toContain("show=read"));
-        await userEvent.click(
-            screen.getByRole("button", { name: /Filter by kind/ })
-        );
-        await userEvent.click(screen.getByRole("option", { name: "Idea" }));
-        await waitFor(() => expect(asked.at(-1)).toContain("kind=idea"));
     });
 });

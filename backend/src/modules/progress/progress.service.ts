@@ -116,6 +116,13 @@ export type MomentQuery =
   | { kind: "finished"; game: number }
   | { kind: "shelf"; count: number };
 
+/** The key of the period before this one. Three days back is inside it
+ *  whatever the time zone. */
+const keyBefore = (period: Period): string =>
+  periodsFor(new Date(Date.parse(period.start) - 3 * DAY_MS), "UTC")[
+    period.kind
+  ].key;
+
 const zoneOf = (row: ProfileRow) => row.timezone || "UTC";
 
 /** Where a background comes from: a game the member logged, and only a
@@ -275,9 +282,10 @@ export const createProgressService = (
       (await repo.keepDeal(
         userId,
         period.key,
-        dealQuests(userId, period, await dealtFrom(userId, period)).map(
-          (q) => q.key,
-        ),
+        dealQuests(userId, period, {
+          ...(await dealtFrom(userId, period)),
+          last: (await repo.taskDeal(userId, keyBefore(period))) ?? [],
+        }).map((q) => q.key),
       ));
     return { quests: questsOf(keys, swaps), swaps };
   };
@@ -654,7 +662,7 @@ export const createProgressService = (
 
     /**
      * Raises the day's nudges for everyone seen lately: a streak about to go
-     * and a task nearly done near its period's end. Read in one statement,
+     * and tasks with a day left. Read in one statement,
      * decided here with the same rules the progress page uses, and written
      * in one; each is keyed to its period, so running twice raises nothing
      * more.

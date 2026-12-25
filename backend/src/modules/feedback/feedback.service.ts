@@ -12,6 +12,8 @@ import { AppError } from "../../lib/AppError.js";
 import { paginate } from "../../lib/pagination.js";
 import { toAccent } from "../profiles/profiles.mapper.js";
 import type { ProfilesRepository } from "../profiles/profiles.repository.js";
+import type { EmailRepository } from "../email/email.repository.js";
+import type { NotificationsRepository } from "../notifications/notifications.repository.js";
 import type {
   FeedbackRepository,
   FeedbackWithSender,
@@ -19,12 +21,16 @@ import type {
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
-const toFeedback = (row: FeedbackWithSender): AdminFeedback => ({
+const toFeedback = (
+  row: FeedbackWithSender,
+  emails: Map<string, string>,
+): AdminFeedback => ({
   id: row.id,
   from: {
     username: row.profiles.username,
     avatarUrl: row.profiles.avatar_url,
     accent: toAccent(row.profiles.accent),
+    email: emails.get(row.user_id) ?? null,
   },
   rating: row.rating,
   kind: row.kind as FeedbackKind | null,
@@ -37,10 +43,14 @@ const toFeedback = (row: FeedbackWithSender): AdminFeedback => ({
 export const createFeedbackService = ({
   repo,
   profiles,
+  addresses,
+  notifications,
   sent,
 }: {
   repo: FeedbackRepository;
   profiles: Pick<ProfilesRepository, "findById">;
+  addresses: Pick<EmailRepository, "memberEmails">;
+  notifications: Pick<NotificationsRepository, "raiseOnce">;
   /** Tells the admins, after the response. */
   sent: (username: string) => void;
 }) => ({
@@ -71,7 +81,37 @@ export const createFeedbackService = ({
 
   async list(query: AdminFeedbackQuery): Promise<Paginated<AdminFeedback>> {
     const { rows, total } = await repo.list(query);
-    return paginate(rows.map(toFeedback), query, total);
+    const senders = [...new Set(rows.map((r) => r.user_id))];
+    const emails = new Map(
+      senders.length > 0
+        ? (await addresses.memberEmails(senders)).map((m) => [m.id, m.email])
+        : [],
+    );
+    return paginate(
+      rows.map((row) => toFeedback(row, emails)),
+      query,
+      total,
+    );
+  },
+
+  /**
+   * Asks everyone who has reached the point of having a view, once ever.
+   * Raised before it's remembered: a run that stops between the two asks
+   * nobody twice, as the notification is keyed as well.
+   */
+  async ask(now = new Date()): Promise<{ asked: number }> {
+    const userIds = await repo.toAsk(now.toISOString());
+    if (userIds.length === 0) return { asked: 0 };
+    const raised = await notifications.raiseOnce(
+      userIds.map((userId) => ({
+        userId,
+        kind: "feedback_ask" as const,
+        data: {},
+        dedupeKey: "feedback_ask",
+      })),
+    );
+    await repo.markAsked(userIds);
+    return { asked: raised.length };
   },
 
   summary: (): Promise<FeedbackSummary> => repo.summary(),

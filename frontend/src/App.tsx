@@ -11,6 +11,7 @@ import AccountFormHost from "./components/auth/AccountFormHost";
 import ChooseUsername from "./components/onboarding/ChooseUsername";
 import WelcomeGate from "./components/onboarding/WelcomeGate";
 import SetupSheetHost from "./components/journey/SetupSheetHost";
+import FeedbackHost from "./components/feedback/FeedbackHost";
 import ProgressMoments from "./components/progress/ProgressMoments";
 import LazyWrappedReadyToast from "./components/wrapped/LazyWrappedReadyToast";
 import ReferralCapture from "./components/progress/ReferralCapture";
@@ -315,6 +316,7 @@ function App() {
             <ChooseUsername />
             <WelcomeGate />
             <SetupSheetHost />
+            <FeedbackHost />
             <ProgressMoments />
             <LazyWrappedReadyToast />
             <ReferralCapture />

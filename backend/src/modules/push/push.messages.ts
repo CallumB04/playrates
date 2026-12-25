@@ -9,11 +9,9 @@ export const PUSHED: ReadonlySet<NotificationKind> = new Set([
   "community_reply",
   "gift_received",
   "streak_at_risk",
-  "task_nearly_done",
 ]);
 
-export const isReminder = (kind: NotificationKind) =>
-  kind === "streak_at_risk" || kind === "task_nearly_done";
+export const isReminder = (kind: NotificationKind) => kind === "streak_at_risk";
 
 const str = (value: unknown): string | null =>
   typeof value === "string" && value.length > 0 ? value : null;
@@ -93,20 +91,6 @@ export const pushMessage = (
             : "Log, rate, review or post anything to keep it.",
         url: "/progress#streak",
         tag: "streak",
-      };
-    }
-
-    case "task_nearly_done": {
-      const label = str(data.label);
-      const count = num(data.count);
-      const target = num(data.target);
-      const endsAt = str(data.endsAt);
-      if (!label || count === null || target === null || !endsAt) return null;
-      return {
-        title: `Nearly there: ${label}`,
-        body: `${count} of ${target}, ends ${endDay(endsAt, str(data.zone))}.`,
-        url: "/progress",
-        tag: "task",
       };
     }
 

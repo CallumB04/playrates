@@ -137,6 +137,53 @@ describe("sending feedback", () => {
   });
 });
 
+describe("asking for feedback", () => {
+  const SECRET = "test-cron-secret";
+  const run = (app: Express) =>
+    request(app)
+      .get("/api/v1/cron/nudges")
+      .set("Authorization", `Bearer ${SECRET}`);
+
+  it("asks once, ever, even after the notification is cleared out", async () => {
+    const { app, state } = buildTestApp({ seed: seed() });
+    state.feedbackReady = [USER_A];
+    expect((await run(app)).body).toMatchObject({ asked: 1 });
+    const asks = () =>
+      state.notifications.filter((n) => n.kind === "feedback_ask");
+    expect(asks().map((n) => n.user_id)).toEqual([USER_A]);
+
+    state.notifications.length = 0;
+    expect((await run(app)).body).toMatchObject({ asked: 0 });
+    expect(asks()).toEqual([]);
+  });
+
+  it("leaves out someone who has sent some", async () => {
+    const { app, state } = buildTestApp({ seed: seed() });
+    state.feedbackReady = [USER_A];
+    await send(app, { rating: 5 });
+    expect((await run(app)).body).toMatchObject({ asked: 0 });
+  });
+
+  it("stays in the app: no push", async () => {
+    const recorder = createPushRecorder();
+    const { app, state, email } = buildTestApp({
+      seed: seed(),
+      push: recorder.sender,
+    });
+    await request(app)
+      .post("/api/v1/me/push")
+      .set("Authorization", authHeader(USER_A))
+      .send({
+        endpoint: "https://push.example/a",
+        keys: { p256dh: "p256dh-key", auth: "auth-key" },
+      });
+    state.feedbackReady = [USER_A];
+    await run(app);
+    await email.flush();
+    expect(recorder.sent).toEqual([]);
+  });
+});
+
 describe("reading feedback", () => {
   it("is an admin's only, and not there for anyone else", async () => {
     const { app } = buildTestApp({ seed: seed() });
@@ -158,8 +205,9 @@ describe("reading feedback", () => {
       rating: null,
       readAt: null,
     });
+    // Each with the address to write back to.
     expect(first.data[1]).toMatchObject({
-      from: { username: "devuser" },
+      from: { username: "devuser", email: expect.stringContaining("@") },
       rating: 2,
       page: "/library",
     });

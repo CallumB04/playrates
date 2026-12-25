@@ -281,6 +281,25 @@ export const toNotification = (
       return { ...base, kind: "gaming_25_love_milestone", username, milestone };
     }
 
+    case "tasks_ending": {
+      const period = str(row.data.period);
+      const done = num(row.data.done);
+      const total = num(row.data.total);
+      const endsAt = str(row.data.endsAt);
+      if (
+        (period !== "week" && period !== "month") ||
+        done === null ||
+        total === null ||
+        !endsAt
+      ) {
+        return { ...base, kind: "unknown" };
+      }
+      return { ...base, kind: "tasks_ending", period, done, total, endsAt };
+    }
+
+    case "feedback_ask":
+      return { ...base, kind: "feedback_ask" };
+
     case "wrapped_ready": {
       const year = num(row.data.year);
       if (year === null) return { ...base, kind: "unknown" };

@@ -1,17 +1,13 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import {
-    FEEDBACK_KIND_LABELS,
-    FEEDBACK_KINDS,
     type AdminFeedback,
     type FeedbackFilter,
-    type FeedbackKind,
     type FeedbackSummary,
 } from "@playrates/shared";
 import ProfilePicture from "../../../components/ProfilePicture";
 import Button from "../../../components/ui/Button";
 import { cardClass } from "../../../components/ui/cardClass";
-import Dropdown from "../../../components/ui/Dropdown";
 import EmptyPlate, { EmptyNote } from "../../../components/ui/EmptyPlate";
 import { figureClass } from "../../../components/ui/figureClass";
 import Pagination, {
@@ -19,7 +15,6 @@ import Pagination, {
 } from "../../../components/ui/Pagination";
 import SegmentedChoice from "../../../components/ui/SegmentedChoice";
 import { Skeleton, TextSkeleton } from "../../../components/ui/Skeleton";
-import Tag from "../../../components/ui/Tag";
 import { useNotify } from "../../../contexts/NotificationContext";
 import {
     useAdminFeedback,
@@ -153,10 +148,13 @@ const FeedbackRow = ({
                     >
                         {item.from.username}
                     </Link>
-                    {item.kind && (
-                        <Tag tone={item.kind === "problem" ? "live" : "brand"}>
-                            {FEEDBACK_KIND_LABELS[item.kind]}
-                        </Tag>
+                    {item.from.email && (
+                        <a
+                            href={`mailto:${item.from.email}?subject=${encodeURIComponent("Your PlayRates feedback")}`}
+                            className="min-w-0 break-all underline-offset-2 hover:text-content hover:underline"
+                        >
+                            {item.from.email}
+                        </a>
                     )}
                     {item.rating !== null && (
                         <span className="font-mono text-content-secondary tabular-nums">
@@ -201,7 +199,6 @@ const FeedbackRow = ({
 
 const FeedbackPage = () => {
     const [show, setShow] = useState<FeedbackFilter>("unread");
-    const [kind, setKind] = useState<FeedbackKind | "">("");
     const [page, setPage] = useState(1);
     const notify = useNotify();
     const summary = useFeedbackSummary();
@@ -209,7 +206,6 @@ const FeedbackPage = () => {
         show,
         page,
         limit: PER_PAGE,
-        ...(kind && { kind }),
     });
     const mark = useMarkFeedback();
     const pagination = usePagination({
@@ -237,7 +233,7 @@ const FeedbackPage = () => {
                 )
             )}
 
-            <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+            <div className="mb-4">
                 <SegmentedChoice
                     label="Show"
                     value={show}
@@ -250,22 +246,6 @@ const FeedbackPage = () => {
                         { value: "read", label: "Read" },
                         { value: "all", label: "All" },
                     ]}
-                />
-                <Dropdown
-                    aria-label="Filter by kind"
-                    options={[
-                        { value: "", label: "Every kind" },
-                        ...FEEDBACK_KINDS.map((value) => ({
-                            value,
-                            label: FEEDBACK_KIND_LABELS[value],
-                        })),
-                    ]}
-                    value={kind}
-                    onChange={(value: string) => {
-                        setKind(value as FeedbackKind | "");
-                        setPage(1);
-                    }}
-                    className="w-44"
                 />
             </div>
 

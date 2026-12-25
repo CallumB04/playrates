@@ -21,7 +21,6 @@ const sheet = (props: Partial<Parameters<typeof MoreSheet>[0]> = {}) => {
     const on = {
         onClose: vi.fn(),
         onInvite: vi.fn(),
-        onFeedback: vi.fn(),
         onSignIn: vi.fn(),
         onSignUp: vi.fn(),
         onSignOut: vi.fn(),
@@ -41,15 +40,6 @@ describe("MoreSheet", () => {
         );
         expect(on.onClose).toHaveBeenCalled();
         expect(on.onInvite).toHaveBeenCalled();
-    });
-
-    it("shuts itself and hands feedback on", async () => {
-        const on = sheet();
-        await userEvent.click(
-            screen.getByRole("button", { name: "Send feedback" })
-        );
-        expect(on.onClose).toHaveBeenCalled();
-        expect(on.onFeedback).toHaveBeenCalled();
     });
 
     it("offers no invite signed out", () => {

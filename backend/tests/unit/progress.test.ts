@@ -5,7 +5,6 @@ import {
   badgeTokens,
   badgeXp,
   levelFor,
-  nearlyDone,
   periodsFor,
   type Period,
   dealQuests,
@@ -107,12 +106,46 @@ describe("dealQuests", () => {
     expect(share({ list_add: 30 })).toBeGreaterThan(share({ log: 30 }));
   });
 
-  it("keeps one task outside their habits while there is one", () => {
+  it("puts something they do first, then something they don't", () => {
     const habits = { log: 5, rate: 5, list_add: 2, review_short: 1 };
     for (const u of EVERYONE) {
       const dealt = dealQuests(u, week, { habits, facts: SETTLED });
-      expect(dealt.filter((q) => questCount(q, habits) === 0)).toHaveLength(1);
+      expect(questCount(dealt[0]!, habits)).toBeGreaterThan(0);
+      expect(questCount(dealt[1]!, habits)).toBe(0);
     }
+  });
+
+  it("deals one harder task in each three, for anyone", () => {
+    for (const facts of [NO_FACTS, SETTLED, { ...NO_FACTS, newcomer: true }])
+      for (const period of [week, month])
+        for (const u of EVERYONE)
+          expect(
+            dealQuests(u, period, { facts }).map((q) => q.harder ?? false),
+          ).toEqual([false, false, true]);
+  });
+
+  it("never puts two together that count the same thing", () => {
+    for (const facts of [NO_FACTS, SETTLED])
+      for (const period of [week, month])
+        for (const u of EVERYONE) {
+          const sources = dealQuests(u, period, { facts }).flatMap(
+            (q) => q.sources,
+          );
+          expect(new Set(sources).size).toBe(sources.length);
+        }
+  });
+
+  it("deals none of the set before", () => {
+    for (const facts of [NO_FACTS, SETTLED])
+      for (const u of EVERYONE) {
+        const last = keysOf(dealQuests(u, week, { facts }));
+        const next = dealQuests(
+          u,
+          periodsFor(new Date("2026-11-05T12:00:00Z"), "UTC").week,
+          { facts, last },
+        );
+        for (const key of keysOf(next)) expect(last).not.toContain(key);
+      }
   });
 
   const everDealt = (period: Period, facts: TaskFacts) =>
@@ -216,28 +249,25 @@ describe("swapQuest", () => {
 
   it("passes over a task that would be done as it arrives", () => {
     const dealt = questsOf(["w_log1", "w_shelve1", "w_share1"]);
-    const counts = { rate: 9, ending: 9 };
+    const counts = { rate: 9, ending: 9, start: 9 };
+    for (const u of EVERYONE) {
+      const next = swapQuest(u, week, dealt, 0, { counts, facts: SETTLED })!;
+      expect(questCount(next, counts)).toBe(0);
+    }
+  });
+
+  it("passes over one the rest of the set would do on its way", () => {
+    const dealt = questsOf(["w_log1", "w_shelve1", "w_share1"]);
     for (const u of EVERYONE)
       expect(
-        swapQuest(u, week, dealt, 0, { counts, facts: SETTLED })?.key,
-      ).toBe("w_listed1");
+        swapQuest(u, week, dealt, 0, { facts: SETTLED })!.sources,
+      ).not.toContain("reply");
   });
 
   it("swaps an old set's task for another old one", () => {
     const dealt = dealQuests("a", week, { facts: null });
     const next = swapQuest("a", week, dealt, 1, { facts: null })!;
     expect(OLD_QUESTS).toContain(next);
-  });
-});
-
-describe("nearlyDone", () => {
-  it("is one step off, or three quarters there, but never untouched", () => {
-    expect(nearlyDone({ count: 2, target: 3, done: false })).toBe(true);
-    expect(nearlyDone({ count: 1, target: 2, done: false })).toBe(true);
-    expect(nearlyDone({ count: 8, target: 10, done: false })).toBe(true);
-    expect(nearlyDone({ count: 7, target: 10, done: false })).toBe(false);
-    expect(nearlyDone({ count: 0, target: 1, done: false })).toBe(false);
-    expect(nearlyDone({ count: 3, target: 3, done: true })).toBe(false);
   });
 });
 

@@ -604,6 +604,11 @@ export interface FeedbackRow {
   read_at: string | null;
 }
 
+export interface FeedbackAskRow {
+  user_id: string;
+  asked_at: string;
+}
+
 export interface ContentReportRow {
   id: number;
   reporter_id: string | null;

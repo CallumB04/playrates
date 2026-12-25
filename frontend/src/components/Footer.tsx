@@ -1,5 +1,5 @@
 import { Link } from "react-router-dom";
-import { ArrowUp, ArrowUpRight } from "lucide-react";
+import { ArrowUp, ArrowUpRight, MessageSquareHeart } from "lucide-react";
 import { SiGithub } from "@icons-pack/react-simple-icons";
 import {
     BRAND_MOTTO,
@@ -8,9 +8,10 @@ import {
     TIKTOK_URL,
 } from "../constants/brand";
 import { cn } from "../lib/cn";
+import Button from "./ui/Button";
 import Wordmark from "./ui/Wordmark";
 import { useAuth } from "../contexts/AuthContext";
-import { useFeedbackPopup } from "./feedback/useFeedbackPopup";
+import { openFeedback } from "../lib/feedbackBox";
 
 type FooterLink = { label: string } & (
     { to: string; href?: never } | { href: string; to?: never }
@@ -55,22 +56,20 @@ const LINK =
 const SMALL_LINK =
     "inline-flex min-h-11 items-center gap-1.5 text-label text-content-muted lift hover:text-content sm:min-h-0";
 
-/** Under Info, for someone signed in: a box, so not a link. */
-const FeedbackItem = () => {
+/** For someone signed in. It opens a box where the columns are all links to
+ *  pages, so it's a button, on its own under the motto. */
+const FeedbackButton = () => {
     const { user } = useAuth();
-    const feedback = useFeedbackPopup();
     if (!user) return null;
     return (
-        <li>
-            <button
-                type="button"
-                onClick={feedback.open}
-                className={cn(LINK, "cursor-pointer")}
-            >
-                Send feedback
-            </button>
-            {feedback.popup}
-        </li>
+        <Button
+            variant="secondary"
+            size="sm"
+            className="mt-4"
+            onClick={openFeedback}
+        >
+            <MessageSquareHeart size={14} aria-hidden /> Send feedback
+        </Button>
     );
 };
 
@@ -88,6 +87,7 @@ const Footer = () => (
                     <p className="max-w-[32ch] text-body-sm text-content-secondary sm:mt-2 sm:text-body">
                         {BRAND_MOTTO}
                     </p>
+                    <FeedbackButton />
                 </div>
 
                 <nav
@@ -123,7 +123,6 @@ const Footer = () => (
                                         )}
                                     </li>
                                 ))}
-                                {column.heading === "Info" && <FeedbackItem />}
                             </ul>
                         </div>
                     ))}

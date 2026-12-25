@@ -21,6 +21,10 @@ export interface FeedbackRepository {
   setRead(id: number, readAt: string | null): Promise<boolean>;
   unreadCount(): Promise<number>;
   summary(): Promise<FeedbackSummary>;
+  /** Members who have used the site enough to be asked, and haven't been. */
+  toAsk(now: string): Promise<string[]>;
+  /** Remembers they were asked, for good. */
+  markAsked(userIds: string[]): Promise<void>;
 }
 
 export const createFeedbackRepository = (db: Db): FeedbackRepository => ({
@@ -83,5 +87,21 @@ export const createFeedbackRepository = (db: Db): FeedbackRepository => ({
     const { data, error } = await db.rpc("feedback_summary");
     if (error) throw error;
     return data as unknown as FeedbackSummary;
+  },
+
+  async toAsk(now) {
+    const { data, error } = await db.rpc("feedback_ask_members", {
+      p_now: now,
+    });
+    if (error) throw error;
+    return (data ?? []) as string[];
+  },
+
+  async markAsked(userIds) {
+    const { error } = await db.from("feedback_asks").upsert(
+      userIds.map((user_id) => ({ user_id })),
+      { onConflict: "user_id", ignoreDuplicates: true },
+    );
+    if (error) throw error;
   },
 });

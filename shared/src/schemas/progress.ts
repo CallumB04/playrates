@@ -821,8 +821,9 @@ export const NO_FACTS: TaskFacts = {
   newcomer: false,
 };
 
-/** The sources a quest counts: the XP ledger's, and three the ledger has no
- *  row for (`log`, `ending` and `list_add`, see count_task_sources). Each
+/** The sources a quest counts: the XP ledger's, and five the ledger has no
+ *  row for (`log`, `ending`, `list_add`, `start` and `react`, see
+ *  count_task_sources). Each
  *  match in the period is one step, whatever XP it carried. */
 export interface QuestDef {
   key: string;
@@ -831,6 +832,8 @@ export interface QuestDef {
   sources: readonly string[];
   target: number;
   xp: number;
+  /** Takes a bit more doing. One of each three dealt is one of these. */
+  harder?: true;
   /** Who it can be dealt to; anyone without it. */
   suits?: (facts: TaskFacts) => boolean;
   /** Who it should come up less often for. */
@@ -880,7 +883,7 @@ export const QUESTS = [
     period: "week",
     sources: ["list_add"],
     target: 1,
-    xp: 60,
+    xp: 45,
   },
   {
     key: "w_ending2",
@@ -890,6 +893,104 @@ export const QUESTS = [
     target: 2,
     xp: 45,
     suits: (f) => f.unsaid >= 2,
+  },
+  {
+    key: "w_start1",
+    label: "Start a game",
+    period: "week",
+    sources: ["start"],
+    target: 1,
+    xp: 45,
+  },
+  {
+    key: "w_react1",
+    label: "React to someone’s post, review or list",
+    period: "week",
+    sources: ["react"],
+    target: 1,
+    xp: 30,
+  },
+  {
+    key: "w_reply1",
+    label: "Reply to someone in the community",
+    period: "week",
+    sources: ["reply"],
+    target: 1,
+    xp: 45,
+  },
+  {
+    key: "w_log3",
+    label: "Log or update 3 games",
+    period: "week",
+    sources: ["log"],
+    target: 3,
+    xp: 65,
+    harder: true,
+  },
+  {
+    key: "w_rates3",
+    label: "Rate 3 games you’ve played",
+    period: "week",
+    sources: ["rate"],
+    target: 3,
+    xp: 65,
+    harder: true,
+    suits: (f) => f.unrated >= 3,
+  },
+  {
+    key: "w_posts2",
+    label: "Post twice in the community",
+    period: "week",
+    sources: ["thread", "reply"],
+    target: 2,
+    xp: 75,
+    harder: true,
+  },
+  {
+    key: "w_reviews2",
+    label: "Write 2 reviews",
+    period: "week",
+    sources: ["review_short", "review_long"],
+    target: 2,
+    xp: 80,
+    harder: true,
+  },
+  {
+    key: "w_thread1",
+    label: "Start a thread in the community",
+    period: "week",
+    sources: ["thread"],
+    target: 1,
+    xp: 70,
+    harder: true,
+  },
+  {
+    key: "w_listed3",
+    label: "Add 3 games to your lists",
+    period: "week",
+    sources: ["list_add"],
+    target: 3,
+    xp: 60,
+    harder: true,
+  },
+  {
+    key: "w_reacts3",
+    label: "React to 3 posts, reviews or lists",
+    period: "week",
+    sources: ["react"],
+    target: 3,
+    xp: 55,
+    harder: true,
+  },
+  {
+    key: "w_finish1",
+    label: "Finish a game",
+    period: "week",
+    sources: ["finish"],
+    target: 1,
+    xp: 80,
+    harder: true,
+    suits: (f) => f.playing > 0,
   },
   {
     key: "m_finish1",
@@ -945,12 +1046,46 @@ export const QUESTS = [
     suits: (f) => f.unrated >= 2,
   },
   {
+    key: "m_start2",
+    label: "Start 2 games",
+    period: "month",
+    sources: ["start"],
+    target: 2,
+    xp: 125,
+  },
+  {
+    key: "m_listed3",
+    label: "Add 3 games to your lists",
+    period: "month",
+    sources: ["list_add"],
+    target: 3,
+    xp: 125,
+  },
+  {
+    key: "m_reacts3",
+    label: "React to 3 posts, reviews or lists",
+    period: "month",
+    sources: ["react"],
+    target: 3,
+    xp: 100,
+  },
+  {
+    key: "m_ending3",
+    label: "Say how it went for 3 games you’ve played",
+    period: "month",
+    sources: ["ending"],
+    target: 3,
+    xp: 125,
+    suits: (f) => f.unsaid >= 3,
+  },
+  {
     key: "m_upvotes3",
     label: "Get 3 reactions or loves on your reviews, posts or lists",
     period: "month",
     sources: ["review_upvote", "post_upvote", "list_upvote"],
     target: 3,
-    xp: 125,
+    xp: 150,
+    harder: true,
     suits: (f) => f.shared,
   },
   {
@@ -960,6 +1095,7 @@ export const QUESTS = [
     sources: ["friend"],
     target: 1,
     xp: 125,
+    harder: true,
     rarely: (f) => f.friends >= SEVERAL_FRIENDS,
   },
   {
@@ -969,7 +1105,55 @@ export const QUESTS = [
     sources: ["master"],
     target: 1,
     xp: 175,
+    harder: true,
     suits: (f) => f.mastered,
+  },
+  {
+    key: "m_finish2",
+    label: "Finish 2 games",
+    period: "month",
+    sources: ["finish"],
+    target: 2,
+    xp: 200,
+    harder: true,
+    suits: (f) => f.playing >= 2,
+  },
+  {
+    key: "m_reviews2",
+    label: "Write 2 reviews",
+    period: "month",
+    sources: ["review_short", "review_long"],
+    target: 2,
+    xp: 200,
+    harder: true,
+  },
+  {
+    key: "m_posts3",
+    label: "Post 3 times in the community",
+    period: "month",
+    sources: ["thread", "reply"],
+    target: 3,
+    xp: 175,
+    harder: true,
+  },
+  {
+    key: "m_list1",
+    label: "Make a list of 5 games",
+    period: "month",
+    sources: ["list"],
+    target: 1,
+    xp: 175,
+    harder: true,
+  },
+  {
+    key: "m_rate5",
+    label: "Rate 5 games",
+    period: "month",
+    sources: ["rate"],
+    target: 5,
+    xp: 150,
+    harder: true,
+    suits: (f) => f.unrated >= 5,
   },
 ] as const satisfies readonly QuestDef[];
 
@@ -1173,31 +1357,54 @@ const poolFor = (
     (q) => q.period === kind && (!facts || !q.suits || q.suits(facts)),
   );
 
+/** Whether two tasks count the same thing, so doing one does the other. */
+const overlap = (a: QuestDef, b: QuestDef): boolean =>
+  a.sources.some((s) => b.sources.includes(s));
+
 /**
  * This period's tasks for a member: 3 a week, 3 a month, each one they can
- * do. Two lean towards what they've done over the last few weeks and the
- * third is something they haven't, so the set fits them without being only
- * more of the same. Someone who has never rated a game is asked to first.
- * What suits a member changes as they do it, so the set is dealt once and
- * kept (task_deals). Without facts it deals from the old tasks.
+ * do. The first leans towards what they've done over the last few weeks, the
+ * second is something they haven't, and the third takes a bit more doing, so
+ * leans towards what they do too. None counts the same thing as another, and
+ * none was in the set before (`last`) while there's anything else. Someone
+ * who has never rated a game is asked to first. What suits a member changes
+ * as they do it, so the set is dealt once and kept (task_deals). Without
+ * facts it deals from the old tasks.
  */
 export const dealQuests = (
   userId: string,
   period: Period,
-  { habits = {}, facts }: { habits?: SourceCounts; facts: TaskFacts | null },
+  {
+    habits = {},
+    facts,
+    last = [],
+  }: {
+    habits?: SourceCounts;
+    facts: TaskFacts | null;
+    last?: readonly string[];
+  },
 ): QuestDef[] => {
   const pool = poolFor(period.kind, facts);
-  const usual = pool.filter((q) => habitOf(q, habits) > 0);
-  const other = pool.filter((q) => habitOf(q, habits) === 0);
   const dealt: QuestDef[] = [];
   if (facts && facts.rated === 0) {
     const first = pool.find((q) => q.key === "w_rate1");
     if (first) dealt.push(first);
   }
+  const usual = (q: QuestDef) => habitOf(q, habits) > 0;
   for (let slot = dealt.length; slot < 3; slot++) {
-    const left = (list: QuestDef[]) => list.filter((q) => !dealt.includes(q));
-    const [first, second] = slot < 2 ? [usual, other] : [other, usual];
-    const from = left(first).length > 0 ? left(first) : left(second);
+    // What it should be, the most important first: each is let go only when
+    // nothing left can keep it.
+    const wants: ((q: QuestDef) => boolean)[] = [
+      (q) => !dealt.some((d) => overlap(d, q)),
+      (q) => (q.harder ?? false) === (slot === 2),
+      (q) => !last.includes(q.key),
+      (q) => usual(q) === (slot !== 1),
+    ];
+    let from = pool.filter((q) => !dealt.includes(q));
+    for (const want of wants) {
+      const kept = from.filter(want);
+      if (kept.length > 0) from = kept;
+    }
     dealt.push(
       draw(from, `${userId}:${period.key}:${slot}`, habits, facts ?? NO_FACTS)!,
     );
@@ -1245,26 +1452,19 @@ export const swapQuest = (
     (q) => !dealt.some((d) => d.key === q.key),
   );
   const open = fresh.filter((q) => questCount(q, counts) < q.target);
+  // Nor one the rest of the set would do on its way, while there's another.
+  const apart = open.filter(
+    (q) => !dealt.some((d, i) => i !== slot && overlap(d, q)),
+  );
   return (
     draw(
-      open.length > 0 ? open : fresh,
+      [apart, open, fresh].find((list) => list.length > 0) ?? [],
       `${userId}:${period.key}:swap:${slot}`,
       habits,
       facts ?? NO_FACTS,
     ) ?? null
   );
 };
-
-/** A task worth a nudge before its period ends: most of the way there, or
- *  one step off. Never one that hasn't been started. */
-export const nearlyDone = (quest: {
-  count: number;
-  target: number;
-  done: boolean;
-}): boolean =>
-  !quest.done &&
-  quest.count > 0 &&
-  (quest.count >= quest.target - 1 || quest.count >= 0.75 * quest.target);
 
 /* ----------------------------------------------------------------- types */
 

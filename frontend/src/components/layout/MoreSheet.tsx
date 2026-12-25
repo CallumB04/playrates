@@ -4,7 +4,6 @@ import {
     ChevronDown,
     ListChecks,
     LogOut,
-    MessageSquareHeart,
     Moon,
     Settings,
     Shield,
@@ -34,8 +33,6 @@ interface MoreSheetProps {
     onClose: () => void;
     /** Shares your invite. The sheet it opens outlives this one. */
     onInvite: () => void;
-    /** Opens the feedback box, which outlives this too. */
-    onFeedback: () => void;
     onSignIn: () => void;
     onSignUp: () => void;
     onSignOut: () => void;
@@ -56,7 +53,6 @@ const MoreSheet = ({
     setup,
     onClose,
     onInvite,
-    onFeedback,
     onSignIn,
     onSignUp,
     onSignOut,
@@ -233,17 +229,6 @@ const MoreSheet = ({
                     >
                         Invite friends
                         <UserPlus size={16} aria-hidden />
-                    </button>
-                    <button
-                        type="button"
-                        onClick={() => {
-                            onClose();
-                            onFeedback();
-                        }}
-                        className={ACCOUNT_ROW}
-                    >
-                        Send feedback
-                        <MessageSquareHeart size={16} aria-hidden />
                     </button>
                     {user.isAdmin && (
                         <Link
