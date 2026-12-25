@@ -14,16 +14,20 @@ import { fetchPickPool } from "../../api";
 import { queryKeys } from "../../api/queryKeys";
 import { useNotify } from "../../contexts/NotificationContext";
 import { useLogMutations } from "../../hooks/queries/useGameLogs";
+import { usePlatformSystems } from "../../hooks/queries/useGames";
 import { useMyLists } from "../../hooks/queries/useLists";
 import { usePrefersReducedMotion } from "../../hooks/usePrefersReducedMotion";
 import { cn } from "../../lib/cn";
 import { releaseYear, todayIsoDate } from "../../lib/format";
+import { backlogPlatforms, onPlatforms } from "../../lib/pickNext/onPlatforms";
+import { systemOptions } from "../../lib/platformIcons";
 import { pickGame, reelOf } from "../../lib/pickNext/pick";
 import { accentHue, avatarGradient } from "../../lib/profileAccent";
 import CoverGrid from "../game/CoverGrid";
 import GameCover from "../game/GameCover";
 import HypeFlames from "../gamelog/HypeFlames";
 import Button from "../ui/Button";
+import Dropdown from "../ui/Dropdown";
 import Popup from "../ui/Popup";
 import { Skeleton } from "../ui/Skeleton";
 import PickReel from "./PickReel";
@@ -91,7 +95,8 @@ const ListSwatch = ({ colour }: { colour: string | null }) => (
 
 /**
  * Picks a game to play next, in two steps. First what it picks from: the
- * backlog always, and any of the member's lists they add. Then a reel of
+ * backlog always, all of it or only some platforms, and any of the
+ * member's lists they add. Then a reel of
  * those covers spins and stops on one, weighted towards what they're most
  * hyped for, which they can spin again or put on their Playing shelf.
  */
@@ -108,7 +113,19 @@ const PickNextPopup = ({ onClose }: { onClose: () => void }) => {
         queryFn: () => fetchPickPool({ backlog: true, lists: listIds }),
         placeholderData: (previous) => previous,
     });
-    const candidates = pool.data ?? [];
+    const { data: systems } = usePlatformSystems();
+    const [platforms, setPlatforms] = useState<string[]>([]);
+    const candidates = useMemo(
+        () => onPlatforms(pool.data ?? [], platforms),
+        [pool.data, platforms]
+    );
+    const platformOptions = useMemo(() => {
+        const present = backlogPlatforms(pool.data ?? []);
+        return systemOptions(
+            (systems ?? []).filter((s) => present.includes(s.slug)),
+            "All"
+        );
+    }, [pool.data, systems]);
     const added = listIds.flatMap((id) => lists.filter((l) => l.id === id));
 
     const [step, setStep] = useState<Step>({ kind: "setup" });
@@ -127,10 +144,10 @@ const PickNextPopup = ({ onClose }: { onClose: () => void }) => {
     // in the draw.
     const idle = useMemo(
         () =>
-            pool.data?.[0]
-                ? reelOf(pool.data, pool.data[0], LEAD, 0).slice(0, LEAD)
+            candidates[0]
+                ? reelOf(candidates, candidates[0], LEAD, 0).slice(0, LEAD)
                 : [],
-        [pool.data]
+        [candidates]
     );
 
     const spin = () => {
@@ -481,6 +498,18 @@ const PickNextPopup = ({ onClose }: { onClose: () => void }) => {
                         )}
                         <span />
                         {wideCount(from("backlog"))}
+                        {/* "All" and one platform is nothing to choose. */}
+                        {platformOptions.length > 2 && (
+                            <div className="col-span-full mt-2">
+                                <Dropdown
+                                    lead="Platform"
+                                    aria-label="Platform for your backlog"
+                                    options={platformOptions}
+                                    values={platforms}
+                                    onValuesChange={setPlatforms}
+                                />
+                            </div>
+                        )}
                     </li>
                     {added.map((list) => (
                         <li key={list.id} className={ROW}>

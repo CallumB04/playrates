@@ -92,12 +92,22 @@ describe("the games to pick what to play next from", () => {
         game: expect.objectContaining({ id: 1, slug: "hades", title: "Hades" }),
         hype: 5,
         backlogLogId: 2,
+        // Every one of them, so the backlog can be narrowed to a platform.
+        backlogLogs: [
+          expect.objectContaining({ id: 1, hype: 2 }),
+          expect.objectContaining({
+            id: 2,
+            hype: 5,
+            system: expect.any(String),
+          }),
+        ],
         sources: [{ kind: "backlog" }],
       },
       {
         game: expect.objectContaining({ id: 2, title: "Celeste" }),
         hype: null,
         backlogLogId: 3,
+        backlogLogs: [expect.objectContaining({ id: 3, hype: null })],
         sources: [{ kind: "backlog" }],
       },
     ]);

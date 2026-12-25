@@ -181,6 +181,54 @@ describe("PickNextPopup", () => {
         });
     });
 
+    it("narrows the backlog to the platforms ticked, starting from all of it", async () => {
+        api({
+            "": [
+                candidate(1, "Hades", {
+                    backlogLogId: 11,
+                    backlogLogs: [
+                        { id: 11, system: "steam", hype: null },
+                        { id: 12, system: "playstation-5", hype: null },
+                    ],
+                }),
+                candidate(3, "Celeste", {
+                    backlogLogId: 13,
+                    backlogLogs: [{ id: 13, system: "steam", hype: null }],
+                }),
+            ],
+        });
+        server.use(
+            http.get(`${API}/platforms/systems`, () =>
+                HttpResponse.json({
+                    data: [
+                        ["steam", "Steam", "steam"],
+                        ["playstation-5", "PlayStation 5", "playstation"],
+                    ].map(([slug, displayName, platformSlug], i) => ({
+                        slug,
+                        displayName,
+                        platformSlug,
+                        sortOrder: i,
+                    })),
+                })
+            )
+        );
+        const user = userEvent.setup();
+        renderWithProviders(<PickNextPopup onClose={vi.fn()} />);
+        const filter = await screen.findByRole("button", {
+            name: /Platform for your backlog/,
+        });
+        expect(filter).toHaveTextContent("All");
+        expect(await row("Your backlog")).toContain("2 games");
+
+        await user.click(filter);
+        await user.click(screen.getByRole("option", { name: /PlayStation 5/ }));
+        expect(await row("Your backlog")).toContain("1 game");
+        await user.click(screen.getByRole("button", { name: "Spin" }));
+        expect(
+            await screen.findByRole("heading", { name: "Hades" })
+        ).toBeVisible();
+    });
+
     it("takes a list back out", async () => {
         api({ "": [HADES], "7": [HADES, PORTAL] });
         const user = userEvent.setup();
