@@ -416,7 +416,18 @@ export const coverWall = (urls: (string | null)[], top: number): Placed[] => {
   }));
 };
 
-export const WALL_SHADE = {
+/** None over a wall of covers: a fade drawn on the plain ink beside them
+ *  rounds to a slightly different ink in bands, which show as bars. */
+const UNSHADED = {
+  to: "right" as const,
+  stops: [
+    [0, 0],
+    [1, 0],
+  ] as [number, number][],
+};
+
+/** The logo's pattern, fading in from the words. */
+const PATTERN_SHADE = {
   to: "right" as const,
   stops: [
     [0, 1],
@@ -439,9 +450,9 @@ export const renderHubCard = async (
     card.covers.length > 0
       ? {
           wall: coverWall(card.covers.slice(0, 12), HUB_WALL_TOP),
-          shade: WALL_SHADE,
+          shade: UNSHADED,
         }
-      : { pattern: true, shade: WALL_SHADE },
+      : { pattern: true, shade: PATTERN_SHADE },
     fetchImpl,
   );
   return draw(
