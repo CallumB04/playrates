@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { oneLineSize } from "../../src/modules/share/cards.js";
 import request from "supertest";
 import sharp from "sharp";
 import { buildTestApp, USER_A, USER_B } from "../helpers/buildTestApp.js";
@@ -207,6 +208,7 @@ describe("events and community topics", () => {
       title: `Game ${i + 1}`,
       has_sexual_content: i === 0,
       box_art_url: `https://images.igdb.com/igdb/image/upload/t_cover_big_2x/co${i + 1}.jpg`,
+      banner_url: `https://images.igdb.com/igdb/image/upload/t_1080p/sc${i + 1}.jpg`,
     }),
   );
   const show = (event: Parameters<typeof buildEvent>[0] = {}) =>
@@ -223,23 +225,36 @@ describe("events and community topics", () => {
       ),
     });
 
-  it("draws an event with its nominees' covers, an adult game's left out", async () => {
+  it("draws an event with one of its games, never an adult one", async () => {
     offline();
-    const app = show();
-    for (const path of ["event/the-game-awards-2026.jpg", "events.jpg"]) {
-      fetched.length = 0;
-      expect((await card(app, path)).status).toBe(200);
-      expect(fetched.some((url) => url.endsWith("/co2.jpg"))).toBe(true);
-      expect(fetched.some((url) => url.endsWith("/co1.jpg"))).toBe(false);
-    }
+    expect((await card(show(), "event/the-game-awards-2026.jpg")).status).toBe(
+      200,
+    );
+    // Asked for twice, as a picture that doesn't come is.
+    expect(new Set(fetched)).toEqual(
+      new Set(["https://images.igdb.com/igdb/image/upload/t_1080p/sc2.jpg"]),
+    );
   }, 20_000);
+
+  it("draws every event with the latest one's covers, an adult game's left out", async () => {
+    offline();
+    expect((await card(show(), "events.jpg")).status).toBe(200);
+    expect(fetched.some((url) => url.endsWith("/co2.jpg"))).toBe(true);
+    expect(fetched.some((url) => url.endsWith("/co1.jpg"))).toBe(false);
+  }, 20_000);
+
+  it("keeps an event's name to one line, however long it is", () => {
+    expect(oneLineSize("Summer Showcase")).toBe(92);
+    const long = "The Golden Joystick Awards Ceremony 2026";
+    expect(oneLineSize(long) * long.length * 0.6).toBeLessThanOrEqual(1056);
+  });
 
   it("draws no draft, and no event there isn't", async () => {
     offline();
     const app = show({ published_at: null });
-    expect(
-      (await card(app, "event/the-game-awards-2026.jpg")).status,
-    ).toBe(404);
+    expect((await card(app, "event/the-game-awards-2026.jpg")).status).toBe(
+      404,
+    );
     expect((await card(app, "event/nothing.jpg")).status).toBe(404);
     // The page of every event still has one, with no games on it.
     expect((await card(app, "events.jpg")).status).toBe(200);

@@ -65,6 +65,7 @@ import { excerpt, toParagraphs, type PageBody } from "./body.js";
 import type {
   CardGame,
   GameCard,
+  EventCard,
   HubCard,
   ListCard,
   ProfileCard,
@@ -609,12 +610,26 @@ export const createPagesService = (
     ),
   ];
 
+  /** The first of an event's games with wide art, in the page's order. Its
+   *  banner before its cover art, which often has the game's own logo on. */
+  const eventArt = async (event: EventDetail): Promise<string | null> => {
+    const ids = [...new Set(eventGameIds(event))].slice(0, 30);
+    if (ids.length === 0) return null;
+    const rows = await repos.games.findByIds(ids);
+    return (
+      ids
+        .flatMap((id) => rows.find((g) => g.id === id) ?? [])
+        .filter((g) => !g.has_sexual_content)
+        .flatMap((g) => g.banner_url ?? g.cover_url ?? [])[0] ?? null
+    );
+  };
+
   const eventCardOf = async (event: EventDetail) => {
-    const card: HubCard = {
-      eyebrow: formatDay(event.startsAt),
-      heading: event.name,
+    const card: EventCard = {
+      name: event.name,
+      date: formatDay(event.startsAt),
       lead: event.tagline || eventLead(event.about),
-      covers: await wallOf(eventGameIds(event)),
+      art: await eventArt(event),
     };
     return { card, version: cardVersion("event", card) };
   };
@@ -646,8 +661,8 @@ export const createPagesService = (
     rows: { game_id: number | null }[],
   ) => {
     const card: HubCard = {
-      heading: TOPIC_WORDS[topic].name,
-      lead: TOPIC_WORDS[topic].description,
+      heading: "Community",
+      lead: TOPIC_WORDS[topic].picture,
       covers: await wallOf(rows.flatMap((t) => t.game_id ?? [])),
     };
     return { card, version: cardVersion("topic", card) };

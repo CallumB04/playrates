@@ -63,6 +63,8 @@ export interface GroundOptions {
   pattern?: boolean;
   /** How far the art is darkened, 0 to 1. */
   dim?: number;
+  /** Where the art starts from the left, plain ink before it. */
+  artFrom?: number;
   tint?: [number, number, number];
   /** The shading over it: towards the right, or downwards, each stop
    *  an offset (0 to 1) and how much of the ink lies there. */
@@ -158,13 +160,14 @@ export const ground = async (
     ? await fetchPicture(options.art, fetchImpl, "1080p")
     : null;
   if (art) {
+    const left = options.artFrom ?? 0;
     try {
-      base = sharp(
-        await sharp(art.bytes)
-          .resize(size.width, size.height, { fit: "cover" })
-          .modulate({ brightness: 1 - (options.dim ?? 0.5), saturation: 0.9 })
-          .toBuffer(),
-      );
+      const drawn = await sharp(art.bytes)
+        .resize(size.width - left, size.height, { fit: "cover" })
+        .modulate({ brightness: 1 - (options.dim ?? 0.5), saturation: 0.9 })
+        .toBuffer();
+      if (left > 0) layers.push({ input: drawn, left, top: 0 });
+      else base = sharp(drawn);
     } catch {
       // Not a picture after all: the ink stays.
     }
