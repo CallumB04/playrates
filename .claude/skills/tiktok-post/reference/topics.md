@@ -49,6 +49,12 @@ Follow what's popular too, as with GTA 6 at launch. When planning a week,
 check Steam's top sellers and the release calendar for a new game, an
 update, a show or a sale that has people playing one game right now.
 
+**To try** (offer these when planning a week, and take them off once made):
+
+- Kingdom Come: Deliverance, the first game, a couple of times over
+  January 2027. It came up in a comment, and KCD2 already does well (Callum,
+  2026-12-27). Check every tip is about the first game: guides mix the two up.
+
 ### Big releases
 
 A big release changes the plan on the day. Launch logistics (storage,
