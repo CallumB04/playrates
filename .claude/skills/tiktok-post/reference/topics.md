@@ -40,9 +40,14 @@ by 20.8%, against 40.2% for KCD2 never-tells the same week. Don't propose
 them again. A calendar idea (New Year, a sale) has to be about one game.
 
 Most posts go to the games that work: Skyrim, The Witcher 3, Elden Ring and
-KCD2, the medieval and fantasy end. Every so often try a new game with the
-same kind of audience, as with Hogwarts Legacy on 2026-12-30, and see what
-its first days draw before giving it a second post.
+KCD2, the medieval and fantasy end. **At least one post a week is a game we
+haven't done** (Callum, 2026-12-26): mostly the same genres, sometimes
+further out (open world, other RPGs) where the audience may cross over.
+Judge it on its first days before giving it a second post.
+
+Follow what's popular too, as with GTA 6 at launch. When planning a week,
+check Steam's top sellers and the release calendar for a new game, an
+update, a show or a sale that has people playing one game right now.
 
 ### Big releases
 
