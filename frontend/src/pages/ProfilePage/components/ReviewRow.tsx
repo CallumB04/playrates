@@ -43,7 +43,7 @@ const ReviewRow = ({
                         pin && review.rating === null && "pr-10"
                     )}
                 >
-                    <span className="font-display text-[19px] leading-tight font-semibold tracking-[-0.01em] text-content group-hover:text-brand-text sm:text-[20px]">
+                    <span className="font-display text-heading text-content group-hover:text-brand-text">
                         {review.game.title}
                     </span>
                     {review.rating !== null && (
@@ -93,9 +93,11 @@ const ReviewRow = ({
                 }
                 onClick={pin.toggle}
                 className={cn(
-                    // Under the rating, its icon on the rating's right edge.
-                    "absolute -right-2.5 grid size-9 cursor-pointer place-items-center rounded-sm before:absolute before:-inset-1 before:content-['']",
-                    review.rating === null ? "top-4" : "top-13",
+                    // Under the rating with room between, so the square that
+                    // shows on hover never meets it; its icon on the rating's
+                    // right edge.
+                    "absolute -right-2 grid size-8 cursor-pointer place-items-center rounded-sm before:absolute before:-inset-x-1.5 before:top-0 before:-bottom-3 before:content-['']",
+                    review.rating === null ? "top-5" : "top-15",
                     "focus-visible:outline-2 focus-visible:outline-brand",
                     pin.on
                         ? "text-brand-text hover:bg-surface-hover"
