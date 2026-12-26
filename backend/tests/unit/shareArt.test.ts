@@ -174,14 +174,14 @@ describe("ground", () => {
 });
 
 describe("coverWall", () => {
-  it("runs five to a row down the right, off the top as it starts", () => {
+  it("runs four to a row down the right, off the top as it starts", () => {
     const wall = coverWall(
       Array.from({ length: 15 }, () => null),
       -40,
     );
     expect(wall[0]!.top).toBe(-40);
-    expect(wall[5]!.top).toBeGreaterThan(wall[0]!.top);
-    expect(wall[4]!.left + wall[4]!.width).toBeGreaterThan(1200);
+    expect(wall[4]!.top).toBeGreaterThan(wall[0]!.top);
+    expect(wall[3]!.left + wall[3]!.width).toBeGreaterThan(1200);
   });
 });
 

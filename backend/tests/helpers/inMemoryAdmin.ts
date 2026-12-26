@@ -1,8 +1,4 @@
-import {
-  ACTIVITY_GROUPS,
-  ACTIVITY_KINDS,
-  GAME_EVENT_GROUPS,
-} from "@playrates/shared";
+import { ACTIVITY_GROUPS, GAME_EVENT_GROUPS } from "@playrates/shared";
 import type { AdminRepository } from "../../src/modules/admin/admin.repository.js";
 import { announcementKey } from "../../src/modules/admin/admin.repository.js";
 import type { GameEventsRepository } from "../../src/modules/games/gameEvents.repository.js";

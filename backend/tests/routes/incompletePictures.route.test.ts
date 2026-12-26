@@ -16,6 +16,7 @@ const setup = () =>
     seed: {
       ...baseSeed(),
       settings: { "wrapped_published:2026": at },
+      wrappedShares: [{ user_id: USER_A, year: 2026 }],
       profiles: [buildProfile({ avatar_url: "https://example.test/me.jpg" })],
       games: ids.map((id) => buildGame({ id, slug: `game-${id}` })),
       gameLogs: ids.map((id) =>
