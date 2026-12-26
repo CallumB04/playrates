@@ -30,6 +30,7 @@ import { createWrappedReady } from "./modules/wrapped/wrapped.ready.js";
 import { afterLogging } from "./modules/wrapped/afterLogging.js";
 import { createAdminWrappedRouter } from "./modules/wrapped/wrapped.admin.routes.js";
 import {
+  createMyWrappedRouter,
   createUserWrappedRouter,
   createWrappedRouter,
 } from "./modules/wrapped/wrapped.routes.js";
@@ -692,6 +693,10 @@ export const buildRoutes = ({
   router.use(
     "/users/:username/wrapped",
     createUserWrappedRouter({ service: wrapped, optionalAuth }),
+  );
+  router.use(
+    "/me/wrapped",
+    createMyWrappedRouter({ service: wrapped, requireAuth }),
   );
   router.use(
     "/wrapped",

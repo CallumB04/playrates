@@ -20,6 +20,7 @@ export type ErrorCode =
   | "platform_taken"
   | "several_logs"
   | "profile_private"
+  | "wrapped_private"
   | "request_unanswered"
   | "steam_private"
   | "reauthentication_required";

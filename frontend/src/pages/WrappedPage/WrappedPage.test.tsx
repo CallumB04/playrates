@@ -424,6 +424,73 @@ describe("WrappedPage", () => {
         expect(screen.queryByText("24")).not.toBeInTheDocument();
     });
 
+    it("says a year its owner keeps to themself hasn't been shared", async () => {
+        server.use(
+            http.get(`${API}/users/:username/wrapped/:year`, () =>
+                HttpResponse.json(
+                    { error: { code: "wrapped_private", message: "Private" } },
+                    { status: 403 }
+                )
+            )
+        );
+        open();
+        expect(
+            await screen.findByText("tester hasn’t shared their Wrapped")
+        ).toBeInTheDocument();
+    });
+
+    it("keeps the link back until its owner lets others see it, then lets them stop", async () => {
+        const sent: unknown[] = [];
+        server.use(
+            http.get(`${API}/profiles/:username`, () =>
+                HttpResponse.json(buildProfile({ username: "tester" }))
+            ),
+            http.put(`${API}/me/wrapped/2026/sharing`, async ({ request }) => {
+                sent.push(await request.json());
+                return HttpResponse.json({});
+            })
+        );
+        auth.user = buildProfile({ username: "tester" });
+        serve(buildWrapped({ shared: false }));
+        open();
+        await screen.findByRole("region", { name: /^1 of/ });
+        for (let i = 0; i < 9; i += 1) await userEvent.keyboard("{ArrowRight}");
+        const toggle = screen.getByRole("switch", {
+            name: /^Let others see my Wrapped/,
+        });
+        expect(toggle).not.toBeChecked();
+
+        await userEvent.click(screen.getByRole("button", { name: "Share" }));
+        const sheet = await screen.findByRole("dialog");
+        expect(within(sheet).queryByText(/\?ref=tester/)).toBeNull();
+        await userEvent.click(
+            within(sheet).getByRole("button", { name: "Let others see it" })
+        );
+        expect(
+            await within(sheet).findByText(/\?ref=tester/)
+        ).toBeInTheDocument();
+        expect(toggle).toBeChecked();
+        await userEvent.click(
+            within(sheet).getByRole("button", { name: /close/i })
+        );
+        await waitFor(() => expect(sheet).not.toBeInTheDocument());
+
+        await userEvent.click(toggle);
+        await waitFor(() =>
+            expect(sent).toEqual([{ shared: true }, { shared: false }])
+        );
+        expect(toggle).not.toBeChecked();
+    });
+
+    it("has no switch on someone else's", async () => {
+        auth.user = buildProfile({ username: "kai" });
+        serve();
+        open();
+        await screen.findByRole("region", { name: /^1 of/ });
+        for (let i = 0; i < 9; i += 1) await userEvent.keyboard("{ArrowRight}");
+        expect(screen.queryByRole("switch")).not.toBeInTheDocument();
+    });
+
     it("notes that a member opened it, and nothing for a visitor", async () => {
         const uses: unknown[] = [];
         server.use(

@@ -130,6 +130,7 @@ export interface SeedData {
   profiles?: ProfileRow[];
   games?: GameRow[];
   gamePlatforms?: { game_id: number; platform_slug: string }[];
+  wrappedShares?: { user_id: string; year: number }[];
   gameSystems?: { game_id: number; system_slug: string }[];
   gameGenres?: { game_id: number; genre_slug: string }[];
   gameLogs?: GameLogRow[];
@@ -221,6 +222,7 @@ export interface InMemoryState {
   contentReports: ContentReportRow[];
   feedback: FeedbackRow[];
   feedbackAsks: FeedbackAskRow[];
+  wrappedShares: { user_id: string; year: number }[];
   welcomeEvents: { user_id: string; step: string; action: string }[];
   patchNoteDrafts: PatchNoteDraft[];
   /** Who the database would say has used the site enough to ask. */
@@ -359,6 +361,7 @@ export const createInMemoryRepos = (
     contentReports: [...(seed.contentReports ?? [])],
     feedback: [],
     feedbackAsks: [],
+    wrappedShares: [...(seed.wrappedShares ?? [])],
     welcomeEvents: [],
     patchNoteDrafts: [],
     feedbackReady: [],
@@ -804,7 +807,19 @@ export const createInMemoryRepos = (
           joined: 1,
           imported: 0,
           logged: 0,
-          steps: [{ step: "joined", reached: 1, skipped: 0, stopped: 1 }],
+          logged_early: 0,
+          steps: [
+            {
+              step: "joined",
+              reached: 1,
+              skipped: 0,
+              stopped: 1,
+              passed: 1,
+              passed_skipping: 0,
+              nothing_to_ask: 0,
+              by_import: 0,
+            },
+          ],
           stuck: state.profiles.slice(0, 1).map((p) => ({
             id: p.id,
             username: p.username,

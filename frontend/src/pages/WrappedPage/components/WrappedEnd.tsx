@@ -1,11 +1,17 @@
 import { Link } from "react-router-dom";
 import { ArrowRight, Share2 } from "lucide-react";
-import { wrappedPath, wrappedStats, type Wrapped } from "@playrates/shared";
+import {
+    wrappedPath,
+    wrappedStats,
+    type ProfileVisibility,
+    type Wrapped,
+} from "@playrates/shared";
 import { useAuth } from "../../../contexts/AuthContext";
 import { useAccountForm } from "../../../contexts/AccountFormContext";
 import Button from "../../../components/ui/Button";
 import { buttonClass } from "../../../components/ui/buttonClass";
 import GameCover from "../../../components/game/GameCover";
+import Toggle from "../../../components/ui/Toggle";
 import Wordmark from "../../../components/ui/Wordmark";
 import { cn } from "../../../lib/cn";
 import { formatCount, formatRating } from "../../../lib/format";
@@ -16,8 +22,23 @@ interface WrappedEndProps {
     wrapped: Wrapped;
     avatarUrl?: string | null;
     isOwner: boolean;
+    visibility?: ProfileVisibility;
     onShare: () => void;
+    /** Lets others see it, or stops them. */
+    onShared: (shared: boolean) => void;
 }
+
+/** Who can see it, said under the switch. */
+const whoSees = (shared: boolean, visibility?: ProfileVisibility) => {
+    if (visibility === "private")
+        return shared
+            ? "Your profile is private, so it’s still only you"
+            : "Only you can see it";
+    if (!shared) return "Only you can see it";
+    return visibility === "friends"
+        ? "Your friends can see it"
+        : "Anyone can see it";
+};
 
 /** The picture's own pixels (it's 1080 wide) as a share of this card's
  *  width, so every size and gap scales with it. */
@@ -215,7 +236,9 @@ const WrappedEnd = ({
     wrapped: w,
     avatarUrl,
     isOwner,
+    visibility,
     onShare,
+    onShared,
 }: WrappedEndProps) => {
     const { user } = useAuth();
     const { openSignup } = useAccountForm();
@@ -263,6 +286,15 @@ const WrappedEnd = ({
                         </div>
                     ))}
                 </dl>
+                {/* An API older than the switch doesn't say. */}
+                {isOwner && w.shared !== undefined && (
+                    <Toggle
+                        checked={w.shared}
+                        onChange={onShared}
+                        label="Let others see my Wrapped"
+                        detail={whoSees(w.shared, visibility)}
+                    />
+                )}
                 <div className="flex flex-col gap-2.5 sm:w-64">
                     <Button size="touch" onClick={onShare} className="w-full">
                         <Share2 size={16} aria-hidden />

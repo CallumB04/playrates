@@ -949,6 +949,32 @@ isOneToOne: false
                   Relationships: [
                     
                   ]
+                },"gaming_25_asks": {
+                  Row: {
+                    "asked_at": string,"times": number,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "asked_at"?: string,"times"?: number,"user_id": string
+                  }
+                  Update: {
+                    "asked_at"?: string,"times"?: number,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "gaming_25_asks_user_id_fkey"
+      columns: ["user_id"]
+isOneToOne: true
+      referencedRelation: "gaming_25_cards"
+      referencedColumns: ["user_id"]
+    },{
+      foreignKeyName: "gaming_25_asks_user_id_fkey"
+      columns: ["user_id"]
+isOneToOne: true
+      referencedRelation: "gaming_25s"
+      referencedColumns: ["user_id"]
+    }
+                  ]
                 },"gaming_25_loves": {
                   Row: {
                     "created_at": string,"owner_id": string,"user_id": string
@@ -1753,6 +1779,32 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"wrapped_shares": {
+                  Row: {
+                    "shared_at": string,"user_id": string,"year": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "shared_at"?: string,"user_id": string,"year": number
+                  }
+                  Update: {
+                    "shared_at"?: string,"user_id"?: string,"year"?: number
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "wrapped_shares_user_id_fkey"
+      columns: ["user_id"]
+isOneToOne: false
+      referencedRelation: "admin_user_directory"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "wrapped_shares_user_id_fkey"
+      columns: ["user_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"xp_events": {
                   Row: {
                     "created_at": string,"data": NonNullable<Json>,"id": number,"key": string,"source": string,"user_id": string,"xp": number
@@ -2138,11 +2190,6 @@ isOneToOne: false
               "events": number,"kind": string
             }[]
                            },
-"admin_activity_members":
-{ Args: { "p_game": number,"p_since": string,"p_user": string }; Returns: {
-              "kind": string,"members": number
-            }[]
-                           },
 "admin_activity_run_ids":
 { Args: { "p_before": number,"p_game": number,"p_limit": number,"p_of": number,"p_since": string,"p_zone": string }; Returns: {
               "id": number
@@ -2184,7 +2231,7 @@ isOneToOne: false
                            },
 "admin_unanswered_threads":
 { Args: { "p_limit": number,"p_since": string }; Returns: {
-              "author": string,"created_at": string,"id": number,"title": string
+              "author": string,"created_at": string,"id": number,"title": string,"total": number
             }[]
                            },
 "admin_welcome":
@@ -2286,6 +2333,11 @@ isOneToOne: false
                            },
 "database_bytes":
 { Args: Record<PropertyKey, never>; Returns: number
+                           },
+"database_tables":
+{ Args: { "p_limit": number }; Returns: {
+              "bytes": number,"index_bytes": number,"name": string,"row_count": number
+            }[]
                            },
 "email_send_totals":
 { Args: { "p_since": string }; Returns: {
@@ -2568,6 +2620,11 @@ isOneToOne: false
                            },
 "wrapped_logged_on":
 { Args: { "p_created": string,"p_finish": string,"p_start": string,"p_status": string,"p_year": number }; Returns: string
+                           },
+"wrapped_opened_own":
+{ Args: { "p_year": number }; Returns: {
+              "user_id": string
+            }[]
                            },
 "wrapped_played_on":
 { Args: { "p_finish": string,"p_start": string,"p_year": number }; Returns: string

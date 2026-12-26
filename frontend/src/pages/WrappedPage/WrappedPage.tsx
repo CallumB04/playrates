@@ -10,6 +10,7 @@ import { useFriendRelation } from "../../hooks/queries/useFriends";
 import { useWrapped } from "../../hooks/queries/useWrapped";
 import { usePageMeta } from "../../hooks/usePageMeta";
 import PageShell from "../../components/layout/PageShell";
+import EmptyPlate from "../../components/ui/EmptyPlate";
 import LoadFailed from "../../components/ui/LoadFailed";
 import { Skeleton } from "../../components/ui/Skeleton";
 import { buttonClass } from "../../components/ui/buttonClass";
@@ -57,7 +58,15 @@ const WrappedPage = () => {
         );
     }
     if (statusOf(error) === 403) {
-        return <PrivateWrapped username={name} />;
+        return (
+            <PrivateWrapped
+                username={name}
+                unshared={
+                    error instanceof ApiError &&
+                    error.code === "wrapped_private"
+                }
+            />
+        );
     }
 
     const stage = {
@@ -142,8 +151,15 @@ const WrappedPage = () => {
     );
 };
 
-/** Refused for a hidden profile: said as the profile itself says it. */
-const PrivateWrapped = ({ username }: { username: string }) => {
+/** Refused: its owner keeps it to themself, or for a hidden profile, said as
+ *  the profile itself says it. */
+const PrivateWrapped = ({
+    username,
+    unshared,
+}: {
+    username: string;
+    unshared: boolean;
+}) => {
     const { user } = useAuth();
     const { data: profile } = useProfile(username);
     const { relation } = useFriendRelation(profile?.id);
@@ -158,14 +174,23 @@ const PrivateWrapped = ({ username }: { username: string }) => {
                 <ArrowLeft size={16} aria-hidden />
                 Back to {username}’s profile
             </Link>
-            <PrivateProfile
-                username={username}
-                // Refused, so it isn't open to everyone, whatever an older
-                // copy of the profile says.
-                visibility={visibility === "friends" ? "friends" : "private"}
-                signedIn={!!user}
-                relation={relation}
-            />
+            {unshared ? (
+                <EmptyPlate
+                    title={`${username} hasn’t shared their Wrapped`}
+                    body="Only they can see it."
+                />
+            ) : (
+                <PrivateProfile
+                    username={username}
+                    // Refused, so it isn't open to everyone, whatever an older
+                    // copy of the profile says.
+                    visibility={
+                        visibility === "friends" ? "friends" : "private"
+                    }
+                    signedIn={!!user}
+                    relation={relation}
+                />
+            )}
         </PageShell>
     );
 };

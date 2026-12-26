@@ -169,6 +169,8 @@ export const createAccountExportRepository = (
         everything("gaming_25_picks", "category", own("user_id")),
         everything("gaming_25_loves", "owner_id", own("user_id")),
         everything("gaming_25_plays", "game_id", own("user_id")),
+        everything("gaming_25_asks", "asked_at", own("user_id")),
+        everything("wrapped_shares", "year", own("user_id")),
         everything("award_picks", "category_id", own("user_id")),
         everything("showcase_hype", "reveal_id", own("user_id")),
         everything("xp_events", "id", own("user_id")),

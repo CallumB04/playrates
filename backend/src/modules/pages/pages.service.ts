@@ -995,7 +995,7 @@ export const createPagesService = (
     },
 
     /** Someone's year, never indexed. Its figures and picture are shown
-     *  for a profile open to everyone; any other previews as nothing in
+     *  once it's shared, from a profile open to everyone; any other previews as nothing in
      *  particular, so a link doesn't say what the profile keeps to itself. */
     async wrapped(username: string, year: number): Promise<HeadMeta | null> {
       if (!isWrappedYear(year, new Date())) return null;
@@ -1012,7 +1012,8 @@ export const createPagesService = (
         noindex: true,
       };
       const wrapped =
-        toProfileVisibility(profile.profile_visibility) === "everyone"
+        toProfileVisibility(profile.profile_visibility) === "everyone" &&
+        (await repos.wrapped.isShared(profile.id, year))
           ? toWrapped(
               profile.username,
               year,

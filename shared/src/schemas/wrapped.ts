@@ -50,6 +50,10 @@ export const wrappedSeasonAt = (now: Date): number | null => {
   return at !== null && at >= WRAPPED_FIRST_YEAR ? at : null;
 };
 
+/** Whether others may see a year's Wrapped: its owner's switch. */
+export const WrappedSharingSchema = z.object({ shared: z.boolean() });
+export type WrappedSharing = z.infer<typeof WrappedSharingSchema>;
+
 /** A year's Wrapped as the admin panel shows it. The announcement (each
  *  member's bell, then the news email) waits for an admin to publish it, and so does everyone seeing it. */
 export interface AdminWrapped {
@@ -73,6 +77,8 @@ export interface AdminWrappedAudience {
   notified: string[];
   /** Sent the news email. */
   emailed: string[];
+  /** Has opened their own. Absent from an API older than it. */
+  opened?: string[];
 }
 
 /** A year's Wrapped waiting on an admin, for the overview. */
@@ -141,6 +147,9 @@ export interface WrappedPlayed extends WrappedGame {
 }
 
 export interface Wrapped {
+  /** Whether others may see it. Only its owner is told, and an API older
+   *  than the switch says nothing. */
+  shared?: boolean;
   username: string;
   year: number;
   /** Enough games in the year for a story; below it, the rest is empty. */
