@@ -501,7 +501,7 @@ const Shelves = ({
                 const body = (
                     <>
                         {figure ? (
-                            <span className="font-display text-xl leading-none font-semibold tracking-tight text-content tabular-nums sm:text-2xl lg:text-[28px]">
+                            <span className="font-display text-figure-lg text-content tabular-nums">
                                 {figure}
                             </span>
                         ) : (

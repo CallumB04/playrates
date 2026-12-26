@@ -261,7 +261,7 @@ const GlobalSearch = ({ variant = "bar", onClose }: GlobalSearchProps) => {
                 />
             ) : (
                 !isOverlay && (
-                    <kbd className="rounded-xs border border-subtle px-1.5 font-mono text-[10px] text-content-muted">
+                    <kbd className="rounded-xs border border-subtle px-1.5 font-mono text-stamp text-content-muted">
                         /
                     </kbd>
                 )

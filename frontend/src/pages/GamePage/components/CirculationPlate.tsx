@@ -128,7 +128,7 @@ const CirculationPlate = ({
 
     return (
         <section className={cardClass("p-5 sm:p-6", { padding: "none" })}>
-            <h2 className="font-display text-base font-semibold text-content">
+            <h2 className="font-display text-heading text-content">
                 {/* People, not logs: each counts once, by their furthest
                     log, so the shares sum to the whole. */}
                 {formatCount(logCount)} {plural(logCount, "player")}

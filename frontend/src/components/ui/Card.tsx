@@ -29,10 +29,7 @@ export const CardHeader = ({
     ...props
 }: HTMLAttributes<HTMLHeadingElement>) => (
     <h2
-        className={cn(
-            "font-display text-[17px] leading-tight font-semibold text-content",
-            className
-        )}
+        className={cn("font-display text-heading text-content", className)}
         {...props}
     />
 );

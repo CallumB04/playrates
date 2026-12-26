@@ -9,10 +9,10 @@ const BASE =
     "active:scale-[0.97] disabled:active:scale-100 aria-disabled:active:scale-100";
 
 const SIZES = {
-    sm: "min-h-9 px-3 text-[12.5px]",
+    sm: "min-h-9 px-3 text-label",
     /** 44px on a phone, tightening to 40 where there's a pointer. */
     md: "min-h-11 px-4 text-body-sm sm:min-h-10",
-    lg: "min-h-12 px-6 text-[14.5px]",
+    lg: "min-h-12 px-6 text-base",
     /** The mobile sheet's 48px floor. */
     touch: "min-h-12 px-5 text-sm",
     /** A square for an icon alone, 48px on a phone and 44 with a pointer. */

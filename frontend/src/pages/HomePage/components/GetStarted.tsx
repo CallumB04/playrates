@@ -23,7 +23,7 @@ const Mark = ({ done }: { done: boolean }) =>
             />
         </span>
     ) : (
-        <span className="self-start rounded-xs bg-action px-1 py-px text-[9px] font-semibold tracking-wide text-action-ink uppercase sm:px-1.5 sm:py-0.5 sm:text-[10px]">
+        <span className="self-start rounded-xs bg-action px-1 py-px text-stamp font-semibold tracking-wide text-action-ink uppercase sm:px-1.5 sm:py-0.5 sm:text-[10px]">
             Next
         </span>
     );
@@ -120,7 +120,7 @@ const GetStarted = () => {
                             <span className="mt-auto flex flex-col gap-0.5 text-left">
                                 <span
                                     className={cn(
-                                        "line-clamp-2 text-xs leading-tight font-medium sm:text-[13px]",
+                                        "line-clamp-2 text-label leading-tight font-medium",
                                         step.done
                                             ? "text-content-on-media/70"
                                             : "text-content-on-media"

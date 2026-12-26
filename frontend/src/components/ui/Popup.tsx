@@ -168,8 +168,8 @@ const Frame = ({
                             className={cn(
                                 "mt-0.5 font-display leading-tight",
                                 art
-                                    ? "text-[24px] sm:text-[32px]"
-                                    : "text-[22px] sm:text-[26px]",
+                                    ? "text-2xl sm:text-3xl"
+                                    : "text-section sm:text-2xl",
                                 tone === "danger"
                                     ? "text-danger"
                                     : "text-content"

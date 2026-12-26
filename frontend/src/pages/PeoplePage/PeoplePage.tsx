@@ -1,4 +1,5 @@
 import { Link } from "react-router-dom";
+import { Search } from "lucide-react";
 import ProfilePicture from "../../components/ProfilePicture";
 import PresenceDot from "../../components/ui/PresenceDot";
 import { cn } from "../../lib/cn";
@@ -11,7 +12,7 @@ import FriendProfile from "../../components/FriendProfile";
 import Button from "../../components/ui/Button";
 import { cardClass } from "../../components/ui/cardClass";
 import { EmptyNote } from "../../components/ui/EmptyPlate";
-import { Input } from "../../components/ui/Input";
+import { SearchInput } from "../../components/ui/Input";
 import LoadFailed from "../../components/ui/LoadFailed";
 import PageHeader from "../../components/ui/PageHeader";
 import { TextSkeleton } from "../../components/ui/Skeleton";
@@ -126,7 +127,7 @@ const PersonLink = ({ user, reason, games = [] }: Person) => {
                     {user.online && <PresenceDot online />}
                 </span>
                 <span className="min-w-0 flex-1">
-                    <span className="block truncate font-display text-[17px] font-semibold text-content group-hover:text-brand-text">
+                    <span className="block truncate font-display text-name text-content group-hover:text-brand-text">
                         {user.username}
                     </span>
                     <span className="block text-body-sm text-content-secondary">
@@ -215,9 +216,7 @@ const Section = ({
     children: ReactNode;
 }) => (
     <section className="flex flex-col gap-3">
-        <h2 className="font-display text-[20px] leading-tight font-semibold tracking-[-0.015em] text-content sm:text-[24px]">
-            {title}
-        </h2>
+        <h2 className="font-display text-section text-content">{title}</h2>
         {children}
     </section>
 );
@@ -266,21 +265,26 @@ const PeoplePage = () => {
         <>
             <PageHeader title="People" />
             <div className="flex flex-col gap-10">
-                <label className="flex flex-col gap-2 sm:max-w-md">
-                    <span className="text-label text-content-secondary">
-                        Search by username
-                    </span>
-                    <Input
-                        type="search"
-                        value={term}
-                        onChange={(event) => setTerm(event.target.value)}
-                        placeholder="Username"
-                        autoComplete="off"
-                        maxLength={200}
-                        aria-describedby={
-                            term.trim().length === 1 ? hintId : undefined
-                        }
-                    />
+                <div className="flex flex-col gap-2">
+                    <div className="relative">
+                        <Search
+                            size={18}
+                            aria-hidden
+                            className="pointer-events-none absolute top-1/2 left-4 -translate-y-1/2 text-content-muted"
+                        />
+                        <SearchInput
+                            value={term}
+                            onChange={(event) => setTerm(event.target.value)}
+                            placeholder="Search by username"
+                            aria-label="Search by username"
+                            autoComplete="off"
+                            maxLength={200}
+                            aria-describedby={
+                                term.trim().length === 1 ? hintId : undefined
+                            }
+                            className="min-h-13 pl-11.5! text-body"
+                        />
+                    </div>
                     {term.trim().length === 1 && (
                         <span
                             id={hintId}
@@ -289,7 +293,7 @@ const PeoplePage = () => {
                             Type two letters or more to search.
                         </span>
                     )}
-                </label>
+                </div>
 
                 {search.length >= 2 ? (
                     <Results term={search} />

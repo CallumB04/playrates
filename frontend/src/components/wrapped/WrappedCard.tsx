@@ -6,6 +6,7 @@ import { cardClass } from "../ui/cardClass";
 import { useWrapped } from "../../hooks/queries/useWrapped";
 import { useCycle } from "../../hooks/useCycle";
 import ArtBackdrop from "../game/ArtBackdrop";
+import Wordmark from "../ui/Wordmark";
 
 interface WrappedCardProps {
     username: string;
@@ -43,21 +44,23 @@ const WrappedCard = ({
     return (
         <Link
             to={wrappedPath(username, year)}
+            aria-label={`${isOwner ? "Your" : `${username}’s`} PlayRates Wrapped ${year}`}
             className={cardClass(
-                "group relative isolate flex items-center gap-3.5 overflow-hidden px-4 py-4 lift hover:-translate-y-px focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand sm:gap-5 sm:px-5",
+                "group relative isolate flex items-center gap-3.5 overflow-hidden px-4 py-5 lift hover:-translate-y-px focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand sm:gap-5 sm:px-5",
                 { padding: "none" }
             )}
         >
             {/* The year's games behind it, one fading into the next, as
                 the story itself is lit. */}
             <ArtBackdrop url={arts[at]} fade="banner" slow />
-            <img
-                src="/favicon.svg"
-                alt=""
-                className="size-12 shrink-0 rounded-[23%] shadow-plate sm:size-14"
-            />
-            <span className="min-w-0 flex-1 font-display text-lg leading-tight font-semibold tracking-[-0.02em] text-balance text-content sm:text-xl">
-                {isOwner ? "Your" : `${username}’s`} PlayRates Wrapped {year}
+            {/* One line, and the size of the space rather than the screen:
+                it's a full row on home and a side column on a profile. */}
+            <span className="@container min-w-0 flex-1">
+                <span className="flex items-center gap-2 font-display text-[clamp(1rem,7.4cqw,1.5rem)] leading-none font-semibold tracking-[-0.02em] whitespace-nowrap text-content">
+                    {/* Its letters the size of the words, on their baseline. */}
+                    <Wordmark className="h-[1.1em] translate-y-[0.07em]" />
+                    <span>Wrapped {year}</span>
+                </span>
             </span>
             {feature ? (
                 <span

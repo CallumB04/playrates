@@ -183,7 +183,7 @@ const AboutCard = ({ profile, owner }: AboutCardProps) => {
             )}
 
             {lines.length > 0 && (
-                <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-5 gap-y-2 text-[15px]">
+                <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-5 gap-y-2 text-body leading-normal">
                     {lines.map(({ key, label, value, note, live }) => (
                         /* `contents` so each line's cells sit in the one grid:
                            the labels share a column however long they run. */

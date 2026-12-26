@@ -66,7 +66,7 @@ const GameDetails = ({ facts }: { facts: GameFacts }) => {
         >
             <h2
                 id="game-details"
-                className="font-display text-[19px] leading-tight font-semibold tracking-[-0.01em] text-content sm:text-[20px]"
+                className="font-display text-heading text-content"
             >
                 Details
             </h2>
@@ -78,7 +78,7 @@ const GameDetails = ({ facts }: { facts: GameFacts }) => {
                             <dt>
                                 <Label>Released</Label>
                             </dt>
-                            <dd className="text-[15px] font-medium text-content">
+                            <dd className="text-body leading-normal font-medium text-content">
                                 {released}
                             </dd>
                         </div>
@@ -88,7 +88,7 @@ const GameDetails = ({ facts }: { facts: GameFacts }) => {
                             <dt>
                                 <Label>Rated</Label>
                             </dt>
-                            <dd className="text-[15px] font-medium text-content">
+                            <dd className="text-body leading-normal font-medium text-content">
                                 {rated}
                             </dd>
                         </div>
@@ -108,7 +108,7 @@ const GameDetails = ({ facts }: { facts: GameFacts }) => {
             {consoles.length > 0 && (
                 <div className="flex flex-col gap-1">
                     <Label>Consoles</Label>
-                    <ul className="flex flex-wrap gap-x-4 gap-y-3 text-[15px]">
+                    <ul className="flex flex-wrap gap-x-4 gap-y-3 text-body leading-normal">
                         {consoles.map(({ slug, name, platform }) => (
                             <li key={slug}>
                                 <Link
@@ -133,7 +133,7 @@ const GameDetails = ({ facts }: { facts: GameFacts }) => {
             )}
 
             {(developers.length > 0 || publishers.length > 0) && (
-                <p className="flex flex-col gap-1.5 text-[15px] text-content-secondary">
+                <p className="flex flex-col gap-1.5 text-body leading-normal text-content-secondary">
                     {developers.length > 0 && (
                         <span>
                             By{" "}

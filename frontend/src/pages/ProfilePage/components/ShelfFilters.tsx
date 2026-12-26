@@ -334,7 +334,7 @@ const ShelfFilters = ({
                         <div className="mb-4 flex items-center justify-between">
                             <h2
                                 id={titleId}
-                                className="font-display text-base font-semibold text-content"
+                                className="font-display text-name text-content"
                             >
                                 Filters
                             </h2>

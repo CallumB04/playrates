@@ -67,7 +67,7 @@ const SignedOutHero = ({ siteStats, covers, onStart }: SignedOutHeroProps) => {
                     />
                 </h1>
 
-                <p className="mt-4 max-w-[48ch] text-body leading-relaxed text-content-secondary sm:text-[17px]">
+                <p className="mt-4 max-w-[48ch] text-body leading-relaxed text-content-secondary sm:text-lg">
                     <span className="text-content">{BRAND_MOTTO}.</span>{" "}
                     {BRAND_PITCH_TEXT}
                 </p>

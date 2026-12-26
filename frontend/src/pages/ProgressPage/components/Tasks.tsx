@@ -43,9 +43,7 @@ const TaskGroup = ({
 }) => (
     <section>
         <h3 className="flex items-baseline justify-between gap-3">
-            <span className="font-display text-[17px] font-semibold text-content">
-                {title}
-            </span>
+            <span className="font-display text-name text-content">{title}</span>
             <span className="font-mono text-label text-content-muted">
                 {days} {plural(days, "day")} left
             </span>
@@ -84,14 +82,14 @@ const TaskRow = ({
                 {to ? (
                     <Link
                         to={to}
-                        className="block font-display text-[16px] leading-snug font-medium text-content before:absolute before:inset-0 before:content-[''] hover:underline sm:truncate"
+                        className="block font-display text-name font-medium text-content before:absolute before:inset-0 before:content-[''] hover:underline sm:truncate"
                     >
                         {q.label}
                     </Link>
                 ) : (
                     <span
                         className={cn(
-                            "block font-display text-[16px] leading-snug font-medium text-content sm:truncate",
+                            "block font-display text-name font-medium text-content sm:truncate",
                             q.done && "text-content-muted line-through"
                         )}
                     >

@@ -72,7 +72,7 @@ interface BadgesViewProps {
 
 /** Every badge, by category. Visitors see what's held, and how many members
  *  share it; the owner also sees how far along each one is, and picks the
- *  ones pinned beside their level from the card at the top. */
+ *  ones pinned to their profile from the card at the top. */
 const BadgesView = ({ username, isOwner }: BadgesViewProps) => {
     const { data, isLoading } = usePlayerBadges(username);
     const { data: progress } = useProgress();
@@ -133,14 +133,14 @@ const BadgesView = ({ username, isOwner }: BadgesViewProps) => {
                     aria-label="Pinned badges"
                     className={cardClass(
                         cn(
-                            "flex flex-col gap-3 sm:flex-row sm:items-center sm:gap-5",
+                            "flex flex-wrap items-center gap-x-4 gap-y-5 sm:flex-nowrap sm:gap-x-10",
                             picking && "border-brand/50"
                         )
                     )}
                 >
-                    <div className="min-w-0 sm:w-52">
-                        <h2 className="font-display text-[17px] leading-tight font-semibold text-content">
-                            Pinned beside your level
+                    <div className="min-w-0 flex-1 sm:flex-none">
+                        <h2 className="font-display text-heading text-content">
+                            Pinned to my profile
                         </h2>
                         {picking && (
                             <p className="mt-1 text-label text-content-muted">
@@ -148,7 +148,7 @@ const BadgesView = ({ username, isOwner }: BadgesViewProps) => {
                             </p>
                         )}
                     </div>
-                    <ul className="flex flex-wrap items-center gap-2">
+                    <ul className="order-1 flex w-full flex-wrap items-center gap-4 sm:order-none sm:w-auto sm:gap-3">
                         {Array.from({ length: slots }, (_, i) => {
                             const key = showcase[i];
                             const def = key ? badgeDef(key) : undefined;
@@ -190,7 +190,12 @@ const BadgesView = ({ username, isOwner }: BadgesViewProps) => {
                             onClose={() => setBuyingSlot(false)}
                         />
                     )}
-                    <div className="flex gap-2 sm:ml-auto">
+                    <div
+                        className={cn(
+                            "flex gap-2 sm:ml-auto",
+                            picking && "max-sm:order-2 max-sm:w-full"
+                        )}
+                    >
                         {picking ? (
                             <>
                                 <Button
@@ -218,7 +223,7 @@ const BadgesView = ({ username, isOwner }: BadgesViewProps) => {
                                 variant="secondary"
                                 size="sm"
                                 onClick={() => setPicking(data.showcase)}
-                                className="w-full max-sm:min-h-11 sm:w-auto"
+                                className="max-sm:min-h-11"
                             >
                                 <Pencil size={14} aria-hidden />
                                 Edit
@@ -234,7 +239,7 @@ const BadgesView = ({ username, isOwner }: BadgesViewProps) => {
             >
                 <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
                     <p className="text-body text-content-secondary">
-                        <span className="font-display text-[44px] leading-none font-bold text-content tabular-nums">
+                        <span className="font-display text-figure text-content tabular-nums">
                             {data.held.length}
                         </span>{" "}
                         of {ALL_TIERS} badges
@@ -252,7 +257,7 @@ const BadgesView = ({ username, isOwner }: BadgesViewProps) => {
                                         `metal-${METALS[metal - 1]}`
                                     )}
                                 />
-                                <dd className="font-mono text-[15px] font-semibold text-content tabular-nums">
+                                <dd className="font-mono text-body-sm font-semibold text-content tabular-nums">
                                     {count}
                                 </dd>
                                 <dt className="text-body-sm text-content-muted">
@@ -285,7 +290,7 @@ const BadgesView = ({ username, isOwner }: BadgesViewProps) => {
                                 key={category}
                                 className="mb-8 break-inside-avoid"
                             >
-                                <h3 className="mb-1.5 font-display text-[19px] leading-tight font-semibold tracking-[-0.01em] text-content sm:text-[20px]">
+                                <h3 className="mb-1.5 font-display text-heading text-content">
                                     {CATEGORY_LABELS[category]}
                                 </h3>
                                 <ul>
@@ -383,7 +388,7 @@ const BadgeRow = ({
                 <span className="flex items-baseline gap-2">
                     <span
                         className={cn(
-                            "truncate font-display text-[17px] leading-tight font-semibold",
+                            "truncate font-display text-name",
                             held ? "text-content" : "text-content-secondary"
                         )}
                     >

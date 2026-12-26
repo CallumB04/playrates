@@ -46,7 +46,7 @@ const MostLovedGaming25s = () => {
                                 />
                             )}
                             <span className="min-w-0 flex-1">
-                                <span className="block truncate font-display text-[15px] leading-snug font-semibold text-content">
+                                <span className="block truncate font-display text-body-sm font-semibold text-content">
                                     {grid.owner.username}’s Gaming 25
                                 </span>
                                 <span className="block truncate text-label text-content-muted">

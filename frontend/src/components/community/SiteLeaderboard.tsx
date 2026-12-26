@@ -36,7 +36,7 @@ const NOBODY: Record<LeaderboardPeriod, string> = {
 const Rank = ({ rank }: { rank: number }) => (
     <span
         className={cn(
-            "w-6 shrink-0 font-mono text-label tabular-nums",
+            "w-5 shrink-0 font-mono text-label tabular-nums",
             rank === 1 ? "font-semibold text-brand-text" : "text-content-muted"
         )}
     >
@@ -53,12 +53,12 @@ const Xp = ({ xp }: { xp: number }) => (
 /** Someone whose profile you can't open: their place, and nothing to
  *  follow to them. */
 const HiddenRow = ({ row }: { row: HiddenLeaderboardRow }) => (
-    <div className="flex items-center gap-2.5 px-3 py-2">
+    <div className="flex items-center gap-2.5 px-3 py-1.5">
         <Rank rank={row.rank} />
         <span className="grid size-9 shrink-0 place-items-center rounded-full bg-surface-sunken text-content-muted">
             <Lock size={14} aria-hidden />
         </span>
-        <span className="min-w-0 flex-1 truncate text-[15px] font-medium text-content-muted">
+        <span className="min-w-0 flex-1 truncate text-body-sm font-medium text-content-muted">
             Private player
         </span>
         <Xp xp={row.xp} />
@@ -69,7 +69,7 @@ const Row = ({ row }: { row: LeaderboardRow }) => (
     <Link
         to={profilePath(row.username)}
         className={cn(
-            "flex items-center gap-2.5 rounded-sm px-3 py-2 lift focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand",
+            "flex items-center gap-2.5 rounded-sm px-3 py-1.5 lift focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand",
             row.isYou ? "bg-brand-subtle" : "hover:bg-surface-hover"
         )}
     >
@@ -85,7 +85,7 @@ const Row = ({ row }: { row: LeaderboardRow }) => (
         </AvatarFrame>
         <span
             className={cn(
-                "min-w-0 flex-1 truncate font-display text-[15px] font-semibold",
+                "min-w-0 flex-1 truncate font-display text-body-sm font-semibold",
                 row.isYou ? "text-brand-text" : "text-content"
             )}
         >

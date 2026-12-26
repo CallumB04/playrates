@@ -81,7 +81,7 @@ const ShopPage = () => {
                 trail={shopTrail()}
                 actions={
                     <span
-                        className="inline-flex items-center gap-2 font-mono text-[28px] leading-none font-bold text-content tabular-nums sm:text-[34px]"
+                        className="inline-flex items-center gap-2 font-mono text-2xl leading-none font-bold text-content tabular-nums sm:text-3xl"
                         aria-label={`${formatCount(shop.tokens)} tokens`}
                     >
                         <TokenCoin className="size-6 sm:size-7" />

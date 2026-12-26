@@ -50,7 +50,9 @@ const PinnedLists = ({ username, ids, isOwner }: PinnedListsProps) => {
 
 const Title = () => (
     <span className="inline-flex items-center gap-2">
-        <Pin size={15} aria-hidden className="text-brand-text" />
+        {/* Centred on the small letters, which is where the eye puts
+            the middle of the line. */}
+        <Pin size={16} aria-hidden className="translate-y-px text-brand-text" />
         Pinned lists
     </span>
 );

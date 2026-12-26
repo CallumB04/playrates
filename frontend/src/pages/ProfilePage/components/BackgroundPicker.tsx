@@ -544,7 +544,7 @@ const GameButton = ({
             {title}
         </span>
         {note && (
-            <span className="-mt-1 text-[11px] text-content-muted">{note}</span>
+            <span className="-mt-1 text-stamp text-content-muted">{note}</span>
         )}
     </button>
 );

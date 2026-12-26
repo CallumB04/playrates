@@ -19,7 +19,7 @@ interface StatusBadgeProps {
 }
 
 const SIZE: Record<StatusBadgeSize, string> = {
-    stamp: "gap-1.5 text-[10px] font-semibold",
+    stamp: "gap-1.5 text-stamp font-semibold",
     base: "gap-1.5 text-xs",
 };
 

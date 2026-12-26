@@ -5,8 +5,8 @@ import { formatWeekdayTime, plural } from "../../lib/format";
 import { useNow } from "./useNow";
 
 const NUMBER = {
-    md: "text-[22px] sm:text-[26px]",
-    lg: "text-[24px] sm:text-[34px]",
+    md: "text-xl sm:text-2xl",
+    lg: "text-2xl sm:text-4xl",
 } as const;
 
 /**
@@ -97,7 +97,7 @@ const Countdown = ({
                     >
                         {String(unit.value).padStart(2, "0")}
                     </span>
-                    <span className="mt-1.5 text-[11px] leading-none text-content-muted">
+                    <span className="mt-1.5 text-label-sm leading-none text-content-muted">
                         {unit.label}
                     </span>
                 </span>

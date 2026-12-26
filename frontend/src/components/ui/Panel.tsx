@@ -40,7 +40,7 @@ const Panel = ({
         >
             <h2
                 className={cn(
-                    "font-display text-[19px] leading-tight font-semibold tracking-[-0.01em] sm:text-[20px]",
+                    "font-display text-heading",
                     accent ? "text-brand-text" : "text-content"
                 )}
             >

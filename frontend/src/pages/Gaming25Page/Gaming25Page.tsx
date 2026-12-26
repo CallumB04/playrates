@@ -115,7 +115,7 @@ const LoadedGaming25 = ({ grid }: { grid: Gaming25 }) => {
                             </Link>
                             ’s
                         </p>
-                        <h1 className="font-display text-[26px] leading-tight font-semibold text-content sm:text-[34px]">
+                        <h1 className="font-display text-2xl leading-tight font-semibold text-content sm:text-3xl">
                             Gaming 25
                         </h1>
                         <p className="mt-0.5 font-mono text-label-sm text-content-muted">
@@ -232,7 +232,7 @@ const MakeYourOwn = ({
             <Grid3x3 size={20} />
         </span>
         <div className="min-w-0 flex-1">
-            <h2 className="font-display text-base font-semibold text-content">
+            <h2 className="font-display text-name text-content">
                 Make your own Gaming 25
             </h2>
             <p className="text-body-sm text-content-secondary">

@@ -12,7 +12,7 @@ interface LedgerRowProps {
 
 const SIZE = {
     sm: { row: "py-1.5", label: "text-xs", value: "text-figure-sm" },
-    base: { row: "py-2", label: "text-body-sm", value: "text-[12.5px]" },
+    base: { row: "py-2", label: "text-body-sm", value: "text-label" },
 } as const;
 
 /**

@@ -213,7 +213,7 @@ const CommunityPage = () => {
                                 rel="noreferrer noopener"
                                 className={buttonClass(
                                     "secondary",
-                                    "w-full sm:w-auto"
+                                    "w-full whitespace-nowrap max-sm:px-2! sm:w-auto"
                                 )}
                             >
                                 <SiDiscord size={16} aria-hidden />

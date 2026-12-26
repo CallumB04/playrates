@@ -33,7 +33,7 @@ const PastEventTile = ({ event }: { event: EventSummary }) => (
                 )}
             </span>
             <span className="flex flex-col gap-0.5">
-                <h3 className="font-display text-base leading-snug font-semibold text-content">
+                <h3 className="font-display text-name text-content">
                     {event.name}
                 </h3>
                 <time

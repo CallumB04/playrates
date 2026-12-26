@@ -45,7 +45,7 @@ const StepFrame = ({
                 id={titleId}
                 // Focused on each new step, so a screen reader hears it.
                 tabIndex={-1}
-                className="font-display text-[22px] leading-tight text-content outline-none sm:text-[26px]"
+                className="font-display text-section leading-tight text-content outline-none sm:text-2xl sm:leading-tight"
             >
                 {title}
             </h2>

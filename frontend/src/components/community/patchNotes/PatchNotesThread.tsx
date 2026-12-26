@@ -114,7 +114,7 @@ const PatchRow = ({
                 <h3
                     className={cn(
                         "font-display font-semibold text-content tabular-nums",
-                        fresh ? "text-[22px] leading-tight" : "text-base"
+                        fresh ? "text-section leading-tight" : "text-base"
                     )}
                 >
                     <button
@@ -253,7 +253,7 @@ const ReleaseChapter = ({
                     className:
                         patches.length > 0 ? undefined : "max-lg:scroll-mt-60",
                     header: major.patchNote && (
-                        <h2 className="font-display text-[24px] leading-tight font-semibold tracking-[-0.02em] text-content sm:text-[32px]">
+                        <h2 className="font-display text-2xl leading-tight font-semibold tracking-[-0.02em] text-content sm:text-3xl">
                             <span className={name ? "sr-only" : undefined}>
                                 {version}{" "}
                             </span>
@@ -352,7 +352,7 @@ const PatchNotesThread = ({
 
             {writing && (
                 <section className={cardClass("flex flex-col gap-3")}>
-                    <h2 className="font-display text-base font-semibold text-content">
+                    <h2 className="font-display text-name text-content">
                         New patch notes
                     </h2>
                     <PatchNoteEditor

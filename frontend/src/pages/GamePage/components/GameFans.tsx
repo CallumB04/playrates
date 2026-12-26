@@ -34,11 +34,14 @@ const GameFans = ({ gameId }: { gameId: number }) => {
                                 link={false}
                             />
                             <span className="flex flex-col">
-                                <span className="font-display text-[17px] leading-tight font-semibold text-content">
+                                <span className="font-display text-name text-content">
                                     {user.username}
                                 </span>
                                 <span className="font-mono text-body-sm text-brand-text">
-                                    {formatRating(rating)}/10
+                                    {formatRating(rating)}
+                                    <span className="text-content-muted">
+                                        /10
+                                    </span>
                                 </span>
                             </span>
                         </Link>

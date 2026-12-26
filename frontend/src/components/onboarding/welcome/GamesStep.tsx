@@ -37,7 +37,7 @@ type Shelf = "played" | "playing";
 // The choices on a cover by finger. Whole class names, so the stylesheet
 // keeps them; dark in both themes, over the dimmed art.
 const OPTION =
-    "flex h-7 w-full cursor-pointer items-center justify-center gap-1 rounded-xs border bg-surface-media/80 text-[11px] leading-none font-semibold transition-colors";
+    "flex h-7 w-full cursor-pointer items-center justify-center gap-1 rounded-xs border bg-surface-media/80 text-stamp leading-none font-semibold transition-colors";
 const CHOSEN: Record<Shelf, string> = {
     played: cn("border-brand", STATUS_PRESENTATION.played.onMediaTone),
     playing: cn(
@@ -169,7 +169,7 @@ const CoverPick = ({
                                 <span
                                     aria-hidden
                                     className={cn(
-                                        "pointer-events-none absolute inset-x-1.5 bottom-1.5 flex h-6 items-center justify-center gap-1 rounded-xs border bg-surface-media/85 text-[11px] leading-none font-semibold",
+                                        "pointer-events-none absolute inset-x-1.5 bottom-1.5 flex h-6 items-center justify-center gap-1 rounded-xs border bg-surface-media/85 text-stamp leading-none font-semibold",
                                         CHOSEN.playing
                                     )}
                                 >
@@ -205,7 +205,7 @@ const CoverPick = ({
                                                         : onPlaying
                                                 }
                                                 className={cn(
-                                                    "flex h-6 flex-1 cursor-pointer items-center justify-center rounded-xs text-[11px] leading-none font-semibold transition-colors",
+                                                    "flex h-6 flex-1 cursor-pointer items-center justify-center rounded-xs text-stamp leading-none font-semibold transition-colors",
                                                     chosen
                                                         ? option === "playing"
                                                             ? "bg-status-playing text-content-on-solid"

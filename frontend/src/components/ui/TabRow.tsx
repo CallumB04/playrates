@@ -164,7 +164,7 @@ export const TabCount = ({
 }) => (
     <span
         className={cn(
-            "grid h-5 min-w-5 place-items-center rounded-xs px-1.5 font-mono text-[11px] tabular-nums transition-colors",
+            "grid h-5 min-w-5 place-items-center rounded-xs px-1.5 font-mono text-stamp tabular-nums transition-colors",
             active
                 ? "bg-brand-subtle text-brand-text"
                 : "bg-surface-sunken text-content-muted"

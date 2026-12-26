@@ -50,6 +50,12 @@ must work; `/admin/design` renders the component library. Dark stays the
 default even when the system asks for light: it's what the site is built
 for (decided in December 2026; don't propose following the system).
 
+One type scale, in `styles/theme.css`, so pages match: `text-title` for the
+page, `text-section` for its sections, `text-heading` for a card or panel,
+`text-name` for the thing a row is about, then body 16, body-sm 14, label 13,
+label-sm 12. Say more with weight and colour before reaching for a size of
+its own; a `text-[…px]` is for art and heroes only.
+
 The logo is `ui/Wordmark` (the name with the ring as its P) or `/favicon.svg`
 as a tile; never type the name beside the mark. In the name the P takes the
 letters' colour with a gold dot, never purple, which reads as "layRates" when

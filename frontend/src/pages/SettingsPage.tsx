@@ -101,9 +101,9 @@ interface SettingProps {
 
 const Title = ({ label, help }: Omit<SettingProps, "children">) => (
     <div className="min-w-0">
-        <p className="text-body-sm font-medium text-content">{label}</p>
+        <p className="text-body font-medium text-content">{label}</p>
         {help && (
-            <p className="mt-0.5 text-label text-content-muted sm:text-label-sm">
+            <p className="mt-0.5 text-label text-content-muted">
                 {help}
             </p>
         )}
@@ -154,7 +154,7 @@ const Group = ({
 }) => (
     <section className="py-7 first:pt-0 last:pb-0">
         {title && (
-            <h2 className="mb-4 font-display text-[19px] leading-tight font-semibold tracking-[-0.01em] text-content sm:text-[21px]">
+            <h2 className="mb-4 font-display text-section text-content">
                 {title}
             </h2>
         )}
@@ -386,11 +386,10 @@ const SettingsPage = () => {
     const panels: Record<string, ReactNode> = {
         account: (
             <>
-                <Group>
+                <Group title="Profile">
                     <Setting
                         wide
-                        label="Profile"
-                        help="Your picture, bio, About details, socials and look."
+                        label="Picture, bio, socials and look"
                     >
                         <Link
                             to={editProfileHref}
@@ -461,7 +460,7 @@ const SettingsPage = () => {
 
         privacy: (
             <>
-                <Group>
+                <Group title="Your profile">
                     <Setting
                         wide
                         label="Who can see your profile"
@@ -595,7 +594,7 @@ const SettingsPage = () => {
 
         emails: (
             <>
-                <Group>
+                <Group title="Emails">
                     <Setting
                         label="Emails from PlayRates"
                         help="Account emails always send: confirming your email, password resets and security notices."
@@ -681,7 +680,7 @@ const SettingsPage = () => {
 
         content: (
             <>
-            <Group>
+            <Group title="Content">
                 <Setting label="Show sexually explicit games">
                     <Toggle
                         checked={showSexual}
@@ -733,7 +732,7 @@ const SettingsPage = () => {
 
         "your-data": (
             <>
-                <Group>
+                <Group title="Your data">
                     <Setting
                         wide
                         label="Download your data"

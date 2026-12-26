@@ -53,7 +53,7 @@ const PlatformMarks = ({
                 );
             })}
             {rest > 0 && (
-                <span className="font-mono text-[10px] leading-none">
+                <span className="font-mono text-stamp leading-none">
                     +{rest}
                 </span>
             )}

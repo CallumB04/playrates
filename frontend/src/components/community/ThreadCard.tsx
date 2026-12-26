@@ -56,7 +56,7 @@ const ThreadCard = ({
                         {subjectLabel(thread.subject)}
                     </span>
                 )}
-                <span className="line-clamp-2 font-display text-[15px] leading-snug font-semibold text-content group-hover:text-brand-text sm:text-[1.0625rem]">
+                <span className="line-clamp-2 font-display text-name text-content group-hover:text-brand-text">
                     {thread.title}
                 </span>
 

@@ -28,13 +28,13 @@ const Streak = ({ data }: { data: Progress }) => {
                     )}
                     aria-hidden
                 />
-                <span className="font-display text-[36px] leading-none font-bold text-content tabular-nums">
+                <span className="font-display text-3xl leading-none font-bold text-content tabular-nums">
                     {streak.weeks}
                 </span>
                 <span className="text-body text-content-secondary">
                     {plural(streak.weeks, "week")}
                 </span>
-                <span className="ml-auto font-mono text-label-sm text-content-muted">
+                <span className="ml-auto text-label text-content-muted">
                     Best {streak.best} {plural(streak.best, "week")}
                 </span>
             </div>
@@ -53,7 +53,7 @@ const Streak = ({ data }: { data: Progress }) => {
                                 key={`${m.label}${i}`}
                                 className="flex min-w-0 flex-1 flex-col gap-[3px]"
                             >
-                                <span className="mb-0.5 h-2.5 truncate text-center text-[9px] leading-none text-content-muted">
+                                <span className="mb-0.5 h-2.5 truncate text-center text-[10px] leading-none text-content-muted">
                                     {/* A month cut short at the start has no
                                         room for its name. */}
                                     {m.weeks.length >= 3 ? m.label : ""}
@@ -68,7 +68,7 @@ const Streak = ({ data }: { data: Progress }) => {
                             </div>
                         ))}
                     </div>
-                    <ul className="mt-2.5 flex flex-col gap-1 text-label-sm text-content-muted">
+                    <ul className="mt-2.5 flex flex-col gap-1.5 text-label text-content-secondary">
                         <li className="flex items-center gap-1.5">
                             <WeekCell state="active" swatch />
                             Played
@@ -102,13 +102,13 @@ const Streak = ({ data }: { data: Progress }) => {
                         <span className="block text-body-sm font-semibold text-content">
                             {streak.freeShield ? "Shield ready" : "Shield used"}
                         </span>
-                        <span className="block text-label-sm text-content-muted">
+                        <span className="block text-label text-content-secondary">
                             {streak.freeShield
                                 ? "Covers a missed week"
                                 : `Back on ${back}`}
                         </span>
                         {streak.spareShields > 0 && (
-                            <span className="block text-label-sm text-content-muted">
+                            <span className="block text-label text-content-secondary">
                                 +{streak.spareShields} spare
                             </span>
                         )}

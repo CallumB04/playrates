@@ -511,8 +511,17 @@
     --container-measure: 52ch; /* ~65 rendered characters in Geist */
 
     /* Type scale. Readex Pro displays, Geist sets prose, Geist Mono carries
-       every figure, label and stamp. One class per step; the
-       family is chosen alongside it. */
+       every figure. One class per step; the family is chosen alongside it.
+
+       hero, display, title   the page's own name
+       section                a heading on the page
+       heading                a card's title
+       name                   the thing a row is about: a game, a person
+       body, body-sm          reading, and everything in a compact row
+       label, label-sm        what a figure is, when it happened
+       stamp                  on a cover, where nothing bigger fits
+
+       Weight and colour carry the rest, so nothing sits between steps. */
     --text-hero: clamp(1.75rem, 7.5vw, 4.75rem); /* 28 → 76 */
     --text-hero--line-height: 0.98;
     --text-hero--letter-spacing: -0.035em;
@@ -528,16 +537,26 @@
     --text-title--letter-spacing: -0.025em;
     --text-title--font-weight: 600;
 
-    --text-section: clamp(1.0625rem, 2.5vw, 1.375rem); /* 17 → 22 */
-    --text-section--line-height: 1.15;
+    --text-section: clamp(1.25rem, 2.5vw, 1.375rem); /* 20 → 22 */
+    --text-section--line-height: 1.2;
     --text-section--letter-spacing: -0.015em;
     --text-section--font-weight: 600;
 
-    --text-body: 0.96875rem; /* 15.5 */
-    --text-body--line-height: 1.66;
+    --text-heading: 1.125rem; /* 18 */
+    --text-heading--line-height: 1.25;
+    --text-heading--letter-spacing: -0.01em;
+    --text-heading--font-weight: 600;
+
+    --text-name: 1rem; /* 16 */
+    --text-name--line-height: 1.35;
+    --text-name--letter-spacing: -0.005em;
+    --text-name--font-weight: 600;
+
+    --text-body: 1rem; /* 16 */
+    --text-body--line-height: 1.6;
     --text-body--font-weight: 400;
 
-    --text-body-sm: 0.84375rem; /* 13.5 */
+    --text-body-sm: 0.875rem; /* 14 */
     --text-body-sm--line-height: 1.5;
     --text-body-sm--font-weight: 500;
 
@@ -551,26 +570,26 @@
     --text-figure-lg--letter-spacing: -0.02em;
     --text-figure-lg--font-weight: 600;
 
-    --text-figure-row: 1.1875rem; /* 19 */
+    --text-figure-row: 1.125rem; /* 18 */
     --text-figure-row--line-height: 1;
     --text-figure-row--letter-spacing: -0.02em;
     --text-figure-row--font-weight: 600;
 
-    --text-figure-sm: 0.78125rem; /* 12.5 — the tile rating */
+    --text-figure-sm: 0.8125rem; /* 13, the tile rating */
     --text-figure-sm--line-height: 1;
     --text-figure-sm--font-weight: 600;
 
     /* Labels are sentence-case sans now, so they need size and weight to
        register rather than letterspaced caps. */
-    --text-label: 0.75rem; /* 12 */
+    --text-label: 0.8125rem; /* 13 */
     --text-label--line-height: 1.4;
     --text-label--font-weight: 500;
 
-    --text-label-sm: 0.6875rem; /* 11 */
+    --text-label-sm: 0.75rem; /* 12 */
     --text-label-sm--line-height: 1.4;
     --text-label-sm--font-weight: 500;
 
-    --text-stamp: 0.625rem; /* 10 */
+    --text-stamp: 0.6875rem; /* 11 */
     --text-stamp--line-height: 1.2;
     --text-stamp--font-weight: 500;
 

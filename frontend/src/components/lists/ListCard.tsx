@@ -52,7 +52,7 @@ const ListCard = ({
                     ))}
                 </span>
                 <span className="flex flex-1 flex-col gap-1.5 p-4">
-                    <span className="line-clamp-2 font-display text-[19px] leading-snug font-semibold text-content group-hover:text-brand-text">
+                    <span className="line-clamp-2 font-display text-heading text-content group-hover:text-brand-text">
                         {list.name}
                     </span>
                     {list.description && (

@@ -82,7 +82,7 @@ const Choice = ({
     >
         {children}
         {caption && (
-            <span className="text-[10px] leading-none text-content-muted">
+            <span className="text-stamp leading-none text-content-muted">
                 {caption}
             </span>
         )}

@@ -234,7 +234,7 @@ const LoadedList = ({ list }: { list: GameListDetail }) => {
                                 )
                             )}
                         </div>
-                        <h1 className="mt-1 font-display text-[22px] leading-tight font-semibold text-balance break-words text-content sm:text-[30px]">
+                        <h1 className="mt-1 font-display text-2xl leading-tight font-semibold text-balance break-words text-content sm:text-3xl">
                             {list.name}
                         </h1>
                         {/* Each part whole: a line never ends "updated 1"

@@ -8,10 +8,9 @@ import { formatMessageCount, relativeTime } from "../../lib/format";
 import { cn } from "../../lib/cn";
 import { threadPath } from "./paths";
 
-const HEADING =
-    "px-3 pt-3.5 pb-2.5 font-display text-[17px] leading-tight font-semibold text-content";
+const HEADING = "px-3 pt-3.5 pb-2.5 font-display text-heading text-content";
 const ROW =
-    "flex gap-3 rounded-sm px-3 py-2 lift hover:bg-surface-hover " +
+    "flex rounded-sm px-3 py-2 lift hover:bg-surface-hover " +
     "focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand";
 
 /**
@@ -45,25 +44,25 @@ const CommunityPulse = ({
                             <li key={game.id}>
                                 <Link
                                     to={`/community?game=${game.id}`}
-                                    className={cn(ROW, "items-center")}
+                                    className={cn(ROW, "items-center gap-2.5")}
                                 >
                                     <span
                                         aria-label={`Number ${i + 1}`}
                                         className={cn(
-                                            "w-5 shrink-0 font-mono text-label-sm tabular-nums",
+                                            "w-3 shrink-0 font-mono text-label tabular-nums",
                                             i === 0
                                                 ? "font-semibold text-brand-text"
                                                 : "text-content-muted"
                                         )}
                                     >
-                                        #{i + 1}
+                                        {i + 1}
                                     </span>
                                     <GameCover
                                         coverUrl={game.coverUrl}
                                         title={game.title}
-                                        className="aspect-3/4 w-9 shrink-0 overflow-hidden rounded-xs"
+                                        className="aspect-3/4 w-8 shrink-0 overflow-hidden rounded-xs"
                                     />
-                                    <span className="line-clamp-2 min-w-0 flex-1 font-display text-[15px] leading-snug font-semibold text-content">
+                                    <span className="min-w-0 flex-1 truncate font-display text-body-sm font-semibold text-content">
                                         {game.title}
                                     </span>
                                     <span
@@ -92,7 +91,7 @@ const CommunityPulse = ({
                             <li key={reply.id}>
                                 <Link
                                     to={`${threadPath(reply.threadId)}#message-${reply.id}`}
-                                    className={ROW}
+                                    className={cn(ROW, "gap-3")}
                                 >
                                     <span className="shrink-0 [&>*]:size-9">
                                         <ProfilePicture
@@ -107,7 +106,7 @@ const CommunityPulse = ({
                                     </span>
                                     <span className="min-w-0 flex-1">
                                         <span className="flex items-baseline gap-2 text-label-sm">
-                                            <span className="truncate font-display text-[15px] leading-snug font-semibold text-content">
+                                            <span className="truncate font-display text-body-sm font-semibold text-content">
                                                 {reply.author?.username ??
                                                     "Deleted account"}
                                             </span>

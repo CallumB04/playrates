@@ -37,7 +37,7 @@ const FriendRow = ({
             </span>
             <span className="min-w-0 flex-1">
                 <span className="flex items-baseline gap-2.5">
-                    <span className="truncate font-display text-[17px] font-semibold text-content">
+                    <span className="truncate font-display text-name text-content">
                         {friend.username}
                     </span>
                     {friend.online && (

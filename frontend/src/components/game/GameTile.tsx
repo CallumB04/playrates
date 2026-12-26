@@ -321,7 +321,7 @@ const GameTile = ({
                                                         void action.onSelect()
                                                     }
                                                     className={cn(
-                                                        "w-full cursor-pointer rounded-sm border px-2 py-1.5 text-[11px] font-medium lift",
+                                                        "w-full cursor-pointer rounded-sm border px-2 py-1.5 text-stamp font-medium lift",
                                                         "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-content-on-media",
                                                         ACTION_TONE[
                                                             action.tone ??
@@ -379,7 +379,7 @@ const GameTile = ({
                                                         void quickAdd(action)
                                                     }
                                                     className={cn(
-                                                        "flex min-w-0 items-center justify-center gap-1.5 overflow-hidden rounded-sm border py-1.5 text-[11px] font-medium whitespace-nowrap",
+                                                        "flex min-w-0 items-center justify-center gap-1.5 overflow-hidden rounded-sm border py-1.5 text-stamp font-medium whitespace-nowrap",
                                                         "transition-[flex-grow,opacity,background-color,border-color,color,padding] duration-300 ease-[var(--ease-glide)]",
                                                         "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-content-on-media",
                                                         // The others give their room to the one pressed.
@@ -444,7 +444,7 @@ const GameTile = ({
                         // The link says it, with the meta.
                         aria-hidden
                         className={cn(
-                            "line-clamp-2 text-[13px] leading-tight font-medium text-content-on-media",
+                            "line-clamp-2 text-label leading-tight font-medium text-content-on-media",
                             !shortTitle && "sm:line-clamp-3"
                         )}
                     >
@@ -455,7 +455,7 @@ const GameTile = ({
                         // off rather than cut to "Your…".
                         <span
                             aria-hidden
-                            className="mt-1 flex h-[1lh] flex-wrap gap-x-1 overflow-hidden text-[10px] text-content-on-media/70"
+                            className="mt-1 flex h-[1lh] flex-wrap gap-x-1 overflow-hidden text-stamp text-content-on-media/70"
                         >
                             {meta.split(" · ").map((part, i) => (
                                 <span key={i} className="whitespace-nowrap">

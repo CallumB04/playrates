@@ -227,7 +227,7 @@ const LogDetails = ({
                                         }
                                         className="w-22"
                                     />
-                                    <span className="font-mono text-[13px] text-content-muted">
+                                    <span className="font-mono text-label text-content-muted">
                                         of
                                     </span>
                                     <NumberInput

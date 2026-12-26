@@ -146,7 +146,7 @@ const AboutPrivacy = ({
         <div className="flex flex-col gap-4">
             {filled.length > 1 && (
                 <div className="flex items-center justify-between gap-3 rounded-md bg-surface-sunken/60 py-1.5 pr-1.5 pl-3">
-                    <span className="text-body-sm font-medium text-content">
+                    <span className="text-body font-medium text-content">
                         All of them
                     </span>
                     <PrivacyDropdown

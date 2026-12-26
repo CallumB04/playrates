@@ -22,7 +22,7 @@ const EventTile = ({ event }: { event: EventSummary }) => {
                 <PosterLogo logo={event.logo} className="top-5 left-5 h-9" />
                 <span className="flex flex-col gap-4 p-5">
                     <span className="flex min-w-0 flex-col gap-3">
-                        <h3 className="font-display text-[24px] leading-tight font-semibold tracking-[-0.02em] text-balance text-content">
+                        <h3 className="font-display text-2xl leading-tight font-semibold tracking-[-0.02em] text-balance text-content">
                             {event.name}
                         </h3>
                         <span className="flex flex-wrap items-center gap-x-5 gap-y-2">

@@ -39,9 +39,7 @@ const LookSection = ({
     children: ReactNode;
 }) => (
     <section id={id} className="scroll-mt-24">
-        <h3 className="font-display text-[16px] font-semibold text-content">
-            {title}
-        </h3>
+        <h3 className="font-display text-name text-content">{title}</h3>
         {note && <p className="text-label-sm text-content-muted">{note}</p>}
         <div className="mt-2">{children}</div>
     </section>
@@ -160,7 +158,7 @@ const Look = ({ data }: { data: Progress }) => {
                                     })}
                                     on={look.nameFont === f.key}
                                 >
-                                    <span className="grid h-9 place-items-center text-[20px] text-content">
+                                    <span className="grid h-9 place-items-center text-xl text-content">
                                         <NameText font={f.key}>Aa</NameText>
                                     </span>
                                 </LookTile>
@@ -182,7 +180,7 @@ const Look = ({ data }: { data: Progress }) => {
                                     })}
                                     on={look.nameColour === c.key}
                                 >
-                                    <span className="grid h-9 place-items-center font-display text-[20px] font-bold text-content">
+                                    <span className="grid h-9 place-items-center font-display text-xl font-bold text-content">
                                         <NameText colour={c.key}>Aa</NameText>
                                     </span>
                                 </LookTile>

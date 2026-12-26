@@ -13,12 +13,6 @@ import { formatCount } from "../../../lib/format";
 import { profilePath } from "../../../lib/profilePaths";
 import { topWithYou } from "../lib/topWithYou";
 
-const BOARD_LABELS: Record<LeaderboardPeriod, string> = {
-    week: "XP this week",
-    month: "XP this month",
-    all: "XP all time",
-};
-
 const FriendsLeaderboard = () => {
     const [period, setPeriod] = useState<LeaderboardPeriod>("week");
     const { data: rows, isLoading } = useLeaderboard(period);
@@ -53,10 +47,6 @@ const FriendsLeaderboard = () => {
                 </div>
             ) : (
                 <>
-                    <p className="flex justify-between px-3 pb-1 text-label-sm text-content-muted">
-                        <span>Ranked by XP earned</span>
-                        <span>{BOARD_LABELS[period]}</span>
-                    </p>
                     <ol>
                         {shown.map((r) => (
                             <li key={r.username}>
@@ -89,7 +79,7 @@ const FriendsLeaderboard = () => {
                                             link={false}
                                         />
                                     </AvatarFrame>
-                                    <span className="min-w-0 flex-1 truncate font-display text-[15px] font-semibold text-content">
+                                    <span className="min-w-0 flex-1 truncate font-display text-body-sm font-semibold text-content">
                                         {r.isYou ? (
                                             "You"
                                         ) : (

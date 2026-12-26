@@ -81,7 +81,7 @@ const PatchNotesCard = ({
                         <Megaphone size={18} aria-hidden />
                     </span>
                     <span className="min-w-0">
-                        <span className="block font-display text-base font-semibold text-content">
+                        <span className="block font-display text-name text-content">
                             PlayRates patch notes
                         </span>
                     </span>

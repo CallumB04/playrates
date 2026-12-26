@@ -38,8 +38,8 @@ const Stop = ({
                 >
                     <span
                         className={cn(
-                            "font-display text-[24px] leading-tight font-semibold tracking-[-0.02em] text-content sm:text-[28px]",
-                            "min-[89rem]:block min-[89rem]:text-[17px] min-[89rem]:tracking-[-0.01em]"
+                            "font-display text-section text-content",
+                            "min-[89rem]:block min-[89rem]:text-lg min-[89rem]:tracking-[-0.01em]"
                         )}
                     >
                         {name}

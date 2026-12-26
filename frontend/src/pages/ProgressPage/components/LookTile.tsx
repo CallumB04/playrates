@@ -42,21 +42,21 @@ const LookTile = ({
         >
             {children}
         </span>
-        <span className="line-clamp-1 text-[11px] text-content-secondary">
+        <span className="line-clamp-1 text-stamp text-content-secondary">
             {label}
         </span>
         {lock ? (
-            <span className="inline-flex items-center gap-0.5 text-[10px] whitespace-nowrap text-content-muted">
+            <span className="inline-flex items-center gap-0.5 text-stamp whitespace-nowrap text-content-muted">
                 <Lock size={9} aria-hidden />
                 {lock}
             </span>
         ) : price !== undefined ? (
-            <span className="inline-flex items-center gap-1 font-mono text-[11px] font-semibold text-content">
+            <span className="inline-flex items-center gap-1 font-mono text-stamp font-semibold text-content">
                 <TokenCoin className="size-3" />
                 {formatCount(price)}
             </span>
         ) : on ? (
-            <span className="text-[10px] font-medium text-brand-text">
+            <span className="text-stamp font-medium text-brand-text">
                 Active
             </span>
         ) : (

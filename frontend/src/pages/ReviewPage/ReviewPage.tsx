@@ -105,7 +105,7 @@ const ReviewPage = () => {
     const status = reviewStatus(review);
     const { name: platformName, Icon: PlatformIcon } = playedOn(review);
     const plainBody = (
-        <p className="max-w-[68ch] text-body leading-relaxed wrap-break-word whitespace-pre-line text-content sm:text-[17px]">
+        <p className="max-w-[68ch] text-body leading-relaxed wrap-break-word whitespace-pre-line text-content">
             {review.body}
         </p>
     );
@@ -144,7 +144,7 @@ const ReviewPage = () => {
                         <span className="text-label text-content-muted">
                             A review of
                         </span>
-                        <h1 className="font-display text-[24px] leading-tight text-content sm:text-title">
+                        <h1 className="font-display text-2xl leading-tight text-content sm:text-title">
                             <Link
                                 to={`/game/${review.game.id}`}
                                 className="hover:underline"
@@ -226,7 +226,7 @@ const ReviewPage = () => {
                                 <Suspense fallback={plainBody}>
                                     <RichTextView
                                         doc={review.richBody}
-                                        className="max-w-[68ch] leading-relaxed wrap-break-word text-content sm:text-[17px]"
+                                        className="max-w-[68ch] leading-relaxed wrap-break-word text-content"
                                     />
                                 </Suspense>
                             ) : (
