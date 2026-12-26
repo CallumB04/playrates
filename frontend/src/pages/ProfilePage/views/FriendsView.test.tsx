@@ -1,5 +1,5 @@
 import { beforeAll, describe, expect, it, vi } from "vitest";
-import { screen } from "@testing-library/react";
+import { screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { buildFriendEdge, buildProfile } from "../../../test/msw/handlers";
 import { renderWithProviders } from "../../../test/renderWithProviders";
@@ -57,5 +57,32 @@ describe("FriendsView", () => {
         expect(
             screen.queryByRole("button", { name: "Invite friends" })
         ).toBeNull();
+    });
+
+    it("shows a few of the requests you've sent, and the rest on a press", async () => {
+        const sent = ["ana", "bee", "cal", "dot", "eve"].map((username) =>
+            buildFriendEdge({
+                status: "request-sent",
+                user: { ...buildFriendEdge().user, id: username, username },
+            })
+        );
+        renderWithProviders(
+            <FriendsView edges={sent} isLoading={false} isOwner />
+        );
+        expect(
+            screen.getAllByRole("button", { name: /^Cancel your request/ })
+        ).toHaveLength(3);
+
+        await userEvent.click(
+            screen.getByRole("button", { name: "See all 5" })
+        );
+        const dialog = await screen.findByRole("dialog", {
+            name: "Requests you’ve sent",
+        });
+        expect(
+            within(dialog).getAllByRole("button", {
+                name: /^Cancel your request/,
+            })
+        ).toHaveLength(5);
     });
 });

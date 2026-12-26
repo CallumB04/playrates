@@ -62,7 +62,7 @@ export const PanelCount = ({
 }) => (
     <span
         className={cn(
-            "shrink-0 rounded-full px-2 py-0.5 font-mono text-label-sm tabular-nums",
+            "shrink-0 rounded-xs px-2 py-0.5 font-mono text-label-sm tabular-nums",
             accent
                 ? "bg-brand/15 text-brand-text"
                 : "bg-surface-sunken text-content-muted"
