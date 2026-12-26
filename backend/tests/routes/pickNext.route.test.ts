@@ -101,7 +101,7 @@ describe("the games to pick what to play next from", () => {
             system: expect.any(String),
           }),
         ],
-        systems: [],
+        systems: ["steam"],
         sources: [{ kind: "backlog" }],
       },
       {
