@@ -44,7 +44,12 @@ import GameCover from "../game/GameCover";
 import { HiddenCover } from "../game/HiddenGame";
 import { threadPath } from "../community/paths";
 import { gaming25Path } from "../../lib/profilePaths";
-import { formatCount, formatMessageCount, plural } from "../../lib/format";
+import {
+    formatCount,
+    formatCountOf,
+    formatMessageCount,
+    plural,
+} from "../../lib/format";
 import { friendRequestState } from "./friendRequestState";
 import IconMark from "./IconMark";
 import AnnouncementBody from "./AnnouncementBody";
@@ -55,7 +60,7 @@ import { announcementLook } from "./announcementTones";
 import type { ContentProps } from "./registry";
 import {
     FEEDBACK_ASK,
-    gaming25NudgeLine,
+    GAMING_25_NUDGE,
     replyPhrase,
     replyTarget,
     tasksEndingLine,
@@ -663,8 +668,11 @@ export const Gaming25NudgeContent = ({
     const { user } = useAuth();
     return (
         <>
-            <p className={TITLE}>{gaming25NudgeLine(notification.games)}</p>
-            <p className={BODY}>Do any of them belong in it?</p>
+            <p className={TITLE}>{GAMING_25_NUDGE}</p>
+            <p className={BODY}>
+                You’ve played {formatCountOf(notification.games, "game")} since
+                you last changed it.
+            </p>
             <Link
                 to={user ? gaming25Path(user.username) : "/"}
                 onClick={open}

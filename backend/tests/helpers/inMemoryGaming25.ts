@@ -100,7 +100,9 @@ export const createInMemoryGaming25 = (
         return null;
       }
       state.gaming25Plays.push({ user_id: userId, game_id: gameId });
-      return counted.length + 1;
+      // Asks at the fifth, once. When it asks again is the database's to
+      // say, and gaming_25_plays.test.sql's to check.
+      return counted.length === 4 ? 5 : null;
     },
 
     async setPick(userId, category, gameId) {

@@ -41,8 +41,8 @@ export interface Gaming25Repository {
   addLove(userId: string, ownerId: string): Promise<void>;
   removeLove(userId: string, ownerId: string): Promise<void>;
   loveCount(ownerId: string): Promise<number>;
-  /** Counts a game just played towards the next nudge: how many since the
-   *  grid last changed, or null for one that doesn't count. */
+  /** Counts a game just played. When it's a good moment to ask about the
+   *  grid, how many since it last changed; otherwise null. */
   recordPlay(
     userId: string,
     gameId: number,

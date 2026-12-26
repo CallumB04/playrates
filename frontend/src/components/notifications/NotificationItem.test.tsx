@@ -320,9 +320,7 @@ describe("NotificationItem", () => {
             games: 5,
         } as AppNotification);
         expect(
-            screen.getByText(
-                "You’ve played 5 new games since you last changed your Gaming 25"
-            )
+            screen.getByText("Time to update your Gaming 25?")
         ).toBeInTheDocument();
         expect(
             screen.getByRole("link", { name: "Open your Gaming 25" })

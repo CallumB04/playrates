@@ -4,12 +4,7 @@ import type {
     ReplyReason,
 } from "@playrates/shared";
 import { BRAND_NAME } from "../../constants/brand";
-import {
-    formatCount,
-    formatCountOf,
-    formatMessageCount,
-    plural,
-} from "../../lib/format";
+import { formatCount, formatMessageCount, plural } from "../../lib/format";
 import { itemName } from "../shop/shopItems";
 import { namesOf } from "./notificationSections";
 
@@ -35,9 +30,7 @@ export const replyTarget = (n: CommunityReplyNotification): string =>
 export const tasksEndingLine = (period: "week" | "month"): string =>
     `1 day left to complete your ${period === "week" ? "weekly" : "monthly"} tasks`;
 
-/** The first line of a nudge to look over their Gaming 25 again. */
-export const gaming25NudgeLine = (games: number): string =>
-    `You’ve played ${formatCountOf(games, "new game")} since you last changed your Gaming 25`;
+export const GAMING_25_NUDGE = "Time to update your Gaming 25?";
 
 export const FEEDBACK_ASK = `How are you finding ${BRAND_NAME}?`;
 
@@ -76,7 +69,7 @@ const one = (n: AppNotification): string => {
         case "tasks_ending":
             return tasksEndingLine(n.period);
         case "gaming_25_nudge":
-            return gaming25NudgeLine(n.games);
+            return GAMING_25_NUDGE;
         case "feedback_ask":
             return FEEDBACK_ASK;
         case "announcement":

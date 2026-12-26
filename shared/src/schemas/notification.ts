@@ -34,9 +34,6 @@ export const NOTIFICATION_KINDS = [
 /** The upvote counts that are worth telling someone about. */
 export const UPVOTE_MILESTONES = [5, 10, 20, 50, 100, 250] as const;
 
-/** Every so many new games played, a Gaming 25 is worth another look. */
-export const GAMING_25_NUDGE_EVERY = 5;
-
 /** Votes arrive one at a time, so every milestone is passed exactly. */
 export const isUpvoteMilestone = (count: number): boolean =>
   (UPVOTE_MILESTONES as readonly number[]).includes(count);

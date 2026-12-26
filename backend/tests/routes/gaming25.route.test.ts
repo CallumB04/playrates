@@ -150,7 +150,7 @@ describe("the nudge to look at it again", () => {
   const nudges = (state: { notifications: { kind: string }[] }) =>
     state.notifications.filter((n) => n.kind === "gaming_25_nudge");
 
-  it("comes with the fifth new game played, and only then", async () => {
+  it("comes when the count says to, and only then", async () => {
     const { app, pick, state } = setup({ games: more });
     await pick("best_story", 1);
     for (const id of [2, 3, 4, 5]) await played(app, id);
