@@ -208,6 +208,9 @@ const CreateOrEditGameLogPopup = ({
                   error: consoleError,
               };
 
+    // A log with details has its platform among them, further down.
+    const platformHere = hasDetails(draft.status) ? null : platform;
+
     const year = game?.releaseDate ? releaseYear(game.releaseDate) : null;
 
     return (
@@ -339,19 +342,32 @@ const CreateOrEditGameLogPopup = ({
                     </div>
                 )}
 
-                {!hasDetails(draft.status) && platform && (
-                    <LogPlatform value={draft.system} {...platform} />
-                )}
-
-                {fields.has("hype") && (
-                    <div className="rounded-md border border-subtle bg-surface-sunken/50 px-5 py-4">
-                        <HypeMeter
-                            value={draft.hype}
-                            gameTitle={game?.title}
-                            onChange={(value) =>
-                                dispatch({ type: "hype", value })
-                            }
-                        />
+                {/* One row from md, where neither fills one alone. */}
+                {(platformHere || fields.has("hype")) && (
+                    <div
+                        className={cn(
+                            "flex flex-col gap-5",
+                            platformHere &&
+                                fields.has("hype") &&
+                                "md:grid md:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] md:gap-4"
+                        )}
+                    >
+                        {platformHere && (
+                            <LogPlatform
+                                value={draft.system}
+                                {...platformHere}
+                            />
+                        )}
+                        {fields.has("hype") && (
+                            <HypeMeter
+                                value={draft.hype}
+                                gameTitle={game?.title}
+                                onChange={(value) =>
+                                    dispatch({ type: "hype", value })
+                                }
+                                inRow={!!platformHere}
+                            />
+                        )}
                     </div>
                 )}
 
