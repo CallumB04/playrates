@@ -65,6 +65,13 @@ const SentRow = ({ edge }: { edge: FriendEdge }) => {
     );
 };
 
+/** Which way the requests under it went. */
+const Direction = ({ children }: { children: string }) => (
+    <h3 className="text-body-sm font-semibold text-content-secondary">
+        {children}
+    </h3>
+);
+
 /** How many you've sent show before the rest go behind "See all". */
 const SENT_SHOWN = 3;
 
@@ -101,9 +108,7 @@ const Sent = ({ sent }: { sent: FriendEdge[] }) => {
     return (
         <section aria-label="Requests you’ve sent">
             <header className="flex min-h-9 items-center justify-between gap-3 px-2.5">
-                <h3 className="text-body-sm font-medium text-content-secondary">
-                    Sent
-                </h3>
+                <Direction>Sent</Direction>
                 {sent.length > SENT_SHOWN && (
                     <Button
                         variant="ghost"
@@ -151,13 +156,18 @@ const FriendRequests = ({ edges }: { edges: FriendEdge[] }) => {
             bodyClassName="flex flex-col gap-2 p-2"
         >
             {received.length > 0 && (
-                <ul className="grid grid-cols-[minmax(0,1fr)] lg:grid-cols-2 lg:gap-x-4">
-                    {received.map((edge) => (
-                        <li key={edge.user.id}>
-                            <ReceivedRow edge={edge} />
-                        </li>
-                    ))}
-                </ul>
+                <section aria-label="Requests you’ve received">
+                    <header className="flex min-h-9 items-center px-2.5">
+                        <Direction>Received</Direction>
+                    </header>
+                    <ul className="grid grid-cols-[minmax(0,1fr)] lg:grid-cols-2 lg:gap-x-4">
+                        {received.map((edge) => (
+                            <li key={edge.user.id}>
+                                <ReceivedRow edge={edge} />
+                            </li>
+                        ))}
+                    </ul>
+                </section>
             )}
             {sent.length > 0 && <Sent sent={sent} />}
         </Panel>
