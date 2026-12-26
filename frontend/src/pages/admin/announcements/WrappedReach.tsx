@@ -52,6 +52,17 @@ const WrappedReach = ({ wrapped }: { wrapped: AdminWrapped }) => {
                 {reach && `, out of ${formatCountOf(reach.members, "member")}`}
             </h3>
             <ul className="flex flex-col gap-3">
+                {published && reach?.opened && (
+                    <Part
+                        title={titled("Opened their own", reach.opened)}
+                        names={reach.opened}
+                    >
+                        Members who’ve looked at their own Wrapped, once each
+                        however often they go back.
+                        {wrapped.year === 2026 &&
+                            " Counted from v1.2.2, so anyone who only opened it before then isn’t here."}
+                    </Part>
+                )}
                 <Part title="Home pages and profiles">
                     Everyone with a Wrapped {published ? "has" : "gets"} it on
                     their home page and profile until {WRAPPED_CLOSES_DAY}{" "}

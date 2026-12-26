@@ -2,7 +2,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 set search_path = public, extensions;
-select plan(2);
+select plan(3);
 
 insert into auth.users (id, email, raw_user_meta_data, raw_app_meta_data)
 select ('b' || n || '000000-0000-4000-8000-00000000000' || n)::uuid, 'b' || n || '@test.test',
@@ -35,6 +35,9 @@ select results_eq(
     $$select title from admin_unanswered_threads('2020-02-01', 50) where created_at < '2020-03-02'$$,
     array['waiting', 'talking to themselves', 'answer deleted'],
     'waiting until someone else''s reply stands, less an admin''s own, one taken down and old ones');
+select is((select total from admin_unanswered_threads('2020-02-01', 1)),
+    (select count(*) from admin_unanswered_threads('2020-02-01', 5000)),
+    'a short list still says how many there are');
 select ok(not has_function_privilege('authenticated', 'public.admin_unanswered_threads(timestamptz, int)', 'execute'),
     'only the API may ask');
 

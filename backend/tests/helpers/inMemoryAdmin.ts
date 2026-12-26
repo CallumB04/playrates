@@ -294,18 +294,9 @@ export const createInMemoryAdmin = (state: InMemoryState): AdminRepository => {
       );
     },
 
-    async activityMembers(scope) {
-      const members: Record<string, number> = {};
-      for (const kind of ACTIVITY_KINDS) {
-        const rows = await repo.activity({ ...scope, kind, limit: Infinity });
-        const who = new Set(rows.flatMap((e) => e.actor_id ?? []));
-        if (who.size > 0) members[kind] = who.size;
-      }
-      return members;
-    },
 
     async unansweredThreads(since, limit) {
-      return state.communityThreads
+      const rows = state.communityThreads
         .flatMap((t) => {
           const author = state.profiles.find((p) => p.id === t.author_id);
           const messages = state.communityMessages.filter(
@@ -331,10 +322,16 @@ export const createInMemoryAdmin = (state: InMemoryState): AdminRepository => {
               ]
             : [];
         })
-        .sort((a, b) => b.created_at.localeCompare(a.created_at))
-        .slice(0, limit);
+        .sort((a, b) => b.created_at.localeCompare(a.created_at));
+      return { rows: rows.slice(0, limit), total: rows.length };
     },
 
+    async databaseTables(limit) {
+      return [
+        { name: "games", bytes: 48_000, index_bytes: 35_000, row_count: 3600 },
+        { name: "profiles", bytes: 1800, index_bytes: 300, row_count: 100 },
+      ].slice(0, limit);
+    },
     async databaseBytes() {
       return state.databaseBytes;
     },

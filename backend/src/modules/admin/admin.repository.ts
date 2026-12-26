@@ -146,8 +146,6 @@ export interface AdminRepository {
   ): Promise<AdminActivityFeedRow[]>;
   /** Events of each kind in a scope. */
   activityCounts(scope: ActivityScopeFilter): Promise<Record<string, number>>;
-  /** How many people did each kind. */
-  activityMembers(scope: ActivityScopeFilter): Promise<Record<string, number>>;
   gameEvents(query: AdminGameEventsQuery): Promise<AdminGameFeedRow[]>;
 
   users(
@@ -178,16 +176,24 @@ export interface AdminRepository {
   ): Promise<{ count: number; lastAt: string | null }>;
   /** Errors of a kind kept since `since`. */
   errorCount(kind: "server" | "client", since: string): Promise<number>;
-  /** Members' threads since `since` that nobody else has posted in. */
+  /** Members' threads since `since` that nobody else has posted in, and how
+   *  many there are in all. */
   unansweredThreads(
     since: string,
     limit: number,
-  ): Promise<
-    { id: number; title: string; author: string; created_at: string }[]
-  >;
+  ): Promise<{
+    rows: { id: number; title: string; author: string; created_at: string }[];
+    total: number;
+  }>;
   databaseBytes(): Promise<number>;
   /** Keeps today's size, over any kept earlier today. */
   recordDatabaseSize(): Promise<number>;
+  /** The biggest tables, indexes and all, largest first. */
+  databaseTables(
+    limit: number,
+  ): Promise<
+    { name: string; bytes: number; index_bytes: number; row_count: number }[]
+  >;
   /** Sizes kept on or after `from`, oldest first. */
   databaseSizes(from: string): Promise<{ day: string; bytes: number }[]>;
   /** Reports still waiting to be handled. */
@@ -402,15 +408,6 @@ export const createAdminRepository = (db: Db): AdminRepository => ({
     return byKind(data, "events");
   },
 
-  async activityMembers({ userId, gameId, since }) {
-    const { data, error } = await db.rpc("admin_activity_members", {
-      p_since: since ?? null,
-      p_user: userId ?? null,
-      p_game: gameId ?? null,
-    });
-    if (error) throw error;
-    return byKind(data, "members");
-  },
 
   async activityRuns(query) {
     const { data, error } = await db.rpc("admin_activity_runs", {
@@ -469,7 +466,8 @@ export const createAdminRepository = (db: Db): AdminRepository => ({
       p_limit: limit,
     });
     if (error) throw error;
-    return data ?? [];
+    const rows = data ?? [];
+    return { rows, total: Number(rows[0]?.total ?? 0) };
   },
 
   async databaseBytes() {
@@ -482,6 +480,12 @@ export const createAdminRepository = (db: Db): AdminRepository => ({
     const { data, error } = await db.rpc("record_database_size");
     if (error) throw error;
     return Number(data);
+  },
+
+  async databaseTables(limit) {
+    const { data, error } = await db.rpc("database_tables", { p_limit: limit });
+    if (error) throw error;
+    return data ?? [];
   },
 
   async databaseSizes(from) {

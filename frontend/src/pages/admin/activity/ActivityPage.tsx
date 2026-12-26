@@ -10,19 +10,17 @@ import {
     type ActivityPeriod,
     type AdminActivityCounts,
 } from "@playrates/shared";
-import Chip from "../../../components/ui/Chip";
 import { chipClass } from "../../../components/ui/chipClass";
+import Dropdown from "../../../components/ui/Dropdown";
 import SegmentedChoice from "../../../components/ui/SegmentedChoice";
 import { useGame } from "../../../hooks/queries/useGames";
 import {
     useAdminActivityCounts,
     useAdminUser,
 } from "../../../hooks/queries/useAdmin";
-import { formatCount } from "../../../lib/format";
 import { cn } from "../../../lib/cn";
 import AdminPageHeader from "../components/AdminPageHeader";
 import ActivityFeed from "./ActivityFeed";
-import FeatureTotals from "./FeatureTotals";
 import PersonFilter from "./PersonFilter";
 import { GROUP_LABELS, KIND_LABELS } from "./activityPresentation";
 
@@ -41,11 +39,6 @@ const PERIODS: { value: ActivityPeriod | "all"; label: string }[] = [
     { value: "all", label: "All" },
 ];
 
-/* A phone has a dozen groups to fit: one row it scrolls along, rather than
-   half the screen of chips before the log starts. */
-const CHIP_ROW =
-    "-mx-4 flex items-center gap-2 overflow-x-auto px-4 pb-1 [&>*]:shrink-0 sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0 sm:pb-0";
-
 const total = (
     counts: AdminActivityCounts | undefined,
     kinds: readonly string[]
@@ -57,18 +50,6 @@ const total = (
 /** "accounts", "Gaming 25": a name keeps its capitals mid-sentence. */
 const inline = (label: string) =>
     label.startsWith("Gaming") ? label : label.toLowerCase();
-
-// The space keeps the chip's name "Lists 5", not "Lists5", however the name
-// is worked out; in the flex row it takes up no room.
-const Count = ({ value }: { value: number | undefined }) =>
-    value === undefined ? null : (
-        <>
-            {" "}
-            <span className="font-mono tabular-nums opacity-70">
-                {formatCount(value)}
-            </span>
-        </>
-    );
 
 /** A filter that's on, and the way to take it off. */
 const Applied = ({
@@ -82,7 +63,7 @@ const Applied = ({
         type="button"
         onClick={onClear}
         aria-label={`${label}, clear`}
-        className={chipClass(true, "cursor-pointer", "tag")}
+        className={chipClass(true, "cursor-pointer")}
     >
         {label}
         <X size={13} aria-hidden />
@@ -132,8 +113,8 @@ const ActivityPage = () => {
             <AdminPageHeader title="Activity" />
 
             <div className="mb-4 flex flex-col gap-3">
-                <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                    <div>
+                <div className="grid grid-cols-2 gap-3 lg:flex lg:items-center">
+                    <div className="col-span-full lg:mr-auto">
                         <SegmentedChoice
                             fill
                             label="How far back"
@@ -146,7 +127,56 @@ const ActivityPage = () => {
                             }
                         />
                     </div>
-                    <PersonFilter onPick={(id) => update({ user: id })} />
+                    <Dropdown
+                        aria-label="What to show"
+                        value={group ?? ""}
+                        onChange={(value) =>
+                            update({ group: value, kind: null })
+                        }
+                        options={[
+                            {
+                                value: "",
+                                label: "Everything",
+                                count: total(counts, ACTIVITY_KINDS),
+                            },
+                            ...ACTIVITY_GROUP_NAMES.map((name) => ({
+                                value: name,
+                                label: GROUP_LABELS[name],
+                                count: total(counts, ACTIVITY_GROUPS[name]),
+                            })),
+                        ]}
+                        className={cn(
+                            "lg:w-44",
+                            !group && "max-lg:col-span-full"
+                        )}
+                    />
+                    {group && (
+                        <Dropdown
+                            aria-label={`Kinds of ${inline(GROUP_LABELS[group])}`}
+                            value={kind ?? ""}
+                            onChange={(value) => update({ kind: value })}
+                            options={[
+                                {
+                                    value: "",
+                                    label: `All ${inline(GROUP_LABELS[group])}`,
+                                    count: total(
+                                        counts,
+                                        ACTIVITY_GROUPS[group]
+                                    ),
+                                },
+                                ...ACTIVITY_GROUPS[group].map((k) => ({
+                                    value: k,
+                                    label: KIND_LABELS[k],
+                                    count: total(counts, [k]),
+                                })),
+                            ]}
+                            className="lg:w-52"
+                            menuClassName="min-w-56"
+                        />
+                    )}
+                    <div className="max-lg:col-span-full">
+                        <PersonFilter onPick={(id) => update({ user: id })} />
+                    </div>
                 </div>
 
                 {(userId || gameId) && (
@@ -168,77 +198,7 @@ const ActivityPage = () => {
                         )}
                     </div>
                 )}
-
-                <div className={CHIP_ROW}>
-                    <Chip
-                        selected={!group}
-                        onClick={() => update({ group: null, kind: null })}
-                    >
-                        Everything
-                        <Count value={total(counts, ACTIVITY_KINDS)} />
-                    </Chip>
-                    {ACTIVITY_GROUP_NAMES.map((name) => {
-                        const n = total(counts, ACTIVITY_GROUPS[name]);
-                        return (
-                            <Chip
-                                key={name}
-                                selected={group === name}
-                                onClick={() =>
-                                    update({ group: name, kind: null })
-                                }
-                                // Nothing in this scope: still there, quieter.
-                                className={cn(
-                                    n === 0 && group !== name && "opacity-55"
-                                )}
-                            >
-                                {GROUP_LABELS[name]}
-                                <Count value={n} />
-                            </Chip>
-                        );
-                    })}
-                </div>
-
-                {group && (
-                    <div
-                        role="group"
-                        aria-label={`Kinds of ${inline(GROUP_LABELS[group])}`}
-                        className={cn(
-                            CHIP_ROW,
-                            "sm:border-l-2 sm:border-subtle sm:pl-3"
-                        )}
-                    >
-                        <Chip
-                            selected={!kind}
-                            onClick={() => update({ kind: null })}
-                        >
-                            All {inline(GROUP_LABELS[group])}
-                        </Chip>
-                        {ACTIVITY_GROUPS[group].map((k) => (
-                            <Chip
-                                key={k}
-                                selected={kind === k}
-                                onClick={() => update({ kind: k })}
-                                className={cn(
-                                    counts?.[k] === undefined &&
-                                        kind !== k &&
-                                        "opacity-55"
-                                )}
-                            >
-                                {KIND_LABELS[k]}
-                                <Count
-                                    value={
-                                        counts ? (counts[k] ?? 0) : undefined
-                                    }
-                                />
-                            </Chip>
-                        ))}
-                    </div>
-                )}
             </div>
-
-            {group === "features" && (
-                <FeatureTotals scope={{ userId, gameId, period }} />
-            )}
 
             <ActivityFeed
                 filters={{ group, kind, userId, gameId, period }}

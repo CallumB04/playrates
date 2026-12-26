@@ -99,17 +99,6 @@ export const createAdminRouter = ({
     },
   );
 
-  router.get(
-    "/activity/members",
-    validate({ query: AdminActivityScopeSchema }),
-    async (req, res) => {
-      res.json(
-        await service.activityMembers(
-          req.valid!.query as z.infer<typeof AdminActivityScopeSchema>,
-        ),
-      );
-    },
-  );
 
   router.get(
     "/activity/runs",
@@ -367,6 +356,10 @@ export const createAdminRouter = ({
 
   router.get("/health", async (_req, res) => {
     res.json(await service.health());
+  });
+
+  router.get("/health/tables", async (_req, res) => {
+    res.json({ data: await service.databaseTables() });
   });
 
   router.get(

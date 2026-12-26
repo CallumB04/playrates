@@ -802,6 +802,16 @@ export interface AdminDatabaseSize {
   fullOn: string | null;
 }
 
+/** One of the biggest tables, as Health lists them. */
+export interface AdminDatabaseTable {
+  name: string;
+  /** With its indexes. */
+  bytes: number;
+  indexBytes: number;
+  /** The database's own estimate. */
+  rows: number;
+}
+
 /** A thread nobody but its author has posted in. */
 export interface AdminUnansweredThread {
   id: number;
@@ -860,6 +870,8 @@ export interface AdminAttention {
   /** Recent threads still waiting on a first reply, newest first. Absent
    *  from an API older than them. */
   threads?: AdminUnansweredThread[];
+  /** How many there are in all, as only the latest are listed. */
+  threadCount?: number;
   /** Share of the database's limit in use, once it's past the first
    *  warning. */
   databaseFull?: number | null;

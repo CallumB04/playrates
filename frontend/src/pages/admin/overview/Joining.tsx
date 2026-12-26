@@ -8,76 +8,10 @@ import { useAdminWelcome } from "../../../hooks/queries/useAdmin";
 import { cn } from "../../../lib/cn";
 import { formatCount, formatDate, relativeTime } from "../../../lib/format";
 import SectionHeader from "../components/SectionHeader";
-import { RANGE_LABELS, share } from "../lib/adminFormat";
+import { RANGE_LABELS } from "../lib/adminFormat";
 import { JOIN_STEP_LABELS } from "../lib/welcomePath";
+import JourneyPlot from "./JourneyPlot";
 import UserModal from "../users/UserModal";
-
-const Step = ({
-    label,
-    reached,
-    joined,
-    stopped = 0,
-    skipped = 0,
-    worst = false,
-}: {
-    label: string;
-    reached: number;
-    joined: number;
-    stopped?: number;
-    skipped?: number;
-    /** Loses more people than any other step. */
-    worst?: boolean;
-}) => (
-    <li className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-1.5 py-2 sm:grid-cols-[11rem_minmax(0,1fr)_6rem_11rem]">
-        <span className="text-body-sm font-medium text-content">{label}</span>
-        <span
-            aria-hidden
-            className="h-1.5 overflow-hidden rounded-full bg-surface-sunken max-sm:order-1 max-sm:col-span-full"
-        >
-            <span
-                className="block h-full rounded-full bg-brand"
-                style={{ width: share(reached, joined).replace("–", "0") }}
-            />
-        </span>
-        <span className="text-right font-mono text-label-sm text-content-muted">
-            <span className="text-content">{formatCount(reached)}</span>{" "}
-            {share(reached, joined)}
-        </span>
-        <span className="text-label-sm text-content-muted empty:hidden max-sm:order-2 max-sm:col-span-full">
-            {stopped > 0 && (
-                <span className={cn(worst && "font-medium text-warning")}>
-                    {formatCount(stopped)} stopped here
-                </span>
-            )}
-            {stopped > 0 && skipped > 0 && " · "}
-            {skipped > 0 && `${formatCount(skipped)} skipped it`}
-        </span>
-    </li>
-);
-
-const Steps = ({ data }: { data: AdminWelcome }) => {
-    const most = Math.max(...data.steps.map((s) => s.stopped));
-    return (
-        <ol className={cardClass("flex flex-col")}>
-            {data.steps.map((s) => (
-                <Step
-                    key={s.step}
-                    label={JOIN_STEP_LABELS[s.step]}
-                    reached={s.reached}
-                    joined={data.joined}
-                    stopped={s.stopped}
-                    skipped={s.skipped}
-                    worst={s.stopped === most}
-                />
-            ))}
-            <Step
-                label="Logged a game"
-                reached={data.logged}
-                joined={data.joined}
-            />
-        </ol>
-    );
-};
 
 const Stuck = ({ data }: { data: AdminWelcome }) => {
     const [openId, setOpenId] = useState<string | null>(null);
@@ -125,14 +59,14 @@ const Stuck = ({ data }: { data: AdminWelcome }) => {
 };
 
 /** How far the people who join get, from signing up to a first game, and
- *  the step that loses them. */
+ *  the latest who stopped on the way. */
 const Joining = ({ range }: { range: AdminRange }) => {
     const { data, isPending, isPlaceholderData } = useAdminWelcome(range);
     const period = RANGE_LABELS[range];
     return (
         <section className="flex flex-col gap-4">
             <SectionHeader
-                title="Where new members stop"
+                title="New member journey"
                 note={
                     data?.since
                         ? `Joined in the last ${period}, counted from ${formatDate(data.since)}`
@@ -157,13 +91,15 @@ const Joining = ({ range }: { range: AdminRange }) => {
                         isPlaceholderData && "opacity-60"
                     )}
                 >
-                    <Steps data={data} />
-                    {data.imported > 0 && (
-                        <p className="text-label-sm text-content-muted">
-                            {formatCount(data.imported)} left for the Steam
-                            import, which isn’t counted as stopping.
-                        </p>
-                    )}
+                    <div className={cardClass("flex flex-col gap-4")}>
+                        <JourneyPlot steps={data.steps} joined={data.joined} />
+                        {!!data.loggedEarly && (
+                            <p className="text-body-sm text-content-secondary">
+                                {formatCount(data.loggedEarly)} more logged a
+                                game without finishing the steps.
+                            </p>
+                        )}
+                    </div>
                     {data.stuck.length > 0 && <Stuck data={data} />}
                 </div>
             )}

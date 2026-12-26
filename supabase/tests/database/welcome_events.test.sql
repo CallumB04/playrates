@@ -3,7 +3,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 set search_path = public, extensions;
-select plan(15);
+select plan(20);
 
 delete from public.welcome_events;
 insert into auth.users (id, email, raw_user_meta_data, raw_app_meta_data, email_confirmed_at)
@@ -44,7 +44,8 @@ create temp table r on commit drop as
     select admin_welcome('2020-01-01', '2020-01-02') as j;
 create temp table s on commit drop as
     select x.* from r, jsonb_to_recordset(j -> 'steps')
-        as x (step text, reached int, skipped int, stopped int);
+        as x (step text, reached int, skipped int, stopped int,
+              passed int, passed_skipping int, nothing_to_ask int, by_import int);
 
 select is((select (j ->> 'joined')::int from r), 5,
     'someone who joined before steps were kept isn''t counted as stopped');
@@ -53,6 +54,13 @@ select results_eq($$select reached from s$$, array[5, 4, 4, 3, 3, 3, 1, 1, 1],
 select results_eq($$select stopped from s$$, array[1, 0, 1, 0, 0, 1, 0, 0, 0],
     'and everyone who got no further');
 select is((select skipped from s where step = 'you'), 1, 'skips are counted on their step');
+select results_eq($$select passed from s$$, array[5, 4, 4, 3, 3, 2, 2, 2, 1],
+    'each step says who got past it, those off to import among them');
+select is((select passed_skipping from s where step = 'you'), 1, 'and how many of them skipped it');
+select results_eq($$select by_import from s$$, array[0, 0, 0, 0, 0, 1, 1, 1, 0],
+    'the import takes them past the step they left at and the rest');
+select ok((select bool_and(passed >= passed_skipping + nothing_to_ask + by_import) from s), 'no one is counted twice');
+select is((select (j ->> 'logged_early')::int from r), 0, 'who logged without finishing is counted apart');
 select is((select (j ->> 'imported')::int from r), 1, 'leaving for the import is no stop');
 select is((select (j ->> 'logged')::int from r), 1, 'who logged a game is counted apart');
 select set_eq(

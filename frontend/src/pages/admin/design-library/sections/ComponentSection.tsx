@@ -25,7 +25,7 @@ const ComponentSection = () => (
                 <a
                     key={title}
                     href={`#${anchorFor(title)}`}
-                    className={chipClass(false, undefined, "tag")}
+                    className={chipClass()}
                 >
                     {title}
                 </a>

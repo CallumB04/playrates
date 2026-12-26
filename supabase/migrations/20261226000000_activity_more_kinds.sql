@@ -179,24 +179,20 @@ left join public.community_messages m
     on m.id = case when e.kind like 'message\_%' then e.subject_id::bigint end;
 revoke all on public.admin_activity_feed from anon, authenticated;
 
--- How many people did each kind, beside how often admin_activity_counts says.
-create or replace function public.admin_activity_members(
-    p_since timestamptz,
-    p_user uuid,
-    p_game bigint
-)
-returns table (kind text, members bigint)
+-- Who has opened their own Wrapped for a year. Looking at someone else's
+-- is in the log, and isn't counted here.
+create or replace function public.wrapped_opened_own(p_year int)
+returns table (user_id uuid)
 language sql
 stable
 security definer
 set search_path = pg_catalog, public
 as $$
-    select e.kind, count(distinct e.actor_id)
+    select distinct e.actor_id
     from public.activity_events e
-    where (p_since is null or e.created_at >= p_since)
-      and (p_user is null or e.actor_id = p_user)
-      and (p_game is null or e.game_id = p_game)
-    group by e.kind;
+    where e.kind = 'wrapped_opened'
+      and e.subject_id = e.actor_id::text
+      and (e.data ->> 'year')::int = p_year;
 $$;
-revoke execute on function public.admin_activity_members(timestamptz, uuid, bigint)
+revoke execute on function public.wrapped_opened_own(int)
     from anon, authenticated, public;

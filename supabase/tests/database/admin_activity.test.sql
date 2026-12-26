@@ -73,8 +73,12 @@ select ok(not record_activity_once((select id from me), 'pick_used', null, '{}',
 update activity_events set created_at = now() - interval '2 hours' where kind = 'pick_used';
 select ok(record_activity_once((select id from me), 'pick_used', null, '{}', '1 hour'), 'until the window has passed');
 select ok(record_activity_once((select id from me), 'wrapped_opened', '1', '{"year": 2026}', '1 hour'), 'something else is kept');
-select is((select members::int from admin_activity_members(null, null, null) where kind = 'pick_used'), 1,
-    'twice by one person is one member');
+insert into public.activity_events (actor_id, kind, subject_id, data)
+select id, 'wrapped_opened', id::text, '{"year": 2026}' from me, generate_series(1, 2);
+insert into public.activity_events (actor_id, kind, subject_id, data)
+select w.id, 'wrapped_opened', me.id::text, '{"year": 2026}' from me, who w where w.name = 'activity_2';
+select results_eq($$select wrapped_opened_own(2026)$$, $$select id from me$$,
+    'opening your own Wrapped counts once, and opening someone else''s doesn''t');
 
 -- Runs.
 delete from public.activity_events;

@@ -16,7 +16,6 @@ import type {
     SendAnnouncementInput,
 } from "@playrates/shared";
 import {
-    fetchAdminActivityMembers,
     fetchAdminActivityRun,
     fetchAdminActivityRuns,
     fetchAdminActivityCounts,
@@ -35,6 +34,7 @@ import {
     fetchAdminUsers,
     fetchAdminWelcome,
     fetchWelcomePath,
+    fetchDatabaseTables,
     fetchAdminReports,
     resolveReport,
     fetchAnnouncements,
@@ -111,13 +111,6 @@ export const useAdminActivityCounts = (scope: AdminActivityScope) =>
     useQuery({
         queryKey: queryKeys.admin.activityCounts({ ...scope }),
         queryFn: () => fetchAdminActivityCounts(scope),
-        placeholderData: keepPreviousData,
-    });
-
-export const useAdminActivityMembers = (scope: AdminActivityScope) =>
-    useQuery({
-        queryKey: queryKeys.admin.activityMembers({ ...scope }),
-        queryFn: () => fetchAdminActivityMembers(scope),
         placeholderData: keepPreviousData,
     });
 
@@ -394,6 +387,15 @@ export const useAdminHealth = () =>
         // a status page should not show a minute-old "up"
         staleTime: 0,
         refetchInterval: 60_000,
+    });
+
+/** Slow to work out and slow to change, so kept for ten minutes and only
+ *  asked for by the page that shows it. */
+export const useDatabaseTables = () =>
+    useQuery({
+        queryKey: queryKeys.admin.databaseTables,
+        queryFn: fetchDatabaseTables,
+        staleTime: 10 * 60_000,
     });
 
 export const useServerErrors = () =>

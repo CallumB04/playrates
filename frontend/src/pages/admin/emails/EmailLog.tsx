@@ -6,7 +6,7 @@ import {
     type EmailMessageStatus,
 } from "@playrates/shared";
 import { cardClass } from "../../../components/ui/cardClass";
-import Chip from "../../../components/ui/Chip";
+import Dropdown from "../../../components/ui/Dropdown";
 import EmptyPlate, { EmptyNote } from "../../../components/ui/EmptyPlate";
 import { TextSkeleton } from "../../../components/ui/Skeleton";
 import LedgerRow, { LedgerList } from "../../../components/ui/LedgerRow";
@@ -278,20 +278,23 @@ const FullLog = () => {
 
     return (
         <>
-            <div className="mb-4 flex flex-wrap gap-2">
-                <Chip selected={!group} onClick={() => setGroup(undefined)}>
-                    Everything
-                </Chip>
-                {EMAIL_MESSAGE_GROUP_NAMES.map((name) => (
-                    <Chip
-                        key={name}
-                        selected={group === name}
-                        onClick={() => setGroup(name)}
-                    >
-                        {GROUP_LABELS[name]}
-                    </Chip>
-                ))}
-            </div>
+            <Dropdown
+                aria-label="What to show"
+                value={group ?? ""}
+                onChange={(value) =>
+                    setGroup(
+                        (value || undefined) as EmailMessageGroup | undefined
+                    )
+                }
+                options={[
+                    { value: "", label: "Everything" },
+                    ...EMAIL_MESSAGE_GROUP_NAMES.map((name) => ({
+                        value: name,
+                        label: GROUP_LABELS[name],
+                    })),
+                ]}
+                className="mb-4 sm:w-60"
+            />
             {feed.isPending ? (
                 <TextSkeleton lines={6} />
             ) : emails.length === 0 ? (

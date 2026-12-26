@@ -6,7 +6,7 @@ import {
     type GameEventGroup,
 } from "@playrates/shared";
 import { cardClass } from "../../../components/ui/cardClass";
-import Chip from "../../../components/ui/Chip";
+import Dropdown from "../../../components/ui/Dropdown";
 import EmptyPlate, { EmptyNote } from "../../../components/ui/EmptyPlate";
 import { TextSkeleton } from "../../../components/ui/Skeleton";
 import GameCover from "../../../components/game/GameCover";
@@ -278,20 +278,21 @@ const FullLog = () => {
 
     return (
         <>
-            <div className="mb-4 flex flex-wrap gap-2">
-                <Chip selected={!group} onClick={() => setGroup(undefined)}>
-                    Everything
-                </Chip>
-                {GAME_EVENT_GROUP_NAMES.map((name) => (
-                    <Chip
-                        key={name}
-                        selected={group === name}
-                        onClick={() => setGroup(name)}
-                    >
-                        {GAME_GROUP_LABELS[name]}
-                    </Chip>
-                ))}
-            </div>
+            <Dropdown
+                aria-label="What to show"
+                value={group ?? ""}
+                onChange={(value) =>
+                    setGroup((value || undefined) as GameEventGroup | undefined)
+                }
+                options={[
+                    { value: "", label: "Everything" },
+                    ...GAME_EVENT_GROUP_NAMES.map((name) => ({
+                        value: name,
+                        label: GAME_GROUP_LABELS[name],
+                    })),
+                ]}
+                className="mb-4 sm:w-60"
+            />
             {feed.isPending ? (
                 <TextSkeleton lines={6} />
             ) : events.length === 0 ? (

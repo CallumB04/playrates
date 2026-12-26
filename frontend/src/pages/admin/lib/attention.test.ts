@@ -200,7 +200,7 @@ describe("needsYou", () => {
         ]);
     });
 
-    it("lists each thread nobody has answered, opening the thread", () => {
+    it("gathers the threads nobody has answered, each opening its own", () => {
         const items = needsYou(
             {
                 ...nothing,
@@ -216,11 +216,17 @@ describe("needsYou", () => {
             },
             undefined
         );
-        expect(items.map((i) => i.key)).toEqual(["thread-4", "feedback"]);
+        expect(items.map((i) => i.key)).toEqual(["threads", "feedback"]);
         expect(items[0]).toMatchObject({
-            text: "Best boss?",
-            detail: "No replies yet · bee, just now",
-            to: "/community/thread/4",
+            count: 1,
+            text: "community post with no replies",
+            items: [
+                {
+                    text: "Best boss?",
+                    detail: "bee, just now",
+                    to: "/community/thread/4",
+                },
+            ],
         });
     });
 

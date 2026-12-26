@@ -22,7 +22,7 @@ const PersonFilter = ({ onPick }: { onPick: (userId: string) => void }) => {
     const people = term.length >= 2 ? (data?.data ?? []).slice(0, 6) : [];
 
     return (
-        <div ref={wrap} className="relative w-full sm:w-64">
+        <div ref={wrap} className="relative w-full lg:w-56">
             <Search
                 size={15}
                 aria-hidden

@@ -1,5 +1,6 @@
+import { useId, useState } from "react";
 import { Link } from "react-router-dom";
-import { ChevronRight, MessagesSquare } from "lucide-react";
+import { ChevronRight } from "lucide-react";
 import { cardClass } from "../../../components/ui/cardClass";
 import { Skeleton } from "../../../components/ui/Skeleton";
 import { tagClass } from "../../../components/ui/tagClass";
@@ -24,13 +25,16 @@ const Dot = ({ className }: { className: string }) => (
     </span>
 );
 
-const Body = ({ item }: { item: NeedsYouItem }) => (
+const Body = ({
+    item,
+    open,
+}: {
+    item: NeedsYouItem;
+    /** For a row that opens in place, whether it has. */
+    open?: boolean;
+}) => (
     <>
-        {item.key.startsWith("thread-") ? (
-            <span className="flex w-9 shrink-0 justify-center text-content-muted">
-                <MessagesSquare size={16} aria-hidden />
-            </span>
-        ) : item.count === undefined ? (
+        {item.count === undefined ? (
             <Dot className={STATE[item.state ?? "slow"].dot} />
         ) : (
             <span
@@ -55,10 +59,68 @@ const Body = ({ item }: { item: NeedsYouItem }) => (
         <ChevronRight
             size={16}
             aria-hidden
-            className="shrink-0 text-content-muted"
+            className={cn(
+                "shrink-0 text-content-muted transition-transform",
+                open !== undefined && (open ? "-rotate-90" : "rotate-90")
+            )}
         />
     </>
 );
+
+/** Many of one thing as a row that opens to list them, each going to its
+ *  own page. */
+const Gathered = ({
+    item,
+    items,
+}: {
+    item: NeedsYouItem;
+    items: NonNullable<NeedsYouItem["items"]>;
+}) => {
+    const [open, setOpen] = useState(false);
+    const id = useId();
+    const more = (item.count ?? items.length) - items.length;
+    return (
+        <>
+            <button
+                type="button"
+                onClick={() => setOpen((was) => !was)}
+                aria-expanded={open}
+                aria-controls={id}
+                className={ROW}
+            >
+                <Body item={item} open={open} />
+            </button>
+            {open && (
+                <ul
+                    id={id}
+                    // Cut mid-row, so a longer list looks like it scrolls.
+                    className="max-h-86 overflow-y-auto border-t border-subtle bg-surface-sunken py-1"
+                >
+                    {items.map(({ key, text, detail, to }) => (
+                        <li key={key}>
+                            <Link
+                                to={to}
+                                className="flex min-h-11 flex-col justify-center py-2 pr-4 pl-16 lift hover:bg-surface-hover focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand sm:pr-5 sm:pl-17"
+                            >
+                                <span className="truncate text-body-sm text-content">
+                                    {text}
+                                </span>
+                                <span className="text-label-sm text-content-muted">
+                                    {detail}
+                                </span>
+                            </Link>
+                        </li>
+                    ))}
+                    {more > 0 && (
+                        <li className="py-2 pr-4 pl-16 text-label-sm text-content-muted sm:pl-17">
+                            And {formatCount(more)} older
+                        </li>
+                    )}
+                </ul>
+            )}
+        </>
+    );
+};
 
 /**
  * The first thing the overview answers: is anything wrong, and what is
@@ -113,7 +175,9 @@ const NeedsYou = ({ onHealth }: { onHealth: () => void }) => {
                     ) : (
                         items.map((item) => (
                             <li key={item.key}>
-                                {item.to ? (
+                                {item.items ? (
+                                    <Gathered item={item} items={item.items} />
+                                ) : item.to ? (
                                     <Link to={item.to} className={ROW}>
                                         <Body item={item} />
                                     </Link>

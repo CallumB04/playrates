@@ -35,7 +35,7 @@ const ChipRow = ({
                             // The genre's or platform's own page: one a
                             // search engine can follow and list.
                             to={`/games/${param}/${encodeURIComponent(slug)}`}
-                            className={chipClass(false, "gap-1.5 px-3", "tag")}
+                            className={chipClass(false, "gap-1.5 px-3")}
                         >
                             <Icon size={13} aria-hidden className="shrink-0" />
                             {name}

@@ -7,13 +7,14 @@ create or replace function public.admin_unanswered_threads(
     p_since timestamptz,
     p_limit int
 )
-returns table (id bigint, title text, author text, created_at timestamptz)
+-- `total` is how many there are, however few are asked for.
+returns table (id bigint, title text, author text, created_at timestamptz, total bigint)
 language sql
 stable
 security definer
 set search_path = pg_catalog, public
 as $$
-    select t.id, t.title, p.username::text, t.created_at
+    select t.id, t.title, p.username::text, t.created_at, count(*) over ()
     from public.community_threads t
     -- An admin's own thread isn't waiting on an admin.
     join public.profiles p on p.id = t.author_id and not p.is_admin

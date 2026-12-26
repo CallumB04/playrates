@@ -6,8 +6,10 @@ import {
 
 const DAY_MS = 86_400_000;
 
+/** How far back the growth is drawn. */
+export const DATABASE_DAYS = 365;
 /** How far back its pace is judged from. */
-export const DATABASE_DAYS = 30;
+const PACE_DAYS = 30;
 /** Fewer than this and one busy import would read as a trend. */
 const ENOUGH_DAYS = 7;
 /** Further off than this is a guess not worth a date. */
@@ -21,10 +23,10 @@ export const toDatabaseSize = (
   now: Date,
   limit = DATABASE_LIMIT_BYTES,
 ): AdminDatabaseSize => {
-  const first = days[0];
-  const since = first
-    ? (now.getTime() - Date.parse(`${first.day}T00:00:00Z`)) / DAY_MS
-    : 0;
+  const ago = (day: string) =>
+    (now.getTime() - Date.parse(`${day}T00:00:00Z`)) / DAY_MS;
+  const first = days.find((d) => ago(d.day) < PACE_DAYS + 1);
+  const since = first ? ago(first.day) : 0;
   const perDay =
     first && since >= ENOUGH_DAYS
       ? Math.round((bytes - first.bytes) / since)

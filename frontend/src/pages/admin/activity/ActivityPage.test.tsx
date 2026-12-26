@@ -1,12 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { screen, waitFor, within } from "@testing-library/react";
+import { screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
-import type {
-    AdminActivityCounts,
-    AdminActivityEvent,
-    AdminActivityRun,
-} from "@playrates/shared";
+import type { AdminActivityEvent, AdminActivityRun } from "@playrates/shared";
 import { server } from "../../../test/msw/server";
 import { renderWithProviders } from "../../../test/renderWithProviders";
 import ActivityPage from "./ActivityPage";
@@ -26,11 +22,7 @@ const event = (id: number): AdminActivityEvent => ({
     data: { status: "played", playedStatus: "finished" },
 });
 
-const open = (
-    route = "/admin/activity",
-    runs: AdminActivityRun[] = [],
-    extraCounts: AdminActivityCounts = {}
-) => {
+const open = (route = "/admin/activity", runs: AdminActivityRun[] = []) => {
     const asked: URLSearchParams[] = [];
     const counted: URLSearchParams[] = [];
     server.use(
@@ -46,16 +38,12 @@ const open = (
                 nextBefore: null,
             })
         ),
-        http.get(`${API}/admin/activity/members`, () =>
-            HttpResponse.json({ pick_used: 2 })
-        ),
         http.get(`${API}/admin/activity/counts`, ({ request }) => {
             counted.push(new URL(request.url).searchParams);
             return HttpResponse.json({
                 list_created: 2,
                 list_loved: 3,
                 level_up: 4,
-                ...extraCounts,
             });
         })
     );
@@ -64,35 +52,29 @@ const open = (
 };
 
 describe("ActivityPage", () => {
+    const pick = async (
+        user: ReturnType<typeof userEvent.setup>,
+        list: string,
+        option: string
+    ) => {
+        await user.click(await screen.findByRole("button", { name: list }));
+        await user.click(await screen.findByRole("option", { name: option }));
+    };
+
     it("counts what's in each group, everything included", async () => {
-        open();
-        expect(
-            await screen.findByRole("button", { name: "Everything 9" })
-        ).toBeInTheDocument();
-        expect(
-            screen.getByRole("button", { name: "Lists 5" })
-        ).toBeInTheDocument();
-        expect(
-            screen.getByRole("button", { name: "Progress 4" })
-        ).toBeInTheDocument();
-        expect(
-            screen.getByRole("button", { name: "Shop 0" })
-        ).toBeInTheDocument();
+        const { counted, user } = open();
+        await waitFor(() => expect(counted).toHaveLength(1));
+        await user.click(screen.getByRole("button", { name: "What to show" }));
+        for (const name of ["Everything 9", "Lists 5", "Progress 4", "Shop 0"])
+            expect(
+                await screen.findByRole("option", { name })
+            ).toBeInTheDocument();
     });
 
-    it("opens a group's kinds, and asks for just the one picked", async () => {
+    it("offers a group's kinds, and asks for just the one picked", async () => {
         const { asked, user } = open();
-        await user.click(
-            await screen.findByRole("button", { name: "Lists 5" })
-        );
-
-        const kinds = screen.getByRole("group", { name: "Kinds of lists" });
-        expect(
-            within(kinds).getByRole("button", { name: "Lists loved 3" })
-        ).toBeInTheDocument();
-        await user.click(
-            within(kinds).getByRole("button", { name: "Lists loved 3" })
-        );
+        await pick(user, "What to show", "Lists 5");
+        await pick(user, "Kinds of lists", "Lists loved 3");
 
         await waitFor(() =>
             expect(asked.at(-1)?.get("kind")).toBe("list_loved")
@@ -102,7 +84,7 @@ describe("ActivityPage", () => {
 
     it("counts and lists over the same period, from the link", async () => {
         const { asked, counted, user } = open("/admin/activity?period=week");
-        await screen.findByRole("button", { name: "Everything 9" });
+        await waitFor(() => expect(counted).not.toHaveLength(0));
         expect(asked.at(-1)?.get("period")).toBe("week");
         expect(counted.at(-1)?.get("period")).toBe("week");
 
@@ -143,14 +125,5 @@ describe("ActivityPage", () => {
         expect(
             screen.getAllByRole("button", { name: /^Finished Game/ })
         ).toHaveLength(3);
-    });
-
-    it("says how much each feature is used, and by how many", async () => {
-        open("/admin/activity?group=features", [], { pick_used: 12 });
-        const totals = await screen.findByLabelText("How much each is used");
-        await waitFor(() =>
-            expect(totals).toHaveTextContent("Game picker12by 2 members")
-        );
-        expect(totals).toHaveTextContent("Imports0by 0 members");
     });
 });

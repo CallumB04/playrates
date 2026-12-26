@@ -9,12 +9,19 @@ import Joining from "./Joining";
 
 const API = "http://localhost:3000/api/v1/admin";
 
+type Step = AdminWelcome["steps"][number];
 const step = (
-    name: AdminWelcome["steps"][number]["step"],
-    reached: number,
-    stopped = 0,
-    skipped = 0
-) => ({ step: name, reached, stopped, skipped });
+    name: Step["step"],
+    passed: number,
+    how: Partial<Step> = {}
+): Step => ({
+    step: name,
+    reached: passed,
+    stopped: 0,
+    skipped: 0,
+    passed,
+    ...how,
+});
 
 const welcome = (over: Partial<AdminWelcome> = {}): AdminWelcome => ({
     range: "30d",
@@ -22,7 +29,11 @@ const welcome = (over: Partial<AdminWelcome> = {}): AdminWelcome => ({
     joined: 10,
     imported: 1,
     logged: 4,
-    steps: [step("joined", 10, 2), step("games", 8, 3, 1), step("done", 5)],
+    steps: [
+        step("joined", 10),
+        step("games", 8, { passedSkipping: 1, nothingToAsk: 2, byImport: 1 }),
+        step("done", 4),
+    ],
     stuck: [
         {
             person: {
@@ -44,16 +55,25 @@ const render = (data: AdminWelcome) => {
 };
 
 describe("Joining", () => {
-    it("counts who reached each step, who stopped there and who skipped it", async () => {
-        render(welcome());
-        const games = (await screen.findByText("Games they’ve played")).closest(
-            "li"
-        )!;
-        expect(games).toHaveTextContent("8 80%");
-        expect(games).toHaveTextContent("3 stopped here · 1 skipped it");
-        const logged = screen.getByText("Logged a game").closest("li")!;
-        expect(logged).toHaveTextContent("4 40%");
-        expect(screen.getByText(/1 left for the Steam/)).toBeInTheDocument();
+    it("says how many got past each step, and how, as it's stepped through", async () => {
+        render(welcome({ loggedEarly: 2 }));
+        const plot = await screen.findByRole("slider");
+        expect(plot).toHaveAttribute(
+            "aria-valuetext",
+            "First game, 40%: 4 finished and logged a game, 4 got here without logging one"
+        );
+        plot.focus();
+        await userEvent.keyboard("{ArrowLeft}");
+        expect(plot).toHaveAttribute(
+            "aria-valuetext",
+            "Games, 80%: 4 completed, 1 skipped, 2 with nothing to do, 1 importing from Steam, 2 stopped here"
+        );
+        await userEvent.keyboard("{Home}");
+        expect(plot).toHaveAttribute(
+            "aria-valuetext",
+            "Joined, 100%: 10 signed up"
+        );
+        expect(screen.getByText(/2 more logged a game/)).toBeInTheDocument();
     });
 
     it("opens a member who stopped, with everything they pressed", async () => {

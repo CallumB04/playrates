@@ -204,7 +204,10 @@ describe("EmailsPage", () => {
         ).toBeInTheDocument();
 
         await userEvent.click(
-            within(dialog).getByRole("button", { name: "Problems" })
+            within(dialog).getByRole("button", { name: "What to show" })
+        );
+        await userEvent.click(
+            await screen.findByRole("option", { name: "Problems" })
         );
 
         await waitFor(() =>

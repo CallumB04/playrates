@@ -199,8 +199,6 @@ export const queryKeys = {
             ["admin", "metric", metric, range] as const,
         activityCounts: (scope: Record<string, unknown>) =>
             ["admin", "activity-counts", scope] as const,
-        activityMembers: (scope: Record<string, unknown>) =>
-            ["admin", "activity-members", scope] as const,
         activity: (filters: Record<string, unknown>) =>
             ["admin", "activity", filters] as const,
         activityRun: (id: number, scope: Record<string, unknown>) =>
@@ -228,6 +226,7 @@ export const queryKeys = {
         wrapped: ["admin", "wrapped"] as const,
         wrappedAudience: ["admin", "wrapped", "audience"] as const,
         health: ["admin", "health"] as const,
+        databaseTables: ["admin", "health", "tables"] as const,
         errors: ["admin", "errors"] as const,
         clientErrors: ["admin", "client-errors"] as const,
         feedback: (query: object) => ["admin", "feedback", query] as const,

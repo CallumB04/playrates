@@ -8,7 +8,6 @@ import {
     type ButtonVariant,
 } from "../../../../../components/ui/buttonClass";
 import Toggle from "../../../../../components/ui/Toggle";
-import Chip from "../../../../../components/ui/Chip";
 import { chipClass } from "../../../../../components/ui/chipClass";
 import SegmentedChoice from "../../../../../components/ui/SegmentedChoice";
 import ReactionBar from "../../../../../components/ui/ReactionBar";
@@ -30,10 +29,7 @@ const LABELS: Record<ButtonVariant, string> = {
 };
 
 /* A filter bar's worth, so the row wraps the way a real one would. */
-const PLATFORMS = ["All", "Steam", "PlayStation", "Xbox", "Switch", "Mobile"];
-
 const ActionsSpecimens = () => {
-    const [platform, setPlatform] = useState("All");
     const [hideLogged, setHideLogged] = useState(true);
     const [adult, setAdult] = useState(false);
     const [theme, setTheme] = useState<"light" | "dark" | "system">("dark");
@@ -92,27 +88,12 @@ const ActionsSpecimens = () => {
             </Specimen>
 
             <Specimen
-                title="Chips"
-                notes="Filter chips. aria-pressed is the source of truth for both the semantics and the styling, so the two can’t drift. chipClass is the same skin for a chip that has to be a link. The tag shape takes the buttons' corners, for a chip that names something rather than filters: a game page’s platforms and genres."
-                meta='selected · dotClassName · chipClass(selected, className, "pill" | "tag")'
+                title="Tags"
+                notes="Names a thing rather than filters: a game page’s platforms and genres. Selected, it’s a filter that’s on, pressed to take it off. A set of filters is a Dropdown."
+                meta="chipClass(selected, className)"
             >
-                {PLATFORMS.map((name) => (
-                    <Chip
-                        key={name}
-                        selected={platform === name}
-                        onClick={() => setPlatform(name)}
-                        dotClassName={
-                            platform === name
-                                ? "bg-content-on-solid"
-                                : "bg-content-muted"
-                        }
-                    >
-                        {name}
-                    </Chip>
-                ))}
-                <span className={chipClass(false, undefined, "tag")}>
-                    Role-playing (RPG)
-                </span>
+                <span className={chipClass()}>Role-playing (RPG)</span>
+                <span className={chipClass(true)}>callum</span>
             </Specimen>
 
             <Specimen

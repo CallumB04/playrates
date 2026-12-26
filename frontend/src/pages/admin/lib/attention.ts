@@ -44,18 +44,15 @@ export const attentionWords = (section: AttentionSection, n: number) => {
 
 /** One thing on the overview that wants the admin. */
 export interface NeedsYouItem {
-    key:
-        | AttentionSection
-        | "systems"
-        | "wrapped"
-        | "database"
-        | `thread-${number}`;
+    key: AttentionSection | "systems" | "wrapped" | "database" | "threads";
     /** How many, set beside the words; none for a system's state. */
     count?: number;
     text: string;
     detail?: string;
     /** Where it's dealt with. A system's state opens the health popup. */
     to?: string;
+    /** What the row gathers, which it opens to show. */
+    items?: { key: number; text: string; detail: string; to: string }[];
     /** For a system, how bad. */
     state?: Exclude<SystemState, "up">;
 }
@@ -124,12 +121,23 @@ export const needsYou = (
             to: "/admin/reports",
         });
     }
-    for (const thread of attention.threads ?? []) {
+    const threads = attention.threads ?? [];
+    if (threads.length > 0) {
+        const count = attention.threadCount ?? threads.length;
         items.push({
-            key: `thread-${thread.id}`,
-            text: thread.title,
-            detail: `No replies yet · ${thread.author}, ${relativeTime(thread.createdAt)}`,
-            to: threadPath(thread.id),
+            key: "threads",
+            count,
+            text: plural(
+                count,
+                "community post with no replies",
+                "community posts with no replies"
+            ),
+            items: threads.map((t) => ({
+                key: t.id,
+                text: t.title,
+                detail: `${t.author}, ${relativeTime(t.createdAt)}`,
+                to: threadPath(t.id),
+            })),
         });
     }
     if (attention.feedback) {

@@ -11,6 +11,7 @@ import {
 import { createPortal } from "react-dom";
 import { Check, ChevronDown, Search, X } from "lucide-react";
 import { cn } from "../../lib/cn";
+import { formatCount } from "../../lib/format";
 import { fieldClass } from "./fieldClass";
 import { useDismiss } from "../../hooks/useDismiss";
 import { menuAcross, popoverClass } from "./popover";
@@ -25,6 +26,8 @@ export interface DropdownOption {
     icon?: ComponentType<IconProps>;
     /** A second line in the list, for options that need explaining. */
     hint?: string;
+    /** How many things it would show, at the row's end in the list. */
+    count?: number;
     /** The choice not to use this at all ("Leave out"). Chosen, the closed
      *  control is drawn open-sided rather than greyed, which would read as
      *  disabled, so what's left out stands apart from what's in. */
@@ -541,6 +544,22 @@ const Dropdown = ({
                                                 </span>
                                             )}
                                         </span>
+                                        {option.count !== undefined && (
+                                            <>
+                                                {/* Keeps the name "Lists 5",
+                                                    not "Lists5". */}{" "}
+                                                <span
+                                                    className={cn(
+                                                        "shrink-0 font-mono text-label-sm tabular-nums",
+                                                        option.count === 0
+                                                            ? "text-content-muted/60"
+                                                            : "text-content-muted"
+                                                    )}
+                                                >
+                                                    {formatCount(option.count)}
+                                                </span>
+                                            </>
+                                        )}
                                         {on && !tickable && (
                                             <Check
                                                 size={15}

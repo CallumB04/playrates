@@ -13,6 +13,7 @@ import type {
     AdminEmailMessage,
     EmailMessageGroup,
     AdminGameSummary,
+    AdminDatabaseTable,
     AdminHealth,
     AdminImportResult,
     AdminMetric,
@@ -94,15 +95,6 @@ export const fetchAdminActivityCounts = async (
     ).data;
 
 /** How many people did each kind, over the same scope. */
-export const fetchAdminActivityMembers = async (
-    scope: AdminActivityScope
-): Promise<AdminActivityCounts> =>
-    (
-        await api.get<AdminActivityCounts>("/admin/activity/members", {
-            params: compactParams({ ...scope }),
-        })
-    ).data;
-
 export const fetchAdminActivityRuns = async (
     filters: AdminActivityFilters,
     before?: number,
@@ -275,6 +267,10 @@ export const fetchAdminAttention = async (): Promise<AdminAttention> =>
 
 export const fetchAdminHealth = async (): Promise<AdminHealth> =>
     (await api.get<AdminHealth>("/admin/health")).data;
+
+export const fetchDatabaseTables = async (): Promise<AdminDatabaseTable[]> =>
+    (await api.get<{ data: AdminDatabaseTable[] }>("/admin/health/tables")).data
+        .data;
 
 export const fetchClientErrors = async (
     before?: number

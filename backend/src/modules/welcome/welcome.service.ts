@@ -17,10 +17,21 @@ export const createWelcomeService = (
 
   async progress(range: AdminRange): Promise<AdminWelcome> {
     const { from, to } = rangeWindow(range, now());
-    const { stuck, ...rest } = await repo.progress(from, to);
+    const { stuck, steps, logged_early, ...rest } = await repo.progress(from, to);
     return {
       range,
       ...rest,
+      loggedEarly: logged_early,
+      steps: steps.map((s) => ({
+        step: s.step,
+        reached: s.reached,
+        skipped: s.skipped,
+        stopped: s.stopped,
+        passed: s.passed,
+        passedSkipping: s.passed_skipping,
+        nothingToAsk: s.nothing_to_ask,
+        byImport: s.by_import,
+      })),
       stuck: stuck.map((row) => ({
         person: {
           id: row.id,

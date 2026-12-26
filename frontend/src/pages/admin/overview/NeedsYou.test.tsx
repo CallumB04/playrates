@@ -68,4 +68,27 @@ describe("NeedsYou", () => {
         expect(onHealth).toHaveBeenCalled();
         expect(screen.queryByRole("link")).not.toBeInTheDocument();
     });
+
+    it("gathers the posts nobody has answered into one row, which opens to them", async () => {
+        const { user } = open({
+            threadCount: 5,
+            threads: [
+                {
+                    id: 3,
+                    title: "Best co-op?",
+                    author: "bee",
+                    createdAt: "2026-11-17T09:00:00Z",
+                },
+            ],
+        });
+        const row = await screen.findByRole("button", {
+            name: /5\s*community posts with no replies/,
+        });
+        expect(screen.queryByText("Best co-op?")).not.toBeInTheDocument();
+        await user.click(row);
+        expect(
+            screen.getByRole("link", { name: /Best co-op/ })
+        ).toHaveAttribute("href", "/community/thread/3");
+        expect(screen.getByText("And 4 older")).toBeInTheDocument();
+    });
 });

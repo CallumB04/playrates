@@ -41,12 +41,21 @@ export interface AdminWelcome {
   imported: number;
   /** Logged at least one game, in the welcome or since. */
   logged: number;
+  /** Logged one without finishing the welcome. */
+  loggedEarly?: number;
   steps: {
     step: JoinStep;
     reached: number;
     skipped: number;
     /** Got here and no further. */
     stopped: number;
+    /** Got past it; for the last, finished and logged a game. The rest say
+     *  how, and whoever's left did what it asked. Absent from an API older
+     *  than the journey. */
+    passed?: number;
+    passedSkipping?: number;
+    nothingToAsk?: number;
+    byImport?: number;
   }[];
   /** The latest to stop, newest first. */
   stuck: { person: AdminPerson; step: JoinStep; joinedAt: string }[];

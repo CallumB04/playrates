@@ -7,11 +7,16 @@ export interface AdminWelcomeRow {
   joined: number;
   imported: number;
   logged: number;
+  logged_early: number;
   steps: {
     step: JoinStep;
     reached: number;
     skipped: number;
     stopped: number;
+    passed: number;
+    passed_skipping: number;
+    nothing_to_ask: number;
+    by_import: number;
   }[];
   stuck: {
     id: string;

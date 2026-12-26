@@ -118,13 +118,8 @@ describe("the activity log, a run at a time", () => {
   it("refuses a time zone that isn't one, and anyone but an admin", async () => {
     const { get } = setup({ activityEvents: evening });
     expect((await get("/activity/runs?zone=Mars/Base")).status).toBe(422);
-    for (const path of ["/activity/runs", "/activity/runs/4", "/activity/members"])
+    for (const path of ["/activity/runs", "/activity/runs/4"] )
       expect((await get(path, USER_A)).status).toBe(404);
-  });
-
-  it("counts the people behind each kind", async () => {
-    const { get } = setup({ activityEvents: evening });
-    expect((await get("/activity/members")).body).toEqual({ log_added: 2 });
   });
 });
 
@@ -161,6 +156,17 @@ describe("threads nobody has answered", () => {
     ).toEqual(["Waiting"]);
   });
 
+  it("lists the latest twenty, and says how many there are", async () => {
+    const ids = Array.from({ length: 23 }, (_, i) => i + 1);
+    const { get } = setup({
+      communityThreads: ids.map((id) => thread(id, `Thread ${id}`)),
+      communityMessages: ids.map((id) => opening(id)),
+    });
+    const { body } = await get("/attention");
+    expect(body.threads).toHaveLength(20);
+    expect(body.threadCount).toBe(23);
+  });
+
   it("leaves out an admin's own, one taken down and one long gone by", async () => {
     expect(
       await waiting({
@@ -193,10 +199,21 @@ describe("the database's size", () => {
     });
     const { size } = (await get("/health")).body.database;
     expect(size).toMatchObject({ bytes: 300 * MB, limit: 500 * MB });
-    // Older than a month doesn't count towards the pace.
-    expect(size.days).toHaveLength(1);
+    // Two months ago is drawn, but doesn't count towards the pace.
+    expect(size.days).toHaveLength(2);
     expect(size.perDay).toBeGreaterThan(4.5 * MB);
     expect(size.fullOn).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+  });
+
+  it("says which tables take the most room, to an admin alone", async () => {
+    const { get } = setup();
+    expect((await get("/health/tables")).body.data[0]).toEqual({
+      name: "games",
+      bytes: 48_000,
+      indexBytes: 35_000,
+      rows: 3600,
+    });
+    expect((await get("/health/tables", USER_A)).status).toBe(404);
   });
 
   it("doesn't take Health down with it", async () => {

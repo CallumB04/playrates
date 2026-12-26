@@ -1,16 +1,10 @@
 import { cn } from "../../lib/cn";
 
-/** For a chip that has to be something other than a button — a link to a
- *  shelf, say, which navigates rather than filters. A "tag" takes the
- *  buttons' corners, for a chip that names a thing rather than filters. */
-export const chipClass = (
-    selected = false,
-    className?: string,
-    shape: "pill" | "tag" = "pill"
-) =>
+/** A small plate naming a thing: a game page's platforms and genres, a
+ *  filter that's on. */
+export const chipClass = (selected = false, className?: string) =>
     cn(
-        "inline-flex min-h-11 items-center gap-2 border px-3.5 text-label-sm lift sm:min-h-0 sm:py-1.5",
-        shape === "pill" ? "rounded-full" : "rounded-sm",
+        "inline-flex min-h-11 items-center gap-2 rounded-sm border px-3.5 text-label-sm lift sm:min-h-0 sm:py-1.5",
         "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand",
         selected
             ? "border-action-edge bg-action text-action-ink shadow-solid"

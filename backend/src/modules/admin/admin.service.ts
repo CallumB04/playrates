@@ -16,6 +16,7 @@ import type {
   AdminActivityScope,
   AdminAttention,
   AdminGameEventsQuery,
+  AdminDatabaseTable,
   AdminHealth,
   AdminImportResult,
   AdminMetric,
@@ -92,6 +93,8 @@ const ACTIVE_DAYS_SHOWN = 84;
 /** A thread this old has been let go; past it the list would only nag. */
 const UNANSWERED_DAYS = 14;
 const UNANSWERED_SHOWN = 20;
+/** Past these a table is too small to matter. */
+const TABLES_SHOWN = 7;
 
 /** Everything behind /admin. requireAdmin has already run by the time any of
  *  this is reached, so nothing here checks the caller again. */
@@ -301,14 +304,6 @@ export const createAdminService = (deps: {
       return toCursorPage(rows, query.limit, toActivityEvent);
     },
 
-    async activityMembers({
-      period,
-      ...scope
-    }: AdminActivityScope): Promise<AdminActivityCounts> {
-      return known(
-        await repo.activityMembers({ ...scope, since: sinceOf(period) }),
-      );
-    },
 
     /** Only kinds the log knows: an old one no longer listed isn't counted. */
     async activityCounts({
@@ -553,6 +548,15 @@ export const createAdminService = (deps: {
       };
     },
 
+    async databaseTables(): Promise<AdminDatabaseTable[]> {
+      return (await repo.databaseTables(TABLES_SHOWN)).map((t) => ({
+        name: t.name,
+        bytes: Number(t.bytes),
+        indexBytes: Number(t.index_bytes),
+        rows: Number(t.row_count),
+      }));
+    },
+
     async attention(): Promise<AdminAttention> {
       const at = now();
       const since = new Date(at.getTime() - DAY_MS).toISOString();
@@ -597,10 +601,13 @@ export const createAdminService = (deps: {
           season !== null && wrappedSent === null
             ? { year: season, open: wrappedYearAt(at) === season }
             : null,
-        threads: threads.map(({ created_at, ...thread }) => ({
-          ...thread,
+        threads: threads.rows.map(({ id, title, author, created_at }) => ({
+          id,
+          title,
+          author,
           createdAt: created_at,
         })),
+        threadCount: threads.total,
         databaseFull: size && databaseFull(size.bytes),
       };
     },
