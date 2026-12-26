@@ -4,9 +4,8 @@ import { formatCount } from "../../../lib/format";
 interface JourneyPoint {
     step: JoinStep;
     passed: number;
-    /** What happened there, in words: "25 completed, 7 skipped, 4 stopped
-     *  here". */
-    words: string;
+    /** What happened there: "25 completed", "7 skipped", "4 stopped here". */
+    parts: string[];
 }
 
 /** Each step with how many got past it, and how. */
@@ -21,7 +20,7 @@ export const journeyPoints = (steps: AdminWelcome["steps"]): JourneyPoint[] =>
         const lost = before ? (before.passed ?? before.reached) - passed : 0;
         const part = (n: number, words: string) =>
             n > 0 ? [`${formatCount(n)} ${words}`] : [];
-        const words = {
+        const parts = {
             joined: [`${formatCount(passed)} signed up`],
             done: [
                 `${formatCount(did)} finished and logged a game`,
@@ -35,5 +34,5 @@ export const journeyPoints = (steps: AdminWelcome["steps"]): JourneyPoint[] =>
             ...part(importing, "importing from Steam"),
             ...part(lost, "stopped here"),
         ];
-        return { step: s.step, passed, words: words.join(", ") };
+        return { step: s.step, passed, parts };
     });

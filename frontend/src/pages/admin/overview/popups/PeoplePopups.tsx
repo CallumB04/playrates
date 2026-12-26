@@ -58,7 +58,7 @@ const ShareRow = ({
         <span className="w-10 shrink-0 text-right font-mono text-body-sm font-semibold text-content">
             {formatCount(part)}
         </span>
-        <span className="w-9 shrink-0 text-right font-mono text-[11.5px] text-content-muted">
+        <span className="w-9 shrink-0 text-right font-mono text-label-sm text-content-muted">
             {share(part, whole)}
         </span>
     </div>

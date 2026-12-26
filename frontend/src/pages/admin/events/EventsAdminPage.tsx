@@ -234,7 +234,6 @@ const EventsAdminPage = () => {
         <>
             <AdminPageHeader
                 title="Events"
-                description="Make an event, fill in its part (an awards night’s categories, a showcase’s reveals) and publish it when it’s ready."
                 actions={
                     <Button
                         variant="secondary"

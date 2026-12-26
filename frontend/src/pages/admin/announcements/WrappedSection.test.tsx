@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { screen, within } from "@testing-library/react";
+import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
 import type { AdminWrapped, AdminWrappedAudience } from "@playrates/shared";
@@ -47,18 +47,22 @@ describe("WrappedSection", () => {
         renderWithProviders(<WrappedSection />);
         const user = userEvent.setup();
 
+        expect(await screen.findByText(/75 members/)).toBeInTheDocument();
         expect(
-            await screen.findByText("What publishing does, out of 75 members")
+            screen.getByRole("button", { name: "Would be notified: see who" })
         ).toBeInTheDocument();
-        expect(
-            screen.getByText("In-app notification: 1 member")
-        ).toBeInTheDocument();
-        expect(screen.getByText("Email: 2 members")).toBeInTheDocument();
-        expect(screen.getByText("halcyon, newcomer")).toBeInTheDocument();
-
         await user.click(
-            screen.getByRole("button", { name: "Publish Wrapped 2026" })
+            screen.getByRole("button", { name: "Would be emailed: see who" })
         );
+        const who = await screen.findByRole("dialog", {
+            name: "Would be emailed, 2",
+        });
+        expect(
+            within(who).getByRole("link", { name: "newcomer" })
+        ).toHaveAttribute("href", "/user/newcomer");
+        await user.keyboard("{Escape}");
+
+        await user.click(screen.getByRole("button", { name: "Publish" }));
         expect(
             await screen.findByText(
                 "1 member gets a notification and 2 members get the email, right away. It can’t be taken back."
@@ -80,15 +84,14 @@ describe("WrappedSection", () => {
         renderWithProviders(<WrappedSection />);
 
         expect(
-            await screen.findByText("What publishing did, out of 75 members")
+            await screen.findByRole("button", { name: "Notified: see who" })
         ).toBeInTheDocument();
-        expect(
-            screen.getByText(/Everyone who had news emails on/)
-        ).toBeInTheDocument();
-        expect(screen.queryByText("Look over yours first")).toBeNull();
+        expect(screen.getByText("Emailed")).toBeInTheDocument();
+        expect(screen.getByText("Published 12 Dec 2026")).toBeInTheDocument();
+        expect(screen.queryByRole("button", { name: "Publish" })).toBeNull();
     });
 
-    it("still says what publishing does when the numbers don't load", async () => {
+    it("can still be published when the numbers don't load", async () => {
         server.use(
             http.get(`${API}/admin/wrapped`, () =>
                 HttpResponse.json(status({}))
@@ -100,9 +103,9 @@ describe("WrappedSection", () => {
         renderWithProviders(<WrappedSection />);
 
         expect(
-            await screen.findByText("In-app notification")
-        ).toBeInTheDocument();
-        expect(screen.queryByText("See who")).toBeNull();
+            await screen.findByRole("button", { name: "Publish" })
+        ).toBeEnabled();
+        expect(screen.queryByText("Would be notified")).toBeNull();
     });
 
     it("can't be published before Wrapped opens", async () => {
@@ -114,12 +117,10 @@ describe("WrappedSection", () => {
         renderWithProviders(<WrappedSection />);
 
         expect(
-            await screen.findByRole("button", { name: "Publish Wrapped 2026" })
+            await screen.findByRole("button", { name: "Publish" })
         ).toBeDisabled();
-        expect(screen.getByText(/can be published from/)).toBeInTheDocument();
-        expect(
-            screen.queryByRole("link", { name: /Look over yours/ })
-        ).toBeNull();
+        expect(screen.getByText("Opens 10 Dec 2026")).toBeInTheDocument();
+        expect(screen.queryByRole("link", { name: /See yours/ })).toBeNull();
     });
 
     it("asks before publishing, then publishes and says it's out", async () => {
@@ -151,11 +152,9 @@ describe("WrappedSection", () => {
         const user = userEvent.setup();
 
         expect(
-            await screen.findByRole("link", { name: /Look over yours/ })
+            await screen.findByRole("link", { name: /See yours/ })
         ).toHaveAttribute("href", "/user/calbgyn/wrapped/2026");
-        await user.click(
-            screen.getByRole("button", { name: "Publish Wrapped 2026" })
-        );
+        await user.click(screen.getByRole("button", { name: "Publish" }));
         expect(sent).toBe(false);
 
         const ask = await screen.findByRole("dialog", {
@@ -164,8 +163,13 @@ describe("WrappedSection", () => {
         await user.click(within(ask).getByRole("button", { name: "Publish" }));
 
         expect(
-            await screen.findByRole("button", { name: "Published" })
-        ).toBeDisabled();
+            await screen.findByText("Published 12 Dec 2026")
+        ).toBeInTheDocument();
+        await waitFor(() =>
+            expect(
+                screen.queryByRole("button", { name: /Publish|Send/ })
+            ).toBeNull()
+        );
         expect(sent).toBe(true);
     });
 
@@ -187,9 +191,7 @@ describe("WrappedSection", () => {
         renderWithProviders(<WrappedSection />);
         const user = userEvent.setup();
 
-        expect(
-            await screen.findByText(/news email hasn’t gone/)
-        ).toBeInTheDocument();
+        expect(await screen.findByText("Not sent")).toBeInTheDocument();
         await user.click(
             screen.getByRole("button", { name: "Send the email" })
         );
@@ -204,7 +206,12 @@ describe("WrappedSection", () => {
         await user.click(within(ask).getByRole("button", { name: "Send" }));
 
         expect(
-            await screen.findByRole("button", { name: "Published" })
-        ).toBeDisabled();
+            await screen.findByText("Published 12 Dec 2026")
+        ).toBeInTheDocument();
+        await waitFor(() =>
+            expect(
+                screen.queryByRole("button", { name: /Publish|Send/ })
+            ).toBeNull()
+        );
     });
 });

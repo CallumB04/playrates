@@ -17,6 +17,18 @@ export const JOIN_STEP_LABELS: Record<JoinStep, string> = {
     done: "Finished",
 };
 
+/** Where someone who hasn't finished is now, for the list of people. */
+export const JOIN_STEP_NOW: Record<Exclude<JoinStep, "done">, string> = {
+    joined: "Email not confirmed",
+    confirmed: "No username yet",
+    username: "Welcome not opened",
+    you: "Name and picture",
+    privacy: "Privacy",
+    games: "Picking games",
+    rate: "Rating games",
+    tour: "How it works",
+};
+
 export interface PathLine {
     at: string;
     text: string;

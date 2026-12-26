@@ -1,7 +1,6 @@
+import { useState } from "react";
 import type { AdminWelcome, JoinStep } from "@playrates/shared";
-import { figureClass } from "../../../components/ui/figureClass";
 import { cn } from "../../../lib/cn";
-import { formatCount } from "../../../lib/format";
 import { sliderProps, usePlotCursor } from "../components/usePlotCursor";
 import { share } from "../lib/adminFormat";
 import { journeyPoints } from "../lib/journeyPoints";
@@ -18,8 +17,84 @@ const NAMES: Record<JoinStep, string> = {
     done: "First game",
 };
 
-const HEIGHT = 190;
-const TOP = 26;
+const HEIGHT = 200;
+const TOP = 28;
+
+type Point = ReturnType<typeof journeyPoints>[number];
+
+/** What happened at one step, over its point. Turned inwards at either end,
+ *  so it never leaves the card. */
+const Tip = ({
+    point,
+    joined,
+    side,
+    above,
+}: {
+    point: Point;
+    joined: number;
+    side: "start" | "middle" | "end";
+    /** For a point near the foot of the plot, with no room under it. */
+    above: boolean;
+}) => (
+    <span
+        className={cn(
+            "absolute z-10 block w-max max-w-60 rounded-sm border border-strong bg-surface-overlay px-3 py-2.5 shadow-lifted",
+            above ? "bottom-9" : "top-4",
+            side === "start" && "-left-3",
+            side === "middle" && "-translate-x-1/2",
+            side === "end" && "-right-3"
+        )}
+    >
+        <span className="flex items-baseline justify-between gap-5">
+            <span className="text-body-sm font-semibold text-content">
+                {NAMES[point.step]}
+            </span>
+            <span className="font-mono text-body-sm font-semibold text-brand-text">
+                {share(point.passed, joined)}
+            </span>
+        </span>
+        {point.parts.map((part) => (
+            <span
+                key={part}
+                className="mt-1 block text-label text-content-secondary"
+            >
+                {part}
+            </span>
+        ))}
+    </span>
+);
+
+/** The same steps down a phone's screen, where nine across don't fit. */
+const Steps = ({ points, joined }: { points: Point[]; joined: number }) => (
+    <ol className="flex flex-col gap-4 sm:hidden">
+        {points.map((p) => (
+            <li key={p.step}>
+                <span className="flex items-baseline justify-between gap-3">
+                    <span className="text-body-sm font-semibold text-content">
+                        {NAMES[p.step]}
+                    </span>
+                    <span className="font-mono text-body-sm font-semibold text-content">
+                        {share(p.passed, joined)}
+                    </span>
+                </span>
+                <span
+                    aria-hidden
+                    className="mt-1.5 block h-2 overflow-hidden rounded-full bg-surface-sunken"
+                >
+                    <span
+                        className="block h-full rounded-full bg-brand"
+                        style={{
+                            width: `${joined > 0 ? (p.passed / joined) * 100 : 0}%`,
+                        }}
+                    />
+                </span>
+                <span className="mt-1.5 block text-label-sm text-content-muted">
+                    {p.parts.join(" · ")}
+                </span>
+            </li>
+        ))}
+    </ol>
+);
 
 /** The share of new members still going after each step, from signing up to
  *  a first game. Pointing at a step says how people got past it. */
@@ -33,6 +108,8 @@ const JourneyPlot = ({
     const points = journeyPoints(steps);
     const count = points.length;
     const cursor = usePlotCursor<HTMLDivElement>(count);
+    const [focused, setFocused] = useState(false);
+    const shown = cursor.engaged || focused;
     // Each point sits in the middle of its column, over its name.
     const x = (i: number) => ((i + 0.5) / count) * 100;
     const y = (passed: number) =>
@@ -41,35 +118,23 @@ const JourneyPlot = ({
     const line = points.map((p, i) => `${x(i)},${y(p.passed)}`).join(" L");
 
     return (
-        <div className="flex min-w-0 flex-col gap-4">
-            <div className="flex items-start justify-between gap-4">
-                <p aria-hidden className="min-w-0 max-sm:min-h-18 sm:min-h-12">
-                    <span className="block text-body-sm font-semibold text-content">
-                        {NAMES[at.step]}, {share(at.passed, joined)}
-                    </span>
-                    <span className="block text-body-sm text-content-secondary">
-                        {at.words}
-                    </span>
-                </p>
-                <p className="shrink-0 text-right">
-                    <span className={cn(figureClass("lg"), "block")}>
-                        {formatCount(joined)}
-                    </span>
-                    <span className="text-label text-content-muted">
-                        {joined === 1 ? "sign-up" : "sign-ups"}
-                    </span>
-                </p>
-            </div>
+        <>
+            <Steps points={points} joined={joined} />
             <div
                 ref={cursor.ref}
                 {...sliderProps(
                     "New members still going after each step",
                     cursor.index,
                     count,
-                    `${NAMES[at.step]}, ${share(at.passed, joined)}: ${at.words}`
+                    `${NAMES[at.step]}, ${share(at.passed, joined)}: ${at.parts.join(", ")}`
                 )}
                 {...cursor.handlers}
-                className="cursor-crosshair touch-pan-y rounded-xs focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-brand"
+                onFocus={() => setFocused(true)}
+                onBlur={() => {
+                    setFocused(false);
+                    cursor.handlers.onBlur();
+                }}
+                className="cursor-crosshair rounded-xs focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-brand max-sm:hidden"
             >
                 <div className="relative" style={{ height: HEIGHT }}>
                     <svg
@@ -101,14 +166,6 @@ const JourneyPlot = ({
                             vectorEffect="non-scaling-stroke"
                         />
                     </svg>
-                    <span
-                        aria-hidden
-                        className="pointer-events-none absolute bottom-0 w-px bg-strong"
-                        style={{
-                            left: `${x(cursor.index)}%`,
-                            top: y(at.passed),
-                        }}
-                    />
                     {points.map((p, i) => (
                         <span
                             key={p.step}
@@ -119,20 +176,43 @@ const JourneyPlot = ({
                             <span
                                 className={cn(
                                     "absolute -translate-1/2 rounded-full bg-brand ring-2 ring-surface-raised",
-                                    i === cursor.index ? "size-3.5" : "size-2.5"
+                                    shown && i === cursor.index
+                                        ? "size-3.5"
+                                        : "size-2.5"
                                 )}
                             />
-                            <span className="absolute bottom-2.5 -translate-x-1/2 font-mono text-label-sm text-content tabular-nums max-sm:hidden">
+                            <span className="absolute bottom-3 -translate-x-1/2 font-mono text-label text-content tabular-nums">
                                 {share(p.passed, joined)}
                             </span>
                         </span>
                     ))}
+                    {shown && (
+                        <span
+                            aria-hidden
+                            className="pointer-events-none absolute z-10"
+                            style={{
+                                left: `${x(cursor.index)}%`,
+                                top: y(at.passed),
+                            }}
+                        >
+                            <Tip
+                                point={at}
+                                joined={joined}
+                                above={y(at.passed) > HEIGHT * 0.6}
+                                side={
+                                    cursor.index === 0
+                                        ? "start"
+                                        : cursor.index === count - 1
+                                          ? "end"
+                                          : "middle"
+                                }
+                            />
+                        </span>
+                    )}
                 </div>
-                {/* Slanted on a phone, where nine names side by side run
-                    into each other. */}
                 <div
                     aria-hidden
-                    className="mt-2.5 grid text-label-sm max-sm:h-14"
+                    className="mt-2.5 grid text-center text-label"
                     style={{
                         gridTemplateColumns: `repeat(${count}, minmax(0, 1fr))`,
                     }}
@@ -140,21 +220,18 @@ const JourneyPlot = ({
                     {points.map((p, i) => (
                         <span
                             key={p.step}
-                            className={cn(
-                                "relative sm:text-center",
-                                i === cursor.index
+                            className={
+                                shown && i === cursor.index
                                     ? "font-medium text-content"
                                     : "text-content-muted"
-                            )}
+                            }
                         >
-                            <span className="whitespace-nowrap max-sm:absolute max-sm:top-0 max-sm:right-1/2 max-sm:origin-top-right max-sm:-rotate-45">
-                                {NAMES[p.step]}
-                            </span>
+                            {NAMES[p.step]}
                         </span>
                     ))}
                 </div>
             </div>
-        </div>
+        </>
     );
 };
 

@@ -7,6 +7,7 @@ import {
   type AdminMetric,
   type AdminTotals,
   type AdminUsersQuery,
+  type JoinStep,
   type AnnouncementInput,
 } from "@playrates/shared";
 import type { Db } from "../../config/supabase.js";
@@ -154,6 +155,8 @@ export interface AdminRepository {
     to: number,
   ): Promise<{ rows: AdminUserDirectoryRow[]; total: number }>;
   userById(id: string): Promise<AdminUserDirectoryRow | null>;
+  /** The furthest each of these people got on their way in, by id. */
+  joinSteps(ids: string[]): Promise<Map<string, JoinStep>>;
 
   /** Days on or after `from`, oldest first. */
   igdbUsage(from: string): Promise<IgdbUsageDayRow[]>;
@@ -538,6 +541,16 @@ export const createAdminRepository = (db: Db): AdminRepository => ({
       .maybeSingle();
     if (error) throw error;
     return (data as AdminUserDirectoryRow | null) ?? null;
+  },
+
+  async joinSteps(ids) {
+    if (ids.length === 0) return new Map();
+    const { data, error } = await db.rpc("admin_welcome_steps", {
+      p_users: ids,
+    });
+    if (error) throw error;
+    const rows = data as { user_id: string; step: JoinStep }[];
+    return new Map(rows.map((row) => [row.user_id, row.step]));
   },
 
   async igdbUsage(from) {

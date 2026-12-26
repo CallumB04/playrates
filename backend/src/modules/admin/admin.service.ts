@@ -321,9 +321,13 @@ export const createAdminService = (deps: {
       const pagination = { page: query.page, limit: query.limit };
       const { from, to } = toRange(pagination);
       const { rows, total } = await repo.users(query, from, to);
+      const steps = await repo.joinSteps(rows.map((row) => row.id));
       const at = now().getTime();
       return paginate(
-        rows.map((row) => toUserSummary(row, at)),
+        rows.map((row) => ({
+          ...toUserSummary(row, at),
+          step: steps.get(row.id),
+        })),
         pagination,
         total,
       );

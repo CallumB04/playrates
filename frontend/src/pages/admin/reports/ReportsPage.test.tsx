@@ -29,7 +29,7 @@ const report = (over: Partial<AdminReport>): AdminReport => ({
 });
 
 describe("ReportsPage", () => {
-    it("gathers the reports about one thing, and handles them together", async () => {
+    it("gives every report a row of its own, and handles it by itself", async () => {
         const handled: string[] = [];
         server.use(
             http.get(`${API}/admin/reports`, () =>
@@ -37,18 +37,12 @@ describe("ReportsPage", () => {
                     data: [
                         report({ id: 1 }),
                         report({
-                            id: 2,
-                            targetId: "9",
-                            otherReports: 0,
-                            target: null,
-                        }),
-                        report({
                             id: 3,
                             details: "Posted it twice",
                             reporter: { username: "ana" },
                         }),
                     ],
-                    meta: { total: 3, page: 1, limit: 25 },
+                    meta: { total: 2, page: 1, limit: 25 },
                 })
             ),
             http.patch(`${API}/admin/reports/:id`, ({ params }) => {
@@ -58,15 +52,12 @@ describe("ReportsPage", () => {
         );
         renderWithProviders(<ReportsPage />);
 
-        const row = (await screen.findByText("2 reports")).closest("li")!;
-        expect(screen.getAllByText("Buy coins here")).toHaveLength(1);
+        const row = (await screen.findByText(/Posted it twice/)).closest("li")!;
+        expect(screen.getAllByText("Buy coins here")).toHaveLength(2);
         expect(within(row).getByText(/from ana/)).toBeInTheDocument();
-        expect(within(row).getByText(/Posted it twice/)).toBeInTheDocument();
-        expect(within(row).queryByText(/more open/)).not.toBeInTheDocument();
-
         await userEvent.click(
-            within(row).getByRole("button", { name: "Mark all handled" })
+            within(row).getByRole("button", { name: "Mark handled" })
         );
-        await waitFor(() => expect(handled).toEqual(["1", "3"]));
+        await waitFor(() => expect(handled).toEqual(["3"]));
     });
 });

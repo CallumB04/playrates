@@ -69,7 +69,7 @@ const Badges = ({ badges }: { badges: AdminProgress["badges"] }) => {
         <div className="-mx-1 overflow-x-auto px-1">
             <table className="w-full text-body-sm sm:min-w-[28rem]">
                 <thead>
-                    <tr className="text-[10px] text-content-muted sm:text-label-sm">
+                    <tr className="text-stamp text-content-muted sm:text-label-sm">
                         <th className="py-2 text-left font-normal">Badge</th>
                         {METAL_COLUMNS.map((m) => (
                             <th
@@ -269,10 +269,7 @@ const ProgressAdminPage = () => {
     const progress = useAdminProgress();
     return (
         <>
-            <AdminPageHeader
-                title="Progress"
-                description="XP, levels, badges, tokens and the shop, across every member."
-            />
+            <AdminPageHeader title="Progress" />
             {progress.isPending ? (
                 <div className={cardClass()}>
                     <TextSkeleton lines={5} />

@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { PaginationSchema } from "./common.js";
 import type { ProfileAccent } from "./profileAccent.js";
+import type { JoinStep } from "./welcome.js";
 import type { AdminWrappedWaiting } from "./wrapped.js";
 import {
   announcementBodyBadLinks,
@@ -429,6 +430,9 @@ export interface AdminUserSummary extends AdminPerson {
   friendCount: number;
   /** Distinct days they have opened PlayRates, ever. Not days since joining. */
   activeDayCount: number;
+  /** The furthest they got on their way in, "done" once finished. Only on
+   *  the list of people, and missing from an API older than it. */
+  step?: JoinStep;
 }
 
 // Games --------------------------------------------------------------------------

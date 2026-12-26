@@ -1,4 +1,8 @@
-import { ACTIVITY_GROUPS, GAME_EVENT_GROUPS } from "@playrates/shared";
+import {
+  ACTIVITY_GROUPS,
+  GAME_EVENT_GROUPS,
+  type JoinStep,
+} from "@playrates/shared";
 import type { AdminRepository } from "../../src/modules/admin/admin.repository.js";
 import { announcementKey } from "../../src/modules/admin/admin.repository.js";
 import type { GameEventsRepository } from "../../src/modules/games/gameEvents.repository.js";
@@ -405,6 +409,24 @@ export const createInMemoryAdmin = (state: InMemoryState): AdminRepository => {
 
     async userById(id) {
       return directoryRow(id);
+    },
+
+    async joinSteps(ids) {
+      return new Map(
+        state.profiles
+          .filter((p) => ids.includes(p.id))
+          .map((p) => {
+            const opened = state.welcomeEvents.filter(
+              (e) => e.user_id === p.id,
+            );
+            return [
+              p.id,
+              p.onboarded_at
+                ? "done"
+                : ((opened.at(-1)?.step as JoinStep) ?? "username"),
+            ];
+          }),
+      );
     },
 
     async igdbUsage(from) {

@@ -743,6 +743,33 @@ describe("admin feeds", () => {
     });
   });
 
+  it("says how far each user got on their way in", async () => {
+    const base = seed();
+    const { app, state } = buildTestApp({
+      seed: {
+        ...base,
+        profiles: base.profiles.map((p) =>
+          p.id === USER_A ? { ...p, onboarded_at: null } : p,
+        ),
+      },
+    });
+    state.welcomeEvents.push({
+      user_id: USER_A,
+      step: "games",
+      action: "open",
+    });
+    const response = await request(app)
+      .get("/api/v1/admin/users")
+      .set("Authorization", authHeader(ADMIN));
+    const steps = Object.fromEntries(
+      response.body.data.map((u: { id: string; step: string }) => [
+        u.id,
+        u.step,
+      ]),
+    );
+    expect(steps).toMatchObject({ [USER_A]: "games", [ADMIN]: "done" });
+  });
+
   it("orders users by how many games they've logged, most first", async () => {
     const { app } = buildTestApp({
       seed: {

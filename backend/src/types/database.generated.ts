@@ -2240,6 +2240,11 @@ isOneToOne: false
 "admin_welcome_path":
 { Args: { "p_user": string }; Returns: Json
                            },
+"admin_welcome_steps":
+{ Args: { "p_users": (string)[] }; Returns: {
+              "step": string,"user_id": string
+            }[]
+                           },
 "award_leaderboard":
 { Args: { "p_event": number,"p_per_tier": number,"p_tiers": number }; Returns: {
               "called": number,"players": number,"user_id": string,"voters": number

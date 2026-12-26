@@ -56,7 +56,7 @@ const render = (data: AdminWelcome) => {
 
 describe("Joining", () => {
     it("says how many got past each step, and how, as it's stepped through", async () => {
-        render(welcome({ loggedEarly: 2 }));
+        render(welcome());
         const plot = await screen.findByRole("slider");
         expect(plot).toHaveAttribute(
             "aria-valuetext",
@@ -73,63 +73,18 @@ describe("Joining", () => {
             "aria-valuetext",
             "Joined, 100%: 10 signed up"
         );
-        expect(screen.getByText(/2 more logged a game/)).toBeInTheDocument();
     });
 
-    it("opens a member who stopped, with everything they pressed", async () => {
-        server.use(
-            http.get(`${API}/users/u1`, () =>
-                HttpResponse.json({
-                    id: "u1",
-                    username: "sam",
-                    avatarUrl: null,
-                    accent: "lime",
-                    isAdmin: false,
-                    createdAt: "2026-12-25T01:00:00Z",
-                    lastSeenAt: "2026-12-25T01:05:00Z",
-                    onboardedAt: null,
-                    online: false,
-                    logCount: 0,
-                    reviewCount: 0,
-                    messageCount: 0,
-                    friendCount: 0,
-                    activeDayCount: 1,
-                    activeDays: [],
-                })
-            ),
-            http.get(`${API}/welcome/u1`, () =>
-                HttpResponse.json({
-                    joinedAt: "2026-12-25T01:00:00Z",
-                    confirmedAt: "2026-12-25T01:00:00Z",
-                    usernameAt: "2026-12-25T01:00:00Z",
-                    finishedAt: null,
-                    firstLogAt: null,
-                    events: [
-                        {
-                            step: "games",
-                            action: "open",
-                            at: "2026-12-25T01:02:00Z",
-                        },
-                    ],
-                    errors: [],
-                })
-            ),
-            http.get(`${API}/activity`, () =>
-                HttpResponse.json({ data: [], nextBefore: null })
-            ),
-            http.get(`${API}/email/messages`, () =>
-                HttpResponse.json({ data: [], nextBefore: null })
-            )
-        );
+    it("shows what happened at a step only while it's pointed at", async () => {
         render(welcome());
-        await userEvent.click(
-            await screen.findByRole("button", { name: /sam/ })
-        );
-        const dialog = await screen.findByRole("dialog");
-        expect(
-            await within(dialog).findByText("Opened “Games they’ve played”")
-        ).toBeInTheDocument();
-        expect(within(dialog).getByText("Stopped here")).toBeInTheDocument();
+        const plot = await screen.findByRole("slider");
+        expect(within(plot).queryByText("4 completed")).toBeNull();
+        plot.focus();
+        await userEvent.keyboard("{ArrowLeft}");
+        expect(within(plot).getByText("4 completed")).toBeInTheDocument();
+        expect(within(plot).getByText("2 stopped here")).toBeInTheDocument();
+        await userEvent.tab();
+        expect(within(plot).queryByText("4 completed")).toBeNull();
     });
 
     it("says it starts with the next person to join, before anyone has", async () => {
