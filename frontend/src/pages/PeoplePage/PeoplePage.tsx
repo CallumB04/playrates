@@ -111,13 +111,13 @@ const PersonLink = ({ user, reason, games = [] }: Person) => {
             )}
             <span
                 className={cn(
-                    "flex items-center gap-3",
+                    "flex items-center gap-3.5",
                     carded ? "p-3.5" : "py-2.5"
                 )}
             >
                 <span className="relative shrink-0">
                     <ProfilePicture
-                        variant="friendRowLarge"
+                        variant={carded ? "friendRowLarge" : "review"}
                         username={user.username}
                         file={user.avatarUrl ?? ""}
                         accent={user.accent}
@@ -126,7 +126,7 @@ const PersonLink = ({ user, reason, games = [] }: Person) => {
                     {user.online && <PresenceDot online />}
                 </span>
                 <span className="min-w-0 flex-1">
-                    <span className="block truncate font-display text-base font-semibold text-content group-hover:text-brand-text">
+                    <span className="block truncate font-display text-[17px] font-semibold text-content group-hover:text-brand-text">
                         {user.username}
                     </span>
                     <span className="block text-body-sm text-content-secondary">
@@ -215,7 +215,9 @@ const Section = ({
     children: ReactNode;
 }) => (
     <section className="flex flex-col gap-3">
-        <h2 className="font-display text-section text-content">{title}</h2>
+        <h2 className="font-display text-[20px] leading-tight font-semibold tracking-[-0.015em] text-content sm:text-[24px]">
+            {title}
+        </h2>
         {children}
     </section>
 );

@@ -19,25 +19,25 @@ const GameFans = ({ gameId }: { gameId: number }) => {
                     Rated highly by
                 </h2>
             </div>
-            <ul className="flex flex-wrap gap-x-4 gap-y-3">
+            <ul className="flex flex-wrap gap-x-5 gap-y-3">
                 {fans.map(({ user, rating }) => (
                     <li key={user.id}>
                         <Link
                             to={profilePath(user.username)}
-                            className="flex min-h-11 items-center gap-2.5 rounded-sm py-1 pr-2 lift hover:bg-surface-hover"
+                            className="flex min-h-11 items-center gap-3 rounded-sm py-1 pr-2 lift hover:bg-surface-hover"
                         >
                             <ProfilePicture
-                                variant="friendRow"
+                                variant="friendRowLarge"
                                 username={user.username}
                                 file={user.avatarUrl ?? ""}
                                 accent={user.accent}
                                 link={false}
                             />
                             <span className="flex flex-col">
-                                <span className="text-body-sm text-content">
+                                <span className="font-display text-[17px] leading-tight font-semibold text-content">
                                     {user.username}
                                 </span>
-                                <span className="font-mono text-label-sm text-content-muted">
+                                <span className="font-mono text-body-sm text-brand-text">
                                     {formatRating(rating)}/10
                                 </span>
                             </span>

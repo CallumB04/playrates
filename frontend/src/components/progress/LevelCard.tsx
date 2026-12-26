@@ -41,18 +41,18 @@ const LevelCard = ({
             {data ? (
                 <>
                     <div className="flex items-end gap-4">
-                        <span className="font-display text-[40px] leading-none font-bold text-content tabular-nums">
+                        <span className="font-display text-[56px] leading-none font-bold text-content tabular-nums">
                             {data.level}
                         </span>
-                        <dl className="flex gap-4 pb-1 text-label-sm text-content-muted">
+                        <dl className="flex gap-5 pb-1 text-label text-content-muted">
                             <div>
-                                <dd className="font-mono text-label font-semibold text-content tabular-nums">
+                                <dd className="font-mono text-[17px] font-semibold text-content tabular-nums">
                                     {formatCount(data.xp)}
                                 </dd>
                                 <dt>XP</dt>
                             </div>
                             <div>
-                                <dd className="font-mono text-label font-semibold text-content tabular-nums">
+                                <dd className="font-mono text-[17px] font-semibold text-content tabular-nums">
                                     {formatCount(data.held.length)}
                                 </dd>
                                 <dt>
@@ -64,7 +64,7 @@ const LevelCard = ({
                         </dl>
                     </div>
                     {pinned.length > 0 ? (
-                        <ul className="mt-3 flex flex-wrap gap-1.5">
+                        <ul className="mt-4 flex flex-wrap gap-2">
                             {pinned.map(({ def, metal }) => (
                                 <li key={def.key}>
                                     <BadgeTip
@@ -81,7 +81,7 @@ const LevelCard = ({
                         </ul>
                     ) : (
                         isOwner && (
-                            <p className="mt-3 text-label-sm text-content-muted">
+                            <p className="mt-3 text-body-sm font-normal text-content-muted">
                                 Pin your best badges here from the Badges tab.
                             </p>
                         )

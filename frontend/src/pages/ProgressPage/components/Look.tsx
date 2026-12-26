@@ -39,7 +39,9 @@ const LookSection = ({
     children: ReactNode;
 }) => (
     <section id={id} className="scroll-mt-24">
-        <h3 className="text-label font-semibold text-content">{title}</h3>
+        <h3 className="font-display text-[16px] font-semibold text-content">
+            {title}
+        </h3>
         {note && <p className="text-label-sm text-content-muted">{note}</p>}
         <div className="mt-2">{children}</div>
     </section>

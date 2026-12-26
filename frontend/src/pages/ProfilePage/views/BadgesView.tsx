@@ -139,11 +139,11 @@ const BadgesView = ({ username, isOwner }: BadgesViewProps) => {
                     )}
                 >
                     <div className="min-w-0 sm:w-52">
-                        <h2 className="text-label text-content-muted">
+                        <h2 className="font-display text-[17px] leading-tight font-semibold text-content">
                             Pinned beside your level
                         </h2>
                         {picking && (
-                            <p className="mt-0.5 text-label-sm text-content-muted">
+                            <p className="mt-1 text-label text-content-muted">
                                 {`Tap badges below, in order. ${picking.length} of ${slots}.`}
                             </p>
                         )}
@@ -233,13 +233,13 @@ const BadgesView = ({ username, isOwner }: BadgesViewProps) => {
                 className={cardClass("flex flex-col gap-6")}
             >
                 <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-                    <p className="text-label text-content-muted">
-                        <span className="font-display text-[28px] leading-none font-bold text-content tabular-nums">
+                    <p className="text-body text-content-secondary">
+                        <span className="font-display text-[44px] leading-none font-bold text-content tabular-nums">
                             {data.held.length}
                         </span>{" "}
                         of {ALL_TIERS} badges
                     </p>
-                    <dl className="flex flex-wrap gap-x-4 gap-y-1">
+                    <dl className="flex flex-wrap gap-x-5 gap-y-1.5">
                         {byMetal.map(([metal, count]) => (
                             <div
                                 key={metal}
@@ -248,14 +248,14 @@ const BadgesView = ({ username, isOwner }: BadgesViewProps) => {
                                 <span
                                     aria-hidden
                                     className={cn(
-                                        "size-2.5 rounded-full bg-[var(--metal-mid)]",
+                                        "size-3 rounded-full bg-[var(--metal-mid)]",
                                         `metal-${METALS[metal - 1]}`
                                     )}
                                 />
-                                <dd className="font-mono text-label font-semibold text-content tabular-nums">
+                                <dd className="font-mono text-[15px] font-semibold text-content tabular-nums">
                                     {count}
                                 </dd>
-                                <dt className="text-label-sm text-content-muted">
+                                <dt className="text-body-sm text-content-muted">
                                     {METAL_LABELS[metal]}
                                 </dt>
                             </div>
@@ -283,9 +283,9 @@ const BadgesView = ({ username, isOwner }: BadgesViewProps) => {
                         return (
                             <section
                                 key={category}
-                                className="mb-6 break-inside-avoid"
+                                className="mb-8 break-inside-avoid"
                             >
-                                <h3 className="mb-1 font-mono text-[11px] tracking-[0.15em] text-content-muted uppercase">
+                                <h3 className="mb-1.5 font-display text-[19px] leading-tight font-semibold tracking-[-0.01em] text-content sm:text-[20px]">
                                     {CATEGORY_LABELS[category]}
                                 </h3>
                                 <ul>
@@ -313,17 +313,17 @@ const BadgesView = ({ username, isOwner }: BadgesViewProps) => {
                                         />
                                     ))}
                                     {secrets > 0 && (
-                                        <li className="flex items-center gap-3 py-2.5">
+                                        <li className="flex items-center gap-4 py-3">
                                             <BadgeMedal
                                                 badge={{
                                                     ...ALL[0]!,
                                                     secret: true,
                                                 }}
                                                 metal={null}
-                                                size="md"
+                                                size="row"
                                                 className="m-1"
                                             />
-                                            <span className="text-label text-content-muted">
+                                            <span className="text-body-sm text-content-muted">
                                                 {secrets === 1
                                                     ? "A secret badge to find"
                                                     : `${secrets} secret badges to find`}
@@ -369,7 +369,7 @@ const BadgeRow = ({
                 <BadgeMedal
                     badge={badge}
                     metal={held?.metal ?? null}
-                    size="md"
+                    size="row"
                     progress={pick ? undefined : progress}
                     className="m-1"
                 />
@@ -380,10 +380,10 @@ const BadgeRow = ({
                 )}
             </span>
             <span className="min-w-0 flex-1">
-                <span className="flex items-baseline gap-1.5">
+                <span className="flex items-baseline gap-2">
                     <span
                         className={cn(
-                            "truncate text-body-sm font-medium",
+                            "truncate font-display text-[17px] leading-tight font-semibold",
                             held ? "text-content" : "text-content-secondary"
                         )}
                     >
@@ -392,20 +392,20 @@ const BadgeRow = ({
                     {held && (
                         <span
                             className={cn(
-                                "font-mono text-[10px] font-bold tracking-wider uppercase",
+                                "shrink-0 text-label font-semibold",
                                 METAL_TEXT[held.metal]
                             )}
                         >
-                            {METALS[held.metal - 1]}
+                            {METAL_LABELS[held.metal]}
                         </span>
                     )}
                 </span>
-                <span className="line-clamp-2 text-[12px] leading-snug text-content-muted sm:line-clamp-1">
+                <span className="mt-0.5 line-clamp-2 text-body-sm font-normal text-content-secondary">
                     {next
                         ? badgeText(badge, next.metal)
                         : badgeText(badge, held!.metal)}
                 </span>
-                <span className="block truncate font-mono text-[11px] leading-snug text-content-muted tabular-nums">
+                <span className="mt-0.5 block truncate font-mono text-label text-content-muted tabular-nums">
                     {[
                         next && value !== undefined
                             ? `${formatCount(Math.min(value, next.at))} / ${formatCount(next.at)}`
@@ -419,8 +419,7 @@ const BadgeRow = ({
         </>
     );
 
-    if (!pick)
-        return <li className="flex items-center gap-3 py-2.5">{body}</li>;
+    if (!pick) return <li className="flex items-center gap-4 py-3">{body}</li>;
     return (
         <li>
             <button
@@ -429,7 +428,7 @@ const BadgeRow = ({
                 disabled={!choosable}
                 aria-pressed={pick.order > 0}
                 className={cn(
-                    "flex w-full cursor-pointer items-center gap-3 rounded-md px-1.5 py-2 text-left disabled:cursor-not-allowed",
+                    "flex w-full cursor-pointer items-center gap-4 rounded-md px-1.5 py-2.5 text-left disabled:cursor-not-allowed",
                     "focus-visible:outline-2 focus-visible:outline-brand",
                     pick.order > 0
                         ? "bg-brand-subtle"

@@ -7,6 +7,7 @@ const SIZES = {
     xs: { box: "size-6", icon: 12 },
     sm: { box: "size-8", icon: 15 },
     md: { box: "size-11", icon: 20 },
+    row: { box: "size-14", icon: 25 },
     lg: { box: "size-16", icon: 28 },
     xl: { box: "size-28 sm:size-32", icon: 52 },
 } as const;

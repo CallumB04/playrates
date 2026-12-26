@@ -49,7 +49,7 @@ const MoreFromAuthor = ({
                             className="aspect-3/4 w-9 shrink-0 overflow-hidden rounded-xs shadow-cover"
                         />
                         <span className="min-w-0 flex-1">
-                            <span className="block truncate text-body-sm font-medium text-content">
+                            <span className="block truncate font-display text-[15px] leading-snug font-semibold text-content">
                                 {review.game.title}
                             </span>
                             <span className="block text-label-sm text-content-muted">

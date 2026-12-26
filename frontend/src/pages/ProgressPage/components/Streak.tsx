@@ -28,10 +28,10 @@ const Streak = ({ data }: { data: Progress }) => {
                     )}
                     aria-hidden
                 />
-                <span className="font-display text-[26px] leading-none font-bold text-content tabular-nums">
+                <span className="font-display text-[36px] leading-none font-bold text-content tabular-nums">
                     {streak.weeks}
                 </span>
-                <span className="text-body-sm text-content-secondary">
+                <span className="text-body text-content-secondary">
                     {plural(streak.weeks, "week")}
                 </span>
                 <span className="ml-auto font-mono text-label-sm text-content-muted">
@@ -68,7 +68,7 @@ const Streak = ({ data }: { data: Progress }) => {
                             </div>
                         ))}
                     </div>
-                    <ul className="mt-2.5 flex flex-col gap-1 text-[11px] text-content-muted">
+                    <ul className="mt-2.5 flex flex-col gap-1 text-label-sm text-content-muted">
                         <li className="flex items-center gap-1.5">
                             <WeekCell state="active" swatch />
                             Played
@@ -99,16 +99,16 @@ const Streak = ({ data }: { data: Progress }) => {
                         <ShieldCheck size={30} aria-hidden />
                     </span>
                     <span>
-                        <span className="block text-label-sm font-semibold text-content">
+                        <span className="block text-body-sm font-semibold text-content">
                             {streak.freeShield ? "Shield ready" : "Shield used"}
                         </span>
-                        <span className="block text-[11px] text-content-muted">
+                        <span className="block text-label-sm text-content-muted">
                             {streak.freeShield
                                 ? "Covers a missed week"
                                 : `Back on ${back}`}
                         </span>
                         {streak.spareShields > 0 && (
-                            <span className="block text-[11px] text-content-muted">
+                            <span className="block text-label-sm text-content-muted">
                                 +{streak.spareShields} spare
                             </span>
                         )}

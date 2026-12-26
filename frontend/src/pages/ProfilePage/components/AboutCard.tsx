@@ -171,7 +171,7 @@ const AboutCard = ({ profile, owner }: AboutCardProps) => {
             bodyClassName="flex flex-col gap-4 p-4"
         >
             {profile.bio ? (
-                <p className="text-body-sm leading-relaxed text-content-secondary">
+                <p className="text-body leading-relaxed text-content-secondary">
                     {profile.bio}
                 </p>
             ) : (
@@ -183,7 +183,7 @@ const AboutCard = ({ profile, owner }: AboutCardProps) => {
             )}
 
             {lines.length > 0 && (
-                <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-5 gap-y-1.5 text-body-sm">
+                <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-5 gap-y-2 text-[15px]">
                     {lines.map(({ key, label, value, note, live }) => (
                         /* `contents` so each line's cells sit in the one grid:
                            the labels share a column however long they run. */

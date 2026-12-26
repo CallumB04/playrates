@@ -154,7 +154,7 @@ const Group = ({
 }) => (
     <section className="py-7 first:pt-0 last:pb-0">
         {title && (
-            <h2 className="mb-4 font-display text-base font-semibold text-content">
+            <h2 className="mb-4 font-display text-[19px] leading-tight font-semibold tracking-[-0.01em] text-content sm:text-[21px]">
                 {title}
             </h2>
         )}

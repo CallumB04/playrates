@@ -53,7 +53,7 @@ const FriendsLeaderboard = () => {
                 </div>
             ) : (
                 <>
-                    <p className="flex justify-between px-3 pb-1 text-[11px] text-content-muted">
+                    <p className="flex justify-between px-3 pb-1 text-label-sm text-content-muted">
                         <span>Ranked by XP earned</span>
                         <span>{BOARD_LABELS[period]}</span>
                     </p>
@@ -83,13 +83,13 @@ const FriendsLeaderboard = () => {
                                     </span>
                                     <AvatarFrame frame={r.frame} size="sm">
                                         <ProfilePicture
-                                            variant="tab"
+                                            variant="nav"
                                             file={r.avatarUrl ?? ""}
                                             username={r.username}
                                             link={false}
                                         />
                                     </AvatarFrame>
-                                    <span className="min-w-0 flex-1 truncate text-body-sm text-content">
+                                    <span className="min-w-0 flex-1 truncate font-display text-[15px] font-semibold text-content">
                                         {r.isYou ? (
                                             "You"
                                         ) : (
@@ -100,7 +100,7 @@ const FriendsLeaderboard = () => {
                                                 {r.username}
                                             </NameText>
                                         )}
-                                        <span className="ml-1.5 font-mono text-label-sm text-content-muted">
+                                        <span className="ml-1.5 font-mono text-label-sm font-normal text-content-muted">
                                             Lv {r.level}
                                         </span>
                                     </span>

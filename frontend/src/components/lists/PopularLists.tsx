@@ -22,17 +22,17 @@ const PopularLists = () => {
                     <li key={list.id}>
                         <Link
                             to={listPath(list.owner.username, list.id)}
-                            className="flex items-center gap-2.5 rounded-sm px-3 py-2 lift hover:bg-surface-hover focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand"
+                            className="flex items-center gap-3 rounded-sm px-3 py-2 lift hover:bg-surface-hover focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand"
                         >
                             <CoverGrid
                                 covers={list.covers}
-                                className="w-8 shrink-0 rounded-xs"
+                                className="w-10 shrink-0 rounded-xs"
                             />
                             <span className="min-w-0 flex-1">
-                                <span className="block truncate text-body-sm font-medium text-content">
+                                <span className="block truncate font-display text-[15px] leading-snug font-semibold text-content">
                                     {list.name}
                                 </span>
-                                <span className="block truncate text-label-sm text-content-muted">
+                                <span className="block truncate text-label text-content-muted">
                                     by {list.owner.username} ·{" "}
                                     {formatCount(list.gameCount)}{" "}
                                     {plural(list.gameCount, "game")}

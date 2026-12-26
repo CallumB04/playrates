@@ -8,9 +8,10 @@ import { formatMessageCount, relativeTime } from "../../lib/format";
 import { cn } from "../../lib/cn";
 import { threadPath } from "./paths";
 
-const HEADING = "px-3 pt-3 pb-1.5 text-label text-content-muted";
+const HEADING =
+    "px-3 pt-3.5 pb-2.5 font-display text-[17px] leading-tight font-semibold text-content";
 const ROW =
-    "flex gap-2.5 rounded-sm px-3 py-2 lift hover:bg-surface-hover " +
+    "flex gap-3 rounded-sm px-3 py-2 lift hover:bg-surface-hover " +
     "focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand";
 
 /**
@@ -60,9 +61,9 @@ const CommunityPulse = ({
                                     <GameCover
                                         coverUrl={game.coverUrl}
                                         title={game.title}
-                                        className="aspect-3/4 w-7 shrink-0 overflow-hidden rounded-xs"
+                                        className="aspect-3/4 w-9 shrink-0 overflow-hidden rounded-xs"
                                     />
-                                    <span className="min-w-0 flex-1 truncate text-body-sm font-medium text-content">
+                                    <span className="line-clamp-2 min-w-0 flex-1 font-display text-[15px] leading-snug font-semibold text-content">
                                         {game.title}
                                     </span>
                                     <span
@@ -93,7 +94,7 @@ const CommunityPulse = ({
                                     to={`${threadPath(reply.threadId)}#message-${reply.id}`}
                                     className={ROW}
                                 >
-                                    <span className="shrink-0 [&>*]:size-7">
+                                    <span className="shrink-0 [&>*]:size-9">
                                         <ProfilePicture
                                             variant="nav"
                                             file={reply.author?.avatarUrl ?? ""}
@@ -105,8 +106,8 @@ const CommunityPulse = ({
                                         />
                                     </span>
                                     <span className="min-w-0 flex-1">
-                                        <span className="flex items-baseline gap-1.5 text-label-sm">
-                                            <span className="truncate font-semibold text-content">
+                                        <span className="flex items-baseline gap-2 text-label-sm">
+                                            <span className="truncate font-display text-[15px] leading-snug font-semibold text-content">
                                                 {reply.author?.username ??
                                                     "Deleted account"}
                                             </span>
@@ -114,10 +115,10 @@ const CommunityPulse = ({
                                                 {relativeTime(reply.createdAt)}
                                             </span>
                                         </span>
-                                        <span className="mt-0.5 line-clamp-2 text-label text-content-secondary sm:text-label-sm">
+                                        <span className="mt-0.5 line-clamp-2 text-body-sm font-normal text-content-secondary">
                                             {reply.excerpt}
                                         </span>
-                                        <span className="mt-0.5 block truncate text-label-sm text-content-muted sm:text-stamp">
+                                        <span className="mt-0.5 block truncate text-label-sm text-content-muted">
                                             in {reply.threadTitle}
                                         </span>
                                     </span>
