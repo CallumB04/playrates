@@ -29,18 +29,17 @@ import HypeFlames from "../gamelog/HypeFlames";
 import Button from "../ui/Button";
 import Dropdown from "../ui/Dropdown";
 import Popup from "../ui/Popup";
-import { Skeleton } from "../ui/Skeleton";
 import PickReel from "./PickReel";
-import { gameCount, onPlayingMessage, sourceLine } from "./pickCopy";
+import GameCount from "./GameCount";
+import { onPlayingMessage, sourceLine } from "./pickCopy";
+import { MAX_LISTS } from "./maxLists";
+import { useListPools } from "./useListPools";
 import { primeTicks } from "../../lib/pickNext/reelSound";
 
 /** Covers before the pick and after it: enough for five seconds of
  *  spinning, and a few past the marker as it stops. */
 const REEL_BEFORE = 44;
 const REEL_AFTER = 6;
-
-/** The most lists one pick reads, as the API takes. */
-const MAX_LISTS = 12;
 
 /** Covers at the reel's start, shown standing while it waits: the spin
  *  sets off from the same ones, so nothing jumps when it starts. */
@@ -136,6 +135,16 @@ const PickNextPopup = ({ onClose }: { onClose: () => void }) => {
     const added = listIds.flatMap((id) => lists.filter((l) => l.id === id));
 
     const [step, setStep] = useState<Step>({ kind: "setup" });
+    // What every list would bring on the platforms chosen, asked for only
+    // once they're being chosen from.
+    const listPool = useListPools(
+        lists.map((l) => l.id),
+        step.kind === "lists"
+    );
+    const listCandidates = useMemo(
+        () => listPool && onPlatforms(listPool, platforms),
+        [listPool, platforms]
+    );
     const [picked, setPicked] = useState<PickCandidate | null>(null);
     const heading = useRef<HTMLHeadingElement>(null);
     const reelRegion = useRef<HTMLDivElement>(null);
@@ -281,9 +290,14 @@ const PickNextPopup = ({ onClose }: { onClose: () => void }) => {
                                                 {list.name}
                                             </span>
                                         </span>
-                                        <span className="mt-0.5 block text-label-sm text-content-muted">
-                                            {gameCount(list.gameCount)}
-                                        </span>
+                                        <GameCount
+                                            count={
+                                                listCandidates?.filter((c) =>
+                                                    bringing(c, list.id)
+                                                ).length
+                                            }
+                                            className="mt-0.5 text-label"
+                                        />
                                     </span>
                                     <span
                                         aria-hidden
@@ -329,13 +343,10 @@ const PickNextPopup = ({ onClose }: { onClose: () => void }) => {
                 {swatch}
                 <span className="line-clamp-2 leading-snug">{name}</span>
             </span>
-            {pool.isPending ? (
-                <Skeleton className="h-4 w-14" />
-            ) : (
-                <span className="text-body-sm text-content-muted tabular-nums">
-                    {gameCount(n)}
-                </span>
-            )}
+            <GameCount
+                count={pool.isPending ? undefined : n}
+                className="text-body-sm"
+            />
         </span>
     );
     // "All" and one platform is nothing to choose.
@@ -538,17 +549,11 @@ const PickNextPopup = ({ onClose }: { onClose: () => void }) => {
                         </li>
                     ))}
                 </ul>
-                {nothing && (
+                {/* On platforms chosen, the red noughts say it. */}
+                {nothing && platforms.length === 0 && (
                     <p className="mt-2 text-body-sm text-content-secondary">
-                        {platforms.length > 0 ? (
-                            "None of these are on that platform. Try another."
-                        ) : (
-                            <>
-                                Nothing to pick from yet. Put some games on your
-                                backlog
-                                {lists.length > 0 ? ", or choose a list" : ""}.
-                            </>
-                        )}
+                        Nothing to pick from yet. Put some games on your backlog
+                        {lists.length > 0 ? ", or choose a list" : ""}.
                     </p>
                 )}
             </div>

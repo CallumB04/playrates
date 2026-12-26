@@ -79,6 +79,23 @@ const api = (byLists: Record<string, PickCandidate[]>) => {
     return { asked, sent };
 };
 
+const withSystems = () =>
+    server.use(
+        http.get(`${API}/platforms/systems`, () =>
+            HttpResponse.json({
+                data: [
+                    ["steam", "Steam", "steam"],
+                    ["playstation-5", "PlayStation 5", "playstation"],
+                ].map(([slug, displayName, platformSlug], i) => ({
+                    slug,
+                    displayName,
+                    platformSlug,
+                    sortOrder: i,
+                })),
+            })
+        )
+    );
+
 describe("PickNextPopup", () => {
     beforeEach(() => {
         // Still, so the reel lands at once.
@@ -197,21 +214,7 @@ describe("PickNextPopup", () => {
                 }),
             ],
         });
-        server.use(
-            http.get(`${API}/platforms/systems`, () =>
-                HttpResponse.json({
-                    data: [
-                        ["steam", "Steam", "steam"],
-                        ["playstation-5", "PlayStation 5", "playstation"],
-                    ].map(([slug, displayName, platformSlug], i) => ({
-                        slug,
-                        displayName,
-                        platformSlug,
-                        sortOrder: i,
-                    })),
-                })
-            )
-        );
+        withSystems();
         const user = userEvent.setup();
         renderWithProviders(<PickNextPopup onClose={vi.fn()} />);
         const filter = await screen.findByRole("button", {
@@ -227,6 +230,43 @@ describe("PickNextPopup", () => {
         expect(
             await screen.findByRole("heading", { name: "Hades" })
         ).toBeVisible();
+    });
+
+    it("counts what the backlog and each list bring on the platform chosen, a nought in red", async () => {
+        const onSteam = candidate(2, "Portal", {
+            sources: [{ kind: "list", id: 7, name: "Replays" }],
+            backlogLogs: [],
+            systems: ["steam"],
+        });
+        const onBoth = candidate(1, "Hades", {
+            backlogLogId: 11,
+            backlogLogs: [
+                { id: 11, system: "steam", hype: null },
+                { id: 12, system: "playstation-5", hype: null },
+            ],
+        });
+        api({ "": [onBoth], "7": [onBoth, onSteam] });
+        withSystems();
+        const user = userEvent.setup();
+        renderWithProviders(<PickNextPopup onClose={vi.fn()} />);
+
+        await user.click(
+            await screen.findByRole("button", { name: "Platform" })
+        );
+        await user.click(screen.getByRole("option", { name: /PlayStation 5/ }));
+        await user.click(screen.getByRole("button", { name: "Choose lists" }));
+
+        const list = await screen.findByRole("checkbox", { name: /Replays/ });
+        await waitFor(() =>
+            expect(list.closest("label, li")).toHaveTextContent("0 games")
+        );
+        expect(screen.getByText("0 games")).toHaveClass("text-danger");
+
+        await user.click(list);
+        await user.click(screen.getByRole("button", { name: "Done" }));
+        expect(await row("Replays")).toContain("0 games");
+        expect(await row("Your backlog")).toContain("1 game");
+        expect(screen.queryByText(/on that platform/)).not.toBeInTheDocument();
     });
 
     it("takes a list back out", async () => {
