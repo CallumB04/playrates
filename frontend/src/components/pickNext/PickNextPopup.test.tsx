@@ -181,7 +181,7 @@ describe("PickNextPopup", () => {
         });
     });
 
-    it("narrows the backlog to the platforms ticked, starting from all of it", async () => {
+    it("narrows the draw to the platforms ticked, starting from all of it", async () => {
         api({
             "": [
                 candidate(1, "Hades", {
@@ -215,7 +215,7 @@ describe("PickNextPopup", () => {
         const user = userEvent.setup();
         renderWithProviders(<PickNextPopup onClose={vi.fn()} />);
         const filter = await screen.findByRole("button", {
-            name: /Platform for your backlog/,
+            name: "Platform",
         });
         expect(filter).toHaveTextContent("All");
         expect(await row("Your backlog")).toContain("2 games");

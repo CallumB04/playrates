@@ -48,6 +48,9 @@ export const createPickNextService = ({
       profiles.findById(userId),
     ]);
 
+    // Only what they play on, so a list doesn't offer every console its
+    // games ever came out for.
+    const owned = new Set(logs.flatMap((l) => l.system_slug ?? []));
     const playing = new Set(
       logs.filter((l) => l.status === "playing").map((l) => l.game_id),
     );
@@ -123,6 +126,9 @@ export const createPickNextService = ({
           hype: e.hype,
           backlogLogId: e.backlogLogId,
           backlogLogs: e.backlogLogs,
+          systems: (row.game_systems ?? [])
+            .map((s) => s.system_slug)
+            .filter((slug) => owned.has(slug)),
           sources: e.sources,
         },
       ];

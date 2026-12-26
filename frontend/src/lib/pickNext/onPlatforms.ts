@@ -1,18 +1,21 @@
 import type { PickCandidate } from "@playrates/shared";
 
-/** The platforms the backlog is logged on, each once. */
-export const backlogPlatforms = (pool: PickCandidate[]): string[] => [
+/** The platforms the draw can be narrowed to, each once: what the backlog
+ *  is logged on, and what the lists' games are out on. */
+export const poolPlatforms = (pool: PickCandidate[]): string[] => [
     ...new Set(
-        pool.flatMap((c) =>
-            (c.backlogLogs ?? []).flatMap((log) => log.system ?? [])
-        )
+        pool.flatMap((c) => [
+            ...(c.backlogLogs ?? []).flatMap((log) => log.system ?? []),
+            ...(c.systems ?? []),
+        ])
     ),
 ];
 
 /**
- * The draw with its backlog narrowed to some platforms; none is all of it.
- * A list was chosen by hand, so its games stay whatever they're on. One on
- * the backlog for two platforms goes by the log that was asked for.
+ * The draw narrowed to some platforms; none is all of it. A backlog game
+ * goes by the platform it's logged on, and by what it's out on where the
+ * log doesn't say. A list's game has no log, so it goes by what it's out
+ * on too. One on the backlog twice goes by the log that was asked for.
  */
 export const onPlatforms = (
     pool: PickCandidate[],
@@ -20,8 +23,11 @@ export const onPlatforms = (
 ): PickCandidate[] => {
     if (platforms.length === 0) return pool;
     return pool.flatMap((candidate) => {
-        const [first, ...rest] = (candidate.backlogLogs ?? []).filter(
-            (log) => log.system !== null && platforms.includes(log.system)
+        const out = (candidate.systems ?? []).some((s) =>
+            platforms.includes(s)
+        );
+        const [first, ...rest] = (candidate.backlogLogs ?? []).filter((log) =>
+            log.system === null ? out : platforms.includes(log.system)
         );
         if (first) {
             const log = rest.reduce(
@@ -31,7 +37,9 @@ export const onPlatforms = (
             );
             return { ...candidate, hype: log.hype, backlogLogId: log.id };
         }
-        const sources = candidate.sources.filter((s) => s.kind === "list");
+        const sources = out
+            ? candidate.sources.filter((s) => s.kind === "list")
+            : [];
         return sources.length > 0 ? { ...candidate, sources } : [];
     });
 };

@@ -7,7 +7,7 @@ import {
     useRef,
     useState,
 } from "react";
-import { Check, Dices, ListPlus, Play } from "lucide-react";
+import { Check, Dices, ListPlus, Play, X } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 import type { PickCandidate } from "@playrates/shared";
 import { fetchPickPool } from "../../api";
@@ -19,7 +19,7 @@ import { useMyLists } from "../../hooks/queries/useLists";
 import { usePrefersReducedMotion } from "../../hooks/usePrefersReducedMotion";
 import { cn } from "../../lib/cn";
 import { releaseYear, todayIsoDate } from "../../lib/format";
-import { backlogPlatforms, onPlatforms } from "../../lib/pickNext/onPlatforms";
+import { onPlatforms, poolPlatforms } from "../../lib/pickNext/onPlatforms";
 import { systemOptions } from "../../lib/platformIcons";
 import { pickGame, reelOf } from "../../lib/pickNext/pick";
 import { accentHue, avatarGradient } from "../../lib/profileAccent";
@@ -61,10 +61,10 @@ type Step =
     | ({ kind: "spin" } & Run)
     | ({ kind: "result" } & Run);
 
-/** A row of what's in the draw: its covers, its name, a way to take it
- *  out, and how many games it has. */
-const ROW =
-    "grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-4 py-2 sm:grid-cols-[auto_minmax(0,1fr)_auto_auto]";
+/** One of what's in the draw: its covers, its name, how many games it
+ *  brings and, for a list, a way to take it out. */
+const TILE =
+    "flex min-w-0 items-center gap-3.5 rounded-md border border-subtle bg-surface-sunken/50 p-2.5 pr-3";
 
 /** A shelf's or a list's colour, a small square beside its name, as the
  *  home page's shelves have it. */
@@ -86,6 +86,13 @@ const Swatch = ({
     />
 );
 
+const bringing = (candidate: PickCandidate, id: number | "backlog") =>
+    candidate.sources.some((s) =>
+        id === "backlog"
+            ? s.kind === "backlog"
+            : s.kind === "list" && s.id === id
+    );
+
 const ListSwatch = ({ colour }: { colour: string | null }) => (
     <Swatch
         colour={colour}
@@ -95,8 +102,8 @@ const ListSwatch = ({ colour }: { colour: string | null }) => (
 
 /**
  * Picks a game to play next, in two steps. First what it picks from: the
- * backlog always, all of it or only some platforms, and any of the
- * member's lists they add. Then a reel of
+ * backlog always, and any of the member's lists they add, all of it or
+ * only some platforms. Then a reel of
  * those covers spins and stops on one, weighted towards what they're most
  * hyped for, which they can spin again or put on their Playing shelf.
  */
@@ -120,7 +127,7 @@ const PickNextPopup = ({ onClose }: { onClose: () => void }) => {
         [pool.data, platforms]
     );
     const platformOptions = useMemo(() => {
-        const present = backlogPlatforms(pool.data ?? []);
+        const present = poolPlatforms(pool.data ?? []);
         return systemOptions(
             (systems ?? []).filter((s) => present.includes(s.slug)),
             "All"
@@ -305,44 +312,34 @@ const PickNextPopup = ({ onClose }: { onClose: () => void }) => {
     const result = step.kind === "result" && picked ? picked : null;
     // How many games each brings to the draw.
     const from = (id: number | "backlog") =>
-        candidates.filter((c) =>
-            c.sources.some((s) =>
-                id === "backlog"
-                    ? s.kind === "backlog"
-                    : s.kind === "list" && s.id === id
-            )
-        ).length;
-    const backlogCovers = candidates
-        .filter((c) => c.sources.some((s) => s.kind === "backlog"))
-        .sort((a, b) => (b.hype ?? 0) - (a.hype ?? 0))
-        .slice(0, 4)
-        .map(({ game }) => ({
-            id: game.id,
-            title: game.title,
-            coverUrl: game.coverUrl,
-        }));
-    const count = (n: number) =>
-        pool.isPending ? (
-            <Skeleton className="h-4 w-14" />
-        ) : (
-            <span className="text-body-sm text-content-secondary tabular-nums">
-                {gameCount(n)}
-            </span>
-        );
-    // Under the name on a phone, so the name keeps the row's width; its
-    // own column from sm.
+        candidates.filter((c) => bringing(c, id)).length;
+    const covers = (id: number | "backlog") =>
+        candidates
+            .filter((c) => bringing(c, id))
+            .sort((a, b) => (b.hype ?? 0) - (a.hype ?? 0))
+            .slice(0, 4)
+            .map(({ game }) => ({
+                id: game.id,
+                title: game.title,
+                coverUrl: game.coverUrl,
+            }));
     const named = (name: ReactNode, swatch: ReactNode, n: number) => (
-        <span className="flex min-w-0 flex-col gap-0.5">
-            <span className="flex min-w-0 items-center gap-2 text-body-sm font-medium text-content">
+        <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+            <span className="flex min-w-0 items-center gap-2 text-body font-semibold text-content">
                 {swatch}
-                <span className="truncate">{name}</span>
+                <span className="line-clamp-2 leading-snug">{name}</span>
             </span>
-            <span className="pl-4.5 text-label-sm sm:hidden">{count(n)}</span>
+            {pool.isPending ? (
+                <Skeleton className="h-4 w-14" />
+            ) : (
+                <span className="text-body-sm text-content-muted tabular-nums">
+                    {gameCount(n)}
+                </span>
+            )}
         </span>
     );
-    const wideCount = (n: number) => (
-        <span className="max-sm:hidden">{count(n)}</span>
-    );
+    // "All" and one platform is nothing to choose.
+    const choosesPlatform = platformOptions.length > 2;
 
     if (result) {
         const { game } = result;
@@ -412,7 +409,7 @@ const PickNextPopup = ({ onClose }: { onClose: () => void }) => {
         <Popup
             onClose={onClose}
             titleId={titleId}
-            width="w-full sm:max-w-xl"
+            width="w-full sm:max-w-2xl"
             title="Pick your next game"
             blurb={
                 <p>
@@ -463,59 +460,67 @@ const PickNextPopup = ({ onClose }: { onClose: () => void }) => {
             </div>
             <div
                 className={cn(
-                    "mt-4 transition-opacity",
+                    "mt-6 transition-opacity",
                     run && "pointer-events-none opacity-50"
                 )}
             >
-                <div className="flex items-center justify-between gap-4">
+                <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
                     <h3
                         id={`${titleId}-from`}
-                        className="text-label-sm text-content-muted"
+                        className="font-display text-lg text-content sm:mr-auto"
                     >
                         Picking from
                     </h3>
-                    {lists.length > 0 && (
-                        <button
-                            type="button"
-                            onClick={() => setStep({ kind: "lists" })}
-                            className="relative inline-flex cursor-pointer items-center gap-1.5 text-label-sm text-content-secondary before:absolute before:-inset-x-1 before:-inset-y-3 before:content-[''] hover:text-content focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
-                        >
-                            <ListPlus size={14} aria-hidden />
-                            Choose lists
-                        </button>
-                    )}
+                    <div className="flex gap-2">
+                        {choosesPlatform && (
+                            <Dropdown
+                                lead="Platform"
+                                aria-label="Platform"
+                                options={platformOptions}
+                                values={platforms}
+                                onValuesChange={setPlatforms}
+                                className="min-w-0 flex-1 sm:w-52 sm:flex-none"
+                                menuClassName="min-w-56"
+                            />
+                        )}
+                        {lists.length > 0 && (
+                            <Button
+                                variant="secondary"
+                                onClick={() => setStep({ kind: "lists" })}
+                                className={cn(
+                                    "min-h-11 shrink-0",
+                                    !choosesPlatform && "max-sm:flex-1"
+                                )}
+                            >
+                                <ListPlus size={16} aria-hidden />
+                                Choose lists
+                            </Button>
+                        )}
+                    </div>
                 </div>
                 <ul
                     aria-labelledby={`${titleId}-from`}
-                    className="-mx-1 mt-1 max-h-[26dvh] overflow-y-auto px-1"
+                    className={cn(
+                        "mt-3 grid gap-2",
+                        added.length > 0 && "sm:grid-cols-2"
+                    )}
                 >
-                    <li className={ROW}>
-                        <CoverGrid covers={backlogCovers} className="w-10" />
+                    <li className={TILE}>
+                        <CoverGrid
+                            covers={covers("backlog")}
+                            className="w-11"
+                        />
                         {named(
                             "Your backlog",
                             <Swatch className="bg-status-backlog" />,
                             from("backlog")
                         )}
-                        <span />
-                        {wideCount(from("backlog"))}
-                        {/* "All" and one platform is nothing to choose. */}
-                        {platformOptions.length > 2 && (
-                            <div className="col-span-full mt-2">
-                                <Dropdown
-                                    lead="Platform"
-                                    aria-label="Platform for your backlog"
-                                    options={platformOptions}
-                                    values={platforms}
-                                    onValuesChange={setPlatforms}
-                                />
-                            </div>
-                        )}
                     </li>
                     {added.map((list) => (
-                        <li key={list.id} className={ROW}>
+                        <li key={list.id} className={TILE}>
                             <CoverGrid
-                                covers={list.covers ?? []}
-                                className="w-10"
+                                covers={covers(list.id)}
+                                className="w-11"
                             />
                             {named(
                                 list.name,
@@ -526,18 +531,24 @@ const PickNextPopup = ({ onClose }: { onClose: () => void }) => {
                                 type="button"
                                 onClick={() => toggleList(list.id)}
                                 aria-label={`Remove ${list.name}`}
-                                className="relative shrink-0 cursor-pointer rounded-xs px-2 py-1 text-label-sm text-content-muted before:absolute before:inset-x-0 before:-inset-y-2 before:content-[''] hover:bg-surface-hover hover:text-content focus-visible:outline-2 focus-visible:outline-brand"
+                                className="relative grid size-8 shrink-0 cursor-pointer place-items-center rounded-sm text-content-muted transition-colors before:absolute before:-inset-1.5 before:content-[''] hover:bg-surface-hover hover:text-content focus-visible:outline-2 focus-visible:outline-brand"
                             >
-                                Remove
+                                <X size={16} aria-hidden />
                             </button>
-                            {wideCount(from(list.id))}
                         </li>
                     ))}
                 </ul>
                 {nothing && (
                     <p className="mt-2 text-body-sm text-content-secondary">
-                        Nothing to pick from yet. Put some games on your backlog
-                        {lists.length > 0 ? ", or choose a list" : ""}.
+                        {platforms.length > 0 ? (
+                            "None of these are on that platform. Try another."
+                        ) : (
+                            <>
+                                Nothing to pick from yet. Put some games on your
+                                backlog
+                                {lists.length > 0 ? ", or choose a list" : ""}.
+                            </>
+                        )}
                     </p>
                 )}
             </div>
