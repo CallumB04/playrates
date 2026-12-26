@@ -1,11 +1,6 @@
 import { Link } from "react-router-dom";
 import { ArrowRight, Share2 } from "lucide-react";
-import {
-    wrappedPath,
-    wrappedStats,
-    type ProfileVisibility,
-    type Wrapped,
-} from "@playrates/shared";
+import { wrappedPath, wrappedStats, type Wrapped } from "@playrates/shared";
 import { useAuth } from "../../../contexts/AuthContext";
 import { useAccountForm } from "../../../contexts/AccountFormContext";
 import Button from "../../../components/ui/Button";
@@ -22,23 +17,10 @@ interface WrappedEndProps {
     wrapped: Wrapped;
     avatarUrl?: string | null;
     isOwner: boolean;
-    visibility?: ProfileVisibility;
     onShare: () => void;
     /** Lets others see it, or stops them. */
     onShared: (shared: boolean) => void;
 }
-
-/** Who can see it, said under the switch. */
-const whoSees = (shared: boolean, visibility?: ProfileVisibility) => {
-    if (visibility === "private")
-        return shared
-            ? "Your profile is private, so it’s still only you"
-            : "Only you can see it";
-    if (!shared) return "Only you can see it";
-    return visibility === "friends"
-        ? "Your friends can see it"
-        : "Anyone can see it";
-};
 
 /** The picture's own pixels (it's 1080 wide) as a share of this card's
  *  width, so every size and gap scales with it. */
@@ -236,7 +218,6 @@ const WrappedEnd = ({
     wrapped: w,
     avatarUrl,
     isOwner,
-    visibility,
     onShare,
     onShared,
 }: WrappedEndProps) => {
@@ -292,21 +273,16 @@ const WrappedEnd = ({
                         checked={w.shared}
                         onChange={onShared}
                         label="Let others see my Wrapped"
-                        detail={whoSees(w.shared, visibility)}
                     />
                 )}
-                <div className="flex flex-col gap-2.5 sm:w-64">
-                    <Button size="touch" onClick={onShare} className="w-full">
-                        <Share2 size={16} aria-hidden />
-                        Share
-                    </Button>
+                <div className="grid grid-cols-2 gap-2.5 sm:w-96">
                     {!isOwner &&
                         (user ? (
                             <Link
                                 to={wrappedPath(user.username, w.year)}
                                 className={buttonClass(
-                                    "secondary",
-                                    "w-full",
+                                    "primary",
+                                    "col-span-full",
                                     "touch"
                                 )}
                             >
@@ -315,24 +291,33 @@ const WrappedEnd = ({
                             </Link>
                         ) : (
                             <Button
-                                variant="secondary"
                                 size="touch"
                                 onClick={openSignup}
-                                className="w-full"
+                                className="col-span-full"
                             >
                                 Sign up to make yours
                                 <ArrowRight size={16} aria-hidden />
                             </Button>
                         ))}
-                    {/* Solid, as the buttons above it: a see-through one
-                        didn't line up with them. */}
+                    <Button
+                        variant={isOwner ? "primary" : "secondary"}
+                        size="touch"
+                        onClick={onShare}
+                    >
+                        <Share2 size={16} aria-hidden />
+                        Share
+                    </Button>
+                    {/* Solid, as the button beside it: a see-through one
+                        didn't line up with it. */}
                     <Link
                         to={profilePath(w.username)}
-                        className={buttonClass("secondary", "w-full", "touch")}
+                        className={buttonClass(
+                            "secondary",
+                            "min-w-0 px-2! whitespace-nowrap",
+                            "touch"
+                        )}
                     >
-                        {isOwner
-                            ? "Back to your profile"
-                            : `See ${w.username}’s profile`}
+                        {isOwner ? "Back to your profile" : "See their profile"}
                     </Link>
                 </div>
             </div>

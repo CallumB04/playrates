@@ -187,7 +187,6 @@ const WrappedStory = ({ wrapped, profile, isOwner }: WrappedStoryProps) => {
                             wrapped={wrapped}
                             avatarUrl={profile?.avatarUrl}
                             isOwner={isOwner}
-                            visibility={profile?.profileVisibility}
                             onShare={() => setSharing(true)}
                             onShared={setShared}
                         />
