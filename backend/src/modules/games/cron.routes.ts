@@ -6,6 +6,8 @@ import type { AdminRepository } from "../admin/admin.repository.js";
 import type { Alerts, JobFailure, JobName } from "../admin/alerts.js";
 import type { EmailService } from "../email/email.service.js";
 import type { FeedbackService } from "../feedback/feedback.service.js";
+import type { FollowUpsService } from "../followUps/followUps.service.js";
+import type { OnboardingService } from "../onboarding/onboarding.service.js";
 import type { ProgressService } from "../progress/progress.service.js";
 import type { GamesRepository } from "./games.repository.js";
 import { refreshTimesToBeat } from "./timeToBeat.js";
@@ -17,7 +19,12 @@ interface Deps {
   repo: GamesRepository;
   progress: Pick<ProgressService, "nudge">;
   feedback: Pick<FeedbackService, "ask">;
-  emails: Pick<EmailService, "sendWishlistReleases" | "reconcileAudience">;
+  followUps: Pick<FollowUpsService, "sayLovedToo">;
+  onboarding: Pick<OnboardingService, "refreshGames">;
+  emails: Pick<
+    EmailService,
+    "sendWishlistReleases" | "reconcileAudience" | "sendFirstFortnight"
+  >;
   admin: Pick<AdminRepository, "pruneOldRows" | "recordDatabaseSize">;
   alerts: Pick<Alerts, "jobFailed">;
   /** Vercel sends it as a bearer token on each scheduled call. Without
@@ -39,6 +46,8 @@ export const createCronRouter = ({
   repo,
   progress,
   feedback,
+  followUps,
+  onboarding,
   emails,
   admin,
   alerts,
@@ -90,7 +99,12 @@ export const createCronRouter = ({
       "Trending list",
       refreshTrending(provider, repo),
     );
-    await finish({ ...trending });
+    // Once trending has moved, so tomorrow's newcomers get today's games.
+    const onboardingGames = await part(
+      "Games for onboarding",
+      onboarding.refreshGames(),
+    );
+    await finish({ ...trending, onboardingGames });
   });
 
   router.get("/releases", async (req, res) => {
@@ -128,12 +142,23 @@ export const createCronRouter = ({
   });
 
   // Streaks about to go and tasks about to end, in the bell once a day,
-  // and the one time a member is asked what they think.
+  // the one time a member is asked what they think, and what follows someone
+  // through their first two weeks. The emails last, on what the day has left.
   router.get("/nudges", async (req, res) => {
     const { part, finish } = jobOf(req, res, "nudges");
     const nudged = await part("Streak and task reminders", progress.nudge());
     const asked = await part("Asking for feedback", feedback.ask());
-    await finish({ ...nudged, ...asked });
+    const loved = await part("Who else loves it", followUps.sayLovedToo());
+    const fortnight = await part(
+      "First fortnight emails",
+      emails.sendFirstFortnight(),
+    );
+    await finish({
+      ...nudged,
+      ...asked,
+      ...loved,
+      firstFortnight: fortnight?.sent ?? null,
+    });
   });
 
   router.get("/tidy", async (req, res) => {

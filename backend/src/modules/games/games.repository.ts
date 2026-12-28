@@ -1,4 +1,4 @@
-import type { GameBackdrop, GameQuery } from "@playrates/shared";
+import type { ArtTone, GameBackdrop, GameQuery } from "@playrates/shared";
 import type { Db } from "../../config/supabase.js";
 import { memoFor } from "../../lib/memo.js";
 import { matchesFromStart, searchWords } from "../../lib/searchKey.js";
@@ -58,6 +58,8 @@ export interface GamesRepository {
   upsertMany(games: ExternalGame[]): Promise<number[]>;
   /** Keeps a game's pictures once fetched, so IGDB is asked once a game. */
   setBackdrops(id: number, backdrops: GameBackdrop[]): Promise<void>;
+  /** Keeps whether a picture is dark or pale, with which picture it was. */
+  setArtTone(id: number, url: string, tone: ArtTone): Promise<void>;
   statusCounts(gameId: number): Promise<{
     byStatus: Record<string, number>;
     byPlayedStatus: Record<string, number>;
@@ -637,6 +639,14 @@ export const createGamesRepository = (db: Db): GamesRepository => {
       const { error } = await db
         .from("games")
         .update({ backdrops })
+        .eq("id", id);
+      if (error) throw error;
+    },
+
+    async setArtTone(id, url, tone) {
+      const { error } = await db
+        .from("games")
+        .update({ art_tone: tone, art_tone_url: url })
         .eq("id", id);
       if (error) throw error;
     },

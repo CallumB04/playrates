@@ -14,6 +14,7 @@ import {
 } from "@playrates/shared";
 import { errorText } from "../../lib/errorText.js";
 import { AppError } from "../../lib/AppError.js";
+import { memoFor } from "../../lib/memo.js";
 import { paginate, toRange } from "../../lib/pagination.js";
 import type { GamesProvider } from "../../providers/games/GamesProvider.js";
 import type { GamesRepository } from "./games.repository.js";
@@ -47,6 +48,16 @@ const needsTopUp = (
   pagination.page === 1 &&
   found < Math.min(MIN_TRENDING, pagination.limit);
 
+/** "The best of 2024" and its like: the same for everyone, and the slowest
+ *  lists there are, as they're ordered by one thing within another. */
+const isRail = (query: GameQuery): boolean =>
+  query.sort === "acclaimed" &&
+  !!(query.releasedAfter || query.releasedBefore) &&
+  !query.search &&
+  !query.excludeLogged;
+const RAIL_KEPT_MS = 5 * 60_000;
+const RAILS_KEPT = 200;
+
 export const createGamesService = (
   repo: GamesRepository,
   provider: GamesProvider,
@@ -54,6 +65,21 @@ export const createGamesService = (
   viewerPrefs: (userId: string) => Promise<{ showSexualContent: boolean }>,
   events: GameEventsRepository,
 ) => {
+  const rails = new Map<string, () => ReturnType<GamesRepository["list"]>>();
+  const kept = (
+    key: string,
+    read: () => ReturnType<GamesRepository["list"]>,
+  ) => {
+    let rail = rails.get(key);
+    if (!rail) {
+      rail = memoFor(RAIL_KEPT_MS, read);
+      // The oldest makes room: the filters can be put together any number of ways.
+      if (rails.size >= RAILS_KEPT) rails.delete([...rails.keys()][0]!);
+      rails.set(key, rail);
+    }
+    return rail();
+  };
+
   /** The catalogue log is for the admin; a failure to write it is not the
    *  visitor's problem. */
   const record = async (
@@ -194,13 +220,17 @@ export const createGamesService = (
 
       const showSexualContent = await canSeeExplicit(callerId);
 
-      const { rows, total, approximate } = await repo.list(
-        query,
-        from,
-        to,
-        query.excludeLogged ? callerId : undefined,
-        showSexualContent,
-      );
+      const read = () =>
+        repo.list(
+          query,
+          from,
+          to,
+          query.excludeLogged ? callerId : undefined,
+          showSexualContent,
+        );
+      const { rows, total, approximate } = isRail(query)
+        ? await kept(JSON.stringify([query, showSexualContent]), read)
+        : await read();
 
       if (approximate) {
         const page = paginate(rows.map(toGame), pagination, total);

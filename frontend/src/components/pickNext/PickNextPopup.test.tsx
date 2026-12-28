@@ -9,6 +9,8 @@ import PickNextPopup from "./PickNextPopup";
 
 const API = "http://localhost:3000/api/v1";
 
+const cover = (id: number) => `https://x.test/${id}.jpg`;
+
 const candidate = (
     id: number,
     title: string,
@@ -18,7 +20,7 @@ const candidate = (
         id,
         slug: title.toLowerCase(),
         title,
-        coverUrl: null,
+        coverUrl: cover(id),
         artworkUrl: null,
         releaseDate: "2020-01-01",
     },
@@ -110,7 +112,7 @@ describe("PickNextPopup", () => {
     });
     afterEach(() => vi.restoreAllMocks());
 
-    it("always picks from the backlog, then shows the pick with where it's from and its hype, and moves it to Playing", async () => {
+    it("always picks from the backlog, offers the only game on it with its hype, and moves it to Playing", async () => {
         const { sent } = api({ "": [HADES] });
         const onClose = vi.fn();
         const user = userEvent.setup();
@@ -125,21 +127,19 @@ describe("PickNextPopup", () => {
             screen.queryByRole("button", { name: /^Remove/ })
         ).not.toBeInTheDocument();
 
-        await user.click(screen.getByRole("button", { name: "Spin" }));
+        // One game is nothing to spin through.
         expect(
-            await screen.findByRole("heading", { name: "Hades" })
-        ).toHaveFocus();
+            screen.queryByRole("button", { name: "Spin" })
+        ).not.toBeInTheDocument();
         expect(
-            screen.getByRole("dialog", { name: "Your next game" })
+            screen.getByRole("dialog", { name: "Play this one?" })
         ).toBeInTheDocument();
-        expect(screen.getByText("From your backlog")).toBeVisible();
+        expect(screen.getByRole("img", { name: "Hades" })).toBeVisible();
         expect(
             screen.getByRole("img", { name: "5 of 5 flames" })
         ).toBeVisible();
 
-        await user.click(
-            screen.getByRole("button", { name: "Add to Playing" })
-        );
+        await user.click(screen.getByRole("button", { name: "Play this one" }));
         await waitFor(() => expect(onClose).toHaveBeenCalled());
         expect(sent.patch).toEqual({
             logId: "11",
@@ -178,7 +178,12 @@ describe("PickNextPopup", () => {
 
         // Never the same game twice running.
         await user.click(screen.getByRole("button", { name: "Spin again" }));
-        expect(await screen.findByText("From your backlog")).toBeVisible();
+        expect(
+            await screen.findByRole("heading", { name: "Hades" })
+        ).toHaveFocus();
+        expect(
+            screen.getByRole("dialog", { name: "Hades" })
+        ).toBeInTheDocument();
 
         // And again from the same draw, with no going back to the lists.
         expect(
@@ -187,9 +192,7 @@ describe("PickNextPopup", () => {
         await user.click(screen.getByRole("button", { name: "Spin again" }));
         expect(await screen.findByText("From “Replays”")).toBeVisible();
 
-        await user.click(
-            screen.getByRole("button", { name: "Add to Playing" })
-        );
+        await user.click(screen.getByRole("button", { name: "Play this one" }));
         await waitFor(() => expect(onClose).toHaveBeenCalled());
         expect(sent.create).toEqual({
             gameId: 2,
@@ -226,10 +229,7 @@ describe("PickNextPopup", () => {
         await user.click(filter);
         await user.click(screen.getByRole("option", { name: /PlayStation 5/ }));
         expect(await row("Your backlog")).toContain("1 game");
-        await user.click(screen.getByRole("button", { name: "Spin" }));
-        expect(
-            await screen.findByRole("heading", { name: "Hades" })
-        ).toBeVisible();
+        expect(screen.getByRole("img", { name: "Hades" })).toBeVisible();
     });
 
     it("counts what the backlog and each list bring on the platform chosen, a nought in red", async () => {

@@ -12,11 +12,7 @@ import {
     usePlatforms,
     useSiteStats,
 } from "../../hooks/queries/useGames";
-import {
-    useMyGameLogIds,
-    useMyShelf,
-    useUserStats,
-} from "../../hooks/queries/useGameLogs";
+import { useMyShelf, useUserStats } from "../../hooks/queries/useGameLogs";
 import { latestRun, logOnShelf, type GameLogWithGame } from "../../api";
 import { useLogFlow } from "../../components/gamelog/useLogFlow";
 import { useFriendActivity } from "../../hooks/queries/useFriends";
@@ -24,14 +20,12 @@ import { useRecentReviews } from "../../hooks/queries/useReviews";
 import { usePageTitle } from "../../hooks/usePageTitle";
 import { useTileActions } from "../../components/game/useTileActions";
 import SignedOutHero from "./components/SignedOutHero";
-import ReEntryPlate, { ReEntrySkeleton } from "./components/ReEntryPlate";
+import HomeHero, { HeroSkeleton } from "./components/HomeHero";
+import ShelfTiles, { ShelfTilesSkeleton } from "./components/ShelfTiles";
+import YourYear from "./components/YourYear";
+import { YEAR_LOGS } from "./lib/yearLogs";
 import EventCard from "./components/EventCard";
-import GetStarted from "./components/GetStarted";
 import WrappedCard from "../../components/wrapped/LazyWrappedCard";
-import { useWrapped } from "../../hooks/queries/useWrapped";
-import { homeLead } from "./lib/homeLead";
-import { wrappedYearAt } from "@playrates/shared";
-
 import Rail from "../../components/game/GameRail";
 import GenreGrid from "./components/GenreGrid";
 import FriendFeed from "./components/FriendFeed";
@@ -49,10 +43,6 @@ const releaseWindow = () => {
     const iso = (d: Date) => d.toISOString().slice(0, 10);
     return { releasedAfter: iso(from), releasedBefore: iso(now) };
 };
-
-const DAY_MS = 86_400_000;
-const joinedToday = (createdAt: string): boolean =>
-    Date.now() - Date.parse(createdAt) < DAY_MS;
 
 const HomePage = () => {
     /* No name of its own: the homepage keeps the site title. */
@@ -97,15 +87,12 @@ const HomePage = () => {
     const communityEmpty =
         !communityLoading && (communityTrending?.length ?? 0) === 0;
 
-    // Enough to find the one touched last and a few behind it: the shelf's
-    // own order is by rating, which isn't what "now" means.
+    // Enough to find the ones touched last: the shelf's own order is by
+    // rating, which isn't what "now" means.
     const { data: playing, isPending: playingPending } = useMyShelf("playing", {
-        limit: 12,
+        limit: 48,
     });
-    // Enough to draw a year without paging. The chart is a shape, not a ledger.
-    const { data: played, isPending: playedPending } = useMyShelf("played", {
-        limit: 100,
-    });
+    const { data: played } = useMyShelf("played", { limit: YEAR_LOGS });
     const { data: yearStats } = useUserStats(
         user?.username ?? "",
         new Date().getFullYear()
@@ -123,24 +110,11 @@ const HomePage = () => {
         [playing]
     );
 
-    // Shared with the card's own query, so it's asked once.
-    const { data: wrapped } = useWrapped(
-        user?.username ?? "",
-        wrappedYearAt(new Date())
-    );
-    const lead = homeLead({
-        playingKnown: !playingPending,
-        playingCount: onTheGo.length,
-        wrapped: !!wrapped?.eligible,
-    });
-
     // A game counts once in the year however many consoles it was played on.
     const yearLogs = useMemo(
         () => (played?.data ?? []).map(latestRun),
         [played]
     );
-
-    const { data: myLogIds } = useMyGameLogIds();
 
     // Every cover on the page can be logged from where it sits.
     const { actionsFor, statusFor } = useTileActions();
@@ -150,37 +124,32 @@ const HomePage = () => {
             {/* A session restores before its profile arrives: the signed-in
                 outline holds the top until then, not the pitch for strangers. */}
             {user ? (
-                <div className="flex flex-col gap-4 lg:gap-6">
-                    <ReEntryPlate
-                        username={user.username}
-                        displayName={user.firstName || user.username}
-                        // Their first day is a welcome, games logged in
-                        // the welcome or not.
-                        isNew={
-                            myLogIds &&
-                            (myLogIds.length === 0 ||
-                                joinedToday(user.createdAt))
-                        }
+                <div className="flex flex-col gap-5 lg:gap-9">
+                    <h1 className="sr-only">Home</h1>
+                    <HomeHero
                         // A failed load falls back to empty rather than
                         // loading for ever.
                         playing={playingPending ? undefined : onTheGo}
-                        shelves={allTime?.byStatus}
-                        yearLogs={playedPending ? undefined : yearLogs}
-                        yearStats={yearStats}
-                        trending={trending?.data}
+                        backlog={allTime && (allTime.byStatus.backlog ?? 0)}
+                        username={user.username}
                         onUpdateLog={(log) => flow.edit(log.gameId, log.id)}
                     />
-                    <WrappedCard
+                    <ShelfTiles
                         username={user.username}
-                        isOwner
-                        feature
-                        primary={lead === "wrapped"}
+                        shelves={allTime?.byStatus}
                     />
-                    <GetStarted />
-                    <EventCard primary={lead === "event"} />
+                    {/* Only while there's one on: each is gone with its
+                        season. */}
+                    <WrappedCard username={user.username} isOwner feature />
+                    <EventCard />
                 </div>
             ) : authLoading ? (
-                session && <ReEntrySkeleton />
+                session && (
+                    <div className="flex flex-col gap-5 lg:gap-9">
+                        <HeroSkeleton />
+                        <ShelfTilesSkeleton />
+                    </div>
+                )
             ) : (
                 <div className="flex flex-col gap-4 lg:gap-6">
                     <SignedOutHero
@@ -202,6 +171,8 @@ const HomePage = () => {
                 actionsFor={actionsFor}
                 statusFor={statusFor}
             />
+
+            {user && <YourYear logs={yearLogs} stats={yearStats} />}
 
             {/* Second place is the most-seen spot after the top, so an empty
                 community doesn't take it; its invitation moves down the page. */}
