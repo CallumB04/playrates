@@ -1,4 +1,5 @@
 import {
+  GAME_SHELVES,
   PULL_PAGE_SIZE,
   type AdminPullInput,
   type AdminPullResult,
@@ -7,6 +8,8 @@ import {
   type GameEventSource,
   type GameQuery,
   type GameRelated,
+  type GameShelf,
+  type GameShelfKey,
   type GameStats,
   type GameTimeToBeatAnswer,
   type Paginated,
@@ -17,7 +20,7 @@ import { AppError } from "../../lib/AppError.js";
 import { memoFor } from "../../lib/memo.js";
 import { paginate, toRange } from "../../lib/pagination.js";
 import type { GamesProvider } from "../../providers/games/GamesProvider.js";
-import type { GamesRepository } from "./games.repository.js";
+import type { GamesRepository, ShelfPick } from "./games.repository.js";
 import type {
   GameEventDraft,
   GameEventsRepository,
@@ -57,6 +60,18 @@ const isRail = (query: GameQuery): boolean =>
   !query.excludeLogged;
 const RAIL_KEPT_MS = 5 * 60_000;
 const RAILS_KEPT = 200;
+
+/** A shelf of fewer looks like a mistake, so it isn't shown. */
+const MIN_ON_SHELF = 8;
+const ON_SHELF = 12;
+const SHELVES_KEPT_MS = 30 * 60_000;
+
+const shelfPicks = (now: Date): Record<GameShelfKey, ShelfPick> => ({
+  weekend: { hours: { from: 2, to: 10 } },
+  worlds: { hours: { from: 40 } },
+  // Twenty years old, whatever year it is.
+  classics: { releasedBefore: `${now.getUTCFullYear() - 19}-01-01` },
+});
 
 export const createGamesService = (
   repo: GamesRepository,
@@ -105,6 +120,22 @@ export const createGamesService = (
     return { added, updated: external.length - added };
   };
 
+  /* The same for everyone and hardly changing. */
+  const readShelves = memoFor(SHELVES_KEPT_MS, async () => {
+    const picks = shelfPicks(new Date());
+    const found = await Promise.all(
+      // Enough spare for the games an earlier shelf has taken.
+      GAME_SHELVES.map((key) => repo.shelf(picks[key], ON_SHELF * 3)),
+    );
+    const shown = new Set<number>();
+    return GAME_SHELVES.flatMap((key, i): GameShelf[] => {
+      const rows = found[i]!.filter((r) => !shown.has(r.id)).slice(0, ON_SHELF);
+      if (rows.length < MIN_ON_SHELF) return [];
+      for (const row of rows) shown.add(row.id);
+      return [{ key, games: rows.map(toGame) }];
+    });
+  });
+
   /** Opt-in, so signed out and unknown both mean no. */
   const canSeeExplicit = async (callerId?: string): Promise<boolean> =>
     callerId ? (await viewerPrefs(callerId)).showSexualContent : false;
@@ -122,6 +153,9 @@ export const createGamesService = (
   };
 
   return {
+    /** The library's shelves to browse, each game on one of them. */
+    shelves: (): Promise<GameShelf[]> => readShelves(),
+
     async getById(id: number, callerId?: string): Promise<Game> {
       const row = await requireVisible(id, callerId);
       return {

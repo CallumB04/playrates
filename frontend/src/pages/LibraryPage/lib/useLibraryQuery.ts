@@ -25,6 +25,16 @@ const DEFAULTS: LibraryQuery = {
     sort: "logged",
 };
 
+/** Nothing asked for yet, so the page shows what there is to browse. */
+export const isBrowsing = (query: LibraryQuery): boolean =>
+    query.page === 1 &&
+    query.sort === DEFAULTS.sort &&
+    !query.search &&
+    !query.platform &&
+    !query.excludeLogged &&
+    query.system.length === 0 &&
+    query.genre.length === 0;
+
 const isSort = (value: string): value is GameSort =>
     (GAME_SORTS as readonly string[]).includes(value);
 
@@ -77,5 +87,11 @@ export const useLibraryQuery = () => {
         [query, setParams]
     );
 
-    return { query, setQuery };
+    /** Back to browsing. */
+    const clear = useCallback(
+        () => setParams(new URLSearchParams()),
+        [setParams]
+    );
+
+    return { query, setQuery, clear };
 };

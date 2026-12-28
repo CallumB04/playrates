@@ -1,4 +1,6 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { useNavigationType } from "react-router-dom";
+import { X } from "lucide-react";
 import { GAME_PAGE_MAX, FIXED_PAGES } from "@playrates/shared";
 import { useAuth } from "../../contexts/AuthContext";
 import {
@@ -16,18 +18,27 @@ import GameTile from "../../components/game/GameTile";
 import { useHeldOrder } from "../../hooks/useHeldOrder";
 import { useTileActions } from "../../components/game/useTileActions";
 import Pagination, { PaginationSummary } from "../../components/ui/Pagination";
-import { Skeleton, TileSkeleton } from "../../components/ui/Skeleton";
-import PageHeader from "../../components/ui/PageHeader";
+import Skeleton from "../../components/ui/Skeleton";
+import Button from "../../components/ui/Button";
 import EmptyPlate from "../../components/ui/EmptyPlate";
 import LoadFailed from "../../components/ui/LoadFailed";
 import LoadingSpinner from "../../components/LoadingSpinner";
 import AskForGame from "../../components/game/AskForGame";
-import LibraryFilters from "./components/LibraryFilters";
-import { getLibraryGamesPerPage } from "./lib/gamesPerPage";
-import { useLibraryQuery } from "./lib/useLibraryQuery";
+import LibraryFilters, {
+    HideLogged,
+    LibrarySort,
+} from "./components/LibraryFilters";
+import LibraryBrowse from "./components/LibraryBrowse";
+import { getLibraryPageSize, LIBRARY_GRID } from "./lib/gamesPerPage";
+import { isBrowsing, useLibraryQuery } from "./lib/useLibraryQuery";
 import { logMeta } from "./lib/logMeta";
 import { libraryFoot } from "./lib/libraryFoot";
 import { formatCount, plural } from "../../lib/format";
+import { cn } from "../../lib/cn";
+
+/** The orders with nothing to show under a cover: a count of logs says
+ *  little, and the title is the cover's own. */
+const NO_FOOT = new Set(["logged", "title", "relevance"]);
 
 const LibraryPage = () => {
     usePageMeta({
@@ -38,7 +49,21 @@ const LibraryPage = () => {
 
     const { user } = useAuth();
     const { width } = useWindowSize();
-    const { query, setQuery } = useLibraryQuery();
+    const { query, setQuery, clear } = useLibraryQuery();
+    const browsing = isBrowsing(query);
+
+    /* The sort sits below the shelves, which go once it's used, so the
+       answer starts from the top. Back and Forward return to where they
+       were left instead (useScrollMemory). */
+    const navigation = useNavigationType();
+    const wasBrowsing = useRef(browsing);
+    useEffect(() => {
+        const left = wasBrowsing.current && !browsing;
+        wasBrowsing.current = browsing;
+        if (left && navigation !== "POP") {
+            window.scrollTo({ top: 0, behavior: "instant" });
+        }
+    }, [browsing, navigation]);
 
     const { data: platforms } = usePlatforms();
     const { data: systems } = usePlatformSystems();
@@ -65,7 +90,7 @@ const LibraryPage = () => {
         setQuery({ search: debouncedSearch }, { replace: true });
     }, [debouncedSearch, searchDraft, query.search, setQuery]);
 
-    const perPage = getLibraryGamesPerPage(width);
+    const perPage = getLibraryPageSize(width);
 
     const {
         data: page,
@@ -140,117 +165,192 @@ const LibraryPage = () => {
     const showSkeletons =
         isLoading || (isPlaceholderData && games.length === 0);
 
+    const narrowed =
+        !!searchTerm ||
+        !!query.platform ||
+        query.genre.length > 0 ||
+        query.excludeLogged;
+    const heading = !narrowed
+        ? "Every game"
+        : // A genre card was pressed, so the list is called what it said.
+          (query.genre.length === 1 &&
+              !searchTerm &&
+              genres?.find((g) => g.slug === query.genre[0])?.name) ||
+          `${formatCount(total)} ${plural(total, "game")}`;
+
     return (
-        <section className="flex flex-col gap-6">
-            <PageHeader
-                title="Library"
-                // Not "0 titles" while it loads: that says the library is
-                // empty, which it isn't.
-                note={
-                    failed ? undefined : page ? (
-                        `${formatCount(total)} ${plural(total, "title")}`
-                    ) : (
-                        <Skeleton className="mt-0.5 h-3.5 w-24" />
-                    )
-                }
-            />
-
-            <LibraryFilters
-                query={query}
-                setQuery={setQuery}
-                searchDraft={searchDraft}
-                onSearchDraft={setSearchDraft}
-                platforms={platforms ?? []}
-                systems={systems ?? []}
-                genres={genres ?? []}
-                isSignedIn={!!user}
-            />
-
-            {approximate && !showSkeletons && (
-                <div className="flex flex-col gap-1">
-                    <p
-                        role="status"
-                        className="flex items-center gap-2 text-body-sm text-content-secondary"
-                    >
-                        {reaching && (
-                            <LoadingSpinner size="sm" label="Searching" />
-                        )}
-                        Nothing is called “{searchTerm}”, so these are the
-                        closest titles.
-                    </p>
-                    {!reaching && <AskForGame term={searchTerm} />}
-                </div>
-            )}
-
-            {showSkeletons ? (
-                <div className="grid grid-cols-3 gap-x-4 gap-y-5 md:grid-cols-5 lg:grid-cols-6 xl:grid-cols-7">
-                    {Array.from({ length: perPage }, (_, i) => (
-                        <TileSkeleton key={i} />
-                    ))}
-                </div>
-            ) : failed ? (
-                <LoadFailed
-                    title="These games didn’t load"
-                    onRetry={() => void refetch()}
+        <div className="flex flex-col gap-9 lg:gap-12">
+            <div className="flex flex-col gap-4 lg:gap-6">
+                <h1 className="font-display text-title text-content">
+                    Library
+                </h1>
+                <LibraryFilters
+                    query={query}
+                    setQuery={setQuery}
+                    searchDraft={searchDraft}
+                    onSearchDraft={setSearchDraft}
+                    platforms={platforms ?? []}
+                    systems={systems ?? []}
+                    genres={genres ?? []}
+                    isSignedIn={!!user}
                 />
-            ) : games.length === 0 && lookingFurther ? (
-                <EmptyPlate
-                    title={`Looking further for “${searchTerm}”`}
-                    body="Not in the library yet. Looking for it now."
-                    action={<LoadingSpinner size="md" label="Searching" />}
-                />
-            ) : games.length === 0 ? (
-                <EmptyPlate
-                    title="No titles match those filters"
-                    body="Try a broader search, or clear the platform and genre filters."
-                    action={
-                        searchTerm ? (
-                            <AskForGame term={searchTerm} />
-                        ) : undefined
-                    }
-                />
-            ) : (
-                <div
-                    className={
-                        isPlaceholderData
-                            ? "grid stagger grid-cols-3 gap-x-4 gap-y-5 opacity-60 transition-opacity md:grid-cols-5 lg:grid-cols-6 xl:grid-cols-7"
-                            : "grid stagger grid-cols-3 gap-x-4 gap-y-5 md:grid-cols-5 lg:grid-cols-6 xl:grid-cols-7"
-                    }
-                >
-                    {games.map((game) => {
-                        const log = logFor(game.id);
-                        // The grid shows whatever it is ordered by.
-                        const foot = libraryFoot(game, query.sort, log);
-                        return (
-                            <GameTile
-                                key={game.id}
-                                gameId={game.id}
-                                title={game.title}
-                                coverUrl={game.coverUrl}
-                                platformSlugs={game.platforms}
-                                platforms={platforms ?? []}
-                                // Brand figure only with a real rating behind it.
-                                rating={foot.rating}
-                                ratingIsAverage={foot.average}
-                                footValue={foot.value}
-                                status={statusFor(game)}
-                                meta={logMeta(logFor(game.id))}
-                                actions={actionsFor(game)}
-                                narrowFoot
+            </div>
+
+            {browsing && <LibraryBrowse />}
+
+            <section
+                // Its own spacing from the search once the shelves have gone.
+                className={cn(
+                    "flex flex-col gap-5 lg:gap-6",
+                    !browsing && "-mt-3 lg:-mt-5"
+                )}
+            >
+                {!failed && !settledEmpty && (
+                    <div className="flex min-h-11 items-center justify-between gap-3">
+                        <div className="flex min-w-0 items-center gap-1">
+                            <h2 className="truncate font-display text-section text-content">
+                                {browsing || page ? (
+                                    heading
+                                ) : (
+                                    <Skeleton className="h-5 w-28" />
+                                )}
+                            </h2>
+                            {!browsing && (
+                                <Button
+                                    variant="ghost"
+                                    size="touch"
+                                    aria-label="Clear"
+                                    onClick={clear}
+                                    className={cn(
+                                        "px-3! max-sm:-ml-2",
+                                        // On a phone the order beside it
+                                        // is its own way back.
+                                        !narrowed && "max-sm:hidden"
+                                    )}
+                                >
+                                    <X
+                                        size={18}
+                                        aria-hidden
+                                        className="sm:hidden"
+                                    />
+                                    <span className="max-sm:hidden">Clear</span>
+                                </Button>
+                            )}
+                        </div>
+                        <div className="flex shrink-0 items-center gap-6">
+                            {user && (
+                                <div className="max-lg:hidden">
+                                    <HideLogged
+                                        query={query}
+                                        setQuery={setQuery}
+                                    />
+                                </div>
+                            )}
+                            <LibrarySort query={query} setQuery={setQuery} />
+                        </div>
+                    </div>
+                )}
+
+                {approximate && !showSkeletons && (
+                    <div className="flex flex-col gap-1">
+                        <p
+                            role="status"
+                            className="flex items-center gap-2 text-body-sm text-content-secondary"
+                        >
+                            {reaching && (
+                                <LoadingSpinner size="sm" label="Searching" />
+                            )}
+                            Nothing is called “{searchTerm}”, so these are the
+                            closest titles.
+                        </p>
+                        {!reaching && <AskForGame term={searchTerm} />}
+                    </div>
+                )}
+
+                {showSkeletons ? (
+                    <div className={LIBRARY_GRID} aria-hidden>
+                        {Array.from({ length: perPage }, (_, i) => (
+                            <Skeleton
+                                key={i}
+                                className="aspect-3/4 rounded-md"
                             />
-                        );
-                    })}
-                </div>
-            )}
+                        ))}
+                    </div>
+                ) : failed ? (
+                    <LoadFailed
+                        title="These games didn’t load"
+                        onRetry={() => void refetch()}
+                    />
+                ) : games.length === 0 && lookingFurther ? (
+                    <EmptyPlate
+                        title={`Looking further for “${searchTerm}”`}
+                        body="Not in the library yet. Looking for it now."
+                        action={<LoadingSpinner size="md" label="Searching" />}
+                    />
+                ) : games.length === 0 ? (
+                    <EmptyPlate
+                        title="No titles match those filters"
+                        body="Try a broader search, or clear the platform and genre filters."
+                        action={
+                            <div className="flex flex-wrap items-center justify-center gap-2">
+                                {searchTerm && <AskForGame term={searchTerm} />}
+                                <Button
+                                    variant="secondary"
+                                    size="touch"
+                                    onClick={clear}
+                                >
+                                    Clear
+                                </Button>
+                            </div>
+                        }
+                    />
+                ) : (
+                    <div
+                        className={cn(
+                            LIBRARY_GRID,
+                            "stagger",
+                            isPlaceholderData && "opacity-60 transition-opacity"
+                        )}
+                    >
+                        {games.map((game) => {
+                            const log = logFor(game.id);
+                            // The grid shows whatever it is ordered by.
+                            const foot = NO_FOOT.has(query.sort)
+                                ? undefined
+                                : libraryFoot(game, query.sort, log);
+                            return (
+                                <GameTile
+                                    key={game.id}
+                                    gameId={game.id}
+                                    title={game.title}
+                                    coverUrl={game.coverUrl}
+                                    platformSlugs={
+                                        foot ? game.platforms : undefined
+                                    }
+                                    platforms={platforms ?? []}
+                                    // Brand figure only with a real rating behind it.
+                                    rating={foot?.rating}
+                                    ratingIsAverage={foot?.average}
+                                    footValue={foot?.value}
+                                    status={statusFor(game)}
+                                    meta={logMeta(log)}
+                                    actions={actionsFor(game)}
+                                    narrowFoot
+                                />
+                            );
+                        })}
+                    </div>
+                )}
 
-            {/* Stacked and centred on a phone, as the profile's lists are. */}
-            {!failed && (
-                <div className="flex flex-col items-center gap-4 border-t border-subtle pt-5 sm:flex-row sm:flex-wrap sm:justify-between">
-                    <PaginationSummary pagination={pagination} />
-                    <Pagination pagination={pagination} />
-                </div>
-            )}
-        </section>
+                {/* Stacked and centred on a phone, as the profile's lists are. */}
+                {!failed && (
+                    <div className="mt-2 flex flex-col items-center gap-4 sm:flex-row sm:flex-wrap sm:justify-between">
+                        <PaginationSummary pagination={pagination} />
+                        <Pagination pagination={pagination} />
+                    </div>
+                )}
+            </section>
+        </div>
     );
 };
 

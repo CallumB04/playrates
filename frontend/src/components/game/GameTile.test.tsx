@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { act, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { Eye, Heart, Layers } from "lucide-react";
+import { Eye, Heart, Bookmark } from "lucide-react";
 import { renderWithProviders } from "../../test/renderWithProviders";
 import GameTile, { type TileAction } from "./GameTile";
 
@@ -24,7 +24,7 @@ const setup = (backlog: () => Promise<unknown>) => {
         {
             key: "backlog",
             label: "Add to backlog",
-            icon: Layers,
+            icon: Bookmark,
             onSelect: backlog,
             doneLabel: "In your backlog",
         },
@@ -202,7 +202,7 @@ describe("GameTile standing button", () => {
     // The hover rows have buttons of the same names; this one is outside
     // them, and only a phone's.
     const corner = () =>
-        document.querySelector<HTMLButtonElement>("a + button")!;
+        screen.getAllByRole("button").find((b) => !b.closest("span"))!;
 
     /* On someone else's profile a phone needs both their log and its own. */
     it("opens every action in a sheet when there are several", async () => {
@@ -214,7 +214,7 @@ describe("GameTile standing button", () => {
             {
                 key: "backlog",
                 label: "Add to backlog",
-                icon: Layers,
+                icon: Bookmark,
                 onSelect: vi.fn(),
             },
         ]);
@@ -307,6 +307,53 @@ describe("GameTile text", () => {
             "whitespace-nowrap"
         );
         expect(first.parentElement).toHaveClass("h-[1lh]", "overflow-hidden");
+    });
+});
+
+describe("GameTile status", () => {
+    const render = (coverUrl: string | null, actions: TileAction[] = []) =>
+        renderWithProviders(
+            <GameTile
+                gameId={1}
+                title="Lanternfall"
+                coverUrl={coverUrl}
+                status="mastered"
+                actions={actions}
+            />
+        );
+
+    it("says the status in the link's name and the mark's tooltip", () => {
+        render("https://images.test/1.jpg");
+        expect(
+            screen.getByRole("link", { name: "Lanternfall, Mastered" })
+        ).toBeInTheDocument();
+        expect(screen.getByTitle("Mastered").querySelector("svg")).toHaveClass(
+            "lucide-trophy-mark"
+        );
+    });
+
+    it("wears the status on a phone's button in place of the dots", () => {
+        render("https://images.test/1.jpg", [
+            { key: "view", label: "View log", onSelect: vi.fn() },
+            { key: "edit", label: "Edit log", onSelect: vi.fn() },
+        ]);
+        expect(
+            screen
+                .getByRole("button", { name: "Actions for Lanternfall" })
+                .querySelector("svg")
+        ).toHaveClass("lucide-trophy-mark");
+    });
+
+    it("puts the title away over art, and leaves it where there is none", () => {
+        const { unmount } = render("https://images.test/1.jpg");
+        expect(screen.getByText("Lanternfall").parentElement).toHaveClass(
+            "opacity-0"
+        );
+        unmount();
+        render(null);
+        expect(screen.getByText("Lanternfall").parentElement).not.toHaveClass(
+            "opacity-0"
+        );
     });
 });
 

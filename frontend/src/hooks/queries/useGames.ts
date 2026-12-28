@@ -10,6 +10,7 @@ import {
     fetchGameById,
     fetchGames,
     fetchGameRelated,
+    fetchGameShelves,
     fetchGameBackdrops,
     fetchGameStats,
     fetchGameTimeToBeat,
@@ -36,6 +37,17 @@ export const useGames = (
         staleTime: 5 * 60_000,
         // Hold the previous page while the next loads, or the grid blanks.
         placeholderData: keepPreviousData,
+    });
+
+/** The library's shelves. An extra on the page: it's no worse without them,
+ *  so a failure is left at that. */
+export const useGameShelves = (enabled: boolean) =>
+    useQuery({
+        enabled,
+        queryKey: queryKeys.games.shelves,
+        queryFn: fetchGameShelves,
+        staleTime: 30 * 60_000,
+        retry: false,
     });
 
 /** As many as the API gives at once: a few months' worth. */

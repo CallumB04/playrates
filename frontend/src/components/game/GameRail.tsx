@@ -139,8 +139,8 @@ const Rail = ({
                     // A wider gap on a phone, where a tile's figure ran
                     // into the next tile's platforms.
                     "flex snap-x snap-mandatory gap-4 overflow-x-auto pb-2 [contain:layout] sm:gap-3.5",
-                    // The lift moves tiles up; without room they clip.
-                    "-mt-1 pt-1",
+                    // Room for the marks hung on each cover's corner.
+                    "-mt-3 pt-3 pr-2",
                     "[scrollbar-width:none] [&::-webkit-scrollbar]:hidden",
                     // In one after another once the real tiles land.
                     !isLoading && "stagger"

@@ -180,6 +180,17 @@ export const GameQuerySchema = PaginationSchema.extend({
   count: BooleanQuerySchema.default(true),
 });
 
+/** The library's shelves for browsing, in the order they show. */
+export const GAME_SHELVES = ["weekend", "worlds", "classics"] as const;
+export type GameShelfKey = (typeof GAME_SHELVES)[number];
+
+/** A few well-known games that go together. The same for everyone, so with
+ *  nothing rated for adults; one that can't fill isn't sent. */
+export interface GameShelf {
+  key: GameShelfKey;
+  games: Game[];
+}
+
 export type GameQuery = z.infer<typeof GameQuerySchema>;
 
 export const GameSearchSchema = PaginationSchema.extend({

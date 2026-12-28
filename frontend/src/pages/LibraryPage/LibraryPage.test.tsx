@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { act, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import {
     useLocation,
     useNavigate,
@@ -163,7 +164,7 @@ describe("LibraryPage search from the masthead", () => {
             </>,
             { route: "/library?q=zelda" }
         );
-        const box = await screen.findByPlaceholderText("Search titles");
+        const box = await screen.findByPlaceholderText("Search games");
         expect(box).toHaveValue("zelda");
 
         act(() => navigate("/library?q=mario"));
@@ -196,7 +197,7 @@ describe("LibraryPage past the last page", () => {
                 asked.push(n);
                 return HttpResponse.json({
                     data: n === "2" ? [last] : [],
-                    meta: { page: Number(n), limit: 21, total: 30 },
+                    meta: { page: Number(n), limit: 30, total: 40 },
                 });
             })
         );
@@ -246,5 +247,104 @@ describe("LibraryPage past the last page", () => {
         ).toBe(true);
         expect(screen.getByText("Hollow Knight: Silksong")).toBeInTheDocument();
         expect(screen.queryByText("These games didn’t load")).toBeNull();
+    });
+});
+
+/* With nothing asked for there's plenty to browse; the moment something is,
+   the page is about the answer. */
+describe("LibraryPage browsing", () => {
+    let location = "";
+    const Where = () => {
+        const { pathname, search } = useLocation();
+        location = pathname + search;
+        return null;
+    };
+    const shelf = Array.from({ length: 8 }, (_, i) =>
+        buildGame({ id: 100 + i, title: `Short ${i}` })
+    );
+    const open = (route: string) =>
+        renderWithProviders(
+            <>
+                <Where />
+                <LibraryPage />
+            </>,
+            { route }
+        );
+
+    beforeEach(() => {
+        user = null;
+        server.use(
+            http.get(`${API}/genres`, () =>
+                HttpResponse.json({
+                    data: [{ id: 1, name: "Racing", slug: "racing" }],
+                })
+            ),
+            http.get(`${API}/games`, () => HttpResponse.json(page([silksong]))),
+            http.get(`${API}/games/shelves`, () =>
+                HttpResponse.json({ data: [{ key: "weekend", games: shelf }] })
+            )
+        );
+        vi.spyOn(window, "scrollTo").mockImplementation(() => {});
+    });
+
+    it("shows the genres, the shelves that came, and every game", async () => {
+        open("/library");
+        expect(
+            await screen.findByRole("heading", { name: "Done in a weekend" })
+        ).toBeInTheDocument();
+        expect(screen.queryByText("Worlds to get lost in")).toBeNull();
+        expect(
+            screen.getByRole("heading", { name: "Every game" })
+        ).toBeInTheDocument();
+        expect(screen.getByRole("link", { name: "Racing" })).toHaveAttribute(
+            "href",
+            "/library?genre=racing"
+        );
+    });
+
+    it("gives way to a genre's games, and comes back when cleared", async () => {
+        open("/library");
+        await screen.findByText("Done in a weekend");
+        await userEvent.click(screen.getByRole("link", { name: "Racing" }));
+
+        expect(
+            await screen.findByRole("heading", { name: "Racing" })
+        ).toBeInTheDocument();
+        expect(screen.queryByText("Done in a weekend")).toBeNull();
+        expect(screen.queryByRole("link", { name: "Racing" })).toBeNull();
+
+        await userEvent.click(screen.getByRole("button", { name: "Clear" }));
+        expect(location).toBe("/library");
+        expect(
+            await screen.findByText("Done in a weekend")
+        ).toBeInTheDocument();
+    });
+
+    it.each([
+        "?q=zelda",
+        "?platform=playstation",
+        "?sort=title",
+        "?hideLogged=1",
+        "?page=2",
+    ])("shows only the answer for %s", async (search) => {
+        open(`/library${search}`);
+        await screen.findByText("Hollow Knight: Silksong");
+        expect(screen.queryByRole("navigation", { name: "Genres" })).toBeNull();
+    });
+
+    it("still lists every game when the shelves don't load", async () => {
+        server.use(
+            http.get(
+                `${API}/games/shelves`,
+                () => new HttpResponse(null, { status: 500 })
+            )
+        );
+        open("/library");
+        expect(
+            await screen.findByText("Hollow Knight: Silksong")
+        ).toBeInTheDocument();
+        await vi.waitFor(() =>
+            expect(screen.queryByText("Done in a weekend")).toBeNull()
+        );
     });
 });

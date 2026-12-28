@@ -2,6 +2,7 @@ import type {
     Game,
     GameBackdrop,
     GameRelated,
+    GameShelf,
     GameSort,
     GameStats,
     GameTimeToBeat,
@@ -48,6 +49,12 @@ export const fetchGames = async (
         params: compactParams(filters),
     });
     return data;
+};
+
+/** The library's shelves to browse, only those with enough on them. */
+export const fetchGameShelves = async (): Promise<GameShelf[]> => {
+    const { data } = await api.get<{ data: GameShelf[] }>("/games/shelves");
+    return data.data;
 };
 
 export const fetchGameById = async (id: number): Promise<Game> => {

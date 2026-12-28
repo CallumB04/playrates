@@ -34,7 +34,7 @@ import type {
   ClientErrorRow,
   ContentReportRow,
   FeedbackAskRow,
-  FirstFortnightRow,
+  FirstStepsRow,
   FollowUpRow,
   LovedTooRow,
   FeedbackRow,
@@ -244,10 +244,13 @@ export interface InMemoryState {
   }[];
   patchNoteDrafts: PatchNoteDraft[];
   followUps: FollowUpRow[];
+  /** The friend the database would say has reviewed any game asked about. */
+  friendWithReview: string | null;
   /** Who the database would say is on their second day, with company. */
   lovedTooReady: LovedTooRow[];
-  /** Who the database would say is due an email of their first two weeks. */
-  firstFortnight: FirstFortnightRow[];
+  /** Who the database would say has room for a nudge in their first two
+   *  weeks. */
+  firstSteps: FirstStepsRow[];
   /** Who the database would say has used the site enough to ask. */
   feedbackReady: string[];
   gameRequests: GameRequestRow[];
@@ -385,8 +388,9 @@ export const createInMemoryRepos = (
     feedback: [],
     feedbackAsks: [],
     followUps: [],
+    friendWithReview: null,
     lovedTooReady: [],
-    firstFortnight: [],
+    firstSteps: [],
     wrappedShares: [...(seed.wrappedShares ?? [])],
     welcomeEvents: [],
     onboardings: [],
@@ -846,6 +850,22 @@ export const createInMemoryRepos = (
           favourite: favourites.some((f) => f.game_id === gameId),
           favourites: favourites.length,
           adult: game.has_sexual_content,
+          // The database's to work out; a test says who.
+          friend: state.friendWithReview,
+          backlog: new Set(
+            state.gameLogs
+              .filter(
+                (l) =>
+                  l.user_id === userId &&
+                  l.status === "backlog" &&
+                  l.game_id !== gameId,
+              )
+              .map((l) => l.game_id),
+          ).size,
+          last_offer:
+            state.followUps.filter(
+              (f) => f.user_id === userId && f.kind !== "loved_too",
+            ).at(-1)?.kind ?? null,
         };
       },
       async claim(userId, gameId, kind) {
@@ -918,6 +938,10 @@ export const createInMemoryRepos = (
           .map((l) => l.game_id)
           .reverse();
         return [...new Set(ids)].slice(0, limit);
+      },
+      // Who has room for one is the database's to say, and tested there.
+      async firstSteps() {
+        return state.firstSteps;
       },
     },
     welcome: {
@@ -1285,6 +1309,26 @@ export const createInMemoryRepos = (
       },
       async findByIds(ids) {
         return state.games.filter((g) => ids.includes(g.id)).map(withPlatforms);
+      },
+      async shelf({ hours, releasedBefore }, limit) {
+        return state.games
+          .filter((g) => {
+            const beat = (g.time_to_beat_sort ?? 0) / 3600;
+            return (
+              !g.has_sexual_content &&
+              !!(g.box_art_url ?? g.cover_url) &&
+              g.esrb_rating !== "Mature" &&
+              g.esrb_rating !== "Adults Only" &&
+              g.pegi_rating !== "18" &&
+              (!hours ||
+                (beat >= hours.from && (!hours.to || beat <= hours.to))) &&
+              (!releasedBefore ||
+                (g.release_date !== null && g.release_date < releasedBefore))
+            );
+          })
+          .sort((a, b) => b.log_count - a.log_count || a.id - b.id)
+          .slice(0, limit)
+          .map(withPlatforms);
       },
       async setBackdrops(id, backdrops) {
         const game = state.games.find((g) => g.id === id);
@@ -2402,6 +2446,75 @@ export const createInMemoryRepos = (
               : [];
           })
           .sort((a, b) => b.shared - a.shared)
+          .slice(0, limit);
+      },
+      /* As the SQL, whose own tests hold the finer rules: who may be shown,
+         what they share, and which game's picture. */
+      async peopleLikeYou(userId, limit) {
+        const known = (id: string) =>
+          new Map(
+            state.gameLogs
+              .filter(
+                (l) =>
+                  l.user_id === id &&
+                  (l.status === "played" ||
+                    l.status === "playing" ||
+                    l.rating !== null) &&
+                  !state.games.find((g) => g.id === l.game_id)
+                    ?.has_sexual_content,
+              )
+              .map((l) => [l.game_id, l.rating]),
+          );
+        const mine = known(userId);
+        const people = [];
+        for (const p of state.profiles) {
+          const between = (a: string, b: string) =>
+            (a === userId && b === p.id) || (a === p.id && b === userId);
+          const from = p.friend_requests_from ?? "everyone";
+          if (
+            p.id === userId ||
+            p.profile_visibility !== "everyone" ||
+            state.friendships.some((f) => between(f.user_a_id, f.user_b_id)) ||
+            state.blocks.some((b) => between(b.blocker_id, b.blocked_id)) ||
+            from === "nobody" ||
+            (from === "friends_of_friends" &&
+              !(await repos.friends.hasMutualFriend(userId, p.id)))
+          ) {
+            continue;
+          }
+          const both = [...known(p.id)].filter(([game]) => mine.has(game));
+          if (both.length === 0) continue;
+          const gaps = both.flatMap(([game, r]) => {
+            const m = mine.get(game);
+            return r != null && m != null ? [Math.abs(r - m)] : [];
+          });
+          const agreement =
+            1 - gaps.reduce((sum, gap) => sum + gap, 0) / gaps.length / 10;
+          const teen = both.find(([id]) => {
+            const g = state.games.find((x) => x.id === id);
+            return (
+              !!g?.banner_url &&
+              ["Early Childhood", "Everyone", "Everyone 10+", "Teen"].includes(
+                g.esrb_rating ?? "",
+              )
+            );
+          });
+          people.push({
+            ...p,
+            shared: both.length,
+            agreement:
+              gaps.length >= 3 && agreement >= 0.7
+                ? Math.round(agreement * 100)
+                : null,
+            game_ids: both.slice(0, 4).map(([id]) => id),
+            art_game_id: teen?.[0] ?? null,
+          });
+        }
+        return people
+          .sort(
+            (a, b) =>
+              (b.agreement ?? -1) - (a.agreement ?? -1) || b.shared - a.shared,
+          )
           .slice(0, limit);
       },
       async gameFans(gameId, limit) {

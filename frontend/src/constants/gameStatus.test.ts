@@ -47,6 +47,8 @@ describe("status presentation", () => {
     it("gives every status its own icon", () => {
         const icons = ALL.map((s) => STATUS_PRESENTATION[s].icon);
         expect(new Set(icons).size).toBe(ALL.length);
+        const marks = ALL.map((s) => STATUS_PRESENTATION[s].mark);
+        expect(new Set(marks).size).toBe(ALL.length);
     });
 });
 

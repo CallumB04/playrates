@@ -23,6 +23,13 @@ export interface GameStatsRow {
   count: number;
 }
 
+/** What puts a game on one of the library's shelves. */
+export interface ShelfPick {
+  /** IGDB players' time to beat, in hours. */
+  hours?: { from: number; to?: number };
+  releasedBefore?: string;
+}
+
 export interface GamesRepository {
   findById(id: number): Promise<GameRowWithPlatforms | null>;
   findByIgdbId(igdbId: number): Promise<GameRowWithPlatforms | null>;
@@ -41,6 +48,8 @@ export interface GamesRepository {
     /** Nothing matched the search, and these are the titles nearest it. */
     approximate?: boolean;
   }>;
+  /** The best known games that fit, with nothing rated for adults. */
+  shelf(pick: ShelfPick, limit: number): Promise<GameRowWithPlatforms[]>;
   /** Ranked best first. `exact` is how many matched outright rather than
    *  by being close to what was typed. */
   searchLocal(
@@ -318,6 +327,32 @@ export const createGamesRepository = (db: Db): GamesRepository => {
         .maybeSingle();
       if (error) throw error;
       return (data as GameRowWithPlatforms | null) ?? null;
+    },
+
+    async shelf({ hours, releasedBefore }, limit) {
+      let builder = db
+        .from("games")
+        .select("id")
+        .eq("has_sexual_content", false)
+        .or("box_art_url.not.is.null,cover_url.not.is.null")
+        .or('esrb_rating.is.null,esrb_rating.not.in.("Mature","Adults Only")')
+        .or("pegi_rating.is.null,pegi_rating.neq.18");
+      if (hours) {
+        builder = builder.gte("time_to_beat_sort", hours.from * 3600);
+        if (hours.to) {
+          builder = builder.lte("time_to_beat_sort", hours.to * 3600);
+        }
+      }
+      if (releasedBefore) builder = builder.lt("release_date", releasedBefore);
+      const { data, error } = await builder
+        .order("log_count", { ascending: false, nullsFirst: false })
+        .order("igdb_rating_count", { ascending: false, nullsFirst: false })
+        .order("id")
+        .limit(limit);
+      if (error) throw error;
+      const ids = (data ?? []).map((row) => row.id as number);
+      const byId = new Map((await readByIds(ids)).map((row) => [row.id, row]));
+      return ids.flatMap((id) => byId.get(id) ?? []);
     },
 
     async list(query, from, to, excludeLoggedForUser, showSexualContent) {
