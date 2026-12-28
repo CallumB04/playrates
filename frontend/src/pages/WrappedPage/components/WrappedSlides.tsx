@@ -95,7 +95,9 @@ const Months = ({ months, busiest }: { months: number[]; busiest: number }) => {
     return (
         <ol
             aria-label="Games played each month"
-            className="grid h-36 grid-cols-12 gap-1 sm:h-52 sm:gap-2.5"
+            // What the words and the covers leave of the screen, so the slide
+            // doesn't scroll.
+            className="grid h-[clamp(5.5rem,100dvh-34rem,9rem)] grid-cols-12 gap-1 sm:h-[clamp(5.5rem,100dvh-44.5rem,13rem)] sm:gap-2.5"
         >
             {months.map((count, i) => {
                 const month = i + 1;
@@ -292,7 +294,7 @@ const RatedList = ({
     const [first, ...rest] = games;
     if (!first) return null;
     return (
-        <ol className="grid max-w-3xl gap-5 sm:grid-cols-[auto_minmax(0,1fr)] sm:items-center sm:gap-10">
+        <ol className="grid max-w-3xl grid-cols-[minmax(0,1fr)] gap-5 sm:grid-cols-[auto_minmax(0,1fr)] sm:items-center sm:gap-10">
             <li className="flex items-end gap-4 sm:flex-col sm:items-start sm:gap-3">
                 <span className="relative shrink-0 pt-3">
                     <Cover game={first} className="w-28 rounded-sm sm:w-44" />

@@ -97,6 +97,7 @@ const WrappedStory = ({ wrapped, profile, isOwner }: WrappedStoryProps) => {
             accent={profile?.accent}
             art={artFor(kind, wrapped)}
             wall={wallFor(kind, wrapped)}
+            fits={last}
             progress={
                 // Story-style, across the top where a story keeps it; the
                 // slide's number is read out with the slide.
@@ -147,7 +148,12 @@ const WrappedStory = ({ wrapped, profile, isOwner }: WrappedStoryProps) => {
                 buttons on the last slide keep their own clicks. */}
             <div
                 aria-live="polite"
-                className="flex flex-1 touch-pan-y flex-col justify-center py-8 select-none sm:py-12"
+                className={cn(
+                    "flex flex-1 touch-pan-y flex-col justify-center select-none sm:py-12",
+                    last
+                        ? "max-sm:min-h-0 max-sm:pt-5 max-sm:pb-1"
+                        : "max-sm:py-8"
+                )}
                 onPointerDown={(event) => {
                     pressed.current = { x: event.clientX, y: event.clientY };
                 }}
@@ -177,7 +183,10 @@ const WrappedStory = ({ wrapped, profile, isOwner }: WrappedStoryProps) => {
                     key={kind}
                     aria-roledescription="slide"
                     aria-label={`${at + 1} of ${slides.length}`}
-                    className="animate-slide-in"
+                    className={cn(
+                        "animate-slide-in",
+                        last && "max-sm:min-h-0 max-sm:flex-1"
+                    )}
                 >
                     <p className="sr-only">
                         {at + 1} of {slides.length}

@@ -53,11 +53,25 @@ const WrappedCard = ({
             {/* One line, and the size of the space rather than the screen:
                 it's a full row on home and a side column on a profile. */}
             <span className="@container min-w-0 flex-1">
-                <span className="flex items-center gap-2 font-display text-[clamp(1rem,7.4cqw,1.5rem)] leading-none font-semibold tracking-[-0.02em] whitespace-nowrap text-content">
-                    {/* Its letters the size of the words, on their baseline. */}
-                    <Wordmark className="h-[1.1em] translate-y-[0.07em]" />
-                    <span>Wrapped {year}</span>
-                </span>
+                {isOwner ? (
+                    <span className="flex items-center gap-2 font-display text-[clamp(1rem,7.4cqw,1.5rem)] leading-none font-semibold tracking-[-0.02em] whitespace-nowrap text-content">
+                        {/* Its letters the size of the words, on their
+                            baseline. */}
+                        <Wordmark className="h-[1.1em] translate-y-[0.07em]" />
+                        <span>Wrapped {year}</span>
+                    </span>
+                ) : (
+                    // Whose it is, in place of ours. A long name takes a
+                    // line of its own.
+                    <span className="flex flex-wrap gap-x-[0.3em] font-display text-[clamp(1rem,7.4cqw,1.25rem)] leading-tight font-semibold tracking-[-0.02em] text-content">
+                        <span className="max-w-full truncate">
+                            {username}’s
+                        </span>
+                        <span className="whitespace-nowrap">
+                            Wrapped {year}
+                        </span>
+                    </span>
+                )}
             </span>
             {feature ? (
                 <span

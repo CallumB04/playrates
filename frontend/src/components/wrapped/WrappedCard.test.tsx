@@ -50,6 +50,7 @@ describe("WrappedCard", () => {
         expect(
             await screen.findByRole("link", { name: "tester’s PlayRates Wrapped 2026" })
         ).toHaveAttribute("href", "/user/tester/wrapped/2026");
+        expect(screen.getByText("tester’s")).toBeInTheDocument();
     });
 
     it("shows nothing, and asks for nothing, outside the window", async () => {
