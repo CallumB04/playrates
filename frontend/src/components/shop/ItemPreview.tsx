@@ -454,8 +454,8 @@ export const ItemStage = ({ item }: { item: ShopEntry }) => {
                             className={cn(
                                 "grid size-12 place-items-center rounded-md",
                                 isNew
-                                    ? "bg-brand text-content-on-solid shadow-glow"
-                                    : "bg-brand-subtle text-brand-text"
+                                    ? "earned-fill text-accent-ink"
+                                    : "bg-accent-quiet text-accent-content"
                             )}
                         >
                             <ShieldCheck size={22} aria-hidden />

@@ -21,6 +21,7 @@ import { whyCannotVote } from "../../../../../lib/voting";
 
 const LABELS: Record<ButtonVariant, string> = {
     primary: "Log this game",
+    gold: "Open the chest",
     secondary: "Edit log",
     outline: "Backlog",
     ghost: "Cancel",

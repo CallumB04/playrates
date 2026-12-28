@@ -120,7 +120,7 @@ const TaskRow = ({
                 <span
                     className={cn(
                         "text-body-sm font-semibold",
-                        !q.done && "text-brand-text"
+                        !q.done && "text-accent-content"
                     )}
                 >
                     +{q.xp} XP

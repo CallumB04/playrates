@@ -256,7 +256,8 @@ const ProgressMoments = () => {
             celebrated.current
         );
         const to = data.level.level;
-        if (before < to) {
+        // The welcome's own finish says the level it left them on.
+        if (before < to && !welcoming) {
             setLevel((l) =>
                 l
                     ? { from: Math.min(l.from, before), to: Math.max(l.to, to) }

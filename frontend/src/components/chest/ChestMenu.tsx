@@ -73,7 +73,7 @@ const ChestMenu = () => {
                     <span
                         aria-hidden
                         data-testid="chest-dot"
-                        className="absolute top-1 right-1 size-2.5 rounded-full border border-surface bg-brand sm:top-2 sm:right-2"
+                        className="absolute top-1 right-1 size-2.5 rounded-full border border-surface earned-fill sm:top-2 sm:right-2"
                     />
                 )}
             </button>

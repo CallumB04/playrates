@@ -24,7 +24,7 @@ const Streak = ({ data }: { data: Progress }) => {
                     size={20}
                     className={cn(
                         "self-center",
-                        streak.weeks > 0 ? "text-flame" : "text-content-muted"
+                        streak.weeks > 0 ? "text-accent" : "text-content-muted"
                     )}
                     aria-hidden
                 />
@@ -92,7 +92,7 @@ const Streak = ({ data }: { data: Progress }) => {
                         className={cn(
                             "grid size-14 place-items-center rounded-md",
                             streak.freeShield
-                                ? "bg-brand-subtle text-brand-text"
+                                ? "bg-accent-quiet text-accent-content"
                                 : "bg-surface-sunken text-content-muted"
                         )}
                     >
@@ -140,9 +140,9 @@ const WeekCell = ({
             "grid h-3.5 place-items-center rounded-[3px]",
             swatch ? "w-4 shrink-0" : "w-full",
             state === "active"
-                ? "bg-brand"
+                ? "earned-fill"
                 : state === "shield"
-                  ? "bg-brand/25 text-brand-text"
+                  ? "bg-accent-quiet text-accent-content"
                   : "bg-surface-sunken",
             now && "outline-2 outline-offset-1 outline-content-muted"
         )}

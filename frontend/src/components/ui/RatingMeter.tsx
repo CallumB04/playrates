@@ -30,6 +30,11 @@ interface RatingMeterProps {
     /** Something small beside the label, like a way to rate it another
      *  way: there without a row of its own. */
     aside?: ReactNode;
+    /** Over a picture, with the figure shown somewhere bigger: the track
+     *  alone, and taller. */
+    onArt?: boolean;
+    /** What it would be, as a pointer passes over it. Null as it leaves. */
+    onHover?: (value: number | null) => void;
     className?: string;
 }
 
@@ -47,13 +52,19 @@ const RatingMeter = ({
     step: STEP = 0.5,
     compact = false,
     aside,
+    onArt = false,
+    onHover,
     className,
 }: RatingMeterProps) => {
     const MIN = STEP; // Zero is not the bottom of the scale, it is no rating.
     const SEGMENTS = MAX / STEP; // one per allowed value
     const clamp = (next: number): number =>
         Math.min(MAX, Math.max(MIN, Math.round(next / STEP) * STEP));
-    const [hover, setHover] = useState<number | null>(null);
+    const [hover, setHovered] = useState<number | null>(null);
+    const setHover = (next: number | null) => {
+        setHovered(next);
+        onHover?.(next);
+    };
     const [dragging, setDragging] = useState(false);
     const trackRef = useRef<HTMLDivElement>(null);
     const shown = hover ?? value ?? 0;
@@ -131,25 +142,27 @@ const RatingMeter = ({
 
     return (
         <div className={cn("flex flex-col gap-2.5", className)}>
-            <div className="flex items-baseline justify-between gap-4">
-                <span className="flex min-w-0 items-baseline gap-3">
-                    <span
-                        className={
-                            titled
-                                ? "min-w-0 truncate text-body-sm font-medium text-content"
-                                : "text-label text-content-muted"
-                        }
-                    >
-                        {label}
+            {!onArt && (
+                <div className="flex items-baseline justify-between gap-4">
+                    <span className="flex min-w-0 items-baseline gap-3">
+                        <span
+                            className={
+                                titled
+                                    ? "min-w-0 truncate text-body-sm font-medium text-content"
+                                    : "text-label text-content-muted"
+                            }
+                        >
+                            {label}
+                        </span>
+                        {aside}
                     </span>
-                    {aside}
-                </span>
-                <RatingBadge
-                    value={hover ?? value}
-                    size="md"
-                    className="shrink-0"
-                />
-            </div>
+                    <RatingBadge
+                        value={hover ?? value}
+                        size="md"
+                        className="shrink-0"
+                    />
+                </div>
+            )}
 
             <div
                 role="slider"
@@ -174,7 +187,7 @@ const RatingMeter = ({
                 }}
                 className={cn(
                     "flex w-full touch-none gap-[3px] rounded-sm select-none",
-                    compact ? "h-10 sm:h-7" : "h-14 sm:h-9",
+                    onArt ? "h-14" : compact ? "h-10 sm:h-7" : "h-14 sm:h-9",
                     "focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-brand",
                     disabled && "pointer-events-none opacity-60"
                 )}
@@ -198,7 +211,9 @@ const RatingMeter = ({
                                     ? step % 1 === 0 || STEP === 1
                                         ? "bg-brand"
                                         : "bg-brand/70"
-                                    : "bg-surface-sunken hover:bg-surface-hover",
+                                    : onArt
+                                      ? "bg-white/18"
+                                      : "bg-surface-sunken hover:bg-surface-hover",
                                 i === 0 && "rounded-l-sm",
                                 i === SEGMENTS - 1 && "rounded-r-sm"
                             )}
@@ -207,7 +222,7 @@ const RatingMeter = ({
                 })}
             </div>
 
-            {hint && (
+            {hint && !onArt && (
                 <p className="text-label-sm text-content-muted">
                     <span className="sm:hidden">
                         Slide to change, and land on the same value again to

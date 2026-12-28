@@ -27,7 +27,11 @@ export const InviteCard = ({ className }: { className?: string }) => {
                 Each friend who joins with your link
             </p>
             <div className="mt-2 flex flex-wrap gap-2">
-                <Reward>+{REFERRAL.inviterXp} XP</Reward>
+                <Reward>
+                    <span className="text-accent-content">
+                        +{REFERRAL.inviterXp} XP
+                    </span>
+                </Reward>
                 <Reward>
                     +{REFERRAL.inviterTokens}
                     <TokenCoin className="size-4" />

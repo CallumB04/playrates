@@ -27,7 +27,7 @@ const Reward = ({
     >
         <p className="text-label-sm text-content-muted">{who}</p>
         <p className="flex flex-wrap items-center gap-x-2 gap-y-1 font-mono text-body font-bold text-content tabular-nums">
-            <span>+{xp} XP</span>
+            <span className="text-accent-content">+{xp} XP</span>
             <span className="inline-flex items-center gap-1">
                 +{tokens}
                 <TokenCoin className="size-4" />

@@ -8,13 +8,13 @@ import {
     STREAK_XP,
     levelTokens,
     streakXp,
-    SETUP_REWARD,
     TASK_TOKENS,
     type QuestDef,
 } from "@playrates/shared";
 import Popup from "../ui/Popup";
 import { TokenCoin } from "./TokenAmount";
 import { useXpRules } from "../../hooks/queries/useProgress";
+import { cn } from "../../lib/cn";
 import { formatCount } from "../../lib/format";
 
 const GROUPS: { title: string; rows: [source: string, label: string][] }[] = [
@@ -80,7 +80,6 @@ const BIG: [label: string, xp: string][] = [
     ["A monthly task", questXp("month")],
     ["A badge, by metal", Object.values(METAL_XP).map(formatCount).join(" / ")],
     ["A friend joins from your invite", String(REFERRAL.inviterXp)],
-    ["Finishing getting started", String(SETUP_REWARD.xp)],
 ];
 
 const TOKENS: [label: string, tokens: string][] = [
@@ -94,7 +93,6 @@ const TOKENS: [label: string, tokens: string][] = [
         "A weekly task / a monthly one",
         `${TASK_TOKENS.week} / ${TASK_TOKENS.month}`,
     ],
-    ["Finishing getting started", String(SETUP_REWARD.tokens)],
     ["A friend joins from your invite", String(REFERRAL.inviterTokens)],
 ];
 
@@ -120,10 +118,13 @@ const Row = ({
     label,
     value,
     cap,
+    xp = true,
 }: {
     label: string;
     value: string;
     cap?: number | null;
+    /** Off for tokens, which their coin colours. */
+    xp?: boolean;
 }) => (
     <li className="flex items-baseline gap-3 py-1.5 text-body-sm">
         <span className="min-w-0 flex-1 text-content-secondary">{label}</span>
@@ -132,7 +133,12 @@ const Row = ({
                 up to {formatCount(cap)} XP a day
             </span>
         )}
-        <span className="min-w-10 shrink-0 text-right font-mono font-semibold text-content tabular-nums">
+        <span
+            className={cn(
+                "min-w-10 shrink-0 text-right font-mono font-semibold tabular-nums",
+                xp ? "text-accent-content" : "text-content"
+            )}
+        >
             {value}
         </span>
     </li>
@@ -196,7 +202,12 @@ const XpInfoSheet = ({ onClose }: { onClose: () => void }) => {
                     </h3>
                     <ul className="mt-1 divide-y divide-subtle">
                         {TOKENS.map(([label, n]) => (
-                            <Row key={label} label={label} value={n} />
+                            <Row
+                                key={label}
+                                label={label}
+                                value={n}
+                                xp={false}
+                            />
                         ))}
                     </ul>
                 </section>

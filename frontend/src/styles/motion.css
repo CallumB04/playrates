@@ -22,13 +22,16 @@
         forwards;
     /* A sheet eases in and out more gently than furniture does: the
        strong ease-out had it leap off a finger and snap back. */
-    --animate-sheet-in: sheet-rise 420ms cubic-bezier(0.32, 0.72, 0, 1);
-    --animate-sheet-out: sheet-out 320ms cubic-bezier(0.32, 0.72, 0, 1) forwards;
+    --animate-sheet-in: sheet-rise 300ms cubic-bezier(0.32, 0.72, 0, 1);
+    --animate-sheet-out: sheet-out 240ms cubic-bezier(0.32, 0.72, 0, 1) forwards;
     --animate-veil-in: veil 220ms cubic-bezier(0.23, 1, 0.32, 1);
     --animate-veil-out: veil 175ms cubic-bezier(0.23, 1, 0.32, 1) reverse
         forwards;
-    --animate-list-in: list-in 360ms cubic-bezier(0.23, 1, 0.32, 1) both;
+    --animate-list-in: list-in 240ms cubic-bezier(0.23, 1, 0.32, 1) backwards;
     --animate-page-in: page-in 220ms cubic-bezier(0.23, 1, 0.32, 1) both;
+    /* Backwards alone: one that held its end would go on pinning anything
+       fixed inside the page to the page. */
+    --animate-page-rise: list-in 220ms cubic-bezier(0.23, 1, 0.32, 1) backwards;
     --animate-swap-in: swap-in 220ms cubic-bezier(0.23, 1, 0.32, 1);
     --animate-label-in: label-in 200ms cubic-bezier(0.23, 1, 0.32, 1);
     --animate-confirm: confirm 520ms cubic-bezier(0.23, 1, 0.32, 1);
@@ -46,8 +49,10 @@
     --animate-slide-in: slide-in 560ms cubic-bezier(0.23, 1, 0.32, 1) both;
     --animate-bar-rise: bar-rise 900ms cubic-bezier(0.23, 1, 0.32, 1) both;
     /* The picker's pick, once the reel stops: it jumps forward past where
-       it rests and settles, and a light catches it once on the way. */
-    --animate-pick-pop: pick-pop 700ms cubic-bezier(0.34, 1.56, 0.64, 1) both;
+       it rests and settles, a light catches it once on the way, and its art
+       comes up behind it. */
+    --animate-pick-pop: pick-pop 700ms cubic-bezier(0.3, 1.6, 0.5, 1) both;
+    --animate-pick-flood: pick-flood 1800ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
     --animate-pick-shine: pick-shine 900ms cubic-bezier(0.4, 0, 0.2, 1) 180ms
         both;
 }
@@ -55,7 +60,7 @@
 :root {
     --exit-pop: 145;
     --exit-dialog: 175;
-    --exit-sheet: 320;
+    --exit-sheet: 240;
     /* A pulled sheet springing back, set from useSheetDrag. */
     --ease-sheet: cubic-bezier(0.32, 0.72, 0, 1);
     --sheet-settle: 420ms;
@@ -103,41 +108,68 @@
     }
 }
 
-/* A list's rows arriving one after another, 30ms apart. Past the tenth
-   they come together: a long list shouldn't keep you waiting for its end. */
+/* Rows or covers arriving one after another, 15ms apart: under a quarter of
+   a second each, the last of them started within another sixth. Past the
+   first screen nothing plays, nor on a page come back to (PageIn). */
 @utility stagger {
     & > * {
         animation: var(--animate-list-in);
     }
     & > :nth-child(2) {
-        animation-delay: 30ms;
+        animation-delay: 15ms;
     }
     & > :nth-child(3) {
-        animation-delay: 60ms;
+        animation-delay: 30ms;
     }
     & > :nth-child(4) {
-        animation-delay: 90ms;
+        animation-delay: 45ms;
     }
     & > :nth-child(5) {
-        animation-delay: 120ms;
+        animation-delay: 60ms;
     }
     & > :nth-child(6) {
-        animation-delay: 150ms;
+        animation-delay: 75ms;
     }
     & > :nth-child(7) {
-        animation-delay: 180ms;
+        animation-delay: 90ms;
     }
     & > :nth-child(8) {
-        animation-delay: 210ms;
+        animation-delay: 105ms;
     }
     & > :nth-child(9) {
-        animation-delay: 240ms;
+        animation-delay: 120ms;
     }
     & > :nth-child(10) {
-        animation-delay: 270ms;
+        animation-delay: 135ms;
     }
-    & > :nth-child(n + 11) {
-        animation-delay: 300ms;
+    & > :nth-child(11) {
+        animation-delay: 150ms;
+    }
+    & > :nth-child(n + 12) {
+        animation-delay: 165ms;
+    }
+    & > :nth-child(n + 25),
+    [data-still] & > * {
+        animation: none;
+    }
+}
+
+/* A cover gives a little under the finger, as a button does. */
+@utility cover-press {
+    transition:
+        box-shadow 500ms var(--ease-glide),
+        scale 160ms var(--ease-out-strong);
+
+    &:has(> a:active) {
+        scale: 0.97;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        transition: none;
+
+        &:has(> a:active) {
+            scale: 1;
+        }
     }
 }
 
@@ -189,8 +221,8 @@
     }
 }
 
-/* Opacity alone: a transform on the page would pull anything fixed inside
-   it (the game page's log bar) along with it while it ran. */
+/* Opacity alone, for a page with something fixed inside it (the game
+   page's log bar), which a transform would pull along while it ran. */
 @keyframes page-in {
     from {
         opacity: 0;
@@ -273,15 +305,20 @@
     }
 }
 
+/* From the size it had on the reel. */
 @keyframes pick-pop {
-    0% {
-        scale: 1;
+    from {
+        scale: var(--from, 0.8);
+    }
+}
+
+@keyframes pick-flood {
+    from {
+        opacity: 0;
+        scale: 1.25;
     }
     40% {
-        scale: 1.16;
-    }
-    100% {
-        scale: 1.1;
+        opacity: 1;
     }
 }
 
@@ -306,6 +343,7 @@
         --animate-veil-out: none;
         --animate-list-in: none;
         --animate-page-in: none;
+        --animate-page-rise: none;
         --animate-swap-in: none;
         --animate-label-in: none;
         --animate-confirm: none;
@@ -317,6 +355,7 @@
         --animate-slide-in: none;
         --animate-bar-rise: none;
         --animate-pick-pop: none;
+        --animate-pick-flood: none;
         --animate-pick-shine: none;
         --exit-pop: 0;
         --exit-dialog: 0;

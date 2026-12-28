@@ -289,8 +289,8 @@ describe("ProgressMoments", () => {
             </>
         );
         expect(
-            await screen.findByText("+5 XP: Rated a game")
-        ).toBeInTheDocument();
+            await screen.findByText(": Rated a game", { exact: false })
+        ).toHaveTextContent("+5 XP: Rated a game");
         expect(screen.queryByRole("dialog")).toBeNull();
     });
 

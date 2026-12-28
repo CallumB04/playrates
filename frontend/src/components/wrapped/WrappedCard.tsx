@@ -16,8 +16,6 @@ interface WrappedCardProps {
     /** Home's one invitation, with a button to open it. The profile already has
      *  its own (the Gaming 25), so there it stays plain. */
     feature?: boolean;
-    /** Home's one primary action, while nothing above has it. */
-    primary?: boolean;
 }
 
 /**
@@ -30,7 +28,6 @@ const WrappedCard = ({
     isOwner,
     canSee = true,
     feature = false,
-    primary = false,
 }: WrappedCardProps) => {
     const year = wrappedYearAt(new Date());
     const { data: wrapped } = useWrapped(username, year, canSee);
@@ -65,7 +62,7 @@ const WrappedCard = ({
             {feature ? (
                 <span
                     className={buttonClass(
-                        primary ? "primary" : "secondary",
+                        "secondary",
                         "pointer-events-none shrink-0"
                     )}
                 >

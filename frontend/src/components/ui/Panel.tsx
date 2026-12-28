@@ -7,6 +7,8 @@ import { cn } from "../../lib/cn";
  * that carries a title. `accent` is for a panel that wants something from you.
  */
 interface PanelProps {
+    /** For a link to it. */
+    id?: string;
     title: ReactNode;
     /** The right of the header strip — a count, a control, a note. */
     trailing?: ReactNode;
@@ -17,6 +19,7 @@ interface PanelProps {
 }
 
 const Panel = ({
+    id,
     title,
     trailing,
     accent = false,
@@ -25,6 +28,7 @@ const Panel = ({
     children,
 }: PanelProps) => (
     <section
+        id={id}
         className={cardClass(cn("overflow-hidden", className), {
             padding: "none",
             tone: accent ? "accent" : "default",

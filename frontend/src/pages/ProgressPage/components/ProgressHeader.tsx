@@ -97,7 +97,7 @@ const ProgressHeader = ({ data }: { data: Progress }) => {
                 />
                 <Figure
                     icon={
-                        <Flame size={14} aria-hidden className="text-flame" />
+                        <Flame size={14} aria-hidden className="text-accent" />
                     }
                     label="Streak"
                     longLabel="Week streak"
@@ -105,11 +105,7 @@ const ProgressHeader = ({ data }: { data: Progress }) => {
                 />
                 <Figure
                     icon={
-                        <Award
-                            size={14}
-                            aria-hidden
-                            className="text-brand-text"
-                        />
+                        <Award size={14} aria-hidden className="text-accent" />
                     }
                     label="Badges"
                     value={

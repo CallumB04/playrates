@@ -134,7 +134,7 @@ const ShopPage = () => {
                             {/* Three across unless that leaves a row short that four would fill. */}
                             <ul
                                 className={cn(
-                                    "grid grid-cols-2 gap-3 sm:gap-4",
+                                    "grid stagger grid-cols-2 gap-3 sm:gap-4",
                                     items.length % 4 === 0
                                         ? "lg:grid-cols-4"
                                         : "lg:grid-cols-3"
@@ -193,7 +193,7 @@ const ShopTile = ({
             onClick={onOpen}
             className={cardClass(
                 cn(
-                    "group flex w-full cursor-pointer flex-col overflow-hidden text-left lift",
+                    "group flex w-full cursor-pointer flex-col overflow-hidden text-left lift active:scale-[0.98]",
                     "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand",
                     !worn && "hover:border-strong"
                 ),

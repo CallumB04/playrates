@@ -1,8 +1,7 @@
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import { popoverClass } from "../ui/popover";
 import { Link } from "react-router-dom";
 import {
-    ListChecks,
     LogOut,
     Moon,
     Settings,
@@ -25,12 +24,7 @@ import { useInviteFor } from "../progress/useInviteFor";
 import { cn } from "../../lib/cn";
 import { shelfPath } from "../../lib/profilePaths";
 import { useDismiss } from "../../hooks/useDismiss";
-import { BREAKPOINT, useMediaQuery } from "../../hooks/useMediaQuery";
-import type { SetupStep } from "../../lib/setupChecklist";
-import { MENU_ITEM as ITEM, ProgressRing, SetupSteps } from "./SetupSteps";
-
-/** Long enough to cross the gap into the list on a diagonal. */
-const HOVER_CLOSE_MS = 150;
+import { MENU_ITEM as ITEM } from "./menuItem";
 
 /** Your level, how far into it, and your tokens: the way to /progress. */
 const ProgressRow = ({ onNavigate }: { onNavigate: () => void }) => {
@@ -64,111 +58,13 @@ const ProgressRow = ({ onNavigate }: { onNavigate: () => void }) => {
     );
 };
 
-/**
- * One row in the menu; the steps open off it. From sm a pointer resting on
- * the row opens them beside the menu, and they stay open while the pointer
- * is on either, so the steps can be reached. A phone has no hover and no
- * room beside the menu, so a tap opens them under the row instead.
- */
-const SetupRow = ({
-    steps,
-    onNavigate,
-}: {
-    steps: SetupStep[];
-    onNavigate: () => void;
-}) => {
-    const [open, setOpen] = useState(false);
-    const isPhone = !useMediaQuery(BREAKPOINT.sm);
-    const closing = useRef<number | undefined>(undefined);
-    const done = steps.filter((step) => step.done).length;
-
-    useEffect(() => () => window.clearTimeout(closing.current), []);
-
-    const hover = (entering: boolean) => {
-        if (isPhone) return;
-        window.clearTimeout(closing.current);
-        if (entering) setOpen(true);
-        else
-            closing.current = window.setTimeout(
-                () => setOpen(false),
-                HOVER_CLOSE_MS
-            );
-    };
-
-    return (
-        <div
-            className="relative mb-1.5 border-b border-subtle pb-1.5"
-            onMouseEnter={() => hover(true)}
-            onMouseLeave={() => hover(false)}
-        >
-            <button
-                type="button"
-                role="menuitem"
-                aria-haspopup="menu"
-                aria-expanded={open}
-                // Opens rather than toggles from sm: a tap on a tablet
-                // fires the hover first, and a toggle would shut it again.
-                onClick={() => setOpen((was) => (isPhone ? !was : true))}
-                className={cn(
-                    ITEM,
-                    "cursor-pointer",
-                    open && "bg-surface-hover text-content"
-                )}
-            >
-                <ListChecks
-                    size={15}
-                    aria-hidden
-                    className="shrink-0 text-brand-text"
-                />
-                <span className="min-w-0 flex-1">Get started</span>
-                <span className="font-mono text-label text-content-muted">
-                    {done}/{steps.length}
-                </span>
-                <ProgressRing share={done / steps.length} />
-            </button>
-
-            {open &&
-                (isPhone ? (
-                    <div role="menu" aria-label="Profile setup">
-                        <SetupSteps
-                            steps={steps}
-                            done={done}
-                            onNavigate={onNavigate}
-                            itemRole="menuitem"
-                        />
-                    </div>
-                ) : (
-                    /* Its padding is the bridge: still inside the hovered
-                       element while the pointer crosses the gap. */
-                    <div className="absolute top-[-0.375rem] right-full pr-3">
-                        <div
-                            role="menu"
-                            aria-label="Profile setup"
-                            className={popoverClass("w-60 p-1.5", "menu")}
-                        >
-                            <SetupSteps
-                                steps={steps}
-                                done={done}
-                                onNavigate={onNavigate}
-                                itemRole="menuitem"
-                            />
-                        </div>
-                    </div>
-                ))}
-        </div>
-    );
-};
-
 /** The avatar, and the account menu behind it. */
 const AccountMenu = ({
     user,
     onSignOut,
-    setup = null,
 }: {
     user: MyProfile;
     onSignOut: () => void;
-    /** Steps left in setting up the profile; null once there are none. */
-    setup?: SetupStep[] | null;
 }) => {
     // Outside the menu, so what they open outlives the menu closing.
     const invite = useInviteFor(user);
@@ -221,13 +117,6 @@ const AccountMenu = ({
                     level={user.level}
                     className="absolute -right-1 -bottom-1"
                 />
-                {/* Setup waits in here, as it does behind a phone's More. */}
-                {setup && (
-                    <span
-                        aria-hidden
-                        className="absolute -top-0.5 -right-0.5 size-2.5 rounded-full bg-brand ring-2 ring-surface"
-                    />
-                )}
             </button>
 
             {open && (
@@ -237,9 +126,7 @@ const AccountMenu = ({
                         cn(
                             "absolute top-[calc(100%+0.6rem)] right-0 z-40 w-60 p-1.5 [--pop-origin:top_right]",
                             /* In the sticky header the page cannot scroll to
-                               a tall menu, so on a phone it scrolls itself.
-                               Not from sm, where scrolling would clip the
-                               setup steps that sit beside it. */
+                               a tall menu, so on a phone it scrolls itself. */
                             "max-sm:max-h-[calc(100dvh-5.5rem)] max-sm:overflow-y-auto"
                         ),
                         "menu"
@@ -249,12 +136,6 @@ const AccountMenu = ({
                         {user.username}
                     </p>
                     <ProgressRow onNavigate={() => setOpen(false)} />
-                    {setup && (
-                        <SetupRow
-                            steps={setup}
-                            onNavigate={() => setOpen(false)}
-                        />
-                    )}
                     <Link
                         to={`/user/${user.username}`}
                         onClick={() => setOpen(false)}

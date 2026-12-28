@@ -75,7 +75,8 @@ const PlayerCardMock = ({
                         )}
                         style={{
                             background: "var(--theme-ground)",
-                            boxShadow: "inset 0 0 0 1.5px var(--theme-accent)",
+                            boxShadow:
+                                "inset 0 0 0 1.5px var(--theme-level, var(--theme-accent))",
                         }}
                     >
                         {thumb ? level : `LEVEL ${level}`}

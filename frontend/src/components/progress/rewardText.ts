@@ -5,21 +5,18 @@ import {
     NAME_FONTS,
     METAL_NAMES,
     REACTIONS,
-    BACKGROUND_LEVEL,
     levelTokens,
     type BadgeDef,
     type Metal,
     type XpGain,
 } from "@playrates/shared";
-import { formatCount } from "../../lib/format";
 import { SOURCE_LABELS } from "./sources";
 
 export { METAL_NAMES } from "@playrates/shared";
 
-/** XP just earned, as one line for a toast: the total and what for.
- *  "+25 XP: Finished a game, Rated a game" */
-export const xpToastText = (gains: XpGain[]): string => {
-    const total = gains.reduce((n, g) => n + g.xp, 0);
+/** What the XP in a toast was for, after its sum:
+ *  ": Finished a game, Rated a game" */
+export const xpToastReasons = (gains: XpGain[]): string => {
     const reasons = [
         ...new Set(gains.map((g) => SOURCE_LABELS[g.source]).filter(Boolean)),
     ];
@@ -27,7 +24,7 @@ export const xpToastText = (gains: XpGain[]): string => {
         reasons.length > 2
             ? `${reasons.slice(0, 2).join(", ")} and ${reasons.length - 2} more`
             : reasons.join(", ");
-    return `+${formatCount(total)} XP${said ? `: ${said}` : ""}`;
+    return said ? `: ${said}` : "";
 };
 
 /** A badge just earned, as one line for a toast. */
@@ -49,7 +46,7 @@ export const levelToastText = (from: number, to: number): string =>
     to - from > 1 ? `Level ${from} to ${to}` : `Level ${to}`;
 
 export interface LevelReward {
-    kind: "frame" | "theme" | "font" | "colour" | "reaction" | "background";
+    kind: "frame" | "theme" | "font" | "colour" | "reaction";
     key: string;
     level: number;
     /** As a row names it: "Gold frame". */
@@ -92,13 +89,6 @@ export const LEVEL_REWARDS: LevelReward[] = [
             ? [reward("reaction", r.key, r.level, `${r.label} reaction`)]
             : []
     ),
-    {
-        kind: "background" as const,
-        key: "background",
-        level: BACKGROUND_LEVEL,
-        label: "Profile backgrounds",
-        phrase: "profile backgrounds",
-    },
 ].sort((a, b) => a.level - b.level);
 
 /** What a climb opens, from the level after `from` up to `to`; one level

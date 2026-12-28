@@ -77,7 +77,7 @@ const LaunchReveal = ({ progress, onShowcase, onDone }: LaunchRevealProps) => {
                 </button>
             )}
 
-            <p className="animate-fade-up font-mono text-label font-bold tracking-[0.3em] text-medal-gold uppercase">
+            <p className="animate-fade-up font-mono text-label font-bold tracking-[0.3em] text-accent-fill uppercase">
                 Levels are here
             </p>
             <h2
@@ -108,20 +108,20 @@ const LaunchReveal = ({ progress, onShowcase, onDone }: LaunchRevealProps) => {
 
             {beat >= 2 && (
                 <div className="mt-6 flex flex-col items-center">
-                    <span className="font-mono text-label text-content-on-media/70 tabular-nums">
+                    <span className="font-mono text-label text-accent-fill tabular-nums">
                         {formatCount(Math.round(beat >= 3 ? progress.xp : xp))}{" "}
                         XP
                     </span>
                     <span className="relative grid place-items-center">
                         <span
                             aria-hidden
-                            className="pointer-events-none absolute size-56 animate-glow-bloom rounded-full bg-medal-gold/20 blur-3xl"
+                            className="pointer-events-none absolute size-56 animate-glow-bloom rounded-full bg-accent-fill/20 blur-3xl"
                         />
                         {/* Once, as the number lands. Still, a ring that
                             never leaves would only be in the way. */}
                         <span
                             aria-hidden
-                            className="pointer-events-none absolute size-32 animate-ring-out rounded-full border-2 border-medal-gold/70 [animation-delay:250ms] motion-reduce:hidden sm:size-40"
+                            className="pointer-events-none absolute size-32 animate-ring-out rounded-full border-2 border-accent-fill/70 [animation-delay:250ms] motion-reduce:hidden sm:size-40"
                         />
                         <span className="metal-gold pr-metal-text relative animate-level-pop font-display text-[6rem] leading-none font-extrabold sm:text-[8rem]">
                             {progress.level.level}
@@ -162,6 +162,7 @@ const LaunchReveal = ({ progress, onShowcase, onDone }: LaunchRevealProps) => {
                     </p>
                     <div className="mt-8 flex w-full flex-col gap-2 sm:w-auto sm:flex-row">
                         <Button
+                            variant="gold"
                             size="touch"
                             onClick={onShowcase}
                             className="w-full sm:w-auto"

@@ -1,4 +1,5 @@
-import { lazy, Suspense, useState } from "react";
+import { useState } from "react";
+import { Link } from "react-router-dom";
 import {
     badgeDef,
     type BadgeDef,
@@ -6,6 +7,7 @@ import {
     type Progress,
 } from "@playrates/shared";
 import Button from "../../../../components/ui/Button";
+import { buttonClass } from "../../../../components/ui/buttonClass";
 import LaunchReveal from "../../../../components/progress/LaunchReveal";
 import LevelUpMoment from "../../../../components/progress/LevelUpMoment";
 import { badgeToastText } from "../../../../components/progress/rewardText";
@@ -18,17 +20,20 @@ import {
 } from "../../../../hooks/queries/useProgress";
 import Specimen from "../../components/Specimen";
 
-// Only for whoever opens the preview.
-const WelcomeFlow = lazy(
-    () => import("../../../../components/onboarding/welcome/WelcomeFlow")
-);
-
 const LEVELS: { level: number; from?: number; note: string }[] = [
     { level: 2, note: "Nothing unlocked" },
     { level: 8, from: 4, note: "Four levels at once, as a badge can do" },
     { level: 15, note: "A font" },
     { level: 20, note: "A frame and a card theme" },
     { level: 50, note: "A milestone level" },
+];
+
+const ROUTES = [
+    { aim: "", label: "The whole thing" },
+    { aim: "played", label: "Log games I’ve played" },
+    { aim: "backlog", label: "Sort out my backlog" },
+    { aim: "new", label: "Find something new" },
+    { aim: "around", label: "Just looking around" },
 ];
 
 /**
@@ -43,7 +48,6 @@ const MomentsSection = () => {
     const { data: badges } = usePlayerBadges(user?.username ?? "", !!user);
     const [revealing, setRevealing] = useState(false);
     const [level, setLevel] = useState<(typeof LEVELS)[number] | null>(null);
-    const [welcoming, setWelcoming] = useState(false);
 
     /* The reveal plays what was unseen at launch. Long since seen, so it's
        given your badges back as if new, the way a member from before met
@@ -171,20 +175,18 @@ const MomentsSection = () => {
 
             <Specimen
                 title="The welcome"
-                notes="A new account’s first stop after signing up, in one popup that keeps its size from step to step: a bar that starts with signing up already filled, then You (a name and a picture), the games played (with Playing), ratings for them (passed over with nothing to rate), how PlayRates works, and You’re set, with a head start on setup to try in place. Every step can wait with Skip for now; any way out or reaching the end marks it seen, and what’s left carries on in Get started on home. The preview walks the real popup and saves nothing."
-                meta="WelcomeGate opens it once, gated on owesWelcome(user, accountFormOpen) · same width as every setup sheet (ONBOARDING_POPUP)"
+                notes="Where every new account goes first, full screen: the question, then the route for its answer, their profile, who sees it, and the finish. Each opens the real thing and saves nothing. A route starts at its first step; the whole thing starts with the arrival."
+                meta="/welcome?preview=played · WelcomeGate sends an account that owes it there"
             >
-                <Button onClick={() => setWelcoming(true)}>
-                    Preview the welcome
-                </Button>
-                {welcoming && (
-                    <Suspense fallback={null}>
-                        <WelcomeFlow
-                            preview
-                            onClose={() => setWelcoming(false)}
-                        />
-                    </Suspense>
-                )}
+                {ROUTES.map(({ aim, label }) => (
+                    <Link
+                        key={aim}
+                        to={`/welcome?preview=${aim}`}
+                        className={buttonClass(aim ? "secondary" : "primary")}
+                    >
+                        {label}
+                    </Link>
+                ))}
             </Specimen>
         </div>
     );

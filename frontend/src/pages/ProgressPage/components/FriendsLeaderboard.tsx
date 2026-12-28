@@ -94,9 +94,9 @@ const FriendsLeaderboard = () => {
                                             Lv {r.level}
                                         </span>
                                     </span>
-                                    <span className="font-mono text-label font-semibold text-content tabular-nums">
+                                    <span className="font-mono text-label font-semibold text-accent-content tabular-nums">
                                         {formatCount(r.xp)}
-                                        <span className="ml-0.5 text-label-sm font-normal text-content-muted">
+                                        <span className="ml-0.5 text-label-sm font-normal">
                                             XP
                                         </span>
                                     </span>

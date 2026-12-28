@@ -45,7 +45,7 @@ const Rank = ({ rank }: { rank: number }) => (
 );
 
 const Xp = ({ xp }: { xp: number }) => (
-    <span className="shrink-0 font-mono text-label text-content-muted tabular-nums">
+    <span className="shrink-0 font-mono text-label text-accent-content tabular-nums">
         {formatCount(xp)} XP
     </span>
 );

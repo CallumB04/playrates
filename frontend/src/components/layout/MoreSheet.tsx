@@ -1,8 +1,6 @@
-import { useId, useState } from "react";
+import { useId } from "react";
 import { Link } from "react-router-dom";
 import {
-    ChevronDown,
-    ListChecks,
     LogOut,
     Moon,
     Settings,
@@ -14,7 +12,6 @@ import {
 import type { MyProfile } from "@playrates/shared";
 import { useTheme } from "../../contexts/ThemeContext";
 import { GAME_STATUSES, STATUS_PRESENTATION } from "../../constants/gameStatus";
-import type { SetupStep } from "../../lib/setupChecklist";
 import { useProgressQuery } from "../../hooks/queries/useProgress";
 import { cn } from "../../lib/cn";
 import { shelfPath } from "../../lib/profilePaths";
@@ -22,14 +19,11 @@ import Popup from "../ui/Popup";
 import Button from "../ui/Button";
 import TokenAmount from "../progress/TokenAmount";
 import XpBar from "../progress/XpBar";
-import { ProgressRing, SetupSteps } from "./SetupSteps";
 
 interface MoreSheetProps {
     user: MyProfile | null;
     /** Signed in, though the profile hasn't loaded or couldn't. */
     awaitingProfile?: boolean;
-    /** Steps left in setting up the profile; null once there are none. */
-    setup: SetupStep[] | null;
     onClose: () => void;
     /** Shares your invite. The sheet it opens outlives this one. */
     onInvite: () => void;
@@ -50,7 +44,6 @@ const ACCOUNT_ROW = cn(ROW, "justify-between gap-4");
 const MoreSheet = ({
     user,
     awaitingProfile = false,
-    setup,
     onClose,
     onInvite,
     onSignIn,
@@ -59,8 +52,6 @@ const MoreSheet = ({
 }: MoreSheetProps) => {
     const { theme, toggleTheme } = useTheme();
     const titleId = useId();
-    const done = setup?.filter((step) => step.done).length ?? 0;
-    const [stepsOpen, setStepsOpen] = useState(false);
     const { data: progress } = useProgressQuery(!!user);
 
     const logOut = (
@@ -136,47 +127,6 @@ const MoreSheet = ({
                         className="mt-2"
                     />
                 </Link>
-            )}
-
-            {setup && (
-                <section className="mt-4 rounded-md border border-subtle bg-surface-sunken/50 p-1 first:mt-0">
-                    {/* One row until asked: the steps opened by default
-                        pushed Log out below the sheet's fold. */}
-                    <button
-                        type="button"
-                        aria-expanded={stepsOpen}
-                        onClick={() => setStepsOpen((open) => !open)}
-                        className={cn(ROW, "text-content")}
-                    >
-                        <ListChecks
-                            size={16}
-                            aria-hidden
-                            className="shrink-0 text-brand-text"
-                        />
-                        <span className="min-w-0 flex-1">Get started</span>
-                        <span className="font-mono text-label text-content-muted">
-                            {done}/{setup.length}
-                        </span>
-                        <ProgressRing share={done / setup.length} />
-                        <ChevronDown
-                            size={16}
-                            aria-hidden
-                            className={cn(
-                                "shrink-0 text-content-muted transition-transform",
-                                stepsOpen && "rotate-180"
-                            )}
-                        />
-                    </button>
-                    {stepsOpen && (
-                        <div className="px-1 pb-1">
-                            <SetupSteps
-                                steps={setup}
-                                done={done}
-                                onNavigate={onClose}
-                            />
-                        </div>
-                    )}
-                </section>
             )}
 
             {user && (

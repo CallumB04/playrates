@@ -45,7 +45,11 @@ const InviteCard = ({ invite, onJoin, onClose }: InviteCardProps) => (
                     {invite.username} invited you to PlayRates
                 </p>
                 <p className="mt-0.5 text-label text-content-secondary">
-                    Join for +{formatCount(invite.reward.xp)} XP and{" "}
+                    Join for{" "}
+                    <span className="font-semibold whitespace-nowrap text-accent-content">
+                        +{formatCount(invite.reward.xp)} XP
+                    </span>{" "}
+                    and{" "}
                     <span className="inline-flex items-center gap-1 align-[-0.15em] whitespace-nowrap">
                         +{formatCount(invite.reward.tokens)}
                         <TokenCoin className="size-3.5" />

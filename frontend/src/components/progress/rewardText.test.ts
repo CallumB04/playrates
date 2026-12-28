@@ -5,28 +5,28 @@ import {
     nextReward,
     tokensBetween,
     unlocksBetween,
-    xpToastText,
+    xpToastReasons,
 } from "./rewardText";
 
-describe("xpToastText", () => {
-    it("adds it up and says what for, each reason once", () => {
+describe("xpToastReasons", () => {
+    it("says what it was for, each reason once", () => {
         expect(
-            xpToastText([
+            xpToastReasons([
                 { id: 1, source: "finish", xp: 20 },
                 { id: 2, source: "rate", xp: 5 },
                 { id: 3, source: "rate", xp: 5 },
             ])
-        ).toBe("+30 XP: Finished a game, Rated a game");
+        ).toBe(": Finished a game, Rated a game");
     });
 
     it("keeps to two reasons", () => {
         expect(
-            xpToastText([
+            xpToastReasons([
                 { id: 1, source: "finish", xp: 20 },
                 { id: 2, source: "rate", xp: 5 },
                 { id: 3, source: "bio", xp: 10 },
             ])
-        ).toBe("+35 XP: Finished a game, Rated a game and 1 more");
+        ).toBe(": Finished a game, Rated a game and 1 more");
     });
 });
 
@@ -51,10 +51,6 @@ describe("unlocksBetween", () => {
         expect(labels(2)).toEqual([]);
     });
 
-    it("counts backgrounds as unlocks too, but not the everyday reactions, open from the start", () => {
-        expect(labels(3)).toEqual(["Profile backgrounds"]);
-    });
-
     // A badge can lift you several levels at once; each one's unlocks count.
     it("covers every level in a climb", () => {
         expect(labels(8, 4)).toEqual([
@@ -74,7 +70,7 @@ describe("tokensBetween", () => {
 
 describe("nextReward", () => {
     it("finds the next level that opens something", () => {
-        expect(nextReward(1)).toMatchObject({ level: 3, kind: "background" });
+        expect(nextReward(1)).toMatchObject({ level: 5, kind: "frame" });
         expect(nextReward(15)).toMatchObject({ level: 20 });
         expect(nextReward(100)).toBeUndefined();
     });

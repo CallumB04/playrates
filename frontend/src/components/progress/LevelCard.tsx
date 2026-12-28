@@ -46,7 +46,7 @@ const LevelCard = ({
                         </span>
                         <dl className="flex gap-5 pb-1 text-label text-content-muted">
                             <div>
-                                <dd className="font-mono text-lg font-semibold text-content tabular-nums">
+                                <dd className="font-mono text-lg font-semibold text-accent-content tabular-nums">
                                     {formatCount(data.xp)}
                                 </dd>
                                 <dt>XP</dt>

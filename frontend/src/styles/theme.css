@@ -123,6 +123,8 @@
        it. */
     --accent: var(--gold-700);
     --accent-fill: var(--gold-500);
+    --accent-fill-hover: var(--gold-400);
+    --accent-fill-active: var(--gold-600);
     --accent-ink: var(--ink-950);
     --accent-quiet: color-mix(in srgb, var(--gold-500) 20%, transparent);
     --accent-content: var(--gold-800);
@@ -688,6 +690,8 @@
     --color-accent-quiet: var(--accent-quiet);
     --color-accent-content: var(--accent-content);
     --color-accent-fill: var(--accent-fill);
+    --color-accent-fill-hover: var(--accent-fill-hover);
+    --color-accent-fill-active: var(--accent-fill-active);
     --color-accent-ink: var(--accent-ink);
     --color-flame: var(--flame);
     --color-flame-quiet: var(--flame-quiet);
@@ -1027,6 +1031,45 @@
     --mark-light: color-mix(in srgb, var(--brand) 15%, transparent);
 }
 
+/* Home's art: thinnest behind the words, under the header and from the
+   game's name down, so any picture leaves them readable, and gone by its
+   foot. */
+@utility hero-art {
+    mask-image: linear-gradient(
+        to bottom,
+        rgb(0 0 0 / 0.3) 0,
+        rgb(0 0 0 / 0.36) 12%,
+        rgb(0 0 0 / 0.95) 20%,
+        rgb(0 0 0 / 0.95) 30%,
+        rgb(0 0 0 / 0.42) 41%,
+        rgb(0 0 0 / 0.3) 49%,
+        rgb(0 0 0 / 0.2) 62%,
+        rgb(0 0 0 / 0.08) 88%,
+        transparent 100%
+    );
+    /* On a short screen the words start at the top of it. */
+    @media (height < 32rem) {
+        mask-image: linear-gradient(
+            to bottom,
+            rgb(0 0 0 / 0.3) 0,
+            rgb(0 0 0 / 0.3) 50%,
+            transparent 100%
+        );
+    }
+}
+
+/* The dark under it: whole behind the words, then into the page. */
+@utility hero-ground {
+    mask-image: linear-gradient(
+        to bottom,
+        black 0,
+        black 82%,
+        rgb(0 0 0 / 0.8) 87%,
+        rgb(0 0 0 / 0.35) 94%,
+        transparent 100%
+    );
+}
+
 /* Strongest in the corner, nearly gone where the title starts. */
 @utility popup-pattern {
     mask-image:
@@ -1123,6 +1166,14 @@
             pointer-events: none;
         }
     }
+}
+
+/* What's been earned, filled in: a level's bar, a kept week, a day of the
+   chest. By day the gold is too pale to end anywhere on paper, so it takes
+   an edge of its deeper self; by night the two are one colour. */
+@utility earned-fill {
+    background-color: var(--accent-fill);
+    box-shadow: inset 0 0 0 1px var(--accent);
 }
 
 /* A letter or figure centred in a box. The line box carries the ascender
@@ -1919,6 +1970,7 @@
         --theme-ground: #0f0e12;
         --theme-glow: rgba(106, 68, 240, 0.55);
         --theme-accent: #8f74ff;
+        --theme-level: var(--gold-500);
     }
     .card-theme-gold {
         --theme-ground: #15110a;

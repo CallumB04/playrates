@@ -1,6 +1,6 @@
 import { useId, useRef, useState, type ReactNode } from "react";
 import { EllipsisVertical } from "lucide-react";
-import { MENU_ITEM } from "../layout/SetupSteps";
+import { MENU_ITEM } from "../layout/menuItem";
 import { useDismiss } from "../../hooks/useDismiss";
 import { cn } from "../../lib/cn";
 import { buttonClass } from "./buttonClass";

@@ -15,7 +15,7 @@ export interface PopupProps {
     /** Under the title, a line on what to do. */
     blurb?: ReactNode;
     /** A game's wide art, or the art its step card shows. Only for a popup
-     *  about one game or a Get started step; the rest go without. */
+     *  about one game; the rest go without. */
     art?: string | null;
     /** A game's cover, beside the title of a popup about that game. */
     cover?: string | null;
