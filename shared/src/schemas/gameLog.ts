@@ -313,7 +313,9 @@ export type ShelfGame = Pick<
   | "avgRating"
   | "criticScore"
   | "timeToBeat"
->;
+> &
+  /** Whose art suits a 13-year-old. Absent from an API older than them. */
+  Partial<Pick<Game, "esrbRating" | "pegiRating">>;
 
 /** A game on a shelf: one tile, however many consoles it was logged on. */
 export interface ShelfEntry {

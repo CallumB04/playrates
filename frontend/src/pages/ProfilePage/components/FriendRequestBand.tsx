@@ -21,8 +21,8 @@ const FriendRequestBand = ({
     onAccept,
     onDecline,
 }: FriendRequestBandProps) => (
-    <div className="mt-4 flex flex-col gap-3 rounded-md border border-brand/30 bg-brand-subtle p-3 sm:flex-row sm:items-center sm:justify-between">
-        <p className="flex items-center gap-3 text-body-sm text-content">
+    <div className="flex flex-col gap-4 rounded-lg border border-brand/30 bg-surface-raised p-4 shadow-plate sm:flex-row sm:items-center sm:justify-between">
+        <p className="flex items-center gap-3 text-body text-content">
             <span className="relative shrink-0">
                 <ProfilePicture
                     variant="friendRow"
@@ -42,8 +42,8 @@ const FriendRequestBand = ({
         </p>
         <div className="flex gap-2">
             <Button
-                size="sm"
-                className="max-sm:min-h-11 max-sm:flex-1"
+                size="touch"
+                className="max-sm:flex-1"
                 onClick={onAccept}
                 disabled={isPending}
             >
@@ -51,8 +51,8 @@ const FriendRequestBand = ({
             </Button>
             <Button
                 variant="outline"
-                size="sm"
-                className="max-sm:min-h-11 max-sm:flex-1"
+                size="touch"
+                className="max-sm:flex-1"
                 onClick={onDecline}
                 disabled={isPending}
             >

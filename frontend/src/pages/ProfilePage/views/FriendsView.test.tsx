@@ -19,11 +19,7 @@ describe("FriendsView", () => {
         renderWithProviders(
             <FriendsView edges={[]} isLoading={false} isOwner />
         );
-        expect(
-            screen.getByText(
-                "Invite people you know, or find some who rate like you."
-            )
-        ).toBeInTheDocument();
+        expect(screen.getByText("No friends yet")).toBeInTheDocument();
         expect(
             screen.getByRole("link", { name: "Find people" })
         ).toHaveAttribute("href", "/people");

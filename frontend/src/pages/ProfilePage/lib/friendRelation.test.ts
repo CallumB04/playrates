@@ -1,6 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { getProfileGamesPerPage } from "./friendRelation";
-import { getLibraryGamesPerPage } from "../../LibraryPage/lib/gamesPerPage";
+import {
+    getLibraryGamesPerPage,
+    getLibraryPageSize,
+} from "../../LibraryPage/lib/gamesPerPage";
 
 describe("games per page", () => {
     it("steps the profile grid at each breakpoint", () => {
@@ -20,6 +23,12 @@ describe("games per page", () => {
         expect(getLibraryGamesPerPage(1100)).toBe(21);
         expect(getLibraryGamesPerPage(800)).toBe(18);
         expect(getLibraryGamesPerPage(500)).toBe(12);
+    });
+
+    it("fills whole rows of the library's covers", () => {
+        expect(getLibraryPageSize(1440) % 5).toBe(0);
+        expect(getLibraryPageSize(800) % 4).toBe(0);
+        expect(getLibraryPageSize(375) % 3).toBe(0);
     });
 
     it("never returns zero for a narrow viewport", () => {

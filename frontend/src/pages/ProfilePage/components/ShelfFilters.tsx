@@ -171,25 +171,19 @@ const ShelfFilters = ({
     const body = (
         <div className="flex flex-col gap-4">
             {sorted && sort}
-            <Field label="Title">
-                {({ id }) => (
-                    <div className="relative">
-                        <Search
-                            size={15}
-                            aria-hidden
-                            className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-content-muted"
-                        />
-                        <SearchInput
-                            id={id}
-                            placeholder="Search titles"
-                            value={search.term}
-                            onChange={(event) =>
-                                search.onChange(event.target.value)
-                            }
-                        />
-                    </div>
-                )}
-            </Field>
+            <div className="relative">
+                <Search
+                    size={15}
+                    aria-hidden
+                    className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-content-muted"
+                />
+                <SearchInput
+                    aria-label="Search titles"
+                    placeholder="Search titles"
+                    value={search.term}
+                    onChange={(event) => search.onChange(event.target.value)}
+                />
+            </div>
             {ending && (
                 <Field label="How it ended">
                     {({ id }) => (

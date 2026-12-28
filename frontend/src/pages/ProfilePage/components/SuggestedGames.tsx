@@ -1,36 +1,42 @@
 import { useState } from "react";
 import { Check, Plus } from "lucide-react";
+import type { Game } from "@playrates/shared";
 import GameCover from "../../../components/game/GameCover";
-import type { SuggestedGame } from "../../../hooks/queries/useSuggestions";
 import { cn } from "../../../lib/cn";
-import { formatRelease } from "../../../lib/format";
+
+export type SuggestedGame = Pick<Game, "id" | "title" | "coverUrl">;
 
 interface SuggestedGamesProps {
+    /** Said as a line, not a heading: it's an aside to the games there. */
     title: string;
     games: SuggestedGame[];
-    /** Adds it; a rejection puts the cover back as it was. */
-    onAdd: (game: SuggestedGame) => Promise<unknown>;
-    /** Where the add goes, for a screen reader: "your wishlist". */
-    to: string;
+    /** Takes it; a rejection puts the cover back as it was. */
+    onPick: (game: SuggestedGame) => Promise<unknown>;
+    /** What a press does, for a screen reader: "Add Hades to your
+     *  favourites". */
+    label: (title: string) => string;
+    centred?: boolean;
     className?: string;
 }
 
-/** Games to start an empty place with, each added by a tap on its cover. */
+/** Their own games, for a place with none in it yet: small beside the real
+ *  thing, each a press to use. */
 const SuggestedGames = ({
     title,
     games,
-    onAdd,
-    to,
+    onPick,
+    label,
+    centred = false,
     className,
 }: SuggestedGamesProps) => {
-    const [added, setAdded] = useState<ReadonlySet<number>>(new Set());
+    const [picked, setPicked] = useState<ReadonlySet<number>>(new Set());
 
-    const add = async (game: SuggestedGame) => {
-        setAdded((now) => new Set(now).add(game.id));
+    const pick = async (game: SuggestedGame) => {
+        setPicked((now) => new Set(now).add(game.id));
         try {
-            await onAdd(game);
+            await onPick(game);
         } catch {
-            setAdded((now) => {
+            setPicked((now) => {
                 const next = new Set(now);
                 next.delete(game.id);
                 return next;
@@ -39,71 +45,63 @@ const SuggestedGames = ({
     };
 
     return (
-        <section className={className}>
-            <h3 className="mb-3 font-display text-heading text-content">
-                {title}
-            </h3>
-            <ul className="grid grid-cols-3 gap-x-2.5 gap-y-4 sm:grid-cols-6 sm:gap-x-3.5">
+        <div className={className}>
+            <p className="text-body-sm text-content-secondary">{title}</p>
+            <ul
+                aria-label={title}
+                className={cn(
+                    "mt-2.5 flex flex-wrap gap-1.5 sm:gap-2",
+                    // Five to a row on a phone: a sixth would hang alone.
+                    centred && "justify-center max-sm:*:nth-6:hidden"
+                )}
+            >
                 {games.map((game) => {
-                    const on = added.has(game.id);
+                    const on = picked.has(game.id);
                     return (
-                        <li key={game.id} className="min-w-0">
+                        <li key={game.id}>
                             <button
                                 type="button"
-                                onClick={() => void add(game)}
-                                // Read out as added rather than gone quiet.
+                                onClick={() => void pick(game)}
+                                // Read out as taken rather than gone quiet.
                                 aria-disabled={on}
                                 aria-pressed={on}
-                                aria-label={`Add ${game.title} to ${to}`}
+                                aria-label={label(game.title)}
+                                title={game.title}
                                 className={cn(
-                                    "group block w-full cursor-pointer rounded-xs text-left lift focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand",
+                                    "group relative block w-12 cursor-pointer rounded-xs lift hover:-translate-y-0.5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand sm:w-14",
                                     on && "pointer-events-none"
                                 )}
                             >
-                                <span className="relative block">
-                                    <GameCover
-                                        coverUrl={game.coverUrl}
-                                        title={game.title}
-                                        sizes="(min-width: 640px) 150px, 30vw"
-                                        className={cn(
-                                            "aspect-3/4 w-full overflow-hidden rounded-xs transition-opacity",
-                                            on && "opacity-55"
-                                        )}
-                                    />
-                                    <span
-                                        aria-hidden
-                                        className={cn(
-                                            "absolute right-1.5 bottom-1.5 grid size-7 place-items-center rounded-sm shadow-plate",
-                                            on
-                                                ? "bg-success text-white"
-                                                : "bg-action text-action-ink group-hover:bg-action-hover"
-                                        )}
-                                    >
-                                        {on ? (
-                                            <Check size={16} />
-                                        ) : (
-                                            <Plus size={16} />
-                                        )}
-                                    </span>
+                                <GameCover
+                                    coverUrl={game.coverUrl}
+                                    title=""
+                                    sizes="56px"
+                                    className={cn(
+                                        "aspect-3/4 w-full rounded-xs transition-opacity",
+                                        on && "opacity-45"
+                                    )}
+                                />
+                                <span
+                                    aria-hidden
+                                    className={cn(
+                                        "absolute -right-1 -bottom-1 grid size-5 place-items-center rounded-xs shadow-plate",
+                                        on
+                                            ? "bg-success text-white"
+                                            : "bg-surface-raised text-content group-hover:bg-action group-hover:text-action-ink"
+                                    )}
+                                >
+                                    {on ? (
+                                        <Check size={12} strokeWidth={3} />
+                                    ) : (
+                                        <Plus size={12} strokeWidth={2.5} />
+                                    )}
                                 </span>
-                                <span className="mt-2 line-clamp-2 block text-label font-medium text-content">
-                                    {game.title}
-                                </span>
-                                {game.upcoming && game.releaseDate && (
-                                    <span className="block text-label-sm text-content-secondary">
-                                        Out{" "}
-                                        {formatRelease(
-                                            game.releaseDate,
-                                            game.releasePrecision
-                                        )}
-                                    </span>
-                                )}
                             </button>
                         </li>
                     );
                 })}
             </ul>
-        </section>
+        </div>
     );
 };
 

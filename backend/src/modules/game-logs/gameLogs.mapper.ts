@@ -32,6 +32,9 @@ export interface GameLogWithGame extends GameLog {
     | "avgRating"
     | "criticScore"
     | "timeToBeat"
+    /** So a page can choose art that suits whoever's looking. */
+    | "esrbRating"
+    | "pegiRating"
   > | null;
 }
 
@@ -76,6 +79,8 @@ export const toGameLogWithGame = (row: GameLogRowWithGame): GameLogWithGame => {
       avgRating: game.avgRating,
       criticScore: game.criticScore,
       timeToBeat: game.timeToBeat,
+      esrbRating: game.esrbRating,
+      pegiRating: game.pegiRating,
     },
   };
 };

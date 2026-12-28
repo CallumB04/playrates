@@ -1,5 +1,5 @@
 import { readList, writeList } from "../../../lib/listParam";
-import { useMemo } from "react";
+import { lazy, Suspense, useMemo } from "react";
 import { Dices } from "lucide-react";
 import PickNextButton from "../../../components/pickNext/PickNextButton";
 import { useSearchParams } from "react-router-dom";
@@ -34,10 +34,15 @@ import {
     type WishlistFilters,
     type WishlistSort,
 } from "../lib/wishlist";
+import { useEditParam } from "../lib/useEditParam";
 import { getProfileGamesPerPage } from "../lib/friendRelation";
 import { defaultShelfSort, sortForShelf } from "../lib/shelfSort";
 import { usePageParam } from "../lib/usePageParam";
 import { useShelfTileActions } from "../lib/useShelfTileActions";
+
+const PickNextPopup = lazy(
+    () => import("../../../components/pickNext/PickNextPopup")
+);
 
 interface GamesViewProps {
     username: string;
@@ -58,6 +63,8 @@ const GamesView = ({
     canSee,
 }: GamesViewProps) => {
     const { width } = useWindowSize();
+    // `?edit=pick` opens the picker: a nudge in the bell sends one.
+    const [picking, donePicking] = useEditParam("pick");
     const [params, setParams] = useSearchParams();
     const [page, setPage] = usePageParam();
     const perPage = getProfileGamesPerPage(width);
@@ -283,6 +290,11 @@ const GamesView = ({
 
     return (
         <>
+            <Suspense fallback={null}>
+                {picking && isMyAccount && (
+                    <PickNextPopup onClose={donePicking} />
+                )}
+            </Suspense>
             <ShelfPanel
                 active={activeSection}
                 // Every tab's count: the stats endpoint returns the whole breakdown.

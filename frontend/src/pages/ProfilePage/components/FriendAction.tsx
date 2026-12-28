@@ -12,10 +12,6 @@ interface FriendActionProps {
     className?: string;
 }
 
-/* 44px on a phone like the report button beside it, which also left the
-   two different heights in one row. */
-const TAP = "max-sm:min-h-11";
-
 /** Add, cancel or unfriend. */
 const FriendAction = ({
     relation,
@@ -29,8 +25,8 @@ const FriendAction = ({
         return (
             <Button
                 variant="secondary"
-                size="sm"
-                className={cn(TAP, className, isPending && "opacity-60")}
+                size="touch"
+                className={cn(className, isPending && "opacity-60")}
                 onClick={onRemove}
                 disabled={isPending}
             >
@@ -46,8 +42,8 @@ const FriendAction = ({
         return (
             <Button
                 variant="secondary"
-                size="sm"
-                className={cn(TAP, className)}
+                size="touch"
+                className={className}
                 onClick={onCancel}
                 disabled={isPending}
             >
@@ -58,8 +54,8 @@ const FriendAction = ({
 
     return (
         <Button
-            size="sm"
-            className={cn(TAP, className)}
+            size="touch"
+            className={className}
             onClick={onAdd}
             disabled={isPending}
         >

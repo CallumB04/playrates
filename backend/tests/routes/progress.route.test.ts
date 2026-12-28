@@ -1033,7 +1033,7 @@ describe("nudges", () => {
       raised: 1,
       asked: 0,
       lovedToo: 0,
-      firstFortnight: 0,
+      firstSteps: 0,
     });
     expect((await cron(app, "test-cron-secret")).body.raised).toBe(0);
 

@@ -12,7 +12,6 @@ import {
 } from "@playrates/shared";
 import { memberMessage } from "../../../lib/errorMessage";
 import Button from "../../../components/ui/Button";
-import { cardClass } from "../../../components/ui/cardClass";
 import { Skeleton } from "../../../components/ui/Skeleton";
 import { ItemSheetFor } from "../../../components/shop/ItemSheet";
 import BadgeMedal from "../../../components/progress/BadgeMedal";
@@ -127,19 +126,14 @@ const BadgesView = ({ username, isOwner }: BadgesViewProps) => {
         );
 
     return (
-        <div className="flex flex-col gap-4 lg:gap-6">
+        <div className="flex flex-col gap-11">
             {isOwner && (
                 <section
                     aria-label="Pinned badges"
-                    className={cardClass(
-                        cn(
-                            "flex flex-wrap items-center gap-x-4 gap-y-5 sm:flex-nowrap sm:gap-x-10",
-                            picking && "border-brand/50"
-                        )
-                    )}
+                    className="flex flex-wrap items-center gap-x-4 gap-y-5 sm:flex-nowrap sm:gap-x-10"
                 >
                     <div className="min-w-0 flex-1 sm:flex-none">
-                        <h2 className="font-display text-heading text-content">
+                        <h2 className="font-display text-section text-content">
                             Pinned to my profile
                         </h2>
                         {picking && (
@@ -233,10 +227,7 @@ const BadgesView = ({ username, isOwner }: BadgesViewProps) => {
                 </section>
             )}
 
-            <section
-                aria-label="Badges"
-                className={cardClass("flex flex-col gap-6")}
-            >
+            <section aria-label="Badges" className="flex flex-col gap-8">
                 <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
                     <p className="text-body text-content-secondary">
                         <span className="font-display text-figure text-content tabular-nums">
@@ -257,7 +248,7 @@ const BadgesView = ({ username, isOwner }: BadgesViewProps) => {
                                         `metal-${METALS[metal - 1]}`
                                     )}
                                 />
-                                <dd className="font-mono text-body-sm font-semibold text-content tabular-nums">
+                                <dd className="text-body-sm font-semibold text-content tabular-nums">
                                     {count}
                                 </dd>
                                 <dt className="text-body-sm text-content-muted">

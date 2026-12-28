@@ -3,9 +3,9 @@ import { backdropAspect, cropWindow, dragPosition } from "./cropPosition";
 
 describe("backdropAspect", () => {
     it("divides the window's width by the backdrop's height there", () => {
-        expect(backdropAspect(1740)).toBe(3);
-        expect(backdropAspect(1000)).toBe(2);
-        expect(backdropAspect(420)).toBe(1);
+        expect(backdropAspect(1860)).toBe(3);
+        expect(backdropAspect(780)).toBe(1.5);
+        expect(backdropAspect(520)).toBe(1);
     });
 });
 

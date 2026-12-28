@@ -14,9 +14,12 @@ import { cn } from "../../../lib/cn";
 const ReviewRow = ({
     review,
     pin,
+    bare = false,
 }: {
     review: ReviewWithAuthor;
     pin?: { on: boolean; toggle: () => void };
+    /** Without the room above and below that a ruled list gives it. */
+    bare?: boolean;
 }) => {
     const status = reviewStatus(review);
 
@@ -24,7 +27,10 @@ const ReviewRow = ({
         // Straight to the review on the game's page, not just to the game.
         <Link
             to={`/game/${review.game.id}#review-${review.id}`}
-            className="group flex gap-4 rounded-md py-6 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand sm:gap-5"
+            className={cn(
+                "group flex gap-4 rounded-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand sm:gap-5",
+                !bare && "py-6"
+            )}
         >
             <GameCover
                 coverUrl={review.game.coverUrl}

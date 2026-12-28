@@ -6,6 +6,7 @@ import type { GameListDetail } from "@playrates/shared";
 import { server } from "../../../test/msw/server";
 import { buildProfile, paginated } from "../../../test/msw/handlers";
 import { renderWithProviders } from "../../../test/renderWithProviders";
+import { usePinnedLists } from "../lib/usePinnedLists";
 import PinnedLists from "./PinnedLists";
 
 // The same user each render, as AuthContext gives it: a new one each time
@@ -52,23 +53,28 @@ const serve = (visible: Record<number, string>) =>
         })
     );
 
+const Theirs = ({ ids }: { ids: number[] }) => {
+    const { lists, isLoading } = usePinnedLists(ids, true);
+    return isLoading ? (
+        <p>Loading</p>
+    ) : (
+        <PinnedLists username="ana" lists={lists} isOwner={false} />
+    );
+};
+
 describe("PinnedLists", () => {
     it("shows the pinned lists this viewer can see", async () => {
         serve({ 1: "Cosy games" });
-        renderWithProviders(
-            <PinnedLists username="ana" ids={[1, 2]} isOwner={false} />
-        );
+        renderWithProviders(<Theirs ids={[1, 2]} />);
         expect(await screen.findByText("Cosy games")).toBeInTheDocument();
     });
 
     // It used to stand there empty for anyone the lists were hidden from.
     it("leaves the card out when none of them can be shown", async () => {
         serve({});
-        renderWithProviders(
-            <PinnedLists username="ana" ids={[2]} isOwner={false} />
-        );
-        await new Promise((r) => setTimeout(r, 100));
-        expect(screen.queryByText("Pinned lists")).toBeNull();
+        renderWithProviders(<Theirs ids={[2]} />);
+        await waitFor(() => expect(screen.queryByText("Loading")).toBeNull());
+        expect(screen.queryByText(/^Pinned/)).toBeNull();
     });
 
     describe("on your own profile", () => {
@@ -91,13 +97,10 @@ describe("PinnedLists", () => {
             );
             const u = userEvent.setup();
             renderWithProviders(
-                <PinnedLists username="devuser" ids={[]} isOwner />
+                <PinnedLists username="devuser" lists={[]} isOwner />
             );
 
-            expect(
-                await screen.findByText(/Pin up to 1 of your lists here/)
-            ).toBeInTheDocument();
-            await u.click(screen.getByRole("button", { name: "Choose" }));
+            await u.click(screen.getByRole("button", { name: "Pin a list" }));
             const dialog = await screen.findByRole("dialog");
             expect(within(dialog).queryByText("Secret")).toBeNull();
             await u.click(
@@ -145,11 +148,11 @@ describe("PinnedLists", () => {
             );
             const u = userEvent.setup();
             renderWithProviders(
-                <PinnedLists username="devuser" ids={[]} isOwner />
+                <PinnedLists username="devuser" lists={[]} isOwner />
             );
 
             await u.click(
-                await screen.findByRole("button", { name: "Choose" })
+                await screen.findByRole("button", { name: "Pin a list" })
             );
             const picker = await screen.findByRole("dialog");
             expect(
@@ -175,22 +178,12 @@ describe("PinnedLists", () => {
             );
         });
 
-        it("stays out of the way with no list that could be pinned", async () => {
-            serve({});
-            own([list(2, "Secret", "private")]);
-            renderWithProviders(
-                <PinnedLists username="devuser" ids={[]} isOwner />
-            );
-            await new Promise((r) => setTimeout(r, 100));
-            expect(screen.queryByText("Pinned lists")).toBeNull();
-        });
-
         // A gifted slot's notification links here to pick what goes in it.
         it("opens the picker when the link asks", async () => {
             serve({});
             own([list(1, "Cosy games")]);
             renderWithProviders(
-                <PinnedLists username="devuser" ids={[]} isOwner />,
+                <PinnedLists username="devuser" lists={[]} isOwner />,
                 { route: "/user/devuser?edit=pinned_lists" }
             );
             expect(

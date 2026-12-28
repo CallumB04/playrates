@@ -15,15 +15,15 @@ const picks: Gaming25Pick[] = [
 ];
 
 describe("Gaming25Grid", () => {
-    it("lays out all 25, the favourite game in the middle", () => {
+    it("lays out all 25, the favourite game first", () => {
         renderWithProviders(<Gaming25Grid picks={picks} />);
         const cells = within(
             screen.getByRole("list", { name: "Gaming 25" })
         ).getAllByRole("listitem");
 
         expect(cells).toHaveLength(25);
-        expect(cells[12]).toHaveAttribute("data-centre");
-        expect(cells[12]).toHaveTextContent("Favourite game");
+        expect(cells[0]).toHaveAttribute("data-centre");
+        expect(cells[0]).toHaveTextContent("Favourite game");
     });
 
     it("links a visitor to each game, leaving the empty cells quiet", () => {

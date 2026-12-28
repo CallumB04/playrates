@@ -17,50 +17,57 @@ type Cell = Gaming25Cell<Gaming25Pick["game"]>;
 const FOCUS =
     "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand";
 
-const Cover = ({ cell, onPick }: { cell: Cell; onPick: boolean }) =>
-    cell.game ? (
+const Cover = ({ cell, onPick }: { cell: Cell; onPick: boolean }) => {
+    const shape = cn(
+        "aspect-3/4 w-full",
+        cell.centre ? "rounded-md" : "rounded-sm"
+    );
+    return cell.game ? (
         <GameCover
             coverUrl={cell.game.coverUrl}
             title=""
-            className="aspect-3/4 w-full rounded-xs"
+            sizes={cell.centre ? "320px" : "(min-width: 40rem) 160px, 30vw"}
+            className={cn(
+                shape,
+                "shadow-cover",
+                cell.centre && "ring-2 ring-medal-gold"
+            )}
         />
     ) : (
         /* Dashed and hollow rather than a filled block, so an empty cell
            can't be taken for a cover still loading. */
         <span
             className={cn(
-                "grid aspect-3/4 w-full place-items-center rounded-xs border border-dashed",
-                onPick
-                    ? "border-strong text-content-muted group-hover/cell:border-brand group-hover/cell:text-brand-text"
-                    : "border-strong text-content-muted"
+                shape,
+                "grid place-items-center border border-dashed text-content-muted",
+                cell.centre ? "border-medal-gold" : "border-strong",
+                onPick &&
+                    "group-hover/cell:border-brand group-hover/cell:text-brand-text"
             )}
         >
-            {onPick ? (
-                <span className="grid size-8 place-items-center rounded-full bg-surface-sunken">
-                    <Plus size={16} aria-hidden />
-                </span>
-            ) : (
-                <span className="px-1 text-center text-[11px] leading-tight sm:text-label-sm">
-                    No pick
-                </span>
-            )}
+            {onPick && <Plus size={cell.centre ? 30 : 20} aria-hidden />}
         </span>
     );
+};
 
 /**
- * The 5×5 from a tablet's width, so it keeps its shape and the favourite
- * game stays in the middle. A phone has no room for five across: there the
- * favourite leads, the width of the grid, and the other 24 follow three to
- * a row. The same list, so its order and its links don't change.
+ * All 25, the favourite first and four times the size: seven to a row on a
+ * wide screen and four on a tablet, both of which it leaves with no gaps.
+ * On a phone it has a row to itself, with its name beside it, over the
+ * others three to a row.
  */
 const Gaming25Grid = ({ picks, onPick, className }: Gaming25GridProps) => {
-    const cells = gridCells(picks);
+    const all = gridCells(picks);
+    const cells = [
+        ...all.filter((cell) => cell.centre),
+        ...all.filter((cell) => !cell.centre),
+    ];
 
     return (
         <ol
             aria-label="Gaming 25"
             className={cn(
-                "grid grid-cols-3 gap-2 sm:grid-cols-5 sm:gap-3",
+                "grid grid-cols-3 gap-x-2.5 gap-y-4 sm:grid-cols-4 sm:gap-x-4 sm:gap-y-5 lg:grid-cols-7",
                 className
             )}
         >
@@ -70,67 +77,56 @@ const Gaming25Grid = ({ picks, onPick, className }: Gaming25GridProps) => {
                     : `${cell.label}: ${onPick ? "choose a game" : "not picked"}`;
                 const body = (
                     <>
-                        {cell.centre && (
-                            <span
-                                aria-hidden
-                                className="absolute -top-3 left-1/2 z-10 grid size-6 -translate-x-1/2 place-items-center rounded-full bg-medal-gold text-surface-raised shadow-solid max-sm:hidden"
-                            >
-                                <Crown size={12} strokeWidth={2.5} />
-                            </span>
-                        )}
                         <span
                             className={cn(
-                                "block w-full",
-                                cell.centre && "max-sm:w-20 max-sm:shrink-0"
+                                "relative block w-full",
+                                cell.centre && "max-sm:w-[46%] max-sm:shrink-0"
                             )}
                         >
                             <Cover cell={cell} onPick={!!onPick} />
+                            {cell.centre && (
+                                <span
+                                    aria-hidden
+                                    className="absolute -top-2.5 -left-2.5 grid size-9 place-items-center rounded-sm bg-medal-gold text-surface-raised shadow-solid"
+                                >
+                                    <Crown size={19} strokeWidth={2.5} />
+                                </span>
+                            )}
                         </span>
-                        {/* Fills the cell under the cover and centres the
-                            label in it, so the space above and below it
-                            matches whatever the row's height. Beside the
-                            cover for the favourite on a phone, with its
-                            game's name, as the row has the room. */}
                         <span
                             className={cn(
-                                "flex flex-1 items-center justify-center pt-1.5 pb-0.5 sm:px-1",
+                                "min-w-0",
                                 cell.centre
-                                    ? "font-bold text-medal-gold max-sm:min-w-0 max-sm:flex-col max-sm:items-start max-sm:pt-0"
-                                    : "font-semibold text-content"
+                                    ? "flex flex-col gap-1 sm:pt-3"
+                                    : "line-clamp-2 pt-2 text-label-sm hyphens-auto text-content-secondary sm:text-label"
                             )}
                         >
-                            <span
-                                className={cn(
-                                    "line-clamp-2 text-center text-[11px] leading-tight hyphens-auto sm:text-label-sm",
-                                    cell.centre &&
-                                        "max-sm:flex max-sm:items-center max-sm:gap-1.5 max-sm:text-label-sm"
-                                )}
-                            >
-                                {cell.centre && (
-                                    <Crown
-                                        size={14}
-                                        strokeWidth={2.5}
-                                        aria-hidden
-                                        className="shrink-0 sm:hidden"
-                                    />
-                                )}
-                                {cell.label}
-                            </span>
-                            {cell.centre && (
-                                <span className="mt-1 line-clamp-2 font-display text-lg leading-tight font-semibold text-content sm:hidden">
-                                    {cell.game?.title ??
-                                        (onPick ? "Choose a game" : "No pick")}
-                                </span>
+                            {cell.centre ? (
+                                <>
+                                    <span className="text-label text-accent-content">
+                                        {cell.label}
+                                    </span>
+                                    <span className="line-clamp-3 font-display text-section text-content sm:line-clamp-1">
+                                        {cell.game?.title ??
+                                            (onPick
+                                                ? "Choose a game"
+                                                : "Not picked")}
+                                    </span>
+                                </>
+                            ) : (
+                                cell.label
                             )}
                         </span>
                     </>
                 );
                 const cellClass = cn(
-                    "group/cell relative flex h-full w-full flex-col rounded-md border p-1 pb-1.5 text-left sm:p-1.5",
+                    "group/cell flex h-full w-full rounded-sm text-left",
                     cell.centre
-                        ? "border-medal-gold bg-medal-gold/10 ring-1 ring-medal-gold max-sm:flex-row max-sm:items-center max-sm:gap-3 max-sm:p-2"
-                        : "border-subtle bg-surface-raised"
+                        ? "items-center gap-4 max-sm:mb-1 sm:flex-col sm:items-stretch sm:gap-0"
+                        : "flex-col",
+                    FOCUS
                 );
+                const press = "lift hover:-translate-y-0.5";
 
                 return (
                     <li
@@ -138,7 +134,7 @@ const Gaming25Grid = ({ picks, onPick, className }: Gaming25GridProps) => {
                         data-centre={cell.centre || undefined}
                         className={
                             cell.centre
-                                ? "max-sm:order-first max-sm:col-span-3"
+                                ? "col-span-3 sm:col-span-2 sm:row-span-2"
                                 : undefined
                         }
                     >
@@ -149,9 +145,8 @@ const Gaming25Grid = ({ picks, onPick, className }: Gaming25GridProps) => {
                                 aria-label={name}
                                 className={cn(
                                     cellClass,
-                                    "cursor-pointer lift",
-                                    !cell.centre && "hover:border-brand",
-                                    FOCUS
+                                    press,
+                                    "cursor-pointer"
                                 )}
                             >
                                 {body}
@@ -160,12 +155,7 @@ const Gaming25Grid = ({ picks, onPick, className }: Gaming25GridProps) => {
                             <Link
                                 to={`/game/${cell.game.id}`}
                                 aria-label={name}
-                                className={cn(
-                                    cellClass,
-                                    "lift",
-                                    !cell.centre && "hover:border-strong",
-                                    FOCUS
-                                )}
+                                className={cn(cellClass, press)}
                             >
                                 {body}
                             </Link>

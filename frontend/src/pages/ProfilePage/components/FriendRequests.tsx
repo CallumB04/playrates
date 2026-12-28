@@ -1,12 +1,12 @@
 import { useId, useState } from "react";
 import type { FriendEdge } from "@playrates/shared";
-import Panel, { PanelCount } from "../../../components/ui/Panel";
 import Button from "../../../components/ui/Button";
 import Popup from "../../../components/ui/Popup";
 import { useFriendRelation } from "../../../hooks/queries/useFriends";
 import { formatCount } from "../../../lib/format";
 import { cn } from "../../../lib/cn";
 import FriendRow from "./FriendRow";
+import Section from "./Section";
 
 const ReceivedRow = ({ edge }: { edge: FriendEdge }) => {
     const { accept, remove, isPending } = useFriendRelation(edge.user.id);
@@ -145,32 +145,25 @@ const FriendRequests = ({ edges }: { edges: FriendEdge[] }) => {
     if (received.length === 0 && sent.length === 0) return null;
 
     return (
-        <Panel
-            title="Friend requests"
-            accent={received.length > 0}
-            trailing={
-                received.length > 0 && (
-                    <PanelCount value={formatCount(received.length)} accent />
-                )
-            }
-            bodyClassName="flex flex-col gap-2 p-2"
-        >
-            {received.length > 0 && (
-                <section aria-label="Requests you’ve received">
-                    <header className="flex min-h-9 items-center px-2.5">
-                        <Direction>Received</Direction>
-                    </header>
-                    <ul className="grid grid-cols-[minmax(0,1fr)] lg:grid-cols-2 lg:gap-x-4">
-                        {received.map((edge) => (
-                            <li key={edge.user.id}>
-                                <ReceivedRow edge={edge} />
-                            </li>
-                        ))}
-                    </ul>
-                </section>
-            )}
-            {sent.length > 0 && <Sent sent={sent} />}
-        </Panel>
+        <Section title="Friend requests">
+            <div className="-mx-2.5 flex flex-col gap-3">
+                {received.length > 0 && (
+                    <section aria-label="Requests you’ve received">
+                        <header className="flex min-h-9 items-center px-2.5">
+                            <Direction>Received</Direction>
+                        </header>
+                        <ul className="grid grid-cols-[minmax(0,1fr)] lg:grid-cols-2 lg:gap-x-4">
+                            {received.map((edge) => (
+                                <li key={edge.user.id}>
+                                    <ReceivedRow edge={edge} />
+                                </li>
+                            ))}
+                        </ul>
+                    </section>
+                )}
+                {sent.length > 0 && <Sent sent={sent} />}
+            </div>
+        </Section>
     );
 };
 

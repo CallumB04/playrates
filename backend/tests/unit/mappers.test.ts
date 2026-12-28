@@ -208,6 +208,15 @@ describe("game log with embedded game", () => {
     expect(log.game?.title).toBe("Hollow Knight");
   });
 
+  it("carries the age ratings, which decide whose art can be shown", () => {
+    const log = toGameLogWithGame({
+      ...buildGameLog({ game_id: 7 }),
+      game: buildGame({ id: 7, esrb_rating: "Teen", pegi_rating: "16" }),
+    });
+
+    expect(log.game).toMatchObject({ esrbRating: "Teen", pegiRating: "16" });
+  });
+
   it("leaves the game null when the join found nothing", () => {
     expect(toGameLogWithGame(buildGameLog()).game).toBeNull();
     expect(
@@ -595,6 +604,27 @@ describe("notification mapper", () => {
     ],
     ["gaming_25_nudge", { games: 5 }, { games: 5 }],
     ["wrapped_ready", { year: 2026 }, { year: 2026 }],
+    [
+      "first_steps",
+      { about: "rate", gameId: 7, gameTitle: "Celeste", coverUrl: null },
+      { step: { about: "rate", gameId: 7, gameTitle: "Celeste" } },
+    ],
+    [
+      "first_steps",
+      {
+        about: "wishlist",
+        gameId: 7,
+        gameTitle: "Celeste",
+        releaseDate: "2027-01-12",
+      },
+      { step: { about: "wishlist", releaseDate: "2027-01-12" } },
+    ],
+    [
+      "first_steps",
+      { about: "spin", games: 8 },
+      { step: { about: "spin", games: 8 } },
+    ],
+    ["first_steps", { about: "favourites" }, { step: { about: "favourites" } }],
   ])("maps %s, and refuses one without its data", (kind, data, expected) => {
     expect(
       toNotification(buildNotification({ kind, data }), () => null),

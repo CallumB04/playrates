@@ -5,7 +5,11 @@ import { useLocation } from "react-router-dom";
 import { http, HttpResponse } from "msw";
 import type { UserStats } from "@playrates/shared";
 import { server } from "../../../test/msw/server";
-import { buildGame, buildShelfEntry } from "../../../test/msw/handlers";
+import {
+    buildGame,
+    buildGameLog,
+    buildShelfEntry,
+} from "../../../test/msw/handlers";
 import { renderWithProviders } from "../../../test/renderWithProviders";
 import GamesView from "./GamesView";
 
@@ -100,6 +104,33 @@ const setup = (
 const search = () =>
     new URLSearchParams(screen.getByRole("status").textContent!);
 
+describe("the picker by a link", () => {
+    beforeEach(() =>
+        server.use(
+            http.get(`${API}/me/pick-pool`, () =>
+                HttpResponse.json({ data: [] })
+            ),
+            http.get(`${API}/me/lists`, () => HttpResponse.json({ data: [] }))
+        )
+    );
+
+    it("opens on your own backlog, and leaves the URL as it closes", async () => {
+        const user = setup("/user/devuser/games?type=backlog&edit=pick");
+        await screen.findByRole("dialog", {
+            name: "Let us pick your next game",
+        });
+        await user.click(screen.getByRole("button", { name: "Close" }));
+        await waitFor(() => expect(search().get("edit")).toBeNull());
+        expect(search().get("type")).toBe("backlog");
+    });
+
+    it("doesn't on somebody else's", async () => {
+        setup("/user/devuser/games?type=backlog&edit=pick", false);
+        await waitFor(() => expect(shelfAsked).not.toBeNull());
+        expect(screen.queryByRole("dialog")).toBeNull();
+    });
+});
+
 describe("GamesView's filters", () => {
     it("puts the platform in the URL and starts the shelf again", async () => {
         const user = setup("/user/devuser/games?type=played&page=2");
@@ -152,7 +183,7 @@ describe("GamesView's filters", () => {
             await screen.findByRole("button", { name: "Filters" })
         );
         await user.type(
-            screen.getByRole("searchbox", { name: "Title" }),
+            screen.getByRole("searchbox", { name: "Search titles" }),
             "zelda"
         );
 
@@ -176,9 +207,9 @@ describe("GamesView's filters", () => {
 
         expect(search().get("q")).toBe("zelda");
         await user.click(screen.getByRole("button", { name: "Filters, 1 on" }));
-        expect(screen.getByRole("searchbox", { name: "Title" })).toHaveValue(
-            "zelda"
-        );
+        expect(
+            screen.getByRole("searchbox", { name: "Search titles" })
+        ).toHaveValue("zelda");
     });
 
     it("clears the search with the other filters", async () => {
@@ -193,9 +224,9 @@ describe("GamesView's filters", () => {
 
         expect(search().get("q")).toBeNull();
         expect(search().get("platform")).toBeNull();
-        expect(screen.getByRole("searchbox", { name: "Title" })).toHaveValue(
-            ""
-        );
+        expect(
+            screen.getByRole("searchbox", { name: "Search titles" })
+        ).toHaveValue("");
     });
 
     it("filters by a genre on the shelf, and lets go of it on another", async () => {
@@ -318,85 +349,32 @@ describe("importing games", () => {
 });
 
 describe("an empty wishlist", () => {
-    const offer = (asked: URLSearchParams[] = []) =>
+    beforeEach(() =>
         server.use(
             http.get(`${API}/users/:username/wishlist`, () =>
                 HttpResponse.json({ data: [], consoles: [] })
-            ),
-            http.get(`${API}/me/onboarding`, () =>
-                HttpResponse.json({
-                    aim: "new",
-                    step: "finish",
-                    genres: ["puzzle", "cosy"],
-                })
-            ),
-            http.get(`${API}/me/game-logs/ids`, () =>
-                HttpResponse.json({
-                    data: [
-                        {
-                            gameId: 2,
-                            status: "played",
-                            playedStatus: null,
-                            rating: null,
-                            logs: [],
-                        },
-                    ],
-                })
-            ),
-            http.get(`${API}/onboarding/games`, ({ request }) => {
-                asked.push(new URL(request.url).searchParams);
-                return HttpResponse.json({
-                    data: Array.from({ length: 9 }, (_, i) => ({
-                        ...buildGame({ id: i + 1, title: `Game ${i + 1}` }),
-                        kind: i === 8 ? "upcoming" : "popular",
-                    })),
-                    more: false,
-                });
-            })
-        );
+            )
+        )
+    );
 
-    it("offers six games in their genres, one not out yet among them, none they already have", async () => {
-        const asked: URLSearchParams[] = [];
-        offer(asked);
+    // It used to offer six guessed from their genres.
+    it("guesses at nothing, and sends its owner to the library", async () => {
         setup("/user/devuser/games?type=wishlist");
-        const covers = await screen.findAllByRole("button", {
-            name: /^Add Game \d to your wishlist$/,
-        });
-        expect(covers.map((c) => c.getAttribute("aria-label"))).toEqual(
-            [1, 3, 4, 5, 6, 9].map((n) => `Add Game ${n} to your wishlist`)
-        );
-        expect(asked[0]!.get("genres")).toBe("cosy,puzzle");
-    });
-
-    it("adds one with a tap, and leaves the rest where they were", async () => {
-        offer();
-        const added: unknown[] = [];
-        server.use(
-            http.post(`${API}/me/logs`, async ({ request }) => {
-                added.push(await request.json());
-                return HttpResponse.json({ id: 1 }, { status: 201 });
-            })
-        );
-        setup("/user/devuser/games?type=wishlist");
-        const first = await screen.findByRole("button", {
-            name: "Add Game 1 to your wishlist",
-        });
-        await userEvent.click(first);
-        await waitFor(() =>
-            expect(added).toEqual([{ gameId: 1, status: "wishlist" }])
-        );
-        expect(first).toHaveAttribute("aria-pressed", "true");
         expect(
-            screen.getByRole("button", { name: "Add Game 3 to your wishlist" })
-        ).toBeInTheDocument();
+            await screen.findByRole("link", { name: "Browse the library" })
+        ).toHaveAttribute("href", "/library");
+        expect(
+            screen.queryByRole("button", { name: /^Add / })
+        ).not.toBeInTheDocument();
     });
 
-    it("suggests nothing on someone else's", async () => {
-        offer();
+    it("only says so on someone else's", async () => {
         setup("/user/marlowe/games?type=wishlist", false);
-        expect(await screen.findByText("Nothing here yet.")).toBeVisible();
         expect(
-            screen.queryByRole("button", { name: /^Add Game/ })
+            await screen.findByText("Nothing on their wishlist")
+        ).toBeVisible();
+        expect(
+            screen.queryByRole("link", { name: "Browse the library" })
         ).not.toBeInTheDocument();
     });
 });
@@ -438,16 +416,59 @@ describe("picking what to play next", () => {
         ).not.toBeInTheDocument();
     });
 
-    it("is the empty Playing shelf's call to action, with a backlog", async () => {
+    it("offers an empty Playing shelf its own backlog to start, or one picked", async () => {
+        const waiting = buildGameLog({ id: 31, gameId: 5, status: "backlog" });
+        const patched: unknown[] = [];
+        server.use(
+            http.get(`${API}/me/shelf`, () =>
+                HttpResponse.json({
+                    data: [
+                        buildShelfEntry([
+                            {
+                                ...waiting,
+                                game: buildGame({ id: 5, title: "Hades" }),
+                            },
+                        ]),
+                    ],
+                    meta: { page: 1, limit: 6, total: 1, totalPages: 1 },
+                })
+            ),
+            http.get(`${API}/me/game-logs/ids`, () =>
+                HttpResponse.json({
+                    data: [
+                        {
+                            gameId: 5,
+                            status: "backlog",
+                            playedStatus: null,
+                            rating: null,
+                            logs: [waiting],
+                        },
+                    ],
+                })
+            ),
+            http.patch(`${API}/me/logs/:id`, async ({ request, params }) => {
+                patched.push([params.id, await request.json()]);
+                return HttpResponse.json({ ...waiting, status: "playing" });
+            })
+        );
         setup("/user/devuser/games?type=playing", true, counts(0));
         expect(
-            await screen.findByRole("button", { name: "Pick my next game" })
+            await screen.findByRole("button", { name: "Pick one for me" })
         ).toBeInTheDocument();
-        // The other way in is the backlog it picks from.
         await userEvent.click(
-            screen.getByRole("button", { name: "View backlog" })
+            await screen.findByRole("button", { name: "Start playing Hades" })
         );
-        await waitFor(() => expect(shelfAsked?.get("status")).toBe("backlog"));
+        await waitFor(() =>
+            expect(patched).toEqual([
+                [
+                    "31",
+                    expect.objectContaining({
+                        status: "playing",
+                        startDate: expect.any(String),
+                    }),
+                ],
+            ])
+        );
     });
 
     it("sends an empty Playing shelf to the library, with no backlog", async () => {

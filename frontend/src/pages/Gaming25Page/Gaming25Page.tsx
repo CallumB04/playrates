@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { ArrowRight, Grid3x3, Share2 } from "lucide-react";
 import {
+    GAMING_25_CENTRE,
     GAMING_25_SIZE,
     gaming25Trail,
     type Gaming25,
@@ -27,6 +28,9 @@ import Gaming25PickSheet from "../../components/gaming25/Gaming25PickSheet";
 import ShareSheet from "../../components/share/ShareSheet";
 import { gaming25Path, profilePath } from "../../lib/profilePaths";
 import { whyCannotLove } from "../../lib/voting";
+import { cn } from "../../lib/cn";
+import HeroArt from "../HomePage/components/HeroArt";
+import { profileArt } from "../ProfilePage/lib/profileArt";
 
 const statusOf = (error: unknown) =>
     error instanceof ApiError ? error.status : undefined;
@@ -85,82 +89,85 @@ const LoadedGaming25 = ({ grid }: { grid: Gaming25 }) => {
         user ? `?ref=${encodeURIComponent(user.username)}` : ""
     }`;
 
+    // The favourite's art, or the next that suits whoever's looking.
+    const games = [
+        ...grid.picks.filter((pick) => pick.category === GAMING_25_CENTRE),
+        ...grid.picks.filter((pick) => pick.category !== GAMING_25_CENTRE),
+    ].map((pick) => pick.game);
+    const art = profileArt(null, games, !!user?.showSexualContent);
+
     return (
-        <div className="flex flex-col gap-4 sm:gap-6">
-            <Breadcrumbs
-                trail={gaming25Trail(username)}
-                className="-mb-1 sm:-mb-2"
-            />
+        <div className="flex flex-col gap-10 lg:gap-14">
             <header
-                className={cardClass(
-                    "flex flex-col gap-4 p-4 sm:flex-row sm:items-center sm:p-6",
-                    { padding: "none" }
+                className={cn(
+                    "flex flex-col justify-between gap-8 text-content",
+                    art && "dark min-h-[260px] lg:min-h-[290px]"
                 )}
             >
-                <div className="flex min-w-0 flex-1 items-center gap-3 sm:gap-4">
-                    <ProfilePicture
-                        variant="friendRowLarge"
-                        file={grid.owner.avatarUrl ?? ""}
-                        username={username}
-                        accent={grid.owner.accent}
-                        link
-                    />
-                    <div className="min-w-0">
-                        <p className="text-label-sm text-content-muted">
-                            <Link
-                                to={profilePath(username)}
-                                className="font-medium text-content hover:text-brand-text"
-                            >
-                                {username}
-                            </Link>
-                            ’s
-                        </p>
-                        <h1 className="font-display text-2xl leading-tight font-semibold text-content sm:text-3xl">
-                            Gaming 25
-                        </h1>
-                        <p className="mt-0.5 font-mono text-label-sm text-content-muted">
-                            {count} of {GAMING_25_SIZE} picked
-                        </p>
+                <HeroArt game={art} className="h-[430px] lg:h-[480px]" />
+                {/* Over the art, where the usual grey is lost. */}
+                <Breadcrumbs
+                    trail={gaming25Trail(username)}
+                    className="[--content-muted:var(--content)] [--content-secondary:var(--content)]"
+                />
+                <div className="flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between sm:gap-8">
+                    <div className="flex min-w-0 items-center gap-4">
+                        <ProfilePicture
+                            variant="friendRowLarge"
+                            file={grid.owner.avatarUrl ?? ""}
+                            username={username}
+                            accent={grid.owner.accent}
+                            link
+                        />
+                        <div className="min-w-0">
+                            <h1 className="font-display text-title text-balance [overflow-wrap:anywhere] text-content">
+                                <Link
+                                    to={profilePath(username)}
+                                    className="hover:text-brand-text"
+                                >
+                                    {username}
+                                </Link>
+                                ’s Gaming 25
+                            </h1>
+                            {count < GAMING_25_SIZE && (
+                                <p className="mt-1 text-body-sm text-content-secondary">
+                                    {isOwner && empty
+                                        ? "Pick a game for each, in any order"
+                                        : `${count} of ${GAMING_25_SIZE} picked`}
+                                </p>
+                            )}
+                        </div>
                     </div>
-                </div>
-
-                <div className="flex flex-wrap items-center gap-3">
-                    <LoveButton
-                        count={grid.loveCount}
-                        loved={grid.lovedByViewer}
-                        disabledReason={whyCannotLove(user?.username, username)}
-                        onJoin={user ? undefined : openSignup}
-                        onToggle={() => love.mutateAsync()}
-                        className="max-sm:flex-1 max-sm:justify-center"
-                    />
-                    {!empty && (
-                        <Button
-                            size="touch"
-                            onClick={() => setSharing("share")}
-                            className="max-sm:flex-1"
-                        >
-                            <Share2 size={16} aria-hidden />
-                            Share
-                        </Button>
-                    )}
+                    <div className="flex shrink-0 items-center gap-2">
+                        <LoveButton
+                            count={grid.loveCount}
+                            loved={grid.lovedByViewer}
+                            disabledReason={whyCannotLove(
+                                user?.username,
+                                username
+                            )}
+                            onJoin={user ? undefined : openSignup}
+                            onToggle={() => love.mutateAsync()}
+                            className="max-sm:flex-1 max-sm:justify-center"
+                        />
+                        {!empty && (
+                            <Button
+                                size="touch"
+                                onClick={() => setSharing("share")}
+                                className="max-sm:flex-1"
+                            >
+                                <Share2 size={16} aria-hidden />
+                                Share
+                            </Button>
+                        )}
+                    </div>
                 </div>
             </header>
 
-            {isOwner && empty && (
-                <p className="rounded-lg border border-dashed border-strong bg-surface-sunken/40 p-3 text-body-sm text-content-secondary sm:p-4">
-                    Pick a game for each category, in any order.
-                </p>
-            )}
-
-            <section className={cardClass("p-2.5 sm:p-6", { padding: "none" })}>
-                {/* Held narrow enough to take in at once: one picture,
-                    not 25 posters. */}
-                <Gaming25Grid
-                    picks={grid.picks}
-                    onPick={isOwner ? setPicking : undefined}
-                    className="mx-auto max-w-[660px]"
-                />
-            </section>
+            <Gaming25Grid
+                picks={grid.picks}
+                onPick={isOwner ? setPicking : undefined}
+            />
 
             {!isOwner && (!user || (mine && mine.picks.length === 0)) && (
                 <MakeYourOwn
@@ -261,9 +268,20 @@ const MakeYourOwn = ({
 );
 
 const Gaming25Skeleton = () => (
-    <div className="flex flex-col gap-6">
-        <Skeleton className="h-28 rounded-lg" />
-        <Skeleton className="aspect-square rounded-lg sm:aspect-5/4" />
+    <div className="flex flex-col gap-10 lg:gap-14">
+        <div className="dark flex min-h-[260px] items-end lg:min-h-[290px]">
+            <HeroArt
+                game={undefined}
+                waiting
+                className="h-[430px] lg:h-[480px]"
+            />
+            <Skeleton className="h-11 w-72 rounded-sm" />
+        </div>
+        <div className="grid grid-cols-3 gap-x-2.5 gap-y-4 sm:grid-cols-4 sm:gap-x-4 lg:grid-cols-7">
+            {Array.from({ length: 14 }, (_, i) => (
+                <Skeleton key={i} className="aspect-3/4 rounded-sm" />
+            ))}
+        </div>
     </div>
 );
 

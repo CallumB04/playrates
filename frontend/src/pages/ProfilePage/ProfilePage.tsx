@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Link, useSearchParams } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import { Ban, Flag, Image as ImageIcon, Pencil, Settings } from "lucide-react";
 import ReportDialog from "../../components/ReportDialog";
 import MoreMenu from "../../components/ui/MoreMenu";
@@ -20,13 +20,8 @@ import { useThreads } from "../../hooks/queries/useCommunity";
 import { usePageMeta } from "../../hooks/usePageMeta";
 import { profileDescription } from "@playrates/shared";
 import Button from "../../components/ui/Button";
-import { buttonClass } from "../../components/ui/buttonClass";
-import PageBackdrop, {
-    SHORT_BACKDROP_OFFSET,
-} from "../../components/layout/PageBackdrop";
-import { cn } from "../../lib/cn";
 import ProfileError from "./components/ProfileError";
-import MemberFileHeader from "./components/MemberFileHeader";
+import ProfileHeader from "./components/ProfileHeader";
 import FriendAction from "./components/FriendAction";
 import ShareCardButton from "./components/ShareCardButton";
 import FriendRequestBand from "./components/FriendRequestBand";
@@ -37,10 +32,12 @@ import {
     PrivateProfile,
 } from "./components/PrivateProfile";
 import { profileAccess } from "./lib/profileAccess";
+import { profileArt } from "./lib/profileArt";
+import { useTopGames } from "./lib/useProfileParts";
 import type { ProfileTab } from "./lib/profileViews";
 import { useEditParam } from "./lib/useEditParam";
 import ProfileModals, { type ProfileModal } from "./components/ProfileModals";
-import { TextSkeleton } from "../../components/ui/Skeleton";
+import ProfileSkeleton from "./components/ProfileSkeleton";
 import GamesView from "./views/GamesView";
 import ProfileView, { ProfileAbout } from "./views/ProfileView";
 import ReviewList, { REVIEWS_PER_PAGE } from "./components/ReviewList";
@@ -65,6 +62,7 @@ const ProfilePage = ({ username: targetUsername, tab }: ProfilePageProps) => {
     const { openSignup } = useAccountForm();
     const notify = useNotify();
     const flow = useLogFlow();
+    const navigate = useNavigate();
     const [params] = useSearchParams();
     const deepLinkedLog = params.get("log");
 
@@ -117,6 +115,7 @@ const ProfilePage = ({ username: targetUsername, tab }: ProfilePageProps) => {
           : "unknown";
     const canSee = access === "visible";
 
+    const topGames = useTopGames(targetUsername, canSee);
     const { data: stats } = useUserStats(targetUsername, undefined, canSee);
     const { data: friends, isLoading: friendsLoading } = useUserFriends(
         targetUsername,
@@ -213,149 +212,123 @@ const ProfilePage = ({ username: targetUsername, tab }: ProfilePageProps) => {
         ? (friends ?? []).filter((e) => e.status === "request-received").length
         : 0;
 
-    if (profileLoading) return <TextSkeleton lines={6} />;
+    if (profileLoading) return <ProfileSkeleton />;
     if (targetUserError || !targetUser) return <ProfileError />;
 
-    return (
-        <div
-            className={cn(
-                "flex flex-col gap-6",
-                targetUser.background && SHORT_BACKDROP_OFFSET
-            )}
-        >
-            {targetUser.background && (
-                <PageBackdrop
-                    url={targetUser.background.url}
-                    position={targetUser.background.position}
-                    size="short"
+    const seesAdult = !!currentUser?.showSexualContent;
+    const art =
+        !targetUser.background && canSee && topGames.isLoading
+            ? ("waiting" as const)
+            : profileArt(
+                  targetUser.background,
+                  [...topGames.favourites, ...topGames.recent],
+                  seesAdult
+              );
+    const friendsSince =
+        relation === "friend" ? friendEdge?.createdAt : undefined;
+
+    const ownActions = (
+        <>
+            <Button
+                variant="secondary"
+                size="touch"
+                onClick={() => setModal({ kind: "editProfile" })}
+                className="max-lg:flex-1"
+            >
+                <Pencil size={17} aria-hidden />
+                Edit profile
+            </Button>
+            <ShareCardButton username={targetUser.username} />
+            <MoreMenu
+                label="More for your profile"
+                size="touch"
+                items={[
+                    {
+                        label: "Background",
+                        icon: <ImageIcon size={15} aria-hidden />,
+                        onSelect: () => setModal({ kind: "background" }),
+                    },
+                    {
+                        label: "Settings",
+                        icon: <Settings size={15} aria-hidden />,
+                        onSelect: () => navigate("/settings"),
+                    },
+                ]}
+            />
+        </>
+    );
+    const theirActions = (
+        <>
+            {blockedByYou ? (
+                <Button
+                    variant="secondary"
+                    size="touch"
+                    disabled={unblock.isPending}
+                    onClick={() => void doUnblock()}
+                    className="max-lg:flex-1"
+                >
+                    Unblock
+                </Button>
+            ) : (
+                <FriendAction
+                    relation={relation}
+                    isPending={isPending}
+                    onAdd={guard(() => send.mutate())}
+                    onRemove={guard(() => setModal({ kind: "removeFriend" }))}
+                    onCancel={guard(() => void cancelRequest())}
+                    className="max-lg:flex-1"
                 />
             )}
-            <MemberFileHeader
+            {currentUser && (
+                <MoreMenu
+                    label={`More for ${targetUser.username}`}
+                    size="touch"
+                    items={[
+                        {
+                            label: "Report profile",
+                            icon: <Flag size={15} aria-hidden />,
+                            onSelect: () => setReportingProfile(true),
+                        },
+                        ...(blockedByYou
+                            ? []
+                            : [
+                                  {
+                                      label: `Block ${targetUser.username}`,
+                                      icon: <Ban size={15} aria-hidden />,
+                                      onSelect: () =>
+                                          setModal({ kind: "block" }),
+                                      tone: "danger" as const,
+                                  },
+                              ]),
+                    ]}
+                />
+            )}
+        </>
+    );
+
+    return (
+        <div className="flex flex-col gap-6 lg:gap-12">
+            <ProfileHeader
                 profile={targetUser}
                 stats={canSee ? stats : undefined}
-                friendsSince={
-                    relation === "friend" ? friendEdge?.createdAt : undefined
-                }
-                request={
-                    relation === "request-received" && (
-                        <FriendRequestBand
-                            profile={targetUser}
-                            isPending={isPending}
-                            onAccept={guard(() => accept.mutate())}
-                            onDecline={guard(() =>
-                                setModal({ kind: "declineRequest" })
-                            )}
-                        />
-                    )
-                }
+                art={art}
                 onEditPicture={
                     isMyAccount
                         ? () => setModal({ kind: "editProfile" })
                         : undefined
                 }
-                /* Solid, not outlined: they can sit on a picture, where an
-                   outline vanishes into a busy or a light one. */
-                action={
-                    isMyAccount ? (
-                        <>
-                            <Button
-                                variant="secondary"
-                                size="sm"
-                                onClick={() =>
-                                    setModal({ kind: "editProfile" })
-                                }
-                                className="max-sm:min-h-11 max-sm:flex-1"
-                            >
-                                <Pencil size={15} aria-hidden />
-                                Edit profile
-                            </Button>
-                            <Button
-                                variant="secondary"
-                                size="sm"
-                                aria-label="Profile background"
-                                onClick={() => setModal({ kind: "background" })}
-                                className="max-sm:size-11 max-sm:px-0"
-                            >
-                                <ImageIcon size={15} aria-hidden />
-                                <span className="hidden sm:inline">
-                                    Background
-                                </span>
-                            </Button>
-                            <ShareCardButton username={targetUser.username} />
-                            <Link
-                                to="/settings"
-                                aria-label="Settings"
-                                title="Settings"
-                                className={buttonClass(
-                                    "secondary",
-                                    "aspect-square px-0 max-sm:size-11",
-                                    "sm"
-                                )}
-                            >
-                                <Settings size={15} aria-hidden />
-                            </Link>
-                        </>
-                    ) : (
-                        <>
-                            {blockedByYou ? (
-                                <Button
-                                    variant="secondary"
-                                    size="sm"
-                                    disabled={unblock.isPending}
-                                    onClick={() => void doUnblock()}
-                                    className="max-sm:min-h-11 max-sm:flex-1"
-                                >
-                                    Unblock
-                                </Button>
-                            ) : (
-                                <FriendAction
-                                    relation={relation}
-                                    isPending={isPending}
-                                    onAdd={guard(() => send.mutate())}
-                                    onRemove={guard(() =>
-                                        setModal({ kind: "removeFriend" })
-                                    )}
-                                    onCancel={guard(() => void cancelRequest())}
-                                    className="max-sm:flex-1"
-                                />
-                            )}
-                            {currentUser && targetUser && (
-                                <MoreMenu
-                                    label={`More for ${targetUser.username}`}
-                                    items={[
-                                        {
-                                            label: "Report profile",
-                                            icon: (
-                                                <Flag size={15} aria-hidden />
-                                            ),
-                                            onSelect: () =>
-                                                setReportingProfile(true),
-                                        },
-                                        ...(blockedByYou
-                                            ? []
-                                            : [
-                                                  {
-                                                      label: `Block ${targetUser.username}`,
-                                                      icon: (
-                                                          <Ban
-                                                              size={15}
-                                                              aria-hidden
-                                                          />
-                                                      ),
-                                                      onSelect: () =>
-                                                          setModal({
-                                                              kind: "block",
-                                                          }),
-                                                      tone: "danger" as const,
-                                                  },
-                                              ]),
-                                    ]}
-                                />
-                            )}
-                        </>
-                    )
-                }
+                action={isMyAccount ? ownActions : theirActions}
             />
+            {relation === "request-received" && !blockedByYou && (
+                <FriendRequestBand
+                    profile={targetUser}
+                    isPending={isPending}
+                    onAccept={guard(() => accept.mutate())}
+                    onDecline={guard(() =>
+                        setModal({ kind: "declineRequest" })
+                    )}
+                />
+            )}
 
             {/* Past the card, nothing: not the games, the reviews, the
                 friends or the threads. */}
@@ -363,21 +336,21 @@ const ProfilePage = ({ username: targetUsername, tab }: ProfilePageProps) => {
                 <BlockedProfile name={targetUser.username} />
             ) : access === "hidden" &&
               targetUser.profileVisibility !== "everyone" ? (
-                <div className="flex flex-col gap-4">
-                    <ProfileAbout
-                        profile={targetUser}
-                        isOwner={isMyAccount}
-                        onEditProfile={() => setModal({ kind: "editProfile" })}
-                    />
+                <div className="flex flex-col gap-11 pt-4 lg:grid lg:grid-cols-[minmax(0,1fr)_340px] lg:gap-14">
                     <PrivateProfile
                         username={targetUser.username}
                         visibility={targetUser.profileVisibility}
                         signedIn={!!currentUser}
                         relation={relation}
                     />
+                    <ProfileAbout
+                        profile={targetUser}
+                        isOwner={isMyAccount}
+                        onEditProfile={() => setModal({ kind: "editProfile" })}
+                    />
                 </div>
             ) : (
-                <div className="flex flex-col gap-4">
+                <div className="flex flex-col gap-6 lg:gap-9">
                     <ProfileNav
                         username={targetUser.username}
                         active={tab}
@@ -403,6 +376,8 @@ const ProfilePage = ({ username: targetUsername, tab }: ProfilePageProps) => {
                             profile={targetUser}
                             isOwner={isMyAccount}
                             canSee={canSee}
+                            topGames={topGames}
+                            friendsSince={friendsSince}
                             onEditProfile={() =>
                                 setModal({ kind: "editProfile" })
                             }

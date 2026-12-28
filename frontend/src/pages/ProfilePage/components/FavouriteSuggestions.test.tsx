@@ -60,7 +60,12 @@ describe("favourites nobody has chosen", () => {
             )
         );
         renderWithProviders(
-            <FavouriteGames username="devuser" canSee onEdit={() => {}} />
+            <FavouriteGames
+                username="devuser"
+                favourites={[]}
+                recent={[buildGame({ id: 1, title: "Game 1" })]}
+                onEdit={() => {}}
+            />
         );
         const add = (n: number) => `Add Game ${n} to your favourites`;
         const first = await screen.findByRole("button", { name: add(1) });
