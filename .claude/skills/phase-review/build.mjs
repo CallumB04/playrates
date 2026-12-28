@@ -62,7 +62,7 @@ for (const folder of folders) {
         );
         if (!before && !after)
           errors.push(`${at}: no picture of ${shot.id} at ${size}`);
-        return { label: shot.label, size, before, after };
+        return { label: shot.label, sides: shot.sides, size, before, after };
       }),
     );
   }

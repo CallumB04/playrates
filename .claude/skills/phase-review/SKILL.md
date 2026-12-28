@@ -96,7 +96,10 @@ the after looks wrong, fix the app, not the picture.
 
 - One section for each thing asked, the ones with most to look at first. What
   they passed in an earlier phase isn't shown again.
-- `status`: `done`, `part` or `not done`; anything but `done` says in `line`
+- `"sides": ["Option A", "Option B"]` on a shot names its two pictures, for a
+  choice rather than a before and after; one name, for a single picture. An
+  item holding only options has the status `idea`.
+- `status`: `done`, `part`, `idea` or `not done`; anything but `done` says in `line`
   what's missing. Never leave out something you couldn't check.
 - `"many": true` on an item puts its pairs two to a row, for a long run of
   similar pictures such as emails. A press opens any picture full size.

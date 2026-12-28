@@ -107,9 +107,10 @@ const pictures = (item, i) => {
   const flush = () => { if (run) html += `<div class="phones">${run}</div>`; run = ""; };
   item.shots.forEach((s, k) => {
     const name = s.label ? `, ${s.label}` : "";
-    if (s.before && s.after) { flush(); html += `<div class="pair ${s.size}">${figure(i, k, "before", `Before${name}`)}${figure(i, k, "after", `After${name}`)}</div>`; return; }
+    const [left, right] = s.sides ?? ["Before", "After"];
+    if (s.before && s.after) { flush(); html += `<div class="pair ${s.size}">${figure(i, k, "before", `${left}${name}`)}${figure(i, k, "after", `${right}${name}`)}</div>`; return; }
     const side = s.after ? "after" : "before";
-    const one = `<div class="one ${s.size}">${figure(i, k, side, `${s.after ? "New" : "Removed"}${name}`)}</div>`;
+    const one = `<div class="one ${s.size}">${figure(i, k, side, `${s.sides?.[0] ?? (s.after ? "New" : "Removed")}${name}`)}</div>`;
     if (s.size === "m") run += one; else { flush(); html += one; }
   });
   flush();
@@ -132,7 +133,7 @@ const open = (n, to) => {
     ends.map(([id, label, at]) => `<li><a href="#${id}">${at ? `<b>${at}</b>` : ""}${label}</a></li>`).join("");
   $("body").innerHTML = P.items.map((x, i) => `<section id="${esc(x.id)}"><div class="wrap"><h2><span>${P.n}.${i + 1}</span>${esc(x.title)}</h2>${
       x.said ? `<p class="said">${esc(x.said)}</p>` : ""}<p class="line">${esc(x.line)}</p>${
-      x.status && x.status !== "done" ? `<p class="flag">${x.status === "part" ? "Partly done" : "Not done"}</p>` : ""}${
+      x.status && x.status !== "done" ? `<p class="flag">${{ part: "Partly done", idea: "Not built yet" }[x.status] ?? "Not done"}</p>` : ""}${
       x.points?.length ? `<ul class="points">${x.points.map((t) => `<li>${esc(t)}</li>`).join("")}</ul>` : ""}${
       x.table ? `<table><thead><tr>${x.table.head.map((t) => `<th>${esc(t)}</th>`).join("")}</tr></thead><tbody>${x.table.rows.map((r) => `<tr>${r.map((t) => `<td>${esc(t)}</td>`).join("")}</tr>`).join("")}</tbody></table>` : ""}${
       pictures(x, i)}</div></section>`).join("") +
@@ -160,6 +161,7 @@ const show = (side) => {
   const s = P.items[at[0]].shots[at[1]];
   if (!s[side]) return;
   $("big").src = s[side].src; $("big").alt = `${P.items[at[0]].title}, ${side}`; $("big").className = s.size; at[2] = side;
+  [$("zb").textContent, $("za").textContent] = s.sides?.[1] ? s.sides : ["Before", "After"];
   $("zb").hidden = $("za").hidden = !(s.before && s.after);
   $("zb").setAttribute("aria-pressed", side === "before"); $("za").setAttribute("aria-pressed", side === "after");
 };
