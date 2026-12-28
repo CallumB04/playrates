@@ -4,7 +4,8 @@ import { sliderProps, usePlotCursor } from "../components/usePlotCursor";
 import { share } from "../lib/adminFormat";
 import type { JourneyPoint } from "../lib/journeyPoints";
 
-const HEIGHT = 200;
+/** On its own page, and as one card among others. */
+const HEIGHT = { full: 200, brief: 132 };
 const TOP = 28;
 
 /** What happened at one step, over its point. Turned inwards at either end,
@@ -53,9 +54,11 @@ const Tip = ({
 const Steps = ({
     points,
     joined,
+    brief,
 }: {
     points: JourneyPoint[];
     joined: number;
+    brief: boolean;
 }) => (
     <ol className="flex flex-col gap-4 sm:hidden">
         {points.map((p) => (
@@ -79,9 +82,11 @@ const Steps = ({
                         }}
                     />
                 </span>
-                <span className="mt-1.5 block text-label-sm text-content-muted">
-                    {p.parts.join(" · ")}
-                </span>
+                {!brief && (
+                    <span className="mt-1.5 block text-label-sm text-content-muted">
+                        {p.parts.join(" · ")}
+                    </span>
+                )}
             </li>
         ))}
     </ol>
@@ -91,11 +96,15 @@ const Steps = ({
 const JourneyPlot = ({
     points,
     joined,
+    brief = false,
 }: {
     points: JourneyPoint[];
     /** Who the shares are of. */
     joined: number;
+    /** The line and no more, for the overview. */
+    brief?: boolean;
 }) => {
+    const height = brief ? HEIGHT.brief : HEIGHT.full;
     const count = points.length;
     const cursor = usePlotCursor<HTMLDivElement>(count);
     const [focused, setFocused] = useState(false);
@@ -103,13 +112,13 @@ const JourneyPlot = ({
     // Each point sits in the middle of its column, over its name.
     const x = (i: number) => ((i + 0.5) / count) * 100;
     const y = (passed: number) =>
-        HEIGHT - (joined > 0 ? passed / joined : 0) * (HEIGHT - TOP);
+        height - (joined > 0 ? passed / joined : 0) * (height - TOP);
     const at = points[cursor.index]!;
     const line = points.map((p, i) => `${x(i)},${y(p.passed)}`).join(" L");
 
     return (
         <>
-            <Steps points={points} joined={joined} />
+            <Steps points={points} joined={joined} brief={brief} />
             <div
                 ref={cursor.ref}
                 {...sliderProps(
@@ -126,15 +135,15 @@ const JourneyPlot = ({
                 }}
                 className="cursor-crosshair rounded-xs focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-brand max-sm:hidden"
             >
-                <div className="relative" style={{ height: HEIGHT }}>
+                <div className="relative" style={{ height }}>
                     <svg
-                        viewBox={`0 0 100 ${HEIGHT}`}
+                        viewBox={`0 0 100 ${height}`}
                         preserveAspectRatio="none"
                         aria-hidden
                         className="absolute inset-0 size-full"
                     >
                         <path
-                            d={`M${x(0)},${HEIGHT} L${line} L${x(count - 1)},${HEIGHT} Z`}
+                            d={`M${x(0)},${height} L${line} L${x(count - 1)},${height} Z`}
                             fill="var(--color-brand)"
                             fillOpacity={0.1}
                         />
@@ -150,8 +159,8 @@ const JourneyPlot = ({
                         <line
                             x1={0}
                             x2={100}
-                            y1={HEIGHT - 0.5}
-                            y2={HEIGHT - 0.5}
+                            y1={height - 0.5}
+                            y2={height - 0.5}
                             stroke="var(--color-subtle)"
                             vectorEffect="non-scaling-stroke"
                         />
@@ -188,7 +197,7 @@ const JourneyPlot = ({
                             <Tip
                                 point={at}
                                 joined={joined}
-                                above={y(at.passed) > HEIGHT * 0.6}
+                                above={y(at.passed) > height * 0.6}
                                 side={
                                     cursor.index === 0
                                         ? "start"

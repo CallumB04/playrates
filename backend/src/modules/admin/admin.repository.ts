@@ -215,6 +215,8 @@ export interface AdminRepository {
   ): Promise<ClientErrorRowWithUser[]>;
 
   listAnnouncements(): Promise<AnnouncementCardRow[]>;
+  /** The newest one not taken back. */
+  latestAnnouncement(): Promise<AnnouncementCardRow | null>;
   findAnnouncement(id: number): Promise<AnnouncementCardRow | null>;
   createAnnouncement(
     input: AnnouncementInput,
@@ -681,6 +683,18 @@ export const createAdminRepository = (db: Db): AdminRepository => ({
       .limit(50);
     if (error) throw error;
     return (data ?? []) as AnnouncementCardRow[];
+  },
+
+  async latestAnnouncement() {
+    const { data, error } = await db
+      .from("announcement_cards")
+      .select("*")
+      .is("retracted_at", null)
+      .order("created_at", { ascending: false })
+      .limit(1)
+      .maybeSingle();
+    if (error) throw error;
+    return (data as AnnouncementCardRow | null) ?? null;
   },
 
   async findAnnouncement(id) {

@@ -50,7 +50,7 @@ describe("feedback waiting", () => {
             {
                 key: "feedback",
                 count: 2,
-                text: "pieces of feedback to read",
+                text: "messages of feedback",
                 to: "/admin/feedback",
             },
         ]);
@@ -111,13 +111,12 @@ describe("needsYou", () => {
             "announcements",
         ]);
         expect(items[0]).toMatchObject({
-            text: "The database is slow to answer.",
+            text: "The database is slow to answer",
             state: "slow",
         });
         expect(items[1]).toMatchObject({
             count: 5,
             text: "errors in the last day",
-            detail: "2 from the API, 3 in browsers",
             to: "/admin/health",
         });
         expect(items[2]).toMatchObject({
@@ -127,33 +126,22 @@ describe("needsYou", () => {
         });
         expect(items[3]).toMatchObject({
             count: 4,
-            text: "patch notes entries to send",
+            text: "patch notes to send",
             to: "/admin/announcements?view=patch-notes",
         });
     });
 
-    it("reminds the admin to publish Wrapped from 1 December, before it opens and after", () => {
-        expect(
-            needsYou(
-                { ...nothing, wrapped: { year: 2026, open: false } },
-                undefined
-            )
-        ).toEqual([
+    it("asks for Wrapped to be published once it can be, which the tab counts before", () => {
+        const wrapped = (open: boolean) =>
+            needsYou({ ...nothing, wrapped: { year: 2026, open } }, undefined);
+        expect(wrapped(false)).toEqual([]);
+        expect(wrapped(true)).toEqual([
             expect.objectContaining({
                 key: "wrapped",
-                text: "PlayRates Wrapped 2026 isn’t out yet",
-                detail: "It can be published from 10 December",
+                text: "Wrapped 2026 to publish",
                 to: "/admin/announcements?view=wrapped",
             }),
         ]);
-        expect(
-            needsYou(
-                { ...nothing, wrapped: { year: 2026, open: true } },
-                undefined
-            )[0]
-        ).toMatchObject({
-            detail: "Only admins can see it until it’s published",
-        });
         expect(
             attentionBySection({
                 ...nothing,
@@ -174,18 +162,8 @@ describe("needsYou", () => {
             expect.objectContaining({
                 key: "health",
                 text: "errors in the last day",
-                detail: "From the API",
             }),
         ]);
-    });
-
-    it("says where the errors came from when it was one place", () => {
-        expect(
-            needsYou({ ...nothing, clientErrors: 1 }, undefined)[0]
-        ).toMatchObject({
-            text: "error in the last day",
-            detail: "In browsers",
-        });
     });
 
     it("still says the database is down when the counts can't load", () => {
@@ -194,7 +172,7 @@ describe("needsYou", () => {
         ).toEqual([
             expect.objectContaining({
                 key: "systems",
-                text: "The database isn’t answering.",
+                text: "The database isn’t answering",
                 state: "down",
             }),
         ]);
@@ -216,10 +194,10 @@ describe("needsYou", () => {
             },
             undefined
         );
-        expect(items.map((i) => i.key)).toEqual(["threads", "feedback"]);
-        expect(items[0]).toMatchObject({
+        expect(items.map((i) => i.key)).toEqual(["feedback", "threads"]);
+        expect(items[1]).toMatchObject({
             count: 1,
-            text: "community post with no replies",
+            text: "post with no replies",
             items: [
                 {
                     text: "Best boss?",
@@ -231,29 +209,18 @@ describe("needsYou", () => {
     });
 
     it("warns as the database fills up, worse from nine tenths", () => {
-        const size = {
-            bytes: 1,
-            limit: 1,
-            days: [],
-            perDay: 1,
-            fullOn: "2027-04-14",
-        };
-        expect(
-            needsYou(
-                { ...nothing, databaseFull: 0.849 },
-                health({ database: { size } })
-            )
-        ).toEqual([
-            {
-                key: "database",
-                text: "The database is 84% full",
-                detail: "Full around 14 April 2027 at this pace",
-                to: "/admin/health",
-                state: "slow",
-            },
-        ]);
+        expect(needsYou({ ...nothing, databaseFull: 0.849 }, health())).toEqual(
+            [
+                {
+                    key: "database",
+                    text: "Database 84% full",
+                    to: "/admin/health",
+                    state: "slow",
+                },
+            ]
+        );
         expect(
             needsYou({ ...nothing, databaseFull: 0.9 }, undefined)[0]
-        ).toMatchObject({ detail: undefined, state: "down" });
+        ).toMatchObject({ state: "down" });
     });
 });

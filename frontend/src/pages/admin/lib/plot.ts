@@ -59,10 +59,10 @@ export const changeWords = (
     };
 };
 
-/** "+3 in 30 days", or "none in 30 days" rather than a plus on a zero. */
+/** "+3 in 30 days", or "None in 30 days" rather than a plus on a zero. */
 export const addedIn = (count: number, range: string): string =>
     count === 0
-        ? `none in ${range}`
+        ? `None in ${range}`
         : `+${count.toLocaleString("en-GB")} in ${range}`;
 
 export const plural = (count: number, one: string, many = `${one}s`): string =>

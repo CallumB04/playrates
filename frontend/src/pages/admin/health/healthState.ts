@@ -28,11 +28,12 @@ export const systemStates = (h: AdminHealth) => {
     return { api: "up" as SystemState, database, igdb, errors };
 };
 
-/** The one sentence the page leads with: all well, or the worst of it. */
+/** The one sentence the page leads with: all well, or the worst of it. Its
+ *  short form is for the overview, where it has a line to itself. */
 export const headline = (
     states: ReturnType<typeof systemStates>,
     failed = 0
-): { text: string; state: SystemState } => {
+): { text: string; short?: string; state: SystemState } => {
     if (states.database === "down")
         return { text: "The database isn’t answering.", state: "down" };
     if (states.errors === "down")
@@ -40,11 +41,13 @@ export const headline = (
     if (states.igdb === "down")
         return {
             text: "IGDB isn’t set up, so no new games can arrive.",
+            short: "IGDB isn’t set up",
             state: "down",
         };
     if (states.igdb === "slow")
         return {
             text: "IGDB is failing, so search is using the catalogue alone.",
+            short: "IGDB is failing",
             state: "slow",
         };
     if (states.database === "slow")

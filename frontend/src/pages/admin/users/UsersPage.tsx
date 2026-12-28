@@ -16,9 +16,13 @@ import { usePagination } from "../../../hooks/usePagination";
 import { useDebouncedValue } from "../../../hooks/useDebouncedValue";
 import { useAdminUsers } from "../../../hooks/queries/useAdmin";
 import { cn } from "../../../lib/cn";
-import { formatCount, formatDate, relativeTime } from "../../../lib/format";
+import {
+    formatCount,
+    formatDate,
+    plural,
+    relativeTime,
+} from "../../../lib/format";
 import AdminPageHeader from "../components/AdminPageHeader";
-import { AIM_LABELS } from "../lib/aims";
 import { JOIN_STEP_NOW } from "../lib/welcomePath";
 import UserModal from "./UserModal";
 
@@ -44,34 +48,21 @@ const COUNTS = [
 /* One grid for the header and every row, so the figures stand in columns
    without a table's chrome. Below sm the figures fold into a sentence. */
 const GRID =
-    "sm:grid sm:grid-cols-[minmax(0,1fr)_10.5rem_6.5rem_repeat(5,3.75rem)] sm:items-center sm:gap-x-3";
+    "sm:grid sm:grid-cols-[minmax(0,1fr)_8.5rem_6.5rem_repeat(4,3.75rem)_5rem] sm:items-center sm:gap-x-3";
 
-/** What they came for, and whether they finished or the step they're at. */
-const Onboarding = ({
-    user: { step, aim },
-    className,
-}: {
-    user: AdminUserSummary;
-    className?: string;
-}) =>
+/** Finished, or the step they're at. The route they chose is in their own
+ *  popup. */
+const Onboarding = ({ step }: Pick<AdminUserSummary, "step">) =>
     step && (
-        <span className={className}>
-            {aim && (
-                <span className="block truncate text-content">
-                    {AIM_LABELS[aim]}
-                </span>
+        <span
+            className={cn(
+                "block truncate",
+                step === "done"
+                    ? "text-content-muted"
+                    : "font-medium text-brand-text"
             )}
-            <span
-                className={cn(
-                    "block truncate",
-                    aim && "text-label-sm",
-                    step === "done"
-                        ? "text-content-muted"
-                        : "font-medium text-brand-text"
-                )}
-            >
-                {step === "done" ? "Finished" : JOIN_STEP_NOW[step]}
-            </span>
+        >
+            {JOIN_STEP_NOW[step]}
         </span>
     );
 
@@ -122,34 +113,31 @@ const Row = ({
                         <span className="font-mono">
                             {formatCount(user.logCount)}
                         </span>{" "}
-                        logs ·{" "}
+                        {plural(user.logCount, "log")} ·{" "}
                         <span className="font-mono">
                             {formatCount(user.activeDayCount)}
                         </span>{" "}
-                        days active
+                        {plural(user.activeDayCount, "day")} active
                     </span>
-                    {(user.aim || user.step !== "done") && (
-                        <Onboarding
-                            user={user}
-                            className="block text-label-sm sm:hidden"
-                        />
-                    )}
                 </span>
             </span>
 
             <span className="hidden min-w-0 text-body-sm sm:block">
-                <Onboarding user={user} />
+                <Onboarding step={user.step} />
             </span>
 
             <span
                 className={cn(
-                    "shrink-0 text-label-sm sm:text-body-sm",
+                    "shrink-0 text-right text-label-sm sm:text-left sm:text-body-sm",
                     user.online
                         ? "text-success"
                         : "text-content-muted sm:text-content-secondary"
                 )}
             >
                 {user.online ? "Here now" : relativeTime(user.lastSeenAt)}
+                <span className="mt-0.5 block sm:hidden">
+                    <Onboarding step={user.step} />
+                </span>
             </span>
 
             {COUNTS.map((c) => (

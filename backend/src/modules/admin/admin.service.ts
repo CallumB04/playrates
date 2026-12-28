@@ -16,6 +16,7 @@ import type {
   AdminActivityScope,
   AdminAttention,
   AdminGameEventsQuery,
+  AdminGlance,
   AdminDatabaseTable,
   AdminHealth,
   AdminImportResult,
@@ -37,6 +38,7 @@ import type { GamesProvider } from "../../providers/games/GamesProvider.js";
 import type { GamesRepository } from "../games/games.repository.js";
 import type { GamesService } from "../games/games.service.js";
 import type { NotificationsRepository } from "../notifications/notifications.repository.js";
+import type { WrappedRepository } from "../wrapped/wrapped.repository.js";
 import type { AdminRepository } from "./admin.repository.js";
 import type { FeedbackRepository } from "../feedback/feedback.repository.js";
 import type { EmailService, NewsContent } from "../email/email.service.js";
@@ -111,8 +113,10 @@ export const createAdminService = (deps: {
     | "sendNewsTest"
     | "newsRecipientCount"
     | "stats"
+    | "lastDay"
     | "messages"
   >;
+  wrapped: Pick<WrappedRepository, "openedOwn">;
   /** The admin's own address, for a test when the token didn't carry it. */
   emailOf: (userId: string) => Promise<string | null>;
   logger: Pick<Logger, "error">;
@@ -559,6 +563,38 @@ export const createAdminService = (deps: {
         indexBytes: Number(t.index_bytes),
         rows: Number(t.row_count),
       }));
+    },
+
+    async glance(): Promise<AdminGlance> {
+      const at = now();
+      const season = wrappedSeasonAt(at);
+      const [sent, latest, publishedAt, opened] = await Promise.all([
+        emails.lastDay(at),
+        repo.latestAnnouncement(),
+        season === null
+          ? null
+          : repo.getSetting<string>(wrappedPublishedKey(season)),
+        season === null ? [] : deps.wrapped.openedOwn(season),
+      ]);
+      const announcement = latest && toAnnouncement(latest);
+      return {
+        emails: sent,
+        announcement: announcement && {
+          title: announcement.title,
+          createdAt: announcement.createdAt,
+          recipientCount: announcement.recipientCount,
+          readCount: announcement.readCount,
+        },
+        wrapped:
+          season === null
+            ? null
+            : {
+                year: season,
+                open: wrappedYearAt(at) === season,
+                published: publishedAt !== null,
+                opened: opened.length,
+              },
+      };
     },
 
     async attention(): Promise<AdminAttention> {

@@ -28,29 +28,28 @@ const STEP_LABELS: Record<WelcomeEvent["step"], string> = {
     finish: "The finish",
 };
 
-/** Where someone who hasn't finished is now, for the list of people. */
-export const JOIN_STEP_NOW: Record<
-    Exclude<JoinStep, "done"> | OnboardingStep,
-    string
-> = {
-    joined: "Email not confirmed",
-    confirmed: "No username yet",
+/** Where someone is on their way in, in a line, by the names the journey's
+ *  graph has for the steps. */
+export const JOIN_STEP_NOW: Record<JoinStep | OnboardingStep, string> = {
+    joined: "At email",
+    confirmed: "At username",
     username: "Not started",
-    you: "Name and picture",
-    privacy: "Privacy",
-    games: "Picking games",
-    rate: "Rating games",
-    tour: "How it works",
-    question: "Hasn’t answered",
-    played: "Picking games",
-    played_rate: "Rating games",
-    backlog: "Adding a backlog",
-    spin: "Spinning the picker",
-    genres: "Picking genres",
-    wishlist: "Adding a wishlist",
-    look: "Making it theirs",
-    visibility: "Privacy",
-    finish: "Finished",
+    you: "At profile",
+    privacy: "At privacy",
+    games: "At games",
+    rate: "At ratings",
+    tour: "At the tour",
+    done: "Finished",
+    question: "At the question",
+    played: "At games",
+    played_rate: "At ratings",
+    backlog: "At backlog",
+    spin: "At the spin",
+    genres: "At genres",
+    wishlist: "At wishlist",
+    look: "At make it yours",
+    visibility: "At privacy",
+    finish: "At the finish",
 };
 
 export interface PathLine {

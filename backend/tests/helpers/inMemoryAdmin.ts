@@ -554,6 +554,11 @@ export const createInMemoryAdmin = (state: InMemoryState): AdminRepository => {
       return state.announcements.map((a) => card(a.id)!).reverse();
     },
 
+    async latestAnnouncement() {
+      const latest = state.announcements.filter((a) => !a.retracted_at).at(-1);
+      return latest ? card(latest.id) : null;
+    },
+
     async findAnnouncement(id) {
       return card(id);
     },

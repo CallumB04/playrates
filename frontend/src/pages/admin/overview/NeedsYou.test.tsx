@@ -53,7 +53,7 @@ describe("NeedsYou", () => {
             screen.getByRole("link", { name: /1\s*error in the last day/ })
         ).toHaveAttribute("href", "/admin/health");
         expect(
-            screen.getByRole("link", { name: /patch notes entry to send/ })
+            screen.getByRole("link", { name: /patch notes to send/ })
         ).toHaveAttribute("href", "/admin/announcements?view=patch-notes");
     });
 
@@ -62,7 +62,7 @@ describe("NeedsYou", () => {
 
         await user.click(
             await screen.findByRole("button", {
-                name: "Nothing needs you. Everything is answering.",
+                name: "Nothing needs you",
             })
         );
         expect(onHealth).toHaveBeenCalled();
@@ -81,11 +81,11 @@ describe("NeedsYou", () => {
                 },
             ],
         });
-        const row = await screen.findByRole("button", {
-            name: /5\s*community posts with no replies/,
+        const line = await screen.findByRole("button", {
+            name: /5\s*posts with no replies/,
         });
         expect(screen.queryByText("Best co-op?")).not.toBeInTheDocument();
-        await user.click(row);
+        await user.click(line);
         expect(
             screen.getByRole("link", { name: /Best co-op/ })
         ).toHaveAttribute("href", "/community/thread/3");

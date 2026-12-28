@@ -1,46 +1,47 @@
 import { useState } from "react";
-import {
-    ONBOARDING_AIMS,
-    type AdminOnboarding,
-    type OnboardingAim,
-} from "@playrates/shared";
+import type { AdminOnboarding, OnboardingAim } from "@playrates/shared";
 import { cardClass } from "../../../components/ui/cardClass";
 import Dropdown from "../../../components/ui/Dropdown";
 import { EmptyNote } from "../../../components/ui/EmptyPlate";
 import SegmentedChoice from "../../../components/ui/SegmentedChoice";
 import SectionHeader from "../components/SectionHeader";
-import { ANSWER_LABELS } from "../lib/aims";
+import { roughTime } from "../lib/adminFormat";
+import { aimsIn, ANSWER_LABELS } from "../lib/aims";
 import { onboardingPoints } from "../lib/journeyPoints";
 import JourneyPlot from "./JourneyPlot";
 
 type Route = "everyone" | OnboardingAim;
 
-const ROUTES = (["everyone", ...ONBOARDING_AIMS] as const).map((value) => ({
-    value,
-    label: ANSWER_LABELS[value],
-}));
-
 /** Where people stop: everyone, through the stages all routes share, or the
  *  people who took one route, through its own. */
 const Journey = ({ data }: { data: AdminOnboarding }) => {
-    const [route, setRoute] = useState<Route>("everyone");
+    const [picked, setRoute] = useState<Route>("everyone");
+    const routes = (["everyone", ...aimsIn(data.results)] as const).map(
+        (value) => ({ value, label: ANSWER_LABELS[value] })
+    );
+    // The one picked can go with a change of period.
+    const route = routes.some((r) => r.value === picked) ? picked : "everyone";
     const steps = data.journeys[route];
     const joined = data.results.find((r) => r.answer === route)?.joined ?? 0;
     return (
         <section>
             <SectionHeader
                 title="The journey"
+                note={
+                    data.typicalSeconds !== null &&
+                    `${roughTime(data.typicalSeconds)} to finish, usually`
+                }
                 trailing={
                     <>
                         <SegmentedChoice
                             label="Route"
                             value={route}
                             onChange={setRoute}
-                            segments={ROUTES}
+                            segments={routes}
                             className="max-lg:hidden"
                         />
                         <Dropdown
-                            options={ROUTES}
+                            options={routes}
                             value={route}
                             onChange={(value) => setRoute(value as Route)}
                             aria-label="Route"

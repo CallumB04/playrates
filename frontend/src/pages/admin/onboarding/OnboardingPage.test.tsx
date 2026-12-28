@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { screen, within } from "@testing-library/react";
+import { cleanup, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
 import type { AdminOnboarding, AdminOnboardingResult } from "@playrates/shared";
@@ -77,6 +77,10 @@ describe("OnboardingPage", () => {
         expect(none.getByText("people").parentElement).toHaveTextContent(
             "4 people"
         );
+        expect(choices.queryByText("RPG")).toBeNull();
+        await userEvent.click(
+            choices.getByRole("button", { name: "Genres picked" })
+        );
         expect(choices.getByText("RPG")).toBeInTheDocument();
     });
 
@@ -121,10 +125,29 @@ describe("OnboardingPage", () => {
 
     it("counts who started an import and never finished as giving up", async () => {
         render(onboarding());
+        await userEvent.click(
+            await screen.findByRole("button", { name: "Imports and devices" })
+        );
         expect(
-            await screen.findByRole("row", { name: "Steam 5 3 2" })
+            screen.getByRole("row", { name: "Steam 5 3 2" })
         ).toBeInTheDocument();
-        expect(screen.getByText("4 min")).toBeInTheDocument();
+        expect(
+            screen.getByText("4 min to finish, usually")
+        ).toBeInTheDocument();
+    });
+
+    it("has Just looking around only where someone in the period said it", async () => {
+        const base = onboarding();
+        render(base);
+        await section("What they choose");
+        expect(screen.queryByText("Just looking around")).toBeNull();
+        cleanup();
+        render({ ...base, results: [...base.results, result("around", 1)] });
+        await section("What they choose");
+        // The choices, the journey's routes and the results.
+        expect(
+            screen.getAllByText("Just looking around").length
+        ).toBeGreaterThanOrEqual(3);
     });
 
     it("says it starts with the next person, before anyone has had it", async () => {

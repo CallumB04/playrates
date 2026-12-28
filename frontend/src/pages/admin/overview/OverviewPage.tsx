@@ -1,37 +1,32 @@
 import { useState } from "react";
-import type {
-    AdminOverview,
-    AdminRange,
-    AdminSeriesPoint,
-} from "@playrates/shared";
-import SegmentedChoice from "../../../components/ui/SegmentedChoice";
+import type { AdminRange } from "@playrates/shared";
 import EmptyPlate from "../../../components/ui/EmptyPlate";
 import ShowMoreToggle from "../../../components/ui/ShowMoreToggle";
 import { Skeleton, TextSkeleton } from "../../../components/ui/Skeleton";
 import GameCover from "../../../components/game/GameCover";
 import ProfilePicture from "../../../components/ProfilePicture";
 import { cn } from "../../../lib/cn";
-import { BREAKPOINT, useMediaQuery } from "../../../hooks/useMediaQuery";
 import { formatCount } from "../../../lib/format";
 import {
     useAdminMetric,
     useAdminOverview,
 } from "../../../hooks/queries/useAdmin";
 import AdminPageHeader from "../components/AdminPageHeader";
-import BarPlot from "../components/BarPlot";
-import LinePlot from "../components/LinePlot";
+import PeriodChoice from "../components/PeriodChoice";
 import SectionHeader from "../components/SectionHeader";
-import { bucketLabel, RANGE_CHOICES, RANGE_LABELS } from "../lib/adminFormat";
-import { addedIn, runningTotal } from "../lib/plot";
-import { Change } from "./Change";
+import { RANGE_LABELS } from "../lib/adminFormat";
+import { useAdminRange } from "../lib/useAdminRange";
+import Glance from "./Glance";
 import InsightCard from "./InsightCard";
+import KeyFigures from "./KeyFigures";
 import NeedsYou from "./NeedsYou";
-import Staying from "./Staying";
+import OnboardingCard from "./OnboardingCard";
 import { LogsPopup, RepliesPopup, ReviewsPopup } from "./popups/ActivityPopups";
 import {
     HealthPopup,
     MostActivePopup,
     MostLoggedPopup,
+    StayingPopup,
 } from "./popups/OtherPopups";
 import {
     ActiveUsersPopup,
@@ -46,189 +41,10 @@ type Open =
     | "logs"
     | "reviews"
     | "replies"
+    | "staying"
     | "mostActive"
     | "mostLogged"
     | "health";
-
-const axisOf = (data: AdminOverview) => ({
-    start: data.series[0] ? bucketLabel(data.series[0].bucket, "day") : "",
-    end: data.bucket === "week" ? "this week" : "today",
-});
-
-/** A card's chart: the same drawing as its popup's, only smaller and still. */
-const Bars = ({
-    data,
-    pick,
-    fill,
-    height,
-    label,
-    empty,
-}: {
-    data: AdminOverview;
-    pick: (p: AdminSeriesPoint) => number;
-    fill: string;
-    height: number;
-    label: string;
-    empty: string;
-}) => (
-    <BarPlot
-        still
-        empty={empty}
-        bars={data.series.map((p) => ({
-            key: p.bucket,
-            segments: [{ key: "v", value: pick(p), className: fill }],
-        }))}
-        label={label}
-        describe={() => label}
-        height={height}
-        axis={axisOf(data)}
-    />
-);
-
-const KeyRow = ({
-    data,
-    open,
-}: {
-    data: AdminOverview;
-    open: (o: Open) => void;
-}) => {
-    // Beside its figure on a phone, the chart is short; stacked, tall.
-    const keyHeight = useMediaQuery(BREAKPOINT.lg) ? 120 : 64;
-    const range = RANGE_LABELS[data.range];
-    const { totals, period, series } = data;
-    const accounts = runningTotal(
-        totals.users,
-        series.map((p) => p.signups)
-    );
-    return (
-        <div className="grid gap-4 lg:grid-cols-3">
-            <InsightCard
-                size="key"
-                label="Total users"
-                value={formatCount(totals.users)}
-                note={addedIn(period.signups.current, range)}
-                onOpen={() => open("total")}
-            >
-                <LinePlot
-                    still
-                    series={[
-                        {
-                            key: "accounts",
-                            label: "Accounts",
-                            values: accounts,
-                            color: "var(--color-brand)",
-                        },
-                    ]}
-                    label={`Accounts in total over ${range}`}
-                    describe={() => ""}
-                    height={keyHeight}
-                    axis={axisOf(data)}
-                />
-            </InsightCard>
-            <InsightCard
-                size="key"
-                label="Active users · last 7 days"
-                value={formatCount(totals.wau)}
-                note={<Change figure={data.activeWeek} previous="week" />}
-                onOpen={() => open("active")}
-            >
-                <LinePlot
-                    still
-                    series={[
-                        {
-                            key: "week",
-                            label: "People",
-                            // The seven days to each day, so the line ends
-                            // on the figure above it.
-                            values: series.map((p) =>
-                                data.bucket === "week" ? p.active : p.activeWeek
-                            ),
-                            color: "var(--color-chart-2)",
-                        },
-                    ]}
-                    label={`People who used PlayRates in the 7 days to each ${data.bucket}, over ${range}`}
-                    describe={() => ""}
-                    height={keyHeight}
-                    axis={axisOf(data)}
-                />
-            </InsightCard>
-            <InsightCard
-                size="key"
-                label={`New sign-ups · last ${range}`}
-                value={formatCount(period.signups.current)}
-                note={<Change figure={period.signups} previous={range} />}
-                onOpen={() => open("signups")}
-            >
-                <Bars
-                    data={data}
-                    pick={(p) => p.signups}
-                    fill="bg-chart-4"
-                    height={keyHeight}
-                    label={`New accounts each ${data.bucket}, over ${range}`}
-                    empty="Nobody joined in this time"
-                />
-            </InsightCard>
-        </div>
-    );
-};
-
-const ActivityRow = ({
-    data,
-    open,
-}: {
-    data: AdminOverview;
-    open: (o: Open) => void;
-}) => {
-    const range = RANGE_LABELS[data.range];
-    const items = [
-        {
-            key: "logs" as const,
-            label: "Games logged",
-            empty: "No games logged in this time",
-            figure: data.period.logs,
-            pick: (p: AdminSeriesPoint) => p.logs,
-            fill: "bg-chart-1",
-        },
-        {
-            key: "reviews" as const,
-            label: "Reviews written",
-            empty: "No reviews in this time",
-            figure: data.period.reviews,
-            pick: (p: AdminSeriesPoint) => p.reviews,
-            fill: "bg-chart-2",
-        },
-        {
-            key: "replies" as const,
-            label: "Community replies",
-            empty: "No replies in this time",
-            figure: data.period.messages,
-            pick: (p: AdminSeriesPoint) => p.messages,
-            fill: "bg-chart-3",
-        },
-    ];
-    return (
-        <div className="grid gap-4 lg:grid-cols-3">
-            {items.map((item) => (
-                <InsightCard
-                    key={item.key}
-                    label={`${item.label} · last ${range}`}
-                    value={formatCount(item.figure.current)}
-                    note={<Change figure={item.figure} previous={range} />}
-                    onOpen={() => open(item.key)}
-                >
-                    <Bars
-                        data={data}
-                        pick={item.pick}
-                        fill={item.fill}
-                        height={48}
-                        label={`${item.label} each ${data.bucket}`}
-                        empty={item.empty}
-                    />
-                </InsightCard>
-            ))}
-        </div>
-    );
-};
 
 /** A ranked row inside a card: plain, since the card itself is the button. */
 const Ranked = ({
@@ -361,24 +177,20 @@ const Loading = () => (
     <div className="flex flex-col gap-4" aria-busy="true">
         <div className="grid gap-4 lg:grid-cols-3">
             {[0, 1, 2].map((i) => (
-                <Skeleton key={i} className="h-60 rounded-lg" />
+                <Skeleton key={i} className="h-38 rounded-lg" />
             ))}
         </div>
-        <div className="grid gap-4 lg:grid-cols-3">
-            {[0, 1, 2].map((i) => (
-                <Skeleton key={i} className="h-40 rounded-lg" />
-            ))}
-        </div>
+        <Skeleton className="h-60 rounded-lg" />
     </div>
 );
 
 /**
- * What needs the admin comes first, then the three figures that say how
- * PlayRates is doing and what people did. The rest waits behind More
- * numbers, and every card opens into the same data at full size.
+ * One look each morning: what needs the admin, who's here and who's new,
+ * how far new people get, then the best figure from each of the other views.
+ * What the first screen doesn't hold is behind a card.
  */
 const OverviewPage = () => {
-    const [range, setRange] = useState<AdminRange>("30d");
+    const [range, setRange] = useAdminRange();
     const [open, setOpen] = useState<Open | null>(null);
     const [more, setMore] = useState(false);
     const { data, isPending, isError, isPlaceholderData } =
@@ -389,20 +201,16 @@ const OverviewPage = () => {
         <>
             <AdminPageHeader title="Overview" />
 
-            <div className="flex flex-col gap-10">
+            <div className="flex flex-col gap-7">
                 <NeedsYou onHealth={() => setOpen("health")} />
 
                 <section aria-labelledby="how-its-going">
                     <SectionHeader
                         id="how-its-going"
                         title="How it’s going"
+                        className="mb-3 items-center max-sm:gap-y-3"
                         trailing={
-                            <SegmentedChoice
-                                label="Period"
-                                value={range}
-                                onChange={setRange}
-                                segments={RANGE_CHOICES}
-                            />
+                            <PeriodChoice value={range} onChange={setRange} />
                         }
                     />
                     {isError ? (
@@ -419,20 +227,16 @@ const OverviewPage = () => {
                                 isPlaceholderData && "opacity-60"
                             )}
                         >
-                            <KeyRow data={data} open={setOpen} />
-                            <ActivityRow data={data} open={setOpen} />
+                            <KeyFigures data={data} open={setOpen} />
+                            <OnboardingCard range={range} />
+                            <Glance data={data} open={setOpen} />
                             <ShowMoreToggle
                                 open={more}
                                 onToggle={() => setMore((was) => !was)}
-                                moreLabel="More numbers"
+                                moreLabel="Most active people and games"
                                 className="self-start"
                             />
-                            {more && (
-                                <div className="flex flex-col gap-10 pt-2">
-                                    <Leaders range={range} open={setOpen} />
-                                    <Staying range={range} />
-                                </div>
-                            )}
+                            {more && <Leaders range={range} open={setOpen} />}
                         </div>
                     )}
                 </section>
@@ -455,6 +259,9 @@ const OverviewPage = () => {
             )}
             {data && open === "replies" && (
                 <RepliesPopup data={data} onClose={close} />
+            )}
+            {open === "staying" && (
+                <StayingPopup range={range} onClose={close} />
             )}
             {open === "mostActive" && (
                 <MostActivePopup range={range} onClose={close} />

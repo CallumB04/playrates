@@ -8,6 +8,15 @@ export const AIM_LABELS: Record<OnboardingAim, string> = {
     around: "Just looking around",
 };
 
+/** The answers to show for a period. Just looking around stopped being one
+ *  in v1.2.2, so it's there only where someone gave it. */
+export const aimsIn = (results: AdminOnboardingResult[]): OnboardingAim[] =>
+    (Object.keys(AIM_LABELS) as OnboardingAim[]).filter(
+        (aim) =>
+            aim !== "around" ||
+            results.some((r) => r.answer === aim && r.joined > 0)
+    );
+
 export const ANSWER_LABELS: Record<AdminOnboardingResult["answer"], string> = {
     everyone: "Everyone",
     ...AIM_LABELS,

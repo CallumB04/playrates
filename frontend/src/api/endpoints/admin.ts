@@ -14,6 +14,7 @@ import type {
     EmailMessageGroup,
     AdminGameSummary,
     AdminDatabaseTable,
+    AdminGlance,
     AdminHealth,
     AdminImportResult,
     AdminMetric,
@@ -264,6 +265,9 @@ export const publishWrapped = async (): Promise<AdminWrapped> =>
 
 export const fetchAdminAttention = async (): Promise<AdminAttention> =>
     (await api.get<AdminAttention>("/admin/attention")).data;
+
+export const fetchAdminGlance = async (): Promise<AdminGlance> =>
+    (await api.get<AdminGlance>("/admin/glance")).data;
 
 export const fetchAdminHealth = async (): Promise<AdminHealth> =>
     (await api.get<AdminHealth>("/admin/health")).data;

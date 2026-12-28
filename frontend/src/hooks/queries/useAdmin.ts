@@ -25,6 +25,7 @@ import {
     publishWrapped,
     fetchAdminGameEvents,
     fetchAdminEmailMessages,
+    fetchAdminGlance,
     fetchAdminHealth,
     fetchAdminMetric,
     fetchAdminOverview,
@@ -389,12 +390,21 @@ export const useAdminAttention = () =>
         refetchInterval: 60_000,
     });
 
+export const useAdminGlance = () =>
+    useQuery({
+        queryKey: queryKeys.admin.glance,
+        queryFn: fetchAdminGlance,
+        // Sending something changes it from another page.
+        staleTime: 0,
+    });
+
 export const useAdminHealth = () =>
     useQuery({
         queryKey: queryKeys.admin.health,
         queryFn: fetchAdminHealth,
-        // a status page should not show a minute-old "up"
-        staleTime: 0,
+        // a status page should not show a minute-old "up"; the few seconds
+        // are so two parts of one page ask once
+        staleTime: 10_000,
         refetchInterval: 60_000,
     });
 

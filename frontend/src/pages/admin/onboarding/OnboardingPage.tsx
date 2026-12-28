@@ -1,18 +1,44 @@
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import type { AdminOnboarding, AdminRange } from "@playrates/shared";
-import SegmentedChoice from "../../../components/ui/SegmentedChoice";
 import { EmptyNote } from "../../../components/ui/EmptyPlate";
 import ShowMoreToggle from "../../../components/ui/ShowMoreToggle";
 import { Skeleton } from "../../../components/ui/Skeleton";
 import { useAdminOnboarding } from "../../../hooks/queries/useAdmin";
 import { cn } from "../../../lib/cn";
 import AdminPageHeader from "../components/AdminPageHeader";
-import { RANGE_CHOICES, RANGE_LABELS } from "../lib/adminFormat";
+import PeriodChoice from "../components/PeriodChoice";
+import { RANGE_LABELS } from "../lib/adminFormat";
+import { useAdminRange } from "../lib/useAdminRange";
 import Around from "./Around";
 import Choices from "./Choices";
 import Joining from "./Joining";
 import Journey from "./Journey";
 import Results from "./Results";
+
+const joinedIn = (data: AdminOnboarding) =>
+    data.results.find((r) => r.answer === "everyone")?.joined ?? 0;
+
+/** What's looked at once in a while: a line until it's opened. */
+const Folded = ({
+    label,
+    children,
+}: {
+    label: string;
+    children: ReactNode;
+}) => {
+    const [open, setOpen] = useState(false);
+    return (
+        <div className="flex flex-col gap-4">
+            <ShowMoreToggle
+                open={open}
+                onToggle={() => setOpen((was) => !was)}
+                moreLabel={label}
+                className="self-start"
+            />
+            {open && children}
+        </div>
+    );
+};
 
 const Figures = ({
     data,
@@ -21,8 +47,8 @@ const Figures = ({
     data: AdminOnboarding;
     range: AdminRange;
 }) => {
-    const everyone = data.results.find((r) => r.answer === "everyone");
-    if (!everyone?.joined) {
+    const joined = joinedIn(data);
+    if (joined === 0) {
         return (
             <EmptyNote>
                 {data.since
@@ -33,10 +59,9 @@ const Figures = ({
     }
     return (
         <>
-            <Choices data={data} joined={everyone.joined} />
+            <Choices data={data} joined={joined} />
             <Journey data={data} />
             <Results results={data.results} />
-            <Around data={data} finished={everyone.finished} />
         </>
     );
 };
@@ -44,22 +69,14 @@ const Figures = ({
 /** What new members come for, how far each route takes them, and whether
  *  it worked. One person's way through is on Users. */
 const OnboardingPage = () => {
-    const [range, setRange] = useState<AdminRange>("30d");
-    const [old, setOld] = useState(false);
+    const [range, setRange] = useAdminRange();
     const { data, isPending, isPlaceholderData } = useAdminOnboarding(range);
 
     return (
         <>
             <AdminPageHeader
                 title="Onboarding"
-                actions={
-                    <SegmentedChoice
-                        label="Period"
-                        value={range}
-                        onChange={setRange}
-                        segments={RANGE_CHOICES}
-                    />
-                }
+                actions={<PeriodChoice value={range} onChange={setRange} />}
             />
             <div
                 className={cn(
@@ -77,13 +94,16 @@ const OnboardingPage = () => {
                 ) : (
                     <Figures data={data} range={range} />
                 )}
-                <ShowMoreToggle
-                    open={old}
-                    onToggle={() => setOld((was) => !was)}
-                    moreLabel="The old welcome"
-                    className="self-start"
-                />
-                {old && <Joining range={range} />}
+                <div className="flex flex-col gap-4">
+                    {data && joinedIn(data) > 0 && (
+                        <Folded label="Imports and devices">
+                            <Around data={data} />
+                        </Folded>
+                    )}
+                    <Folded label="The old welcome">
+                        <Joining range={range} />
+                    </Folded>
+                </div>
             </div>
         </>
     );

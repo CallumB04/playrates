@@ -350,6 +350,10 @@ export const createAdminRouter = ({
     res.json(await service.cohorts());
   });
 
+  router.get("/glance", async (_req, res) => {
+    res.json(await service.glance());
+  });
+
   router.get("/attention", async (_req, res) => {
     res.json(await service.attention());
   });

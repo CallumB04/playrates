@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { AdminOnboardingPath } from "@playrates/shared";
-import { pathLines } from "./welcomePath";
+import { JOIN_STEP_NOW, pathLines } from "./welcomePath";
 
 const at = (minute: number) =>
     new Date(Date.UTC(2026, 11, 25, 12, minute)).toISOString();
@@ -19,6 +19,12 @@ const path = (
     events: [],
     errors: [],
     ...over,
+});
+
+it("says where anyone is in one short line", () => {
+    expect(JOIN_STEP_NOW.done).toBe("Finished");
+    expect(JOIN_STEP_NOW.username).toBe("Not started");
+    expect(JOIN_STEP_NOW.visibility).toBe("At privacy");
 });
 
 describe("pathLines", () => {

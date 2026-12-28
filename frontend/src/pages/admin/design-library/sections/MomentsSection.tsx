@@ -33,7 +33,6 @@ const ROUTES = [
     { aim: "played", label: "Log games I’ve played" },
     { aim: "backlog", label: "Sort out my backlog" },
     { aim: "new", label: "Find something new" },
-    { aim: "around", label: "Just looking around" },
 ];
 
 /**

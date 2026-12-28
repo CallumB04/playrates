@@ -885,6 +885,26 @@ export interface AdminAttention {
   databaseFull?: number | null;
 }
 
+/** The overview's few figures from the views that have no other request
+ *  there: none of them moves with the period. */
+export interface AdminGlance {
+  /** PlayRates' own emails in the last 24 hours. */
+  emails: EmailStats["last24h"];
+  /** The newest announcement still standing. */
+  announcement: Pick<
+    Announcement,
+    "title" | "createdAt" | "recipientCount" | "readCount"
+  > | null;
+  /** The year's Wrapped, from 1 December until its window closes. */
+  wrapped: {
+    year: number;
+    open: boolean;
+    published: boolean;
+    /** How many have opened their own. */
+    opened: number;
+  } | null;
+}
+
 /** Of those a window has closed for, how many came back in it. */
 export interface AdminReturn {
   of: number;

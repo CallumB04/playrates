@@ -1,20 +1,20 @@
 import {
-    ONBOARDING_AIMS,
     ONBOARDING_GENRE_LABELS,
     type AdminOnboarding,
     type AdminOnboardingResult,
 } from "@playrates/shared";
+import { useState } from "react";
 import { cardClass } from "../../../components/ui/cardClass";
 import Progress from "../../../components/ui/Progress";
+import ShowMoreToggle from "../../../components/ui/ShowMoreToggle";
 import { cn } from "../../../lib/cn";
 import { formatCount, plural } from "../../../lib/format";
 import SectionHeader from "../components/SectionHeader";
 import { share } from "../lib/adminFormat";
-import { ANSWER_LABELS } from "../lib/aims";
+import { aimsIn, ANSWER_LABELS } from "../lib/aims";
 
 type Answer = Exclude<AdminOnboardingResult["answer"], "everyone">;
 
-const ANSWERS: Answer[] = [...ONBOARDING_AIMS, "none"];
 const FILLS: Record<Answer, string> = {
     played: "bg-chart-1",
     backlog: "bg-chart-2",
@@ -30,35 +30,29 @@ const Genres = ({
     genres: AdminOnboarding["genres"];
     people: number;
 }) => (
-    <div className="flex flex-col gap-3 border-t border-subtle pt-5">
-        <h3 className="text-label text-content-secondary">Genres picked</h3>
-        <ol className="grid gap-x-8 gap-y-3 sm:grid-cols-2 lg:grid-cols-4">
-            {genres.map(({ genre, people: picked }) => (
-                <li key={genre}>
-                    <span className="flex items-baseline justify-between gap-3 text-body-sm">
-                        <span className="font-medium text-content">
-                            {ONBOARDING_GENRE_LABELS[genre]}
-                        </span>
-                        <span className="font-mono text-content">
-                            {formatCount(picked)}
-                        </span>
+    <ol className="grid gap-x-8 gap-y-3 sm:grid-cols-2 lg:grid-cols-4">
+        {genres.map(({ genre, people: picked }) => (
+            <li key={genre}>
+                <span className="flex items-baseline justify-between gap-3 text-body-sm">
+                    <span className="font-medium text-content">
+                        {ONBOARDING_GENRE_LABELS[genre]}
                     </span>
+                    <span className="font-mono text-content">
+                        {formatCount(picked)}
+                    </span>
+                </span>
+                <span
+                    aria-hidden
+                    className="mt-1.5 block h-1.5 overflow-hidden rounded-full bg-surface-sunken"
+                >
                     <span
-                        aria-hidden
-                        className="mt-1.5 block h-1.5 overflow-hidden rounded-full bg-surface-sunken"
-                    >
-                        <span
-                            className={cn(
-                                "block h-full rounded-full",
-                                FILLS.new
-                            )}
-                            style={{ width: share(picked, people) }}
-                        />
-                    </span>
-                </li>
-            ))}
-        </ol>
-    </div>
+                        className={cn("block h-full rounded-full", FILLS.new)}
+                        style={{ width: share(picked, people) }}
+                    />
+                </span>
+            </li>
+        ))}
+    </ol>
 );
 
 /** What everyone who joined said brings them here: the answers, and no
@@ -70,6 +64,8 @@ const Choices = ({
     data: AdminOnboarding;
     joined: number;
 }) => {
+    const [showGenres, setShowGenres] = useState(false);
+    const answers: Answer[] = [...aimsIn(results), "none"];
     const count = (answer: Answer) =>
         results.find((r) => r.answer === answer)?.joined ?? 0;
     return (
@@ -86,14 +82,19 @@ const Choices = ({
                 <Progress
                     size="lg"
                     label="Share of each answer"
-                    segments={ANSWERS.map((a) => ({
+                    segments={answers.map((a) => ({
                         key: a,
                         value: count(a) / joined,
                         className: FILLS[a],
                     }))}
                 />
-                <dl className="grid gap-x-3 gap-y-3 lg:grid-cols-5">
-                    {ANSWERS.map((a) => (
+                <dl
+                    className={cn(
+                        "grid gap-x-3 gap-y-3",
+                        answers.length > 4 ? "lg:grid-cols-5" : "lg:grid-cols-4"
+                    )}
+                >
+                    {answers.map((a) => (
                         <div
                             key={a}
                             className="flex items-center justify-between gap-3 lg:flex-col lg:items-start lg:gap-2"
@@ -124,7 +125,17 @@ const Choices = ({
                     ))}
                 </dl>
                 {genres.length > 0 && (
-                    <Genres genres={genres} people={count("new")} />
+                    <div className="flex flex-col gap-4">
+                        <ShowMoreToggle
+                            open={showGenres}
+                            onToggle={() => setShowGenres((was) => !was)}
+                            moreLabel="Genres picked"
+                            className="self-start"
+                        />
+                        {showGenres && (
+                            <Genres genres={genres} people={count("new")} />
+                        )}
+                    </div>
                 )}
             </div>
         </section>

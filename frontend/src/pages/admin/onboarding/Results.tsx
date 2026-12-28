@@ -1,11 +1,11 @@
-import { ONBOARDING_AIMS, type AdminOnboardingResult } from "@playrates/shared";
+import type { AdminOnboardingResult } from "@playrates/shared";
 import { cardClass } from "../../../components/ui/cardClass";
 import { figureClass } from "../../../components/ui/figureClass";
 import { cn } from "../../../lib/cn";
 import { formatCount, formatCountOf } from "../../../lib/format";
 import SectionHeader from "../components/SectionHeader";
 import { share } from "../lib/adminFormat";
-import { ANSWER_LABELS } from "../lib/aims";
+import { aimsIn, ANSWER_LABELS } from "../lib/aims";
 
 const GRID =
     "sm:grid sm:grid-cols-[minmax(0,1.6fr)_repeat(4,minmax(0,1fr))] sm:items-center sm:gap-x-4";
@@ -44,7 +44,7 @@ const cells = (r: AdminOnboardingResult): Cell[] => [
 
 /** Whether it worked, a row for each answer under everyone's. */
 const Results = ({ results }: { results: AdminOnboardingResult[] }) => {
-    const rows = (["everyone", ...ONBOARDING_AIMS] as const).flatMap(
+    const rows = (["everyone", ...aimsIn(results)] as const).flatMap(
         (answer) => results.find((r) => r.answer === answer) ?? []
     );
     return (

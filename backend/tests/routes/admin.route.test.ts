@@ -140,6 +140,7 @@ const ENDPOINTS: { method: "get" | "post" | "patch" | "put"; path: string; body?
   { method: "get", path: "/api/v1/admin/email/messages" },
   { method: "get", path: "/api/v1/admin/health" },
   { method: "get", path: "/api/v1/admin/attention" },
+  { method: "get", path: "/api/v1/admin/glance" },
   { method: "get", path: "/api/v1/admin/wrapped" },
   { method: "get", path: "/api/v1/admin/wrapped/audience" },
   { method: "post", path: "/api/v1/admin/wrapped/publish" },
@@ -919,6 +920,59 @@ describe("what needs the admin", () => {
         open: true,
         publishedAt: "2026-12-10T12:00:00.000Z",
       });
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+});
+
+describe("admin glance", () => {
+  const glance = (app: Parameters<typeof request>[0]) =>
+    request(app).get("/api/v1/admin/glance").set("Authorization", authHeader(ADMIN));
+
+  it("says who read the newest announcement that wasn't taken back", async () => {
+    const { app } = buildTestApp({ seed: seed() });
+    expect((await glance(app)).body).toMatchObject({
+      emails: { sent: 0, capped: 0, failed: 0 },
+      announcement: null,
+    });
+
+    const send = (title: string) =>
+      request(app)
+        .post("/api/v1/admin/announcements")
+        .set("Authorization", authHeader(ADMIN))
+        .send({ tone: "info", title, body: "Words." });
+    await send("First");
+    const second = await send("Second");
+    expect((await glance(app)).body.announcement).toMatchObject({
+      title: "Second",
+      readCount: 0,
+    });
+
+    await request(app)
+      .post(`/api/v1/admin/announcements/${second.body.id}/retract`)
+      .set("Authorization", authHeader(ADMIN));
+    expect((await glance(app)).body.announcement.title).toBe("First");
+  });
+
+  it("follows Wrapped in its season only", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    try {
+      vi.setSystemTime(new Date("2026-11-30T12:00:00.000Z"));
+      const { app } = buildTestApp({ seed: seed() });
+      expect((await glance(app)).body.wrapped).toBeNull();
+
+      vi.setSystemTime(new Date("2026-12-10T12:00:00.000Z"));
+      expect((await glance(app)).body.wrapped).toEqual({
+        year: 2026,
+        open: true,
+        published: false,
+        opened: 0,
+      });
+      await request(app)
+        .post("/api/v1/admin/wrapped/publish")
+        .set("Authorization", authHeader(ADMIN));
+      expect((await glance(app)).body.wrapped.published).toBe(true);
     } finally {
       vi.useRealTimers();
     }

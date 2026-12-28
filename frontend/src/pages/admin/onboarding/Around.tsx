@@ -2,7 +2,7 @@ import type { AdminOnboarding } from "@playrates/shared";
 import { cardClass } from "../../../components/ui/cardClass";
 import { figureClass } from "../../../components/ui/figureClass";
 import { formatCount } from "../../../lib/format";
-import { roughTime, share } from "../lib/adminFormat";
+import { share } from "../lib/adminFormat";
 
 const IMPORT_NAMES = { steam: "Steam", sheet: "Spreadsheet" };
 const DEVICE_NAMES = { phone: "Phone", computer: "Computer" };
@@ -65,15 +65,9 @@ const Table = ({
     </section>
 );
 
-/** Imports, how long it takes, and what it's done on. */
-const Around = ({
-    data: { imports, devices, typicalSeconds },
-    finished,
-}: {
-    data: AdminOnboarding;
-    finished: number;
-}) => (
-    <div className="grid gap-4 lg:grid-cols-3">
+/** Imports, and what it's done on. */
+const Around = ({ data: { imports, devices } }: { data: AdminOnboarding }) => (
+    <div className="grid gap-4 lg:grid-cols-2">
         <Table
             title="Imports"
             columns={["Started", "Finished", "Gave up"]}
@@ -102,17 +96,6 @@ const Around = ({
                 };
             })}
         />
-        <section className={cardClass("flex flex-col justify-between gap-4")}>
-            <h3 className="text-heading text-content">Typical time</h3>
-            <p>
-                <span className="block font-display text-title text-content">
-                    {typicalSeconds === null ? "–" : roughTime(typicalSeconds)}
-                </span>
-                <span className="mt-2 block text-label text-content-muted">
-                    {formatCount(finished)} finished
-                </span>
-            </p>
-        </section>
     </div>
 );
 
