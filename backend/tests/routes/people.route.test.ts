@@ -214,6 +214,104 @@ describe("people who play what you play", () => {
   });
 });
 
+describe("the People page", () => {
+  const page = async (s: ReturnType<typeof seed>, extra = {}) => {
+    const { app } = buildTestApp({ seed: { ...s, ...extra } });
+    const response = await request(app)
+      .get("/api/v1/me/friends/people")
+      .set("Authorization", authHeader(USER_A));
+    expect(response.status).toBe(200);
+    return response.body;
+  };
+  const ids = (body: { people: { user: { id: string } }[] }) =>
+    body.people.map((p) => p.user.id);
+
+  it("puts the closest match first, with what you share", async () => {
+    const { people } = await page(seed());
+    expect(people[0]).toMatchObject({
+      user: { id: USER_B },
+      shared: 3,
+      agreement: 93,
+      games: [{ title: "Game 1" }, { title: "Game 2" }, { title: "Game 3" }],
+    });
+    // One game in common is no match, so it's never called one.
+    expect(people[1]).toMatchObject({ user: { id: USER_C }, agreement: null });
+  });
+
+  it.each(["friends", "private"] as const)(
+    "never shows a profile open to %s only",
+    async (visibility) => {
+      const s = seed();
+      s.profiles.find((p) => p.id === USER_B)!.profile_visibility = visibility;
+      expect(ids(await page(s))).toEqual([USER_C]);
+    },
+  );
+
+  it.each([
+    [USER_A, USER_B],
+    [USER_B, USER_A],
+  ])("never shows someone blocked, either way", async (blocker, blocked) => {
+    const body = await page(seed(), {
+      blocks: [
+        { blocker_id: blocker, blocked_id: blocked, created_at: "2026-01-01" },
+      ],
+    });
+    expect(ids(body)).toEqual([USER_C]);
+  });
+
+  it.each(["accepted", "pending", "declined"] as const)(
+    "never shows someone with a request between you, %s",
+    async (status) => {
+      const body = await page(seed(), {
+        friendships: [buildFriendship({ status })],
+      });
+      expect(ids(body)).toEqual([USER_C]);
+    },
+  );
+
+  it.each(["nobody", "friends_of_friends"] as const)(
+    "never shows someone who takes requests from %s",
+    async (from) => {
+      const s = seed();
+      s.profiles.find((p) => p.id === USER_B)!.friend_requests_from = from;
+      expect(ids(await page(s))).toEqual([USER_C]);
+    },
+  );
+
+  it("stands them on a game that suits teenagers, or on nothing", async () => {
+    const s = seed();
+    s.games = s.games.map((g) => ({
+      ...g,
+      banner_url: `https://images.test/wide-${g.id}.jpg`,
+      esrb_rating: g.id === 2 ? "Teen" : "Mature",
+    }));
+    expect((await page(s)).people[0].art).toMatchObject({
+      id: 2,
+      artworkUrl: "https://images.test/wide-2.jpg",
+    });
+    s.games = s.games.map((g) => ({ ...g, esrb_rating: "Mature" }));
+    expect((await page(s)).people[0].art).toBeNull();
+  });
+
+  it("counts and names no adult game", async () => {
+    const s = seed();
+    s.games = s.games.map((g) =>
+      g.id === 1 ? { ...g, has_sexual_content: true } : g,
+    );
+    const body = await page(s);
+    expect(body.people).toHaveLength(1);
+    expect(body.people[0]).toMatchObject({ shared: 2, agreement: null });
+    expect(JSON.stringify(body)).not.toContain("Game 1");
+  });
+
+  it("needs signing in", async () => {
+    const { app } = buildTestApp({ seed: seed() });
+    expect((await request(app).get("/api/v1/me/friends/people")).status).toBe(
+      401,
+    );
+  });
+});
+
 describe("hiding when you're online", () => {
   const onlineTo = async (hide: boolean, path: string, friends = false) => {
     const s = seed();
@@ -255,6 +353,7 @@ describe("hiding when you're online", () => {
     ["the friends list", "/api/v1/me/friends", true],
     ["friends' activity", "/api/v1/me/friends/activity", true],
     ["taste matches", "/api/v1/me/friends/matches", false],
+    ["the People page", "/api/v1/me/friends/people", false],
     ["a game's fans", "/api/v1/games/1/fans", false],
     ["a review", "/api/v1/reviews/1", false],
     ["a notification", "/api/v1/me/notifications", true],

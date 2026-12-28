@@ -1,5 +1,9 @@
 import type { FriendUser } from "@playrates/shared";
-import { hidesOnline, isOnline, toAccent } from "../profiles/profiles.mapper.js";
+import {
+  hidesOnline,
+  isOnline,
+  toAccent,
+} from "../profiles/profiles.mapper.js";
 import type { FriendProfileRow } from "./friends.repository.js";
 
 /** The slice of a profile that travels alongside somebody else's record — a

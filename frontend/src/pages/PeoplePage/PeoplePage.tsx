@@ -1,31 +1,26 @@
-import { Link } from "react-router-dom";
-import { Search } from "lucide-react";
-import ProfilePicture from "../../components/ProfilePicture";
-import PresenceDot from "../../components/ui/PresenceDot";
-import { cn } from "../../lib/cn";
-import { useId, useState, type ReactNode } from "react";
+import { useId, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import type { FriendUser, Profile, SharedGame } from "@playrates/shared";
+import { Search } from "lucide-react";
+import type { FriendUser, PeopleLikeYou, Profile } from "@playrates/shared";
 import { queryKeys, searchProfiles } from "../../api";
-import GameCover from "../../components/game/GameCover";
 import FriendProfile from "../../components/FriendProfile";
 import Button from "../../components/ui/Button";
 import { cardClass } from "../../components/ui/cardClass";
 import { EmptyNote } from "../../components/ui/EmptyPlate";
 import { SearchInput } from "../../components/ui/Input";
 import LoadFailed from "../../components/ui/LoadFailed";
-import PageHeader from "../../components/ui/PageHeader";
-import { TextSkeleton } from "../../components/ui/Skeleton";
+import Skeleton, { TextSkeleton } from "../../components/ui/Skeleton";
 import { useAccountForm } from "../../contexts/AccountFormContext";
 import { useAuth } from "../../contexts/AuthContext";
-import {
-    useNewMembers,
-    useSharedPlayers,
-    useTasteMatches,
-} from "../../hooks/queries/useFriends";
-import { formatCountOf, relativeTime } from "../../lib/format";
+import { usePeople } from "../../hooks/queries/useFriends";
 import { useDebouncedValue } from "../../hooks/useDebouncedValue";
 import { usePageMeta } from "../../hooks/usePageMeta";
+import { cn } from "../../lib/cn";
+import HeroArt from "../HomePage/components/HeroArt";
+import { toneFor } from "../HomePage/lib/heroArt";
+import { NewThisWeek, PeopleRows } from "./components/PeopleRows";
+import RateToMatch from "./components/RateToMatch";
+import TopMatch from "./components/TopMatch";
 
 const asFriendUser = (profile: Profile): FriendUser => ({
     id: profile.id,
@@ -70,185 +65,6 @@ const Results = ({ term }: { term: string }) => {
     );
 };
 
-interface Person {
-    user: FriendUser;
-    /** Why they're here: "14 games in common". */
-    reason: string;
-    /** Some of the games you share. */
-    games?: SharedGame[];
-}
-
-const COVERS = 5;
-
-/** A person and why they're here. With games in common, a card headed by
- *  their covers: which games is more of a reason to look than how many. */
-const PersonLink = ({ user, reason, games = [] }: Person) => {
-    const covers = games.filter((game) => game.coverUrl).slice(0, COVERS);
-    const carded = covers.length > 0;
-    return (
-        <Link
-            to={`/user/${user.username}`}
-            className={
-                carded
-                    ? cardClass(
-                          "group flex h-full flex-col overflow-hidden lift hover:border-strong focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand",
-                          { padding: "none" }
-                      )
-                    : "group block rounded-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
-            }
-        >
-            {carded && (
-                <span className="grid grid-cols-5 bg-surface-sunken">
-                    {covers.map((game) => (
-                        <GameCover
-                            key={game.id}
-                            coverUrl={game.coverUrl}
-                            title={game.title}
-                            className="aspect-3/4"
-                            sizes="90px"
-                        />
-                    ))}
-                </span>
-            )}
-            <span
-                className={cn(
-                    "flex items-center gap-3.5",
-                    carded ? "p-3.5" : "py-2.5"
-                )}
-            >
-                <span className="relative shrink-0">
-                    <ProfilePicture
-                        variant={carded ? "friendRowLarge" : "review"}
-                        username={user.username}
-                        file={user.avatarUrl ?? ""}
-                        accent={user.accent}
-                        link={false}
-                    />
-                    {user.online && <PresenceDot online />}
-                </span>
-                <span className="min-w-0 flex-1">
-                    <span className="block truncate font-display text-name text-content group-hover:text-brand-text">
-                        {user.username}
-                    </span>
-                    <span className="block text-body-sm text-content-secondary">
-                        {reason}
-                    </span>
-                </span>
-            </span>
-        </Link>
-    );
-};
-
-const People = ({ people }: { people: Person[] }) => (
-    <ul
-        className={cn(
-            "grid sm:grid-cols-2 lg:grid-cols-3",
-            people.some((person) => person.games)
-                ? "items-stretch gap-3 sm:gap-4"
-                : "sm:gap-x-4"
-        )}
-    >
-        {people.map((person) => (
-            <li key={person.user.id}>
-                <PersonLink {...person} />
-            </li>
-        ))}
-    </ul>
-);
-
-const SharedPlayers = () => {
-    const { data, isPending, isError, refetch } = useSharedPlayers();
-    if (isPending) return <TextSkeleton lines={3} />;
-    if (isError && !data)
-        return (
-            <LoadFailed
-                title="This didn’t load"
-                onRetry={() => void refetch()}
-            />
-        );
-    if (!data || data.length === 0) {
-        return (
-            <EmptyNote>
-                Nobody yet. Add the games you’ve played and the people who play
-                them will show up here.
-            </EmptyNote>
-        );
-    }
-    return (
-        <People
-            people={data.map(({ user, shared, games }) => ({
-                user,
-                reason: `${formatCountOf(shared, "game")} in common`,
-                games,
-            }))}
-        />
-    );
-};
-
-const NewMembers = () => {
-    const { data, isPending, isError, refetch } = useNewMembers();
-    if (isPending) return <TextSkeleton lines={3} />;
-    if (isError && !data)
-        return (
-            <LoadFailed
-                title="This didn’t load"
-                onRetry={() => void refetch()}
-            />
-        );
-    if (!data || data.length === 0) {
-        return <EmptyNote>Nobody new this week yet.</EmptyNote>;
-    }
-    return (
-        <People
-            people={data.map(({ user, joinedAt }) => ({
-                user,
-                reason: `Joined ${relativeTime(joinedAt)}`,
-            }))}
-        />
-    );
-};
-
-const Section = ({
-    title,
-    children,
-}: {
-    title: string;
-    children: ReactNode;
-}) => (
-    <section className="flex flex-col gap-3">
-        <h2 className="font-display text-section text-content">{title}</h2>
-        {children}
-    </section>
-);
-
-const Matches = () => {
-    const { data, isPending, isError, refetch } = useTasteMatches();
-    if (isPending) return <TextSkeleton lines={4} />;
-    if (isError && !data)
-        return (
-            <LoadFailed
-                title="This didn’t load"
-                onRetry={() => void refetch()}
-            />
-        );
-    if (!data || data.length === 0) {
-        return (
-            <EmptyNote>
-                Nobody yet. Rate a few more games and the people who rate them
-                like you will show up here.
-            </EmptyNote>
-        );
-    }
-    return (
-        <People
-            people={data.map(({ user, shared, agreement }) => ({
-                user,
-                reason: `${agreement}% match on ${formatCountOf(shared, "game")}`,
-            }))}
-        />
-    );
-};
-
 /** Finding people: by name, and by the games you both play and rate. */
 const PeoplePage = () => {
     usePageMeta({
@@ -260,70 +76,116 @@ const PeoplePage = () => {
     const [term, setTerm] = useState("");
     const hintId = useId();
     const search = useDebouncedValue(term.trim(), 250);
+    const searching = search.length >= 2;
+
+    const { data: latest, isError, refetch } = usePeople();
+    /* Someone just asked is no longer a suggestion, but they stay put until
+       the page is next opened: they'd vanish from under the button. */
+    const [held, setHeld] = useState<PeopleLikeYou>();
+    const data = held ?? latest;
+
+    const first = data?.people[0];
+    // Only ever a real match: nobody is put here for sharing a game.
+    const top = first && first.agreement !== null ? first : undefined;
+    const rest = data?.people.slice(top ? 1 : 0) ?? [];
+    const known = new Set(data?.people.map((p) => p.user.id));
+    const fresh = data?.newMembers.filter((m) => !known.has(m.user.id)) ?? [];
+    const art = (!searching && top?.art) || undefined;
 
     return (
-        <>
-            <PageHeader title="People" />
-            <div className="flex flex-col gap-10">
-                <div className="flex flex-col gap-2">
-                    <div className="relative">
-                        <Search
-                            size={18}
-                            aria-hidden
-                            className="pointer-events-none absolute top-1/2 left-4 -translate-y-1/2 text-content-muted"
-                        />
-                        <SearchInput
-                            value={term}
-                            onChange={(event) => setTerm(event.target.value)}
-                            placeholder="Search by username"
-                            aria-label="Search by username"
-                            autoComplete="off"
-                            maxLength={200}
-                            aria-describedby={
-                                term.trim().length === 1 ? hintId : undefined
-                            }
-                            className="min-h-13 pl-11.5! text-body"
-                        />
+        <div className="flex flex-col gap-10 lg:gap-14">
+            {/* The search stays where it is whatever is under it, so a
+                match giving way to results never moves it mid-word. */}
+            <div
+                className={cn(
+                    "flex flex-col gap-8 text-content lg:gap-24",
+                    toneFor(art) === "dark" && "dark"
+                )}
+            >
+                {art && (
+                    <HeroArt
+                        game={art}
+                        titled
+                        className="h-[545px] lg:h-[490px]"
+                    />
+                )}
+                <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
+                    <h1 className="font-display text-title">People</h1>
+                    <div className="flex flex-col gap-2 lg:w-96">
+                        <div className="relative">
+                            <Search
+                                size={16}
+                                aria-hidden
+                                className="pointer-events-none absolute top-1/2 left-3.5 -translate-y-1/2 text-content-secondary"
+                            />
+                            <SearchInput
+                                value={term}
+                                onChange={(event) =>
+                                    setTerm(event.target.value)
+                                }
+                                placeholder="Search by username"
+                                aria-label="Search by username"
+                                autoComplete="off"
+                                maxLength={200}
+                                aria-describedby={
+                                    term.trim().length === 1
+                                        ? hintId
+                                        : undefined
+                                }
+                                className="pl-10.5!"
+                            />
+                        </div>
+                        {term.trim().length === 1 && (
+                            <span
+                                id={hintId}
+                                className="text-label text-content-secondary"
+                            >
+                                Type two letters or more to search.
+                            </span>
+                        )}
                     </div>
-                    {term.trim().length === 1 && (
-                        <span
-                            id={hintId}
-                            className="text-label text-content-muted"
-                        >
-                            Type two letters or more to search.
-                        </span>
-                    )}
                 </div>
-
-                {search.length >= 2 ? (
-                    <Results term={search} />
-                ) : user ? (
-                    <>
-                        <Section title="Plays what you play">
-                            <SharedPlayers />
-                        </Section>
-                        <Section title="Rates like you">
-                            <Matches />
-                        </Section>
-                        <Section title="New this week">
-                            <NewMembers />
-                        </Section>
-                    </>
-                ) : (
-                    <div className="flex flex-col items-start gap-3">
-                        <p className="text-body-sm text-content-secondary">
-                            Sign up to see who plays and rates the games you do.
-                        </p>
-                        <Button
-                            onClick={() => openSignup()}
-                            className="w-full sm:w-auto"
-                        >
-                            Join PlayRates
-                        </Button>
-                    </div>
+                {!searching && top && (
+                    <TopMatch person={top} onAdd={() => setHeld(data)} />
                 )}
             </div>
-        </>
+
+            {searching ? (
+                <Results term={search} />
+            ) : !user ? (
+                <div className="flex flex-col items-start gap-3">
+                    <p className="text-body text-content-secondary">
+                        Sign up to see who plays and rates the games you do.
+                    </p>
+                    <Button
+                        size="lg"
+                        onClick={() => openSignup()}
+                        className="w-full sm:w-auto"
+                    >
+                        Join PlayRates
+                    </Button>
+                </div>
+            ) : data ? (
+                <>
+                    {!top && <RateToMatch />}
+                    <PeopleRows
+                        title={top ? "More like you" : "Plays what you play"}
+                        people={rest}
+                    />
+                    <NewThisWeek members={fresh} />
+                </>
+            ) : isError ? (
+                <LoadFailed
+                    title="This didn’t load"
+                    onRetry={() => void refetch()}
+                />
+            ) : (
+                <div aria-busy className="flex flex-col gap-5">
+                    <Skeleton className="h-60 w-full rounded-lg" />
+                    <TextSkeleton lines={4} />
+                </div>
+            )}
+        </div>
     );
 };
 

@@ -45,6 +45,10 @@ export const createMyFriendsRouter = ({
     res.json({ data: await service.sharedPlayers(callerId(req)) });
   });
 
+  router.get("/people", async (req, res) => {
+    res.json(await service.peopleLikeYou(callerId(req)));
+  });
+
   router.get("/new", async (req, res) => {
     res.json({ data: await service.newMembers(callerId(req)) });
   });
