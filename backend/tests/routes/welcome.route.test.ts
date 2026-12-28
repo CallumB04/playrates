@@ -29,6 +29,11 @@ const admin = (app: App, path = "", as = ADMIN) =>
     .get(`/api/v1/admin/welcome${path}`)
     .set("Authorization", authHeader(as));
 
+const onboarding = (app: App, path = "", as = ADMIN) =>
+  request(app)
+    .get(`/api/v1/admin/onboarding${path}`)
+    .set("Authorization", authHeader(as));
+
 describe("the welcome's steps", () => {
   it("keeps the step and what was pressed, and nothing else sent with it", async () => {
     const { app, state } = build();
@@ -79,10 +84,58 @@ describe("the welcome's steps", () => {
     });
   });
 
-  it("shows a member neither", async () => {
+  it("shows an admin what people made of the new onboarding", async () => {
+    const res = await onboarding(build().app, "?range=30d");
+    expect(res.status).toBe(200);
+    expect(res.body).toMatchObject({
+      range: "30d",
+      typicalSeconds: 200,
+      results: [
+        {
+          answer: "everyone",
+          joined: 1,
+          dayOne: { of: 1, games: 4, three: 1 },
+          backWeek: { back: 0, of: 0 },
+        },
+        { answer: "played" },
+      ],
+      journeys: {
+        everyone: [{ step: "joined", passed: 1, nothingToAsk: 0 }],
+      },
+    });
+    expect((await onboarding(build().app, "?range=ever")).status).toBe(422);
+  });
+
+  it("has a member's answer and imports on their path, and keeps the new steps from an old tab", async () => {
+    const { app, state } = build();
+    state.onboardings.push({
+      user_id: USER_A,
+      aim: "backlog",
+      step: "backlog",
+      genres: [],
+    });
+    await record(app, { step: "you", action: "next" });
+    await record(app, { step: "import", action: "open", detail: "steam" });
+    const { body } = await onboarding(app, `/${USER_A}`);
+    expect(body).toMatchObject({
+      aim: "backlog",
+      firstAim: "backlog",
+      events: [
+        { step: "you", action: "next" },
+        { step: "import", action: "open", detail: "steam" },
+      ],
+    });
+    expect(body.events[0]).not.toHaveProperty("detail");
+    const old = await admin(app, `/${USER_A}`);
+    expect(old.body.events).toHaveLength(1);
+  });
+
+  it("shows a member none of it", async () => {
     const { app } = build();
     expect((await admin(app, "", USER_A)).status).toBe(404);
     expect((await admin(app, `/${USER_A}`, USER_A)).status).toBe(404);
+    expect((await onboarding(app, "", USER_A)).status).toBe(404);
+    expect((await onboarding(app, `/${USER_A}`, USER_A)).status).toBe(404);
   });
 
   it("goes in the member's own export", async () => {

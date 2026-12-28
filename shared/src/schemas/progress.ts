@@ -626,7 +626,7 @@ export const BASE_PINNED_REVIEWS = 0;
 /* ----------------------------------------------------------- backgrounds */
 
 /** Profile backgrounds open at this level, with the first one free. */
-export const BACKGROUND_LEVEL = 3;
+export const BACKGROUND_LEVEL = 1;
 
 /** A game's next picture costs a little more for each one already owned
  *  from that game, so a favourite can be collected without it being cheap. */
@@ -650,8 +650,8 @@ export interface Backgrounds {
 
 /* ----------------------------------------------------------------- setup */
 
-/** Getting started: the things that make a profile worth a visit. All of
- *  them done pays once. */
+/** The Get started list, which went when the new onboarding came. A tab from
+ *  before still asks for it. */
 export const SETUP_STEPS = [
   "picture",
   "bio",
@@ -663,7 +663,16 @@ export const SETUP_STEPS = [
   "post",
 ] as const;
 export type SetupStepKey = (typeof SETUP_STEPS)[number];
-export const SETUP_REWARD = { xp: 150, tokens: 30 } as const;
+
+/** What every tab is told: all done, which is when the old ones hide the
+ *  list and stop promising its reward. */
+export const SETUP_FINISHED: Progress["setup"] = {
+  steps: Object.fromEntries(SETUP_STEPS.map((key) => [key, true])) as Record<
+    SetupStepKey,
+    boolean
+  >,
+  reward: { xp: 150, tokens: 30 },
+};
 
 /* ---------------------------------------------------------------- streak */
 
@@ -1367,7 +1376,8 @@ const overlap = (a: QuestDef, b: QuestDef): boolean =>
  * second is something they haven't, and the third takes a bit more doing, so
  * leans towards what they do too. None counts the same thing as another, and
  * none was in the set before (`last`) while there's anything else. Someone
- * who has never rated a game is asked to first. What suits a member changes
+ * who has never rated a game is asked to first. In their first two weeks each
+ * weekly one is easy, and tries something they haven't. What suits a member changes
  * as they do it, so the set is dealt once and kept (task_deals). Without
  * facts it deals from the old tasks.
  */
@@ -1394,12 +1404,21 @@ export const dealQuests = (
   for (let slot = dealt.length; slot < 3; slot++) {
     // What it should be, the most important first: each is let go only when
     // nothing left can keep it.
-    const wants: ((q: QuestDef) => boolean)[] = [
-      (q) => !dealt.some((d) => overlap(d, q)),
-      (q) => (q.harder ?? false) === (slot === 2),
-      (q) => !last.includes(q.key),
-      (q) => usual(q) === (slot !== 1),
-    ];
+    const apart = (q: QuestDef) => !dealt.some((d) => overlap(d, q));
+    const wants: ((q: QuestDef) => boolean)[] =
+      period.kind === "week" && facts?.newcomer
+        ? [
+            apart,
+            (q) => !q.harder,
+            (q) => !usual(q),
+            (q) => !last.includes(q.key),
+          ]
+        : [
+            apart,
+            (q) => (q.harder ?? false) === (slot === 2),
+            (q) => !last.includes(q.key),
+            (q) => usual(q) === (slot !== 1),
+          ];
     let from = pool.filter((q) => !dealt.includes(q));
     for (const want of wants) {
       const kept = from.filter(want);
@@ -1541,6 +1560,7 @@ export interface Progress {
     pinnedListSlots: number;
     pinnedReviewSlots: number;
   };
+  /** Only for tabs from before the Get started list went. */
   setup: {
     steps: Record<SetupStepKey, boolean>;
     reward: { xp: number; tokens: number };

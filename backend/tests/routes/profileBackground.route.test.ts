@@ -238,11 +238,10 @@ describe("buying a background", () => {
     return { ...built, me, buy, mine };
   };
 
-  it("stays shut below its level", async () => {
-    const { buy, mine, me } = build(0);
+  it("is open from the first level", async () => {
+    const { mine, me } = build(0);
     await me();
-    expect((await mine()).unlocked).toBe(false);
-    expect((await buy(SHOT.url)).status).toBe(403);
+    expect(await mine()).toMatchObject({ unlocked: true, credits: 1 });
   });
 
   it("gives the first picture free, then charges more for each from the same game", async () => {
@@ -254,9 +253,8 @@ describe("buying a background", () => {
     expect((await mine()).credits).toBe(1);
 
     expect((await buy(SHOT.url)).body).toMatchObject({ cost: 0 });
-    // Levels 2 and 3 paid 5 tokens each; with 25 more, enough for the
-    // next, not the one after.
-    await repos.progress.awardTokens(USER_A, "test", "t0", 25);
+    // Enough for the next, not the one after.
+    await repos.progress.awardTokens(USER_A, "test", "t0", 35);
     expect((await buy(SECOND.url)).body).toEqual({ cost: 35, tokens: 0 });
     expect((await buy(THIRD.url)).status).toBe(402);
 

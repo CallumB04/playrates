@@ -136,6 +136,8 @@ export const UpdateProfileSchema = z
     timezone: TimeZoneSchema.optional(),
     /** Opt-out, so the default is the permissive one. */
     hideOnline: z.boolean().optional(),
+    /** Who sees when they're online; takes over from hideOnline. */
+    onlineVisibility: ProfileVisibilitySchema.optional(),
     /** Asks search engines to leave the profile page out. */
     hideFromSearch: z.boolean().optional(),
     profileVisibility: ProfileVisibilitySchema.optional(),
@@ -225,6 +227,8 @@ export interface MyProfile extends Profile {
   /** IANA zone name. Timestamps render in this; dates you picked do not move. */
   timezone: string;
   hideOnline: boolean;
+  /** Who sees when they're online. Absent from an API older than it. */
+  onlineVisibility?: ProfileVisibility;
   /** Who may send them a friend request. Absent from an API older than it. */
   friendRequestsFrom?: FriendRequestsFrom;
   /** Named on the public leaderboards. Absent from an API older than it. */

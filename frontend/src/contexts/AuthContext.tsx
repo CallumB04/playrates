@@ -12,13 +12,13 @@ export interface AuthContextValue {
      *  meaning signed out. App shows the retry in place of the page. */
     profileFailure: { retry: () => void; retrying: boolean } | null;
     /* captchaToken: from useCaptcha, once Supabase is set to require one. */
-    /** `news`: whether they ticked to get news emails. Off unless asked. */
+    /** `emails`: which they ticked to get. Off unless asked. */
     signUp: (
         email: string,
         password: string,
         username: string,
         captchaToken?: string,
-        news?: boolean
+        emails?: { news?: boolean; tips?: boolean }
     ) => Promise<{ signedIn: boolean }>;
     signIn: (
         email: string,

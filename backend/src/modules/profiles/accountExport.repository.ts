@@ -23,6 +23,10 @@ export interface AccountData {
   feedback: unknown[];
   feedbackAsks: unknown[];
   welcomeSteps: unknown[];
+  /** What brought them here, and how far they got. */
+  onboarding: unknown[];
+  /** The small offers made to them, and about which games. */
+  followUps: unknown[];
   gameRequests: unknown[];
   favouriteGames: unknown[];
   wishlistOrder: unknown[];
@@ -33,6 +37,8 @@ export interface AccountData {
   gaming25Picks: unknown[];
   gaming25Loves: unknown[];
   gaming25Plays: unknown[];
+  gaming25Asks: unknown[];
+  wrappedShares: unknown[];
   awardPicks: unknown[];
   showcaseHype: unknown[];
   xpEvents: unknown[];
@@ -115,6 +121,8 @@ export const createAccountExportRepository = (
         feedback,
         feedbackAsks,
         welcomeSteps,
+        onboarding,
+        followUps,
         gameRequests,
         favouriteGames,
         wishlistOrder,
@@ -124,6 +132,8 @@ export const createAccountExportRepository = (
         gaming25Picks,
         gaming25Loves,
         gaming25Plays,
+        gaming25Asks,
+        wrappedShares,
         awardPicks,
         showcaseHype,
         xpEvents,
@@ -160,6 +170,8 @@ export const createAccountExportRepository = (
         everything("feedback", "id", own("user_id")),
         everything("feedback_asks", "asked_at", own("user_id")),
         everything("welcome_events", "id", own("user_id")),
+        everything("onboardings", "user_id", own("user_id")),
+        everything("follow_ups", "made_at", own("user_id")),
         everything("game_requests", "id", own("user_id")),
         everything("favourite_games", "position", own("user_id")),
         everything("wishlist_ranks", "position", own("user_id")),
@@ -223,6 +235,8 @@ export const createAccountExportRepository = (
         feedback,
         feedbackAsks,
         welcomeSteps,
+        onboarding,
+        followUps,
         gameRequests,
         favouriteGames,
         wishlistOrder,
@@ -233,6 +247,8 @@ export const createAccountExportRepository = (
         gaming25Picks,
         gaming25Loves,
         gaming25Plays,
+        gaming25Asks,
+        wrappedShares,
         awardPicks,
         showcaseHype,
         xpEvents,

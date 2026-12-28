@@ -44,6 +44,8 @@ import type { BlocksRepository } from "./blocks.repository.js";
 const toEdge = (
   row: FriendshipWithUsers,
   viewerId: string,
+  /** Whether it's them asking, so a friend's friends-only presence shows. */
+  own = true,
 ): FriendEdge | null => {
   const otherRow = row.user_a_id === viewerId ? row.user_b : row.user_a;
   if (!otherRow) return null;
@@ -55,7 +57,11 @@ const toEdge = (
       row.requested_by,
       viewerId,
     ),
-    user: toFriendUser(otherRow),
+    user: toFriendUser(
+      otherRow,
+      Date.now(),
+      own && row.status === "accepted",
+    ),
     createdAt: row.created_at,
   };
 };
@@ -113,10 +119,12 @@ export const createFriendsService = (
     async listForUser(
       userId: string,
       status?: FriendRelation,
+      /** Off for someone else's list, whose friends aren't the viewer's. */
+      own = true,
     ): Promise<FriendEdge[]> {
       const rows = await repo.listForUser(userId);
       const edges = rows
-        .map((row) => toEdge(row, userId))
+        .map((row) => toEdge(row, userId, own))
         .filter((e): e is FriendEdge => e !== null);
 
       return status ? edges.filter((e) => e.status === status) : edges;
@@ -128,8 +136,9 @@ export const createFriendsService = (
       status?: FriendRelation,
     ): Promise<FriendEdge[]> {
       const profile = await gate(username, viewerId);
-      const edges = await this.listForUser(profile.id, status);
-      if (viewerId === profile.id) return edges;
+      const own = viewerId === profile.id;
+      const edges = await this.listForUser(profile.id, status, own);
+      if (own) return edges;
       const hidden = viewerId
         ? await blocks.hiddenFrom(viewerId)
         : new Set<string>();
@@ -151,10 +160,7 @@ export const createFriendsService = (
         to,
         await canSeeExplicit(viewerId),
       );
-      const [art, hiding] = await Promise.all([
-        artworkFor(rows.map((row) => row.game_id)),
-        profiles.hidingOnline(rows.map((row) => row.user_id)),
-      ]);
+      const art = await artworkFor(rows.map((row) => row.game_id));
 
       return paginate(
         rows.map((row) => ({
@@ -165,8 +171,8 @@ export const createFriendsService = (
             avatarUrl: row.actor_avatar_url,
             accent: toAccent(row.actor_accent),
             bio: "",
-            online:
-              !hiding.has(row.user_id) && isOnline(row.actor_last_seen_at),
+            // The view leaves the time out for a friend who hides it.
+            online: isOnline(row.actor_last_seen_at),
           },
           game: {
             id: row.game_id,

@@ -87,7 +87,14 @@ const Close = ({ className }: { className?: string }) => {
  * band at the top and the step rises over it as a sheet, so the form starts
  * well above the fold.
  */
-const JoinShell = ({ children }: { children: ReactNode }) => {
+const JoinShell = ({
+    children,
+    closable = true,
+}: {
+    children: ReactNode;
+    /** False for a step that has to be answered. */
+    closable?: boolean;
+}) => {
     const { data: trending } = useGames({
         trending: true,
         limit: 6,
@@ -121,7 +128,9 @@ const JoinShell = ({ children }: { children: ReactNode }) => {
 
                 <div className="flex items-center justify-between">
                     <BrandLockup />
-                    <Close className="text-content-on-media hover:bg-content-on-media/10 focus-visible:outline-content-on-media lg:hidden" />
+                    {closable && (
+                        <Close className="text-content-on-media hover:bg-content-on-media/10 focus-visible:outline-content-on-media lg:hidden" />
+                    )}
                 </div>
 
                 {/* On a phone, only the motto under the mark: the covers and
@@ -161,7 +170,9 @@ const JoinShell = ({ children }: { children: ReactNode }) => {
             {/* On a phone, a sheet risen over the foot of the art. */}
             <div className="relative -mt-7 flex flex-col rounded-t-[28px] bg-surface shadow-sheet lg:mt-0 lg:rounded-none lg:shadow-none">
                 <div className="hidden justify-end px-8 pt-8 lg:flex">
-                    <Close className="text-content-secondary hover:bg-surface-hover hover:text-content focus-visible:outline-brand" />
+                    {closable && (
+                        <Close className="text-content-secondary hover:bg-surface-hover hover:text-content focus-visible:outline-brand" />
+                    )}
                 </div>
                 <div className="mx-auto flex w-full max-w-[400px] flex-1 flex-col px-5 pt-8 pb-10 sm:px-0 lg:justify-center lg:py-10">
                     {children}

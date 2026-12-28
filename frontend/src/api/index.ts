@@ -6,6 +6,7 @@ export * from "./endpoints/gameLogs";
 export * from "./endpoints/reviews";
 export * from "./endpoints/friends";
 export * from "./endpoints/favourites";
+export * from "./endpoints/followUps";
 export * from "./endpoints/lists";
 export * from "./endpoints/chest";
 export * from "./endpoints/gaming25";

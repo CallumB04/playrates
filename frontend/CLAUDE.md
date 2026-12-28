@@ -63,8 +63,11 @@ small; purple is for the mark by itself. Its shape lives once, in
 `shared/src/brand.ts`, and `npm run brand-assets -w frontend` draws the
 pictures from it. Gold (`accent`) is for what's earned and for PlayRates' own
 news, with `accent-ink` on an `accent-fill`; ordinary highlights are the
-brand purple. Flames, warnings and "Playing" stay orange, as gold already
-means Mastered. `ui/BrandPattern` is the logo repeated, for where a page or
+brand purple. Levels, XP, streaks and rewards are always that gold: XP in
+`accent-content`, anything filled in with `earned-fill`, and the `gold`
+button only for taking in something just earned (the chest, a new level),
+never to spend or go somewhere. Hype's flames, warnings and "Playing" stay
+orange, and Mastered keeps its trophy and its own darker gold. `ui/BrandPattern` is the logo repeated, for where a page or
 card about PlayRates itself has no game's art to stand on (`BrandBackdrop`
 behind a page); never behind a member's or a game's own things. The full kit
 is in `marketing/brand`. The logo draws itself with `<Wordmark drawn>` and
@@ -104,8 +107,7 @@ variant or tone instead of overriding it at the call site.
 - `ui/Popup` for every popup, so they all read as one thing: the frame
   draws the heading, the close and the footer. Give it a `title`, an
   `eyebrow` or `blurb` if it has one, and its actions as `footer`. Only a
-  popup about one game, or a Get started step, gets `art` (and the game's
-  `cover`); the rest have a light in their `tone` instead, red for what
+  popup about one game gets `art` (and the game's `cover`); the rest have a light in their `tone` instead, red for what
   can't be undone. `ui/Modal` sits underneath, used directly only by the
   four with designs of their own: logging in, the welcome, a level up and
   the bell's phone sheet.
@@ -174,6 +176,8 @@ variant or tone instead of overriding it at the call site.
   the game under a resting cursor.
 - Pictures members upload get a description (the editor asks for one);
   covers use the game's title.
+- A list or grid of covers arrives with `stagger`, not its own delays, and a
+  page through `PageIn`; neither plays on a page come back to.
 - New animations are `--animate-*` tokens added to the reduced-motion list in
   `theme.css` (the logo's `logo-draw-*` utilities have a rule of their own); motion driven from JS checks `usePrefersReducedMotion`.
 - The app moves focus to `<main>` on navigation and has a skip link; a new

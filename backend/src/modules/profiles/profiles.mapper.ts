@@ -102,14 +102,24 @@ export const aboutVisibilityOf = (row: ProfileRow): AboutVisibility => {
   ) as AboutVisibility;
 };
 
+/** Whether they hide being online from this viewer. */
+export const hidesOnline = (
+  row: { hide_online?: boolean; online_to_friends?: boolean },
+  isFriend: boolean,
+): boolean => !!row.hide_online && !(isFriend && row.online_to_friends);
+
 /** What each fact says, before who may see it is asked. */
-const factValues = (row: ProfileRow, now: number): ProfileFacts => ({
+const factValues = (
+  row: ProfileRow,
+  now: number,
+  isFriend = false,
+): ProfileFacts => ({
   age: row.birth_date
     ? ageOn(row.birth_date, new Date(now).toISOString().slice(0, 10))
     : undefined,
   joined: row.created_at,
   // Hiding when they're online hides when they were, too.
-  lastSeen: row.hide_online
+  lastSeen: hidesOnline(row, isFriend)
     ? undefined
     : new Date(row.last_seen_at).toISOString().slice(0, 10),
 });
@@ -121,7 +131,7 @@ export const factsFor = (
   now = Date.now(),
 ): ProfileFacts => {
   const visibility = aboutVisibilityOf(row);
-  const values = factValues(row, now);
+  const values = factValues(row, now, viewer.isFriend);
   return Object.fromEntries(
     ABOUT_FACTS.filter(
       (fact) =>
@@ -149,8 +159,9 @@ export const aboutFor = (
  *  so the friendship is worth looking up. */
 export const aboutNeedsFriendship = (row: ProfileRow): boolean => {
   const visibility = aboutVisibilityOf(row);
-  const facts = factValues(row, Date.now());
+  const facts = factValues(row, Date.now(), true);
   return (
+    (row.hide_online && row.online_to_friends === true) ||
     ABOUT_FIELDS.some(
       (field) => visibility[field] === "friends" && !!row[ABOUT_COLUMNS[field]],
     ) ||
@@ -179,8 +190,9 @@ export const toProfile = (
         position: row.background_position ?? DEFAULT_BACKGROUND_POSITION,
       }
     : null,
-  // Opting out hides presence from everyone, the owner included.
-  online: !row.hide_online && isOnline(row.last_seen_at, now),
+  // Hiding it from everyone hides it from the owner's own page too.
+  online:
+    !hidesOnline(row, viewer.isFriend || viewer.isOwner) && isOnline(row.last_seen_at, now),
   hideFromSearch: row.hide_from_search,
   profileVisibility: toProfileVisibility(row.profile_visibility),
   about: aboutFor(row, viewer),
@@ -210,6 +222,11 @@ export const toMyProfile = (row: ProfileRow, now = Date.now()): MyProfile => ({
   adultConfirmedAt: row.adult_confirmed_at ?? null,
   timezone: row.timezone,
   hideOnline: row.hide_online,
+  onlineVisibility: !row.hide_online
+    ? "everyone"
+    : row.online_to_friends
+      ? "friends"
+      : "private",
   friendRequestsFrom: toFriendRequestsFrom(row.friend_requests_from),
   showOnLeaderboards: row.show_on_leaderboards !== false,
   onboardedAt: row.onboarded_at,

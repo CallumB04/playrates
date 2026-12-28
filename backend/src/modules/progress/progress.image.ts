@@ -233,7 +233,7 @@ export const renderPlayerCard = async (
               card.username,
             ),
             el("div", { alignItems: "center", gap: 18 }, [
-              levelTag(card.level, accent, 32),
+              levelTag(card.level, themeKey, 32),
               el(
                 "div",
                 { fontSize: 32, fontWeight: 500, color: SOFT },

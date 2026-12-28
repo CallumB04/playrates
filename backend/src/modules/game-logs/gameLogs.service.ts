@@ -18,6 +18,7 @@ import {
   meanRating,
   rollupLogs,
 } from "@playrates/shared";
+import type { GameRow } from "../../types/database.types.js";
 import { AppError } from "../../lib/AppError.js";
 import { paginate, toRange } from "../../lib/pagination.js";
 import type { ProfileGate } from "../profiles/profileGate.js";
@@ -50,6 +51,9 @@ export const createGameLogsService = (
   /** A log has just become a played one. Not for an import, which adds
    *  years of them at once. */
   played: (userId: string, gameId: number, logId: number) => void = () => {},
+  /** Works out whether these games' art is dark or pale, for Home to stand
+   *  words on. Never waited for. */
+  readTones: (games: GameRow[]) => void = () => {},
 ) => {
   const noteIfPlayed = (
     userId: string,
@@ -115,11 +119,12 @@ export const createGameLogsService = (
     query: ShelfQuery,
     pagination: Pagination,
     explicit = true,
+    tones = false,
   ): Promise<Paginated<ShelfEntry>> => {
     const { from, to } = toRange(pagination);
     const { gameIds, total } = await repo.shelfByUser(userId, query, from, to);
     return paginate(
-      await entriesFor(userId, gameIds, explicit),
+      await entriesFor(userId, gameIds, explicit, tones),
       pagination,
       total,
     );
@@ -131,8 +136,10 @@ export const createGameLogsService = (
     userId: string,
     gameIds: number[],
     explicit = true,
+    tones = false,
   ): Promise<ShelfEntry[]> => {
     const rows = await repo.listByUserAndGames(userId, gameIds);
+    if (tones) readTones(rows.flatMap((r) => r.game ?? []));
     return gameIds.flatMap((gameId): ShelfEntry[] => {
       const mine = rows.filter((r) => r.game_id === gameId);
       const first = mine[0];
@@ -291,7 +298,13 @@ export const createGameLogsService = (
       query: ShelfQuery,
       pagination: Pagination,
     ): Promise<Paginated<ShelfEntry>> {
-      return shelfFor(userId, query, pagination);
+      return shelfFor(
+        userId,
+        query,
+        pagination,
+        true,
+        query.status === "playing",
+      );
     },
 
     /** `common` weighs the shelf against the viewer's own logs, so it

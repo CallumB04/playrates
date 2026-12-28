@@ -4,14 +4,14 @@ import Header from "./components/layout/Header";
 import OfflineBanner from "./components/layout/OfflineBanner";
 import TabBar from "./components/layout/TabBar";
 import PageShell from "./components/layout/PageShell";
+import PageIn from "./components/PageIn";
 import { cn } from "./lib/cn";
 import Footer from "./components/Footer";
 import ToastStack from "./components/feedback/ToastStack";
 import AccountFormHost from "./components/auth/AccountFormHost";
-import ChooseUsername from "./components/onboarding/ChooseUsername";
 import WelcomeGate from "./components/onboarding/WelcomeGate";
-import SetupSheetHost from "./components/journey/SetupSheetHost";
 import FeedbackHost from "./components/feedback/FeedbackHost";
+import FollowUpHost from "./components/gamelog/FollowUpHost";
 import ProgressMoments from "./components/progress/ProgressMoments";
 import LazyWrappedReadyToast from "./components/wrapped/LazyWrappedReadyToast";
 import ReferralCapture from "./components/progress/ReferralCapture";
@@ -52,6 +52,7 @@ const LoginPage = lazy(() => import("./pages/JoinPage/LoginPage"));
 const JoinConfirmedPage = lazy(
     () => import("./pages/JoinPage/JoinConfirmedPage")
 );
+const WelcomePage = lazy(() => import("./pages/WelcomePage/WelcomePage"));
 const UnsubscribePage = lazy(() => import("./pages/UnsubscribePage"));
 const AdminGate = lazy(() => import("./pages/admin/AdminGate"));
 const HubPage = lazy(() => import("./pages/HubPage/HubPage"));
@@ -94,7 +95,9 @@ function App() {
     const joining = pathname.startsWith("/join") || pathname === "/login";
     // Wrapped is a story, the screen its own.
     const story = /^\/user\/[^/]+\/wrapped\/[^/]+\/?$/.test(pathname);
-    const bare = joining || story;
+    // So does the welcome a new account goes through.
+    const welcome = pathname === "/welcome";
+    const bare = joining || story || welcome;
     const Frame = bare ? Bare : PageShell;
 
     /* A new page takes focus, so a screen reader reads it and Tab starts
@@ -141,10 +144,11 @@ function App() {
                     <ErrorBoundary key={joining ? "join" : pathname}>
                         <AccountGate bare={bare}>
                             <Suspense fallback={<PageLoading />}>
-                                {/* Each page fades in once it has loaded. The
-                                shell's own column, so the gap between a
-                                page's parts stays as it was. */}
-                                <div className="flex animate-page-in flex-col gap-6">
+                                <PageIn
+                                    pinned={
+                                        bare || pathname.startsWith("/game/")
+                                    }
+                                >
                                     <Routes>
                                         <Route
                                             path="/"
@@ -271,6 +275,10 @@ function App() {
                                             />
                                         </Route>
                                         <Route
+                                            path="/welcome"
+                                            element={<WelcomePage />}
+                                        />
+                                        <Route
                                             path="/unsubscribe"
                                             element={<UnsubscribePage />}
                                         />
@@ -308,7 +316,7 @@ function App() {
                                             element={<NotFoundPage />}
                                         />
                                     </Routes>
-                                </div>
+                                </PageIn>
                             </Suspense>
                         </AccountGate>
                     </ErrorBoundary>
@@ -317,11 +325,10 @@ function App() {
             {!bare && <Footer />}
             {!bare && <TabBar />}
             <AccountFormHost />
-            <ChooseUsername />
             <WelcomeGate />
-            <SetupSheetHost />
             <FeedbackHost />
             <ProgressMoments />
+            <FollowUpHost />
             <LazyWrappedReadyToast />
             <ReferralCapture />
             <AuthLinkResult />

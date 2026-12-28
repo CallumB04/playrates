@@ -13,6 +13,8 @@ import {
   type PatchNoteDraft,
   type PlayedStatus,
   type WelcomeEvent,
+  type Onboarding,
+  type OnboardingGameKind,
 } from "@playrates/shared";
 import type { Repositories } from "../../src/repositories.js";
 import { foldTitle } from "../../src/modules/gameRequests/gameRequests.repository.js";
@@ -32,6 +34,9 @@ import type {
   ClientErrorRow,
   ContentReportRow,
   FeedbackAskRow,
+  FirstFortnightRow,
+  FollowUpRow,
+  LovedTooRow,
   FeedbackRow,
   GameRequestRow,
   CommunityMessageRow,
@@ -223,8 +228,26 @@ export interface InMemoryState {
   feedback: FeedbackRow[];
   feedbackAsks: FeedbackAskRow[];
   wrappedShares: { user_id: string; year: number }[];
-  welcomeEvents: { user_id: string; step: string; action: string }[];
+  welcomeEvents: {
+    user_id: string;
+    step: string;
+    action: string;
+    detail?: string;
+  }[];
+  onboardings: ({ user_id: string } & Onboarding)[];
+  /** The games prepared for each step, best first. */
+  onboardingGames: {
+    list: string;
+    genre?: string;
+    gameId: number;
+    kind: OnboardingGameKind;
+  }[];
   patchNoteDrafts: PatchNoteDraft[];
+  followUps: FollowUpRow[];
+  /** Who the database would say is on their second day, with company. */
+  lovedTooReady: LovedTooRow[];
+  /** Who the database would say is due an email of their first two weeks. */
+  firstFortnight: FirstFortnightRow[];
   /** Who the database would say has used the site enough to ask. */
   feedbackReady: string[];
   gameRequests: GameRequestRow[];
@@ -361,8 +384,13 @@ export const createInMemoryRepos = (
     contentReports: [...(seed.contentReports ?? [])],
     feedback: [],
     feedbackAsks: [],
+    followUps: [],
+    lovedTooReady: [],
+    firstFortnight: [],
     wrappedShares: [...(seed.wrappedShares ?? [])],
     welcomeEvents: [],
+    onboardings: [],
+    onboardingGames: [],
     patchNoteDrafts: [],
     feedbackReady: [],
     gameRequests: [...(seed.gameRequests ?? [])],
@@ -796,11 +824,137 @@ export const createInMemoryRepos = (
         });
       },
     },
+    followUps: {
+      async facts(userId, gameId) {
+        const game = state.games.find((g) => g.id === gameId);
+        const logs = state.gameLogs.filter(
+          (l) => l.user_id === userId && l.game_id === gameId,
+        );
+        if (!game || logs.length === 0) return null;
+        const favourites = state.favouriteGames.filter(
+          (f) => f.user_id === userId,
+        );
+        const ratings = logs.flatMap((l) => l.rating ?? []);
+        return {
+          rating: ratings.length > 0 ? Math.max(...ratings) : null,
+          finished: logs.some((l) =>
+            ["finished", "mastered"].includes(l.played_status ?? ""),
+          ),
+          reviewed: state.reviews.some(
+            (r) => r.user_id === userId && r.game_id === gameId,
+          ),
+          favourite: favourites.some((f) => f.game_id === gameId),
+          favourites: favourites.length,
+          adult: game.has_sexual_content,
+        };
+      },
+      async claim(userId, gameId, kind) {
+        const made = state.followUps.some(
+          (f) =>
+            f.user_id === userId &&
+            f.game_id === gameId &&
+            f.kind !== "loved_too",
+        );
+        if (made) return false;
+        state.followUps.push({
+          user_id: userId,
+          game_id: gameId,
+          kind,
+          made_at: new Date().toISOString(),
+        });
+        return true;
+      },
+      async claimLovedToo() {
+        const due = state.lovedTooReady.filter(
+          (row) =>
+            !state.followUps.some(
+              (f) => f.user_id === row.user_id && f.kind === "loved_too",
+            ),
+        );
+        for (const { user_id, game_id } of due)
+          state.followUps.push({
+            user_id,
+            game_id,
+            kind: "loved_too",
+            made_at: new Date().toISOString(),
+          });
+        return due;
+      },
+    },
+    onboarding: {
+      async find(userId) {
+        const row = state.onboardings.find((o) => o.user_id === userId);
+        return row ? { aim: row.aim, step: row.step, genres: row.genres } : null;
+      },
+      async save(userId, { aim, step, genres }) {
+        let row = state.onboardings.find((o) => o.user_id === userId);
+        if (!row) {
+          row = { user_id: userId, aim: null, step: "question", genres: [] };
+          state.onboardings.push(row);
+        }
+        Object.assign(row, {
+          aim: aim ?? row.aim,
+          step: step ?? row.step,
+          genres: genres ?? row.genres,
+        });
+        return { aim: row.aim, step: row.step, genres: row.genres };
+      },
+      async games(list, genres, from, limit) {
+        return state.onboardingGames
+          .filter(
+            (g) =>
+              g.list === list &&
+              (list !== "wishlist" || genres.some((x) => x === g.genre)),
+          )
+          .slice(from, from + limit)
+          .map(({ gameId, kind }) => ({ gameId, kind }));
+      },
+      async refreshGames() {
+        return state.onboardingGames.length;
+      },
+      async loggedGameIds(userId, limit) {
+        const ids = state.gameLogs
+          .filter((l) => l.user_id === userId)
+          .map((l) => l.game_id)
+          .reverse();
+        return [...new Set(ids)].slice(0, limit);
+      },
+    },
     welcome: {
-      async record(user_id, step, action) {
-        state.welcomeEvents.push({ user_id, step, action });
+      async record(user_id, event) {
+        state.welcomeEvents.push({ user_id, ...event });
       },
       // How far each got is the database's to work out, and tested there.
+      async onboarding() {
+        const result = {
+          joined: 1,
+          finished: 1,
+          day_due: 1,
+          day_games: 4,
+          day_three: 1,
+          week_due: 0,
+          back_week: 0,
+          month_due: 0,
+          back_month: 0,
+        };
+        return {
+          since: "2026-12-28T00:00:00Z",
+          changed: 0,
+          typical_seconds: 200,
+          results: [
+            { answer: "everyone", ...result },
+            { answer: "played", ...result },
+          ],
+          journeys: {
+            everyone: [
+              { step: "joined", passed: 1, skipped: 0, nothing_to_ask: 0 },
+            ],
+          },
+          genres: [],
+          imports: [{ kind: "steam", started: 1, finished: 1 }],
+          devices: [{ device: "phone", joined: 1, finished: 1 }],
+        };
+      },
       async progress() {
         return {
           since: "2026-12-25T00:00:00Z",
@@ -832,7 +986,8 @@ export const createInMemoryRepos = (
       },
       async path(userId) {
         const events = state.welcomeEvents.filter((e) => e.user_id === userId);
-        if (events.length === 0) return null;
+        const answer = state.onboardings.find((o) => o.user_id === userId);
+        if (events.length === 0 && !answer) return null;
         const at = "2026-12-25T00:00:00Z";
         return {
           joined_at: at,
@@ -840,10 +995,14 @@ export const createInMemoryRepos = (
           username_at: at,
           finished_at: null,
           first_log_at: null,
-          events: events.map(
-            ({ step, action }) =>
-              ({ step, action, at }) as WelcomeEvent & { at: string },
-          ),
+          aim: answer?.aim ?? null,
+          first_aim: answer?.aim ?? null,
+          aim_at: answer?.aim ? at : null,
+          events: events.map(({ step, action, detail }) => ({
+            ...({ step, action } as WelcomeEvent),
+            detail: (detail as WelcomeEvent["detail"]) ?? null,
+            at,
+          })),
           errors: [],
         };
       },
@@ -956,6 +1115,8 @@ export const createInMemoryRepos = (
           feedback: state.feedback.filter((f) => f.user_id === userId),
           feedbackAsks: state.feedbackAsks.filter((f) => f.user_id === userId),
           welcomeSteps: state.welcomeEvents.filter((e) => e.user_id === userId),
+          onboarding: state.onboardings.filter((o) => o.user_id === userId),
+          followUps: state.followUps.filter((f) => f.user_id === userId),
           reportsFiled: state.contentReports.filter(
             (r) => r.reporter_id === userId,
           ),
@@ -984,6 +1145,10 @@ export const createInMemoryRepos = (
           ),
           gaming25Plays: state.gaming25Plays.filter(
             (p) => p.user_id === userId,
+          ),
+          gaming25Asks: [],
+          wrappedShares: state.wrappedShares.filter(
+            (s) => s.user_id === userId,
           ),
           awardPicks: state.awardPicks.filter((p) => p.user_id === userId),
           showcaseHype: state.showcaseHype.filter((h) => h.user_id === userId),
@@ -1124,6 +1289,10 @@ export const createInMemoryRepos = (
       async setBackdrops(id, backdrops) {
         const game = state.games.find((g) => g.id === id);
         if (game) game.backdrops = backdrops;
+      },
+      async setArtTone(id, url, tone) {
+        const game = state.games.find((g) => g.id === id);
+        if (game) Object.assign(game, { art_tone: tone, art_tone_url: url });
       },
       async list(query, from, to, excludeLoggedForUser, showSexualContent) {
         let rows = state.games;
@@ -2116,7 +2285,11 @@ export const createInMemoryRepos = (
               actor_avatar_url: actor?.avatar_url ?? null,
               actor_accent: actor?.accent ?? null,
               game_has_sexual_content: game?.has_sexual_content ?? false,
-              actor_last_seen_at: actor?.last_seen_at ?? "",
+              // As the view does: no time for a friend who hides it.
+              actor_last_seen_at:
+                actor && (!actor.hide_online || actor.online_to_friends)
+                  ? (actor.last_seen_at ?? "")
+                  : null,
               game_title: game?.title ?? "",
               game_cover_url: game?.cover_url ?? null,
               system_slug: l.system_slug,

@@ -180,7 +180,7 @@ const GameTile = ({
                 announced as both, and pressing it was half a navigation. */}
             <div
                 className={cn(
-                    "relative aspect-3/4 overflow-hidden rounded-md bg-surface-media shadow-cover transition-shadow duration-500 ease-[var(--ease-glide)] group-hover/tile:shadow-cover-hover",
+                    "relative aspect-3/4 cover-press overflow-hidden rounded-md bg-surface-media shadow-cover group-hover/tile:shadow-cover-hover",
                     // Drawn on the frame: the link's own ring would be cut
                     // off by the frame's rounded clip.
                     "has-[>a:focus-visible]:outline-2 has-[>a:focus-visible]:outline-offset-2 has-[>a:focus-visible]:outline-brand",

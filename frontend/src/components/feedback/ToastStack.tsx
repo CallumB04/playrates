@@ -2,6 +2,7 @@ import { createPortal } from "react-dom";
 import { useNotificationState } from "../../contexts/NotificationContext";
 import Toast from "./Toast";
 import { useDialogOpen } from "../../hooks/useDialogOpen";
+import { useWelcomeOpen } from "../../lib/welcomeOpen";
 
 /**
  * Reads from context, so no component has to thread a callback through. The
@@ -16,8 +17,11 @@ import { useDialogOpen } from "../../hooks/useDialogOpen";
 const ToastStack = () => {
     const { toasts, dismiss, remove } = useNotificationState();
     /* A phone's popup is a sheet from the bottom, its buttons where the
-       toasts sit, so while one is open they go to the top instead. */
-    const overSheet = useDialogOpen();
+       toasts sit, so while one is open they go to the top instead. The
+       welcome's button is there too. */
+    const dialogOpen = useDialogOpen();
+    const welcoming = useWelcomeOpen();
+    const overSheet = dialogOpen || welcoming;
 
     return createPortal(
         <ol

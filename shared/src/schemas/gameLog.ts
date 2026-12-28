@@ -307,6 +307,7 @@ export type ShelfGame = Pick<
   | "slug"
   | "coverUrl"
   | "artworkUrl"
+  | "artTone"
   | "releaseDate"
   | "platforms"
   | "avgRating"

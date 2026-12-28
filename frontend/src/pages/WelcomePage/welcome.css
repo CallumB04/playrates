@@ -1,0 +1,187 @@
+/*
+ * The welcome's own movement: what arrives rises, the covers follow one
+ * another in, and a step slides in from the side it was reached by. Here
+ * rather than in the site's stylesheet, as nobody else needs it.
+ */
+.wlc {
+    --wlc-ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+    --wlc-spring: cubic-bezier(0.3, 1.6, 0.5, 1);
+    /* What everything waits for: the arrival, the once. */
+    --t0: 0s;
+}
+.wlc-arriving {
+    --t0: 1.35s;
+}
+.wlc-step {
+    animation: wlc-step 380ms var(--wlc-ease) backwards;
+}
+.wlc-step[data-back] {
+    --from: -28px;
+}
+.wlc-rise {
+    animation: wlc-rise 600ms calc(var(--t0) + var(--i, 0) * 90ms)
+        var(--wlc-ease) backwards;
+}
+.wlc-card {
+    animation: wlc-card 800ms calc(var(--t0) + var(--i, 0) * 120ms)
+        var(--wlc-ease) backwards;
+}
+.wlc-cover {
+    animation: wlc-cover 460ms calc(var(--i, 0) * 28ms) var(--wlc-ease)
+        backwards;
+}
+.wlc-pop {
+    animation: wlc-pop 340ms var(--wlc-spring) backwards;
+}
+.wlc-ground {
+    animation: wlc-ground 700ms var(--wlc-ease) backwards;
+}
+.wlc-deal {
+    animation: wlc-deal 700ms calc(150ms + var(--i, 0) * 110ms)
+        var(--wlc-spring) backwards;
+}
+.wlc-fill {
+    transform-origin: left;
+    animation: wlc-fill 1s 1.1s var(--wlc-ease) backwards;
+}
+/* Three pictures taking turns: the first is always there underneath. */
+.wlc-turn {
+    opacity: 0;
+    animation: wlc-turn-1 18s linear infinite;
+}
+.wlc-turn + .wlc-turn {
+    animation-name: wlc-turn-2;
+}
+
+/* The arrival. On a phone the logo draws itself and the purple lifts away
+   like a swipe; with more room it clears and the logo flies to the corner. */
+.wlc-splash {
+    animation: wlc-lift 700ms 1.2s cubic-bezier(0.7, 0, 0.2, 1) both;
+}
+@media (min-width: 1024px) {
+    .wlc-splash {
+        pointer-events: none;
+        animation: wlc-done 10ms 2.1s both;
+    }
+    .wlc-splash-ground {
+        animation: wlc-clear 600ms 1.2s ease-in-out both;
+    }
+    .wlc-splash-logo {
+        animation: wlc-home 850ms 1.2s cubic-bezier(0.65, 0, 0.15, 1) both;
+    }
+    .wlc-arriving .wlc-name {
+        animation: wlc-name 450ms 1.95s var(--wlc-ease) backwards;
+    }
+}
+
+@keyframes wlc-step {
+    from {
+        opacity: 0;
+        transform: translateX(var(--from, 28px));
+    }
+}
+@keyframes wlc-rise {
+    from {
+        opacity: 0;
+        transform: translateY(22px);
+    }
+}
+@keyframes wlc-card {
+    from {
+        opacity: 0;
+        transform: translateY(60px) scale(0.94);
+    }
+}
+@keyframes wlc-cover {
+    from {
+        opacity: 0;
+        transform: translateY(18px);
+    }
+}
+@keyframes wlc-pop {
+    from {
+        opacity: 0;
+        transform: scale(0) rotate(-40deg);
+    }
+}
+@keyframes wlc-ground {
+    from {
+        opacity: 0;
+        scale: 1.08;
+    }
+}
+@keyframes wlc-deal {
+    from {
+        opacity: 0;
+        transform: translateY(220px) rotate(24deg) scale(0.7);
+    }
+}
+@keyframes wlc-fill {
+    from {
+        transform: scaleX(0);
+    }
+}
+@keyframes wlc-turn-1 {
+    0%,
+    30% {
+        opacity: 0;
+    }
+    38%,
+    66% {
+        opacity: 1;
+    }
+    74%,
+    100% {
+        opacity: 0;
+    }
+}
+@keyframes wlc-turn-2 {
+    0%,
+    62% {
+        opacity: 0;
+    }
+    70%,
+    92% {
+        opacity: 1;
+    }
+    100% {
+        opacity: 0;
+    }
+}
+@keyframes wlc-lift {
+    to {
+        transform: translateY(-100%);
+    }
+}
+@keyframes wlc-clear {
+    to {
+        opacity: 0;
+    }
+}
+@keyframes wlc-home {
+    to {
+        transform: translate(var(--home-x), var(--home-y))
+            scale(var(--home-scale));
+    }
+}
+@keyframes wlc-name {
+    from {
+        opacity: 0;
+    }
+}
+@keyframes wlc-done {
+    to {
+        visibility: hidden;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .wlc,
+    .wlc * {
+        animation: none !important;
+        transition: none !important;
+    }
+    .wlc {
+        --t0: 0s;
+    }
+}

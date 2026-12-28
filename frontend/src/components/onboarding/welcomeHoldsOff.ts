@@ -1,6 +1,6 @@
-/** Pages the welcome doesn't open over: the join pages, which say their
- *  own welcome first, and the pages a sign-up links to (the terms,
- *  privacy, setting a password). */
+/** Pages left open to someone who hasn't finished the welcome: the join
+ *  pages, which come before it, and the ones anybody must be able to read
+ *  (the terms, privacy, setting a password, stopping an email). */
 const LEFT_ALONE = [
     "/join",
     "/login",
@@ -9,6 +9,8 @@ const LEFT_ALONE = [
     "/privacy",
     "/contact",
     "/unsubscribe",
+    "/parents",
+    "/welcome",
 ];
 
 export const welcomeHoldsOff = (pathname: string): boolean =>

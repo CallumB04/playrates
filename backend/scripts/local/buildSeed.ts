@@ -16,7 +16,7 @@
  *
  * The accounts and their password are in docs/local-development.md.
  */
-import { readFile, writeFile } from "node:fs/promises";
+import { readFile, writeFile, copyFile } from "node:fs/promises";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import {
@@ -1536,6 +1536,8 @@ where id = ${lit(tester.id)};`,
     `update public.profiles set pronouns = 'she/her', location = 'Glasgow', discord = 'halcyon.days',
   about_visibility = '{"location":"friends"}'::jsonb, pinned_lists = '{${halcyonTop}}'
 where id = ${lit(halcyon.id)};`,
+    // New accounts start open to friends alone; these chose long ago.
+    `update public.profiles set profile_visibility = 'everyone', hide_online = false, online_to_friends = false where username <> 'newcomer';`,
     `update public.profiles set profile_visibility = 'private' where id = ${lit(ironclad.id)};`,
     `update public.profiles set profile_visibility = 'friends' where id = ${lit(boltcutter.id)};`,
     `insert into public.user_items (user_id, item, quantity, acquired_at)
@@ -1863,6 +1865,11 @@ const main = async () => {
   ) as Catalogue;
   await writeFile(resolve(seedDir, "10_catalogue.sql"), catalogueSql(cat));
   await writeFile(resolve(seedDir, "20_world.sql"), buildWorld(cat));
+  // Last, as it picks from the catalogue the first file loads.
+  await copyFile(
+    new URL("./onboarding.sql", import.meta.url),
+    resolve(seedDir, "30_onboarding.sql"),
+  );
   console.log(`wrote the local seed to ${seedDir}`);
 };
 

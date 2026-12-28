@@ -380,10 +380,6 @@ export const createInMemoryProgress = (
       return { tokens: balance - cost, cost };
     },
 
-    async favouriteCount(userId) {
-      return state.favouriteGames.filter((f) => f.user_id === userId).length;
-    },
-
     async playedGame(userId, gameId) {
       const log = bestEnding(
         state.gameLogs.filter(

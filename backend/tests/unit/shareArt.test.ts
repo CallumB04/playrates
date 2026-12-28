@@ -1,6 +1,12 @@
 import { describe, expect, it } from "vitest";
 import sharp from "sharp";
-import { ground, signature, title } from "../../src/modules/share/art.js";
+import {
+  ACCENTS,
+  ground,
+  levelColour,
+  signature,
+  title,
+} from "../../src/modules/share/art.js";
 import { loadFonts, toPng, type Node } from "../../src/modules/share/draw.js";
 import {
   coverWall,
@@ -42,6 +48,13 @@ describe("the cards' ratings", () => {
   it("writes an average to two decimals, as the site does", () => {
     expect(formatAverage(8)).toBe("8.00");
     expect(formatAverage(7.594)).toBe("7.59");
+  });
+});
+
+describe("levelColour", () => {
+  it("is the site's gold by default, and a chosen theme's own colour", () => {
+    expect(levelColour("default")).toBe("#ffc933");
+    expect(levelColour("retro")).toBe(ACCENTS.retro.accent);
   });
 });
 

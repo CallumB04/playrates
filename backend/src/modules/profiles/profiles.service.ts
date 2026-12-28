@@ -244,7 +244,14 @@ export const createProfilesService = (
     }
     if (input.birthDate !== undefined) patch.birth_date = input.birthDate;
     if (input.timezone !== undefined) patch.timezone = input.timezone;
-    if (input.hideOnline !== undefined) patch.hide_online = input.hideOnline;
+    if (input.hideOnline !== undefined) {
+      patch.hide_online = input.hideOnline;
+      patch.online_to_friends = false;
+    }
+    if (input.onlineVisibility !== undefined) {
+      patch.hide_online = input.onlineVisibility !== "everyone";
+      patch.online_to_friends = input.onlineVisibility === "friends";
+    }
     if (input.showOnLeaderboards !== undefined) {
       patch.show_on_leaderboards = input.showOnLeaderboards;
     }
@@ -338,6 +345,16 @@ export const createProfilesService = (
     if (!(await backgrounds.owns(callerId, url))) {
       throw new AppError(402, "insufficient_tokens", "Buy that picture first");
     }
+    return this.wearBackground(callerId, gameId, url, position);
+  },
+
+  /** Puts a picture on, once whoever calls this has checked it's theirs. */
+  async wearBackground(
+    callerId: string,
+    gameId: number,
+    url: string,
+    position?: number | null,
+  ): Promise<MyProfile> {
     return toMyProfile(
       await repo.update(callerId, {
         background_url: url,

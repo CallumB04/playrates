@@ -1,11 +1,11 @@
-import { useId, useState, type DragEvent } from "react";
+import { useId, useState, type ComponentType, type DragEvent } from "react";
 import { FileSpreadsheet } from "lucide-react";
 import type { Sheet } from "../../lib/sheetImport/parse";
 import { readSheetFile, SHEET_ACCEPT } from "../../lib/sheetImport/readFile";
 import type { Draft } from "../../lib/sheetImport/rows";
 import { cn } from "../../lib/cn";
 import ConfirmPopup from "../ui/ConfirmPopup";
-import Popup from "../ui/Popup";
+import Popup, { type PopupProps } from "../ui/Popup";
 import SheetMapping from "./SheetMapping";
 import SheetReview from "./SheetReview";
 import { FILE_PROBLEMS, sheetProblem } from "./sheetCopy";
@@ -20,7 +20,17 @@ type Step =
  * check the matches, add them. The file is read here, on the member's
  * device; only the names and the games they choose are sent.
  */
-const SheetImportModal = ({ onClose }: { onClose: () => void }) => {
+const SheetImportModal = ({
+    onClose,
+    frame: Frame = Popup,
+    onImported,
+}: {
+    onClose: () => void;
+    /** What it stands in: a popup, or the welcome's whole screen. */
+    frame?: ComponentType<PopupProps>;
+    /** For whoever shows the games landing itself, in place of a toast. */
+    onImported?: (games: number) => void;
+}) => {
     const titleId = useId();
     const [step, setStep] = useState<Step>({ kind: "pick" });
     const [problem, setProblem] = useState<string | null>(null);
@@ -56,7 +66,7 @@ const SheetImportModal = ({ onClose }: { onClose: () => void }) => {
 
     return (
         <>
-            <Popup
+            <Frame
                 onClose={requestClose}
                 canClose={() => {
                     if (busy) setConfirming(true);
@@ -158,9 +168,10 @@ const SheetImportModal = ({ onClose }: { onClose: () => void }) => {
                             })
                         }
                         onDone={onClose}
+                        onImported={onImported}
                     />
                 )}
-            </Popup>
+            </Frame>
             {confirming && (
                 <ConfirmPopup
                     title="Stop importing?"

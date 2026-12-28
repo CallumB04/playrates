@@ -25,8 +25,12 @@ import { useDebouncedValue } from "../useDebouncedValue";
 
 const REACH_PAUSE_MS = 600;
 
-export const useGames = (filters: GameListFilters = {}) =>
+export const useGames = (
+    filters: GameListFilters = {},
+    { enabled = true }: { enabled?: boolean } = {}
+) =>
     useQuery({
+        enabled,
         queryKey: queryKeys.games.list({ ...filters }),
         queryFn: () => fetchGames(filters),
         staleTime: 5 * 60_000,

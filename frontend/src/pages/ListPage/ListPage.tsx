@@ -490,7 +490,7 @@ const ListGames = ({
 
     if (!list.ranked) {
         return (
-            <ul className="grid grid-cols-2 gap-x-3.5 gap-y-4 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6">
+            <ul className="grid stagger grid-cols-2 gap-x-3.5 gap-y-4 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6">
                 {list.games.map((entry) => (
                     <li key={entry.game.id}>
                         <GameTile

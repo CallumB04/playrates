@@ -1,7 +1,8 @@
 import type {
+    AdminOnboarding,
+    AdminOnboardingPath,
     AdminRange,
     AdminWelcome,
-    AdminWelcomePath,
     WelcomeEvent,
 } from "@playrates/shared";
 import { api } from "../client";
@@ -15,7 +16,14 @@ export const fetchAdminWelcome = async (
 ): Promise<AdminWelcome> =>
     (await api.get<AdminWelcome>("/admin/welcome", { params: { range } })).data;
 
+export const fetchAdminOnboarding = async (
+    range: AdminRange
+): Promise<AdminOnboarding> =>
+    (await api.get<AdminOnboarding>("/admin/onboarding", { params: { range } }))
+        .data;
+
 export const fetchWelcomePath = async (
     userId: string
-): Promise<AdminWelcomePath | null> =>
-    (await api.get<AdminWelcomePath | null>(`/admin/welcome/${userId}`)).data;
+): Promise<AdminOnboardingPath | null> =>
+    (await api.get<AdminOnboardingPath | null>(`/admin/onboarding/${userId}`))
+        .data;

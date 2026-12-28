@@ -49,6 +49,7 @@ import {
 } from "./modules/lists/lists.routes.js";
 import { createGamesService } from "./modules/games/games.service.js";
 import { createGamesRouter } from "./modules/games/games.routes.js";
+import { createArtTones } from "./modules/games/artTone.js";
 import { createCronRouter } from "./modules/games/cron.routes.js";
 import { env } from "./config/env.js";
 import { createGameLogsService } from "./modules/game-logs/gameLogs.service.js";
@@ -106,8 +107,16 @@ import {
 import { createFeatureUsesService } from "./modules/featureUses/featureUses.service.js";
 import { createFeatureUsesRouter } from "./modules/featureUses/featureUses.routes.js";
 import { createGaming25Nudge } from "./modules/gaming25/gaming25.nudge.js";
+import { createFollowUpsService } from "./modules/followUps/followUps.service.js";
+import { createMyFollowUpsRouter } from "./modules/followUps/followUps.routes.js";
+import { createOnboardingService } from "./modules/onboarding/onboarding.service.js";
+import {
+  createMyOnboardingRouter,
+  createOnboardingRouter,
+} from "./modules/onboarding/onboarding.routes.js";
 import { createWelcomeService } from "./modules/welcome/welcome.service.js";
 import {
+  createAdminOnboardingRouter,
   createAdminWelcomeRouter,
   createWelcomeRouter,
 } from "./modules/welcome/welcome.routes.js";
@@ -325,6 +334,7 @@ export const buildRoutes = ({
       canSeeExplicit,
       (userId, gameId, logId) =>
         email.defer(gaming25Nudge(userId, gameId, logId)),
+      createArtTones(repos.games, email.defer),
     ),
     ["create", "replace", "patch", "upsertOwn", "patchOwn"],
     gamesLogged,
@@ -407,7 +417,23 @@ export const buildRoutes = ({
     sent: push.afterFeedback,
   });
 
+  const followUps = createFollowUpsService(
+    repos.followUps,
+    repos.notifications,
+  );
+
   const welcome = createWelcomeService(repos.welcome);
+  const onboarding = createOnboardingService(repos.onboarding, repos.games, {
+    backdrops: backdrops.backdrops,
+    owns: async (userId, url) =>
+      (await repos.progress.ownedBackgrounds(userId)).some(
+        (b) => b.url === url,
+      ),
+    grantFree: (userId) => repos.progress.grantBackgroundCredit(userId),
+    buy: (userId, gameId, url) =>
+      repos.progress.buyBackground(userId, gameId, url),
+    wear: profiles.wearBackground,
+  });
   const featureUses = createFeatureUsesService({
     repo: repos.featureUses,
     gate: profileGate,
@@ -445,6 +471,10 @@ export const buildRoutes = ({
     Router().use("/feedback", createAdminFeedbackRouter({ service: feedback })),
     Router().use("/welcome", createAdminWelcomeRouter({ service: welcome })),
     Router().use(
+      "/onboarding",
+      createAdminOnboardingRouter({ service: welcome }),
+    ),
+    Router().use(
       "/patch-note-drafts",
       createPatchNoteDraftsRouter({
         repo: repos.patchNoteDrafts,
@@ -471,6 +501,15 @@ export const buildRoutes = ({
   router.use(
     "/me/welcome",
     createWelcomeRouter({ service: welcome, requireAuth }),
+  );
+  router.use("/onboarding", createOnboardingRouter({ service: onboarding }));
+  router.use(
+    "/me/follow-ups",
+    createMyFollowUpsRouter({ service: followUps, requireAuth }),
+  );
+  router.use(
+    "/me/onboarding",
+    createMyOnboardingRouter({ service: onboarding, requireAuth }),
   );
   router.use(
     "/me/steam",
@@ -764,6 +803,8 @@ export const buildRoutes = ({
       repo: repos.games,
       progress,
       feedback,
+      followUps,
+      onboarding,
       emails,
       admin: repos.admin,
       alerts,

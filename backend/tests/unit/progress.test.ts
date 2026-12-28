@@ -115,8 +115,18 @@ describe("dealQuests", () => {
     }
   });
 
-  it("deals one harder task in each three, for anyone", () => {
-    for (const facts of [NO_FACTS, SETTLED, { ...NO_FACTS, newcomer: true }])
+  it("gives a newcomer's week three easy tasks, each trying something new", () => {
+    const tried = { log: 9, rate: 6, shelve: 4 };
+    const newcomer = { ...SETTLED, newcomer: true };
+    for (const u of EVERYONE)
+      for (const q of dealQuests(u, week, { habits: tried, facts: newcomer })) {
+        expect(q.harder ?? false).toBe(false);
+        expect(questCount(q, tried)).toBe(0);
+      }
+  });
+
+  it("deals one harder task in each three, once they've settled in", () => {
+    for (const facts of [NO_FACTS, SETTLED])
       for (const period of [week, month])
         for (const u of EVERYONE)
           expect(

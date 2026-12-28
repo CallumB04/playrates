@@ -32,19 +32,24 @@ interface Size {
 /**
  * Each card theme as a picture wears it: its accent on the level, the
  * avatar's ring and the ratings, and a faint wash of its colour over the
- * art. The default is the brand's own iris, with no wash.
+ * art. The default is the brand's own iris, with no wash and its level in
+ * the site's gold; a theme someone chose keeps its own colour throughout.
  */
 export const ACCENTS: Record<
   CardThemeKey,
-  { accent: string; tint?: [number, number, number] }
+  { accent: string; level?: string; tint?: [number, number, number] }
 > = {
-  default: { accent: "#a08bff" },
+  default: { accent: "#a08bff", level: "#ffc933" },
   gold: { accent: GOLD, tint: [242, 201, 76] },
   holo: { accent: "#9fe8ff", tint: [120, 220, 255] },
   retro: { accent: "#ff8438", tint: [255, 132, 56] },
   night: { accent: "#7fa8ff", tint: [70, 120, 255] },
   synthwave: { accent: "#ff5fd9", tint: [255, 70, 200] },
 };
+
+/** The colour a theme puts someone's level in. */
+export const levelColour = (theme: CardThemeKey): string =>
+  ACCENTS[theme].level ?? ACCENTS[theme].accent;
 
 /** A cover placed on the ground, for the walls of covers. */
 export interface Placed {
@@ -523,15 +528,15 @@ export const avatar = (
         username.slice(0, 1).toUpperCase(),
       );
 
-/** A level, as a tag in the theme's accent. */
-export const levelTag = (level: number, accent: string, size = 24) =>
+/** A level, as a tag in the theme's level colour. */
+export const levelTag = (level: number, theme: CardThemeKey, size = 24) =>
   el(
     "div",
     {
       fontSize: size,
       fontWeight: 700,
       color: INK,
-      backgroundColor: accent,
+      backgroundColor: levelColour(theme),
       paddingTop: size * 0.25,
       paddingBottom: size * 0.25,
       paddingLeft: size * 0.5,

@@ -18,6 +18,7 @@ import {
   avatar,
   canvas,
   ground,
+  levelColour,
   levelTag,
   score,
   signature,
@@ -101,7 +102,7 @@ const medal = (icon: IconNode | null, metal: Metal) =>
     ],
   );
 
-const levelRing = (level: number, accent: string) =>
+const levelRing = (level: number, colour: string) =>
   el(
     "div",
     {
@@ -112,7 +113,7 @@ const levelRing = (level: number, accent: string) =>
       justifyContent: "center",
     },
     [
-      ring(1, 460, 22, accent),
+      ring(1, 460, 22, colour),
       el(
         "div",
         {
@@ -223,7 +224,7 @@ export const renderMoment = async (moment: MomentSource): Promise<Buffer> => {
     hero.kind === "badge"
       ? medal(hero.icon, hero.metal)
       : hero.kind === "level"
-        ? levelRing(hero.level, accent)
+        ? levelRing(hero.level, levelColour(moment.theme))
         : hero.kind === "game"
           ? gameHero(covers[0] ?? null, hero.rating, accent)
           : shelfHero(covers);
@@ -314,7 +315,7 @@ export const renderMoment = async (moment: MomentSource): Promise<Buffer> => {
           // The level's own picture says it already.
           ...(hero.kind === "level"
             ? []
-            : [levelTag(moment.level, accent, 22)]),
+            : [levelTag(moment.level, moment.theme, 22)]),
         ]),
         el(
           "div",

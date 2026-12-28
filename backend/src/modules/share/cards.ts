@@ -284,7 +284,7 @@ export const renderProfileCard = async (
                 card.username,
               ),
               el("div", { alignItems: "center", gap: 14 }, [
-                levelTag(card.level, accent),
+                levelTag(card.level, card.theme),
                 ...(card.playing
                   ? [
                       el(

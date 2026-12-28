@@ -9,6 +9,9 @@ describe("welcomeHoldsOff", () => {
             "/login",
             "/terms",
             "/privacy",
+            "/parents",
+            "/unsubscribe",
+            "/welcome",
         ])
             expect(welcomeHoldsOff(path)).toBe(true);
     });

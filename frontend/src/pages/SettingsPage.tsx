@@ -72,6 +72,7 @@ import AboutPrivacy from "./settings/AboutPrivacy";
 import Dropdown from "../components/ui/Dropdown";
 import SegmentedChoice from "../components/ui/SegmentedChoice";
 import { effectiveTimeZone, formatCount, timeZones } from "../lib/format";
+import { onlineVisibilityOf } from "../lib/onlineVisibility";
 import { profilePath } from "../lib/profilePaths";
 import { cn } from "../lib/cn";
 
@@ -161,6 +162,9 @@ const Group = ({
         <div className="divide-y divide-subtle">{children}</div>
     </section>
 );
+
+/** How long after joining the last of the tips can still go out. */
+const TIPS_FOR_MS = 17 * 24 * 60 * 60 * 1000;
 
 const PUSH_ON =
     "Friend requests, replies and gifts, and your streak reminders if they’re on under Emails.";
@@ -285,7 +289,9 @@ const SettingsPage = () => {
     const [showSexual, setShowSexual] = useState(
         user?.showSexualContent ?? false
     );
-    const [hideOnline, setHideOnline] = useState(user?.hideOnline ?? false);
+    const [onlineTo, setOnlineTo] = useState<ProfileVisibility>(
+        user ? onlineVisibilityOf(user) : "friends"
+    );
     const [hideFromSearch, setHideFromSearch] = useState(
         user?.hideFromSearch ?? false
     );
@@ -306,7 +312,7 @@ const SettingsPage = () => {
 
     useEffect(() => {
         setShowSexual(user?.showSexualContent ?? false);
-        setHideOnline(user?.hideOnline ?? false);
+        setOnlineTo(user ? onlineVisibilityOf(user) : "friends");
         setHideFromSearch(user?.hideFromSearch ?? false);
         setProfileVisibility(user?.profileVisibility ?? "everyone");
         setRequestsFrom(user?.friendRequestsFrom ?? "everyone");
@@ -350,6 +356,13 @@ const SettingsPage = () => {
     // With every email off, a category reads as off too, though it keeps
     // its own choice for when they come back on.
     const silenced = (scope: EmailScope) => scope !== "all" && !emailPrefs.all;
+    // Tips are for the first two weeks: after them, a switch for nothing.
+    const emailCategories = OFFERED_EMAIL_CATEGORIES.filter(
+        ({ key }) =>
+            key !== "tips" ||
+            emailPrefs.tips ||
+            Date.now() - Date.parse(user?.createdAt ?? "") < TIPS_FOR_MS
+    );
     const emailToggle = (scope: EmailScope, label: string) => (
         <Toggle
             checked={emailPrefs[scope] && !silenced(scope)}
@@ -484,20 +497,23 @@ const SettingsPage = () => {
                             }
                         />
                     </Setting>
-                    <Setting label="Hide online status">
-                        <Toggle
-                            checked={hideOnline}
+                    <Setting wide label="Who can see when you’re online">
+                        <SegmentedChoice
+                            label="Who can see when you’re online"
+                            segments={[
+                                { value: "everyone", label: "Everyone" },
+                                { value: "friends", label: "Friends" },
+                                { value: "private", label: "Nobody" },
+                            ]}
+                            value={onlineTo}
                             onChange={(next) =>
                                 saveToggle(
-                                    { hideOnline: next },
+                                    { onlineVisibility: next },
                                     next,
-                                    setHideOnline,
-                                    hideOnline
+                                    setOnlineTo,
+                                    onlineTo
                                 )
                             }
-                            label="Hide online status"
-                            labelPosition="hidden"
-                            disabled={update.isPending}
                         />
                     </Setting>
                     <Setting
@@ -574,7 +590,7 @@ const SettingsPage = () => {
                             about={user.about}
                             facts={user.facts ?? {}}
                             online={user.online}
-                            hideOnline={hideOnline}
+                            hideOnline={onlineTo === "private"}
                             visibility={aboutVisibility}
                             onChange={(next) =>
                                 saveToggle<AboutVisibility>(
@@ -603,7 +619,7 @@ const SettingsPage = () => {
                     </Setting>
                 </Group>
                 <Group>
-                    {OFFERED_EMAIL_CATEGORIES.map((category) => (
+                    {emailCategories.map((category) => (
                         <Setting
                             key={category.key}
                             label={category.label}

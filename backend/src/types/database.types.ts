@@ -6,6 +6,7 @@
  */
 
 import type {
+  ArtTone,
   EmailMessageStatus,
   GameBackdrop,
   ReleasePrecision,
@@ -32,6 +33,8 @@ export interface ProfileRow {
   timezone: string;
   /** When true, this profile reads as offline to everyone. */
   hide_online: boolean;
+  /** Hidden from everyone but friends. Means nothing unless hide_online. */
+  online_to_friends?: boolean;
   /** Who may send a friend request: everyone, friends_of_friends or nobody. */
   friend_requests_from?: string;
   /** False keeps their name off the public leaderboards. */
@@ -118,6 +121,10 @@ export interface GameRow {
   cover_url: string | null;
   /** The picture across the top of the game page; a screenshot first. */
   banner_url: string | null;
+  /** Whether that picture is dark or pale, and the picture it was read
+   *  from. Absent from rows read before the columns were added. */
+  art_tone?: ArtTone | null;
+  art_tone_url?: string | null;
   /** The pictures a profile can take as its background. Null until someone
    *  first asks for them; empty when IGDB has none. */
   backdrops?: GameBackdrop[] | null;
@@ -607,6 +614,55 @@ export interface FeedbackRow {
 export interface FeedbackAskRow {
   user_id: string;
   asked_at: string;
+}
+
+/** One row of follow_ups. */
+export interface FollowUpRow {
+  user_id: string;
+  kind: "favourite" | "review" | "loved_too";
+  game_id: number;
+  made_at: string;
+}
+
+/** One row of follow_up_facts(). */
+export interface FollowUpFactsRow {
+  rating: number | null;
+  finished: boolean;
+  reviewed: boolean;
+  favourite: boolean;
+  /** How many favourites they have. */
+  favourites: number;
+  adult: boolean;
+}
+
+/** One row of claim_loved_too(). */
+export interface LovedTooRow {
+  user_id: string;
+  game_id: number;
+  title: string;
+  cover_url: string | null;
+  people: number;
+}
+
+/** One row of first_fortnight_members(). */
+export interface FirstFortnightRow {
+  user_id: string;
+  email: string;
+  username: string;
+  stage: "day_1" | "day_3" | "day_7" | "day_14";
+  aim: string | null;
+  /** The welcome, to its end. */
+  finished: boolean;
+  /** Been back since the day they joined, and in the last week. */
+  seen_since: boolean;
+  seen_lately: boolean;
+  games: number;
+  rated: number;
+  unrated: number;
+  playing: number;
+  backlog: number;
+  wishlist_game: number | null;
+  suggested_game: number | null;
 }
 
 export interface ContentReportRow {

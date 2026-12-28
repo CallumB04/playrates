@@ -165,8 +165,6 @@ export interface ProgressRepository {
   ): Promise<{ tokens: number; cost: number }>;
   /** Oldest first. */
   ownedBackgrounds(userId: string): Promise<OwnedBackgroundRow[]>;
-  /** Games on a member's favourites shelf. */
-  favouriteCount(userId: string): Promise<number>;
   /** Their best played log of a game (see bestEnding), with the game;
    *  null if none. */
   playedGame(userId: string, gameId: number): Promise<MomentGameRow | null>;
@@ -453,15 +451,6 @@ export const createProgressRepository = (db: Db): ProgressRepository => {
         throw error;
       }
       return data as { tokens: number; cost: number };
-    },
-
-    async favouriteCount(userId) {
-      const { count, error } = await db
-        .from("favourite_games")
-        .select("game_id", { count: "exact", head: true })
-        .eq("user_id", userId);
-      if (error) throw error;
-      return count ?? 0;
     },
 
     async playedGame(userId, gameId) {

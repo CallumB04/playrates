@@ -6,7 +6,6 @@ import {
   OLD_QUESTS,
   questDef,
   REFERRAL,
-  SETUP_REWARD,
   xpForLevel,
   levelTokens,
 } from "@playrates/shared";
@@ -426,39 +425,29 @@ describe("tokens said once", () => {
   });
 });
 
-describe("getting started", () => {
-  it("pays once every step is done, and only then", async () => {
+describe("the Get started list, now gone", () => {
+  it("tells an old tab it’s all done, and pays nobody for it", async () => {
     const { progress, state } = setup();
-    const me = state.profiles.find((p) => p.id === USER_A)!;
-    me.avatar_url = "https://example.test/a.png";
-    me.bio = "Hello";
-    state.progressMetrics.set(USER_A, {
-      shelved: 1,
-      rated: 1,
-      reviews: 1,
-      friends: 1,
-    });
-    state.favouriteGames.push({ user_id: USER_A, game_id: 1, position: 1 });
-
-    const almost = await progress();
-    expect(almost.setup.steps).toMatchObject({ picture: true, post: false });
+    state.progressMetrics.set(USER_A, { shelved: 1, rated: 1 });
+    const mine = await progress();
+    expect(Object.values(mine.setup.steps)).toEqual(Array(8).fill(true));
     expect(state.xpEvents.some((e) => e.key === "setup")).toBe(false);
+    expect(state.tokenEvents.some((e) => e.key === "setup")).toBe(false);
+  });
 
-    state.progressMetrics.set(USER_A, {
-      shelved: 1,
-      rated: 1,
-      reviews: 1,
-      friends: 1,
-      posts: 1,
-    });
-    await progress();
-    await progress();
-    expect(state.xpEvents.filter((e) => e.key === "setup")).toEqual([
-      expect.objectContaining({ xp: SETUP_REWARD.xp }),
-    ]);
-    expect(state.tokenEvents.filter((e) => e.key === "setup")).toEqual([
-      expect.objectContaining({ amount: SETUP_REWARD.tokens }),
-    ]);
+  it("leaves what was paid before", async () => {
+    const { progress, state } = setup();
+    const before = (await progress()).xp;
+    state.xpEvents.push({
+      id: 9001,
+      user_id: USER_A,
+      source: "setup",
+      key: "setup",
+      xp: 150,
+      created_at: "2026-11-01T09:00:00.000Z",
+    } as (typeof state.xpEvents)[number]);
+    state.profiles.find((p) => p.id === USER_A)!.xp += 150;
+    expect((await progress()).xp).toBe(before + 150);
   });
 });
 
@@ -1043,6 +1032,8 @@ describe("nudges", () => {
       members: 4,
       raised: 1,
       asked: 0,
+      lovedToo: 0,
+      firstFortnight: 0,
     });
     expect((await cron(app, "test-cron-secret")).body.raised).toBe(0);
 

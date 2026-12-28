@@ -28,10 +28,12 @@ const SheetReview = ({
     drafts: initial,
     onBack,
     onDone,
+    onImported,
 }: {
     drafts: Draft[];
     onBack: () => void;
     onDone: () => void;
+    onImported?: (games: number) => void;
 }) => {
     const notify = useNotify();
     const queryClient = useQueryClient();
@@ -52,6 +54,10 @@ const SheetReview = ({
         onSuccess: (result) => {
             // Shelves, stats, progress and the home page all moved.
             void queryClient.invalidateQueries();
+            if (onImported) {
+                onImported(result.added + (result.updated ?? 0));
+                return;
+            }
             notify(importedMessage(result), "success");
             onDone();
         },
@@ -75,7 +81,7 @@ const SheetReview = ({
                 </p>
             </div>
 
-            <ul className="-mx-2 flex max-h-[50dvh] flex-col overflow-y-auto px-2">
+            <ul className="-mx-2 flex max-h-[50dvh] flex-col overflow-y-auto px-2 in-data-import-page:max-h-none">
                 {drafts.slice(0, shown).map((draft) => {
                     const { row, match, game, include } = draft;
                     const swapped = game?.id !== match.game?.id;
@@ -205,7 +211,7 @@ const SheetReview = ({
                 )}
             </ul>
 
-            <div className="flex flex-col-reverse gap-2 border-t border-subtle pt-4 sm:flex-row sm:justify-end">
+            <div className="flex flex-col-reverse gap-2 border-t border-subtle pt-4 in-data-import-page:sticky in-data-import-page:bottom-0 in-data-import-page:bg-surface in-data-import-page:pb-5 sm:flex-row sm:justify-end">
                 <Button
                     variant="secondary"
                     onClick={onBack}

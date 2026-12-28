@@ -1,3 +1,4 @@
+import { useScrollToHash } from "../../../hooks/useScrollToHash";
 import { Link } from "react-router-dom";
 import ProfilePicture from "../../../components/ProfilePicture";
 import { useBlockedIds, useGameFans } from "../../../hooks/queries/useFriends";
@@ -8,12 +9,13 @@ import { profilePath } from "../../../lib/profilePaths";
  *  someone has: most games have no ratings yet. */
 const GameFans = ({ gameId }: { gameId: number }) => {
     const { data } = useGameFans(gameId);
+    useScrollToHash();
     const blocked = useBlockedIds(!!data?.length);
     const fans = blocked && data?.filter(({ user }) => !blocked.has(user.id));
     if (!fans || fans.length === 0) return null;
 
     return (
-        <section>
+        <section id="fans" className="scroll-mt-24">
             <div className="mb-3 border-b border-subtle pb-2.5">
                 <h2 className="font-display text-section text-content">
                     Rated highly by

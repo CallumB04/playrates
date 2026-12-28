@@ -1,5 +1,4 @@
 import {
-  BACKGROUND_LEVEL,
   BADGES,
   badgeDef,
   badgeText,
@@ -21,8 +20,7 @@ import {
   questsOf,
   REACTION_KEYS,
   REFERRAL,
-  SETUP_REWARD,
-  SETUP_STEPS,
+  SETUP_FINISHED,
   SHOP_ITEMS,
   streakXp,
   swapQuest,
@@ -52,7 +50,6 @@ import {
   type ReferralInvite,
   type NameColourKey,
   type NameFontKey,
-  type SetupStepKey,
   type Shop,
   type StreakWeek,
   type StyleInput,
@@ -254,18 +251,22 @@ export const createProgressService = (
     const habitsFrom = new Date(
       Date.parse(period.start) - HABIT_WEEKS * 7 * DAY_MS,
     ).toISOString();
-    const [habits, row] = await Promise.all([
-      repo.countTasks(userId, habitsFrom, period.start),
-      repo.taskFacts(userId),
-    ]);
+    const row = await repo.taskFacts(userId);
     const start = Date.parse(period.start);
+    const newcomer = Date.parse(row.joinedAt) >= start - NEWCOMER_MS;
+    // All a newcomer has tried may have been this week, on their way in.
+    const habits = await repo.countTasks(
+      userId,
+      habitsFrom,
+      newcomer ? period.end : period.start,
+    );
     if (start < Date.parse(row.newFrom)) return { habits, facts: null };
-    const { joinedAt, newFrom: _, ...counts } = row;
+    const { joinedAt: _, newFrom: __, ...counts } = row;
     return {
       habits,
       facts: {
         ...counts,
-        newcomer: Date.parse(joinedAt) >= start - NEWCOMER_MS,
+        newcomer,
       },
     };
   };
@@ -333,23 +334,6 @@ export const createProgressService = (
     });
   };
 
-  /** Getting started, from what the account holds. Any game on any shelf
-   *  is a first log, as the step says. */
-  const setupOf = (
-    row: ProfileRow,
-    metrics: Record<string, number>,
-    favourites: number,
-  ): Record<SetupStepKey, boolean> => ({
-    picture: !!row.avatar_url,
-    bio: (row.bio ?? "").trim().length > 0,
-    log: (metrics.shelved ?? 0) > 0,
-    rate: (metrics.rated ?? 0) > 0,
-    review: (metrics.reviews ?? 0) > 0,
-    favourites: favourites > 0,
-    friend: (metrics.friends ?? 0) > 0,
-    post: (metrics.posts ?? 0) > 0,
-  });
-
   const streakFor = async (row: ProfileRow, week: Period, spare: number) => {
     const [weeks, used] = await Promise.all([
       repo.weeks(row.id),
@@ -400,7 +384,6 @@ export const createProgressService = (
         dealMonth,
         counted,
         held,
-        favourites,
       ] = await Promise.all([
         repo.weeks(userId),
         repo.shieldsUsed(userId),
@@ -409,7 +392,6 @@ export const createProgressService = (
         dealOf(userId, periods.month),
         repo.metrics(userId),
         repo.badges(userId),
-        repo.favouriteCount(userId),
       ]);
 
       // The streak, spending a bought shield if it would end otherwise.
@@ -508,13 +490,6 @@ export const createProgressService = (
         }
       }
 
-      // Getting started, all of it, pays once.
-      const setup = setupOf(row, metrics, favourites);
-      if (SETUP_STEPS.every((step) => setup[step])) {
-        awards.push({ source: "setup", key: "setup", xp: SETUP_REWARD.xp });
-        grant("setup", "setup", SETUP_REWARD.tokens);
-      }
-
       /* Only what's new, or more than was paid before: award_xp leaves an
          award alone otherwise, so calling it would change nothing. */
       const before = await repo.xpAwarded(
@@ -542,16 +517,13 @@ export const createProgressService = (
 
       /* Only what isn't in the ledger yet: a task done earlier in the week
          is gathered again on every visit, and counting it each time said
-         its tokens were new each time. Backgrounds open at their level,
-         the first picture free. */
+         its tokens were new each time. The first background is free. */
       const [paidKeys, credited] = await Promise.all([
         repo.paidTokenKeys(
           userId,
           grants.map((g) => g.key),
         ),
-        level.level >= BACKGROUND_LEVEL
-          ? repo.grantBackgroundCredit(userId)
-          : false,
+        repo.grantBackgroundCredit(userId),
       ]);
       if (credited) items = await repo.items(userId);
       const fresh = grants.filter((g) => !paidKeys.has(g.key));
@@ -604,7 +576,7 @@ export const createProgressService = (
         quests: { week, month, swapsLeft: swapsLeft(deals.week) },
         periods,
         look: lookOf(row, items, badges),
-        setup: { steps: setup, reward: SETUP_REWARD },
+        setup: SETUP_FINISHED,
         unseen: {
           xp: unseenXp.map((e) => ({ id: e.id, source: e.source, xp: e.xp })),
           badges: badges
@@ -1164,7 +1136,8 @@ export const createProgressService = (
         games.set(b.game_id, game);
       }
       return {
-        unlocked: levelFor(row.xp).level >= BACKGROUND_LEVEL,
+        // Said for a tab from before they opened at level 1.
+        unlocked: true,
         credits: items.background_credit ?? 0,
         tokens: row.tokens,
         games: [...games.values()],
@@ -1173,12 +1146,9 @@ export const createProgressService = (
 
     /** One picture from a game you've logged, with your free one first. */
     async buyBackground(userId: string, gameId: number, url: string) {
-      const row = await mustProfile(userId);
-      if (levelFor(row.xp).level < BACKGROUND_LEVEL) {
-        throw AppError.forbidden(
-          `Backgrounds open at level ${BACKGROUND_LEVEL}`,
-        );
-      }
+      // The first is free from the start, for a member who hasn't been
+      // given theirs yet.
+      await repo.grantBackgroundCredit(userId);
       if (!(await backdrops.hasLogged(userId, gameId))) {
         throw AppError.forbidden(
           "You can only use pictures from games you’ve logged",

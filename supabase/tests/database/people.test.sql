@@ -22,6 +22,8 @@ from (values ('e1000000-0000-4000-8000-000000000001'::uuid),
              ('e4000000-0000-4000-8000-000000000004')) u(id),
      public.games g
 where g.slug like 'people-test-%';
+update public.profiles set profile_visibility = 'everyone'
+where id::text like 'e%000000-0000-4000-8000-%';
 update public.profiles set profile_visibility = 'private'
 where id = 'e3000000-0000-4000-8000-000000000003';
 insert into public.friendships (user_a_id, user_b_id, status, requested_by)
