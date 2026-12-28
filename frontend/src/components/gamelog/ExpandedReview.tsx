@@ -9,9 +9,10 @@ interface ExpandedReviewProps {
     value: RichTextDoc | null;
     onChange: (value: RichTextDoc) => void;
     placeholder: string;
-    /** The spoiler and visibility switches and the count, as the log
-     *  editor shows them. */
+    /** The spoiler and visibility switches, as the log editor shows them. */
     controls: ReactNode;
+    /** The count, under the field. */
+    count: ReactNode;
     onClose: () => void;
 }
 
@@ -26,11 +27,13 @@ const ExpandedReview = ({
     onChange,
     placeholder,
     controls,
+    count,
     onClose,
 }: ExpandedReviewProps) => (
     <Popup
         onClose={onClose}
         titleId="expanded-review-title"
+        full
         width="w-full sm:max-w-[960px]"
         title={gameTitle ?? "Your review"}
         footer={
@@ -56,6 +59,7 @@ const ExpandedReview = ({
                 tall
                 autoFocus
             />
+            <div className="-mt-3">{count}</div>
         </div>
     </Popup>
 );

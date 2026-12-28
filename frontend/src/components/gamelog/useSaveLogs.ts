@@ -17,6 +17,7 @@ import {
     justFinished,
     justLoved,
     savedTab,
+    type LogProblem,
     type LogTab,
 } from "./logTabs";
 import { milestoneIn, momentIn, savedMessage } from "./saveOutcome";
@@ -45,8 +46,8 @@ interface SaveLogsOptions {
     /** Logs the game had when the editor opened. */
     savedCount: number;
     nameOf: (tab: LogTab) => string | null;
-    setError: (message: string) => void;
-    setConsoleError: (message: string) => void;
+    /** Why a tab can't be saved, once it's the one showing. */
+    onProblem: (problem: LogProblem) => void;
     onClose: () => void;
 }
 
@@ -61,8 +62,7 @@ export const useSaveLogs = ({
     setActive,
     savedCount,
     nameOf,
-    setError,
-    setConsoleError,
+    onProblem,
     onClose,
 }: SaveLogsOptions) => {
     const notify = useNotify();
@@ -84,8 +84,7 @@ export const useSaveLogs = ({
         const problem = firstProblem(pending, tabs);
         if (problem) {
             setActive(problem.key);
-            if (problem.about === "console") setConsoleError(problem.message);
-            else setError(problem.message);
+            onProblem(problem);
             return;
         }
 
@@ -113,9 +112,10 @@ export const useSaveLogs = ({
                     failure instanceof ApiError &&
                     failure.code === "platform_taken"
                 ) {
-                    setConsoleError(
-                        `You’ve already logged this on ${nameOf(t) ?? "that platform"}.`
-                    );
+                    onProblem({
+                        about: "console",
+                        message: `You’ve already logged this on ${nameOf(t) ?? "that platform"}.`,
+                    });
                 } else {
                     notify("Couldn’t save that entry", "error");
                 }
@@ -161,9 +161,15 @@ export const useSaveLogs = ({
             game && !milestoneIn(saved)
                 ? await followUpTo(gameId, pending)
                 : null;
-        if (game && followUp) holdFollowUp({ kind: followUp, game });
+        if (game && followUp?.offer) {
+            const { offer: kind, friend } = followUp;
+            holdFollowUp({ kind, game, friend });
+        }
         const moment =
-            user && game && !followUp && momentIn(saved, user.username, game);
+            user &&
+            game &&
+            !followUp?.offer &&
+            momentIn(saved, user.username, game);
         notify(
             savedMessage(saved, nameOf),
             "success",

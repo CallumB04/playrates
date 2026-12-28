@@ -3,6 +3,7 @@ import { createPortal } from "react-dom";
 import ClosePopupIcon from "../ClosePopupIcon";
 import { useExit } from "../../hooks/useExit";
 import { useOverlay } from "../../hooks/useOverlay";
+import { useKeyboardView } from "../../hooks/useKeyboardView";
 import { useInertApp } from "../../hooks/useInertApp";
 import { BREAKPOINT, useMediaQuery } from "../../hooks/useMediaQuery";
 import { SHEET_HANDLE, useSheetDrag } from "../../hooks/useSheetDrag";
@@ -31,6 +32,9 @@ interface ModalProps {
     /** Asked before any way out but the caller's own: false keeps it open,
      *  for a popup that asks first whether to lose what's in it. */
     canClose?: () => boolean;
+    /** For a form: nearly the whole screen on a phone, and above the
+     *  keyboard while it's up, so the foot of it stays in reach. */
+    full?: boolean;
 }
 
 /**
@@ -63,6 +67,10 @@ const PANEL =
     "pb-[calc(--spacing(4)+env(safe-area-inset-bottom))] " +
     "sm:max-h-[90dvh] sm:rounded-lg sm:border-b sm:p-6 sm:shadow-modal";
 
+/* Of the backdrop rather than the screen, which is cut to what a keyboard
+   leaves. The padding is its foot's, which a field would scroll in under. */
+const FULL = "scroll-pb-24 max-sm:h-[95%] max-sm:max-h-[95%]";
+
 const FOCUSABLE =
     'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"]), [contenteditable="true"]';
 
@@ -84,6 +92,7 @@ const Modal = ({
     grabbable = true,
     grabOverArt = false,
     canClose,
+    full = false,
 }: ModalProps) => {
     const panelRef = useRef<HTMLDivElement>(null);
     const veilRef = useRef<HTMLDivElement>(null);
@@ -103,6 +112,16 @@ const Modal = ({
     // what isn't there.
     const grab = dismissable && grabbable && !wide;
     useSheetDrag(panelRef, veilRef, { enabled: grab, onDismiss: close });
+
+    const keyboard = useKeyboardView(full && !wide);
+    // The browser brought the field into view before the sheet shrank.
+    useEffect(() => {
+        if (!keyboard) return;
+        const field = document.activeElement;
+        if (panelRef.current?.contains(field)) {
+            field?.scrollIntoView({ block: "nearest" });
+        }
+    }, [keyboard]);
 
     const onTop = useOverlay(dismiss);
     useInertApp();
@@ -153,6 +172,11 @@ const Modal = ({
     return createPortal(
         <div
             className={BACKDROP}
+            style={
+                keyboard
+                    ? { top: keyboard.top, height: keyboard.height }
+                    : undefined
+            }
             data-leaving={leaving || undefined}
             onMouseDown={dismiss}
         >
@@ -169,7 +193,7 @@ const Modal = ({
                 aria-modal="true"
                 aria-labelledby={labelledBy}
                 tabIndex={-1}
-                className={cn(PANEL, className)}
+                className={cn(PANEL, full && FULL, className)}
                 onMouseDown={(event) => event.stopPropagation()}
             >
                 {grab && (

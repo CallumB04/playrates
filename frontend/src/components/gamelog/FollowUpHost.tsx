@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { lazy, Suspense, useEffect, useState } from "react";
 import { fetchUserFavourites } from "../../api";
 import { useAuth } from "../../contexts/AuthContext";
 import {
@@ -8,6 +8,7 @@ import {
 import { OFFER_DWELL_MS } from "../../contexts/notificationQueue";
 import { useSetFavourites } from "../../hooks/queries/useFavourites";
 import { useNoDialogOpen } from "../../hooks/useNoDialogOpen";
+import { recordUse } from "../../lib/featureUse";
 import {
     clearFollowUp,
     useWaitingFollowUp,
@@ -15,13 +16,16 @@ import {
 } from "../../lib/followUp";
 import { useLogFlow } from "./useLogFlow";
 
+const PickNextPopup = lazy(() => import("../pickNext/PickNextPopup"));
+
 /** Long enough for the XP a save earned to have joined its toast, or a
  *  level to have opened its popup. */
 export const QUIET_MS = 1200;
 
 /**
  * The one offer that can follow a save: a game they loved for their
- * favourites, or a review of one they've finished. It waits for the save's
+ * favourites, or for one they've finished, its review, a friend's, or the
+ * picker for the next. It waits for the save's
  * own toast to go and for no popup to be open, so it's never one thing on
  * top of another. Its X is the no, and the server has already noted that it
  * was made, so it doesn't come back.
@@ -34,6 +38,7 @@ const FollowUpHost = () => {
     const flow = useLogFlow();
     const favourites = useSetFavourites();
     const clear = useNoDialogOpen(!!offer);
+    const [picking, setPicking] = useState(false);
     const quiet = !!offer && clear && toasts.length === 0;
 
     const addFavourite = async ({ game }: FollowUpOffer) => {
@@ -47,32 +52,59 @@ const FollowUpHost = () => {
         }
     };
 
+    const wordsFor = (offer: FollowUpOffer) => {
+        const { kind, game, friend } = offer;
+        switch (kind) {
+            case "favourite":
+                return {
+                    ask: `Add ${game.title} to your favourites?`,
+                    label: "Add",
+                    onClick: () => void addFavourite(offer),
+                };
+            case "review":
+                return {
+                    ask: `What did you think of ${game.title}?`,
+                    label: "Write a review",
+                    onClick: () => flow.review(game.id),
+                };
+            case "friend":
+                return {
+                    ask: `See what ${friend} thought of ${game.title}`,
+                    label: "Read it",
+                    onClick: () => flow.view(game.id, { owner: friend }),
+                };
+            case "next":
+                return {
+                    ask: `Finished ${game.title}. What’s next?`,
+                    label: "Pick a game",
+                    onClick: () => {
+                        setPicking(true);
+                        recordUse({ feature: "pick" });
+                    },
+                };
+        }
+    };
+
     useEffect(() => {
         if (!quiet || !offer) return;
         const timer = setTimeout(() => {
             clearFollowUp();
-            const { kind, game } = offer;
-            notify(
-                kind === "favourite"
-                    ? `Add ${game.title} to your favourites?`
-                    : `What did you think of ${game.title}?`,
-                "info",
-                undefined,
-                {
-                    label: kind === "favourite" ? "Add" : "Write a review",
-                    dwell: OFFER_DWELL_MS,
-                    onClick: () =>
-                        kind === "favourite"
-                            ? void addFavourite(offer)
-                            : flow.review(game.id),
-                }
-            );
+            const { ask, label, onClick } = wordsFor(offer);
+            notify(ask, "info", undefined, {
+                label,
+                dwell: OFFER_DWELL_MS,
+                onClick,
+            });
         }, QUIET_MS);
         return () => clearTimeout(timer);
         // eslint-disable-next-line react-hooks/exhaustive-deps -- the offer is made once, with whatever these are then
     }, [quiet, offer]);
 
-    return null;
+    return (
+        <Suspense fallback={null}>
+            {picking && <PickNextPopup onClose={() => setPicking(false)} />}
+        </Suspense>
+    );
 };
 
 export default FollowUpHost;

@@ -1,6 +1,7 @@
 -- The small offers made at the moment they make sense: a game rated 9 or 10
--- for the favourites, a finished one for a review, and, on someone's second
--- day, how many people here love a game they love. Each is made once.
+-- for the favourites, a finished one for a review, a friend's review of it or
+-- the backlog's next game, and, on someone's second day, how many people here
+-- love a game they love. Each is made once.
 
 set search_path = pg_catalog, public;
 
@@ -12,7 +13,7 @@ create table public.follow_ups (
     game_id bigint not null references public.games (id) on delete cascade,
     made_at timestamptz not null default now(),
     primary key (user_id, kind, game_id),
-    constraint follow_ups_kind check (kind in ('favourite', 'review', 'loved_too'))
+    constraint follow_ups_kind check (kind in ('favourite', 'review', 'friend', 'next', 'loved_too'))
 );
 -- One offer a game, whichever it was, and one second-day note ever.
 create unique index follow_ups_one_offer_idx on public.follow_ups (user_id, game_id)
@@ -23,11 +24,14 @@ create index follow_ups_game_idx on public.follow_ups (game_id);
 alter table public.follow_ups enable row level security;
 revoke all on public.follow_ups from anon, authenticated;
 
--- What decides whether a game is worth an offer.
+-- What decides whether a game is worth an offer. The friend is one whose
+-- profile and review of it this person could open anyway, the newest first,
+-- and the backlog is what the picker would pick from.
 create or replace function public.follow_up_facts(p_user uuid, p_game bigint)
 returns table (
     rating numeric, finished boolean, reviewed boolean,
-    favourite boolean, favourites int, adult boolean
+    favourite boolean, favourites int, adult boolean,
+    friend text, backlog int, last_offer text
 )
 language sql
 stable
@@ -41,7 +45,37 @@ as $$
            exists (select 1 from public.favourite_games f
                    where f.user_id = p_user and f.game_id = p_game),
            (select count(*)::int from public.favourite_games f where f.user_id = p_user),
-           g.has_sexual_content
+           g.has_sexual_content,
+           (select other.username::text
+            from public.friendships f
+            join public.profiles other
+              on other.id = case when f.user_a_id = p_user then f.user_b_id else f.user_a_id end
+            join public.reviews r on r.user_id = other.id and r.game_id = p_game and r.is_public
+            where p_user in (f.user_a_id, f.user_b_id)
+              and f.status = 'accepted'
+              and other.profile_visibility in ('everyone', 'friends')
+              and not exists (
+                  select 1 from public.blocks b
+                  where (b.blocker_id = p_user and b.blocked_id = other.id)
+                     or (b.blocker_id = other.id and b.blocked_id = p_user)
+              )
+            order by r.created_at desc, r.id desc
+            limit 1),
+           (select count(distinct b.game_id)::int
+            from public.game_logs b
+            join public.games waiting on waiting.id = b.game_id
+            where b.user_id = p_user
+              and b.status = 'backlog'
+              and b.game_id <> p_game
+              and not waiting.has_sexual_content
+              and not exists (select 1 from public.game_logs on_the_go
+                              where on_the_go.user_id = p_user
+                                and on_the_go.game_id = b.game_id
+                                and on_the_go.status = 'playing')),
+           (select o.kind from public.follow_ups o
+            where o.user_id = p_user and o.kind <> 'loved_too'
+            order by o.made_at desc
+            limit 1)
     from public.games g
     join public.game_logs l on l.game_id = g.id and l.user_id = p_user
     where g.id = p_game

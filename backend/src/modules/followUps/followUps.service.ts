@@ -22,7 +22,13 @@ const offerFor = (
     facts.favourites < MAX_FAVOURITE_GAMES
   )
     return "favourite";
-  return finished && facts.finished && !facts.reviewed ? "review" : null;
+  if (!finished || !facts.finished) return null;
+  const ready: FollowUp[] = [];
+  if (!facts.reviewed) ready.push("review");
+  if (facts.friend) ready.push("friend");
+  if (facts.backlog > 0) ready.push("next");
+  // Not the question the last game had, where there's another to ask.
+  return ready.find((kind) => kind !== facts.last_offer) ?? ready[0] ?? null;
 };
 
 export const createFollowUpsService = (
@@ -34,10 +40,12 @@ export const createFollowUpsService = (
   async offer(userId: string, input: FollowUpInput): Promise<FollowUpAnswer> {
     const facts = await repo.facts(userId, input.gameId);
     const offer = facts && offerFor(facts, input);
-    if (!offer) return { offer: null };
-    return {
-      offer: (await repo.claim(userId, input.gameId, offer)) ? offer : null,
-    };
+    if (!offer || !(await repo.claim(userId, input.gameId, offer))) {
+      return { offer: null };
+    }
+    return offer === "friend" && facts.friend
+      ? { offer, friend: facts.friend }
+      : { offer };
   },
 
   /** Run daily: "Three people here love Celeste too", once to each member. */

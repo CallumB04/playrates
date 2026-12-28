@@ -1,10 +1,13 @@
 import { describe, expect, it } from "vitest";
-import { fromPlainText, type RichTextDoc } from "@playrates/shared";
+import {
+    fromPlainText,
+    REVIEW_MAX_CHARS,
+    type RichTextDoc,
+} from "@playrates/shared";
 import {
     achievementFraction,
     emptyDraft,
     fieldsFor,
-    filledDetails,
     HOURS_HINT,
     logReducer,
     reviewLength,
@@ -245,7 +248,10 @@ describe("validateDraft", () => {
             validateDraft(
                 draft({ achievementsCompleted: "60", achievementsTotal: "52" })
             )
-        ).toMatch(/exceed/i);
+        ).toMatchObject({
+            about: "details",
+            message: expect.stringMatching(/exceed/i),
+        });
     });
 
     it("catches a finish date before the start", () => {
@@ -253,7 +259,17 @@ describe("validateDraft", () => {
             validateDraft(
                 draft({ startDate: "2026-02-11", finishDate: "2026-01-02" })
             )
-        ).toMatch(/before/i);
+        ).toMatchObject({
+            about: "details",
+            message: expect.stringMatching(/before/i),
+        });
+    });
+
+    it("says a review that runs on is about the review", () => {
+        const reviewDoc = fromPlainText("a".repeat(REVIEW_MAX_CHARS + 1));
+        expect(validateDraft(draft({ reviewDoc }))).toMatchObject({
+            about: "review",
+        });
     });
 
     it("passes a coherent draft, and one with the fields left blank", () => {
@@ -303,9 +319,10 @@ describe("hours", () => {
 
     /* "12h30" used to be dropped without a word and saved as no hours. */
     it("refuses to save hours it can't read, rather than dropping them", () => {
-        expect(validateDraft(draft({ hoursPlayed: "a while" }))).toBe(
-            HOURS_HINT
-        );
+        expect(validateDraft(draft({ hoursPlayed: "a while" }))).toEqual({
+            about: "details",
+            message: HOURS_HINT,
+        });
         expect(validateDraft(draft({ hoursPlayed: "12h30" }))).toBeNull();
     });
 });
@@ -336,21 +353,6 @@ describe("fieldsFor", () => {
     it("asks a backlog entry how hyped you are, and nothing else", () => {
         expect([...fieldsFor("backlog")]).toEqual(["hype"]);
         expect(fieldsFor("played").has("hype")).toBe(false);
-    });
-});
-
-describe("filledDetails", () => {
-    it("counts the tucked-away details that hold something", () => {
-        expect(filledDetails(draft())).toBe(0);
-        expect(
-            filledDetails(
-                draft({
-                    hoursPlayed: "12",
-                    system: "playstation5",
-                    achievementsTotal: "40",
-                })
-            )
-        ).toBe(3);
     });
 });
 

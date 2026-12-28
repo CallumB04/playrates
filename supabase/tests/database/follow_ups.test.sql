@@ -2,7 +2,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 set search_path = public, extensions;
-select plan(15);
+select plan(21);
 
 insert into auth.users (id, email, raw_user_meta_data, raw_app_meta_data)
 select ('fb00000' || i || '-0000-4000-8000-000000000001')::uuid, 'fu' || i || '@test.test',
@@ -33,6 +33,37 @@ select results_eq(
 select is_empty(
     $$select * from follow_up_facts(pg_temp.member(2), pg_temp.game('fu-alone'))$$,
     'nothing for a game they have not logged');
+
+create function pg_temp.friend() returns text language sql as $$
+    select friend from follow_up_facts(pg_temp.member(1), pg_temp.game('fu-loved'));
+$$;
+insert into friendships (user_a_id, user_b_id, status, requested_by)
+values (pg_temp.member(1), pg_temp.member(2), 'accepted', pg_temp.member(1));
+insert into reviews (user_id, game_id, body, log_id)
+select user_id, game_id, 'Good', id from game_logs
+where game_id = pg_temp.game('fu-loved') and user_id in (pg_temp.member(2), pg_temp.member(3));
+select is(pg_temp.friend(), 'fu_2', 'a friend who has reviewed it, and nobody else');
+update reviews set is_public = false where user_id = pg_temp.member(2);
+select is(pg_temp.friend(), null::text, 'not a review kept private');
+update reviews set is_public = true where user_id = pg_temp.member(2);
+update profiles set profile_visibility = 'private' where username = 'fu_2';
+select is(pg_temp.friend(), null::text, 'nor one on a private profile');
+update profiles set profile_visibility = 'everyone' where username = 'fu_2';
+
+insert into games (slug, title, has_sexual_content)
+values ('fu-next', 'Next', false), ('fu-adult', 'Adult', true), ('fu-going', 'Going', false);
+insert into game_logs (user_id, game_id, status)
+values (pg_temp.member(1), pg_temp.game('fu-next'), 'backlog'),
+       (pg_temp.member(1), pg_temp.game('fu-adult'), 'backlog'),
+       (pg_temp.member(1), pg_temp.game('fu-going'), 'playing');
+select is(
+    (select backlog from follow_up_facts(pg_temp.member(1), pg_temp.game('fu-loved'))),
+    1, 'the backlog, without what is being played or an adult game');
+select is(
+    (select last_offer from follow_up_facts(pg_temp.member(1), pg_temp.game('fu-loved'))),
+    null::text, 'no offer made yet');
+delete from game_logs where game_id in (pg_temp.game('fu-next'), pg_temp.game('fu-adult'), pg_temp.game('fu-going'));
+delete from friendships where user_a_id = pg_temp.member(1);
 
 create function pg_temp.told() returns table (game bigint, people int) language sql as $$
     select game_id, people from claim_loved_too(now(), 100000) where user_id = pg_temp.member(1);
@@ -68,6 +99,9 @@ select isnt_empty('select * from pg_temp.told()', 'though a missed run is made u
 insert into follow_ups (user_id, kind, game_id)
 values (pg_temp.member(1), 'favourite', pg_temp.game('fu-loved'));
 select pass('an offer about the same game is its own thing');
+select is(
+    (select last_offer from follow_up_facts(pg_temp.member(1), pg_temp.game('fu-loved'))),
+    'favourite', 'the last offer, and not the second day''s note');
 select throws_ok(
     $$insert into follow_ups (user_id, kind, game_id)
       values (pg_temp.member(1), 'review', pg_temp.game('fu-loved'))$$,

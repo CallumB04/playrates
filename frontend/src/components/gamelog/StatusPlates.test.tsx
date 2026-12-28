@@ -80,9 +80,7 @@ describe("StatusPlates", () => {
        presentation worth pinning; the hues are class strings, not behaviour. */
     it("wears the ending's mark rather than the played one", () => {
         const { rerender } = plates({ value: "played", playedStatus: null });
-        expect(played().querySelector("svg")).toHaveClass(
-            "lucide-check"
-        );
+        expect(played().querySelector("svg")).toHaveClass("lucide-check");
 
         rerender(
             <StatusPlates
@@ -92,7 +90,7 @@ describe("StatusPlates", () => {
                 onPlayedStatusChange={vi.fn()}
             />
         );
-        expect(played().querySelector("svg")).toHaveClass("lucide-archive");
+        expect(played().querySelector("svg")).toHaveClass("lucide-square");
     });
 
     it("reports an ending by name", async () => {

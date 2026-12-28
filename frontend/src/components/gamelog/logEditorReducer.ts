@@ -232,29 +232,36 @@ export const toGameLogInput = (draft: LogDraft): GameLogInput => ({
     ratingBreakdown: cleanBreakdown(draft.breakdown),
 });
 
+const inDetails = (message: string) => ({ about: "details" as const, message });
+
 /** Mirrors the database CHECKs, so the form can point at the bad field
- *  instead of surfacing a 422. */
-export const validateDraft = (draft: LogDraft): string | null => {
+ *  instead of surfacing a 422, and says which part of it that's in. */
+export const validateDraft = (
+    draft: LogDraft
+): { about: "review" | "details"; message: string } | null => {
     if (
         unreadableHours(draft.hoursPlayed) ||
         unreadableHours(draft.hoursToBeat)
     ) {
-        return HOURS_HINT;
+        return inDetails(HOURS_HINT);
     }
     const completed = toNumber(draft.achievementsCompleted);
     const total = toNumber(draft.achievementsTotal);
     if (completed !== null && total !== null && completed > total) {
-        return "Completed achievements can’t exceed the total.";
+        return inDetails("Completed achievements can’t exceed the total.");
     }
 
     if (reviewLength(draft) > REVIEW_MAX_CHARS) {
-        return `A review can be ${REVIEW_MAX_CHARS.toLocaleString("en-GB")} characters at most.`;
+        return {
+            about: "review",
+            message: `A review can be ${REVIEW_MAX_CHARS.toLocaleString("en-GB")} characters at most.`,
+        };
     }
 
     const start = toDate(draft.startDate);
     const finish = toDate(draft.finishDate);
     if (start && finish && finish < start) {
-        return "A game can’t be finished before it was started.";
+        return inDetails("A game can’t be finished before it was started.");
     }
 
     return null;
@@ -310,15 +317,3 @@ export const fieldsFor = (status: GameStatus): ReadonlySet<LogField> => {
  *  platform is left, so it's asked for outright. */
 export const hasDetails = (status: GameStatus): boolean =>
     status === "played" || status === "playing";
-
-/** How many of the tucked-away details hold something, so they open on
- *  their own for a log that has them. */
-export const filledDetails = (draft: LogDraft): number =>
-    [
-        draft.hoursPlayed,
-        draft.hoursToBeat,
-        draft.startDate,
-        draft.finishDate,
-        draft.system,
-        draft.achievementsCompleted || draft.achievementsTotal,
-    ].filter((value) => value.trim() !== "").length;

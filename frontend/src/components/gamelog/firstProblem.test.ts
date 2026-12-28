@@ -23,7 +23,7 @@ describe("firstProblem", () => {
         const tabs = [on("a"), on("b", { hoursPlayed: "ages" })];
         expect(firstProblem(tabs, tabs)).toMatchObject({
             key: "b",
-            about: "draft",
+            about: "details",
         });
     });
 

@@ -8,22 +8,20 @@ import { TextSkeleton } from "./ui/Skeleton";
 import ConfirmPopup from "./ui/ConfirmPopup";
 import Button from "./ui/Button";
 import ReviewEditor from "./gamelog/ReviewEditor";
-import RatingMeter from "./ui/RatingMeter";
-import HypeMeter from "./gamelog/HypeMeter";
 import { usePlayedOn } from "./gamelog/usePlayedOn";
 import { StatusPlates } from "./gamelog/StatusPlates";
 import DeleteGameLogPopup from "./gamelog/DeleteGameLogPopup";
 import CategoryRatingPopup from "./gamelog/CategoryRatingPopup";
 import ExpandedReview from "./gamelog/ExpandedReview";
 import LogDetails from "./gamelog/LogDetails";
+import LogHeader from "./gamelog/LogHeader";
 import LogPlatform from "./gamelog/LogPlatform";
+import LogSection from "./gamelog/LogSection";
+import { detailsLine, reviewLine } from "./gamelog/logSummary";
 import LogTabStrip from "./gamelog/LogTabStrip";
 import ReviewControls from "./gamelog/ReviewControls";
-import {
-    fieldsFor,
-    filledDetails,
-    hasDetails,
-} from "./gamelog/logEditorReducer";
+import ReviewCount from "./gamelog/ReviewCount";
+import { fieldsFor, hasDetails } from "./gamelog/logEditorReducer";
 import {
     hasChanges,
     isDirty,
@@ -33,9 +31,14 @@ import {
 } from "./gamelog/logTabs";
 import { useLogTabs } from "./gamelog/useLogTabs";
 import { useSaveLogs } from "./gamelog/useSaveLogs";
-import { ChevronRight, Maximize2 } from "lucide-react";
+import {
+    Maximize2,
+    MessageSquareQuote,
+    SlidersHorizontal,
+    Trash2,
+} from "lucide-react";
 import { cn } from "../lib/cn";
-import { formatRating, releaseYear } from "../lib/format";
+import { formatRating } from "../lib/format";
 
 interface CreateOrEditGameLogPopupProps {
     gameId: number;
@@ -59,6 +62,7 @@ const CreateOrEditGameLogPopup = ({
     onClose,
 }: CreateOrEditGameLogPopupProps) => {
     const reviewRef = useRef<HTMLDivElement>(null);
+    const detailsRef = useRef<HTMLDivElement>(null);
     const playedOn = usePlayedOn();
 
     const { data: game } = useGame(gameId);
@@ -99,6 +103,7 @@ const CreateOrEditGameLogPopup = ({
     const [consoleError, setConsoleError] = useState<string | null>(null);
     const [confirmingDelete, setConfirmingDelete] = useState(false);
     const [confirmingDiscard, setConfirmingDiscard] = useState(false);
+    const [reviewOpen, setReviewOpen] = useState(focusReview);
     const [detailsOpen, setDetailsOpen] = useState(false);
     const [reviewExpanded, setReviewExpanded] = useState(false);
     /* The editor reads its starting text once, so it starts again from the
@@ -109,17 +114,22 @@ const CreateOrEditGameLogPopup = ({
     const savedCount = bundle?.logs.length ?? 0;
     const several = tabs.length > 1;
 
-    // A tab that already has details opens with them showing.
+    // Opened near the foot of the form, a section is brought up into it.
     useEffect(() => {
-        setDetailsOpen(!!tab?.original && filledDetails(tab.original) > 0);
-        // Only on moving between tabs, not on every keystroke in one.
-        // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [active, hydrated]);
+        if (reviewOpen) {
+            reviewRef.current?.scrollIntoView?.({ block: "nearest" });
+        }
+    }, [reviewOpen]);
+    useEffect(() => {
+        if (detailsOpen) {
+            detailsRef.current?.scrollIntoView?.({ block: "nearest" });
+        }
+    }, [detailsOpen]);
 
     // Only once hydrated: before that the form's height isn't final.
     useEffect(() => {
         if (!focusReview || !hydrated) return;
-        reviewRef.current?.scrollIntoView({ block: "center" });
+        reviewRef.current?.scrollIntoView?.({ block: "center" });
     }, [focusReview, hydrated]);
 
     const nameOf = (t: LogTab) =>
@@ -133,10 +143,13 @@ const CreateOrEditGameLogPopup = ({
         setError(null);
         setConsoleError(null);
     };
+    // It takes the focus as it opens, which a change of tab shouldn't.
+    const closeReview = () => setReviewOpen(false);
     // Only a press on a tab clears what's wrong: Save moves to the tab with
     // the problem, and says it there.
     const pickTab = (key: string) => {
         clearProblem();
+        closeReview();
         setActive(key);
     };
     const chooseSystem = (system: string) => {
@@ -145,6 +158,7 @@ const CreateOrEditGameLogPopup = ({
     };
     const addOn = (system: string) => {
         clearProblem();
+        closeReview();
         addTab(system);
     };
     // Every way out but Save asks first: a stray Escape or swipe lost
@@ -159,6 +173,7 @@ const CreateOrEditGameLogPopup = ({
     };
     const dropTab = (key: string) => {
         clearProblem();
+        closeReview();
         if (!removeTab(key)) onClose();
     };
 
@@ -179,8 +194,13 @@ const CreateOrEditGameLogPopup = ({
         setActive,
         savedCount,
         nameOf,
-        setError,
-        setConsoleError,
+        onProblem: ({ about, message }) => {
+            // Where it can be put right, not just said.
+            if (about === "review") setReviewOpen(true);
+            else setDetailsOpen(true);
+            if (about === "console") setConsoleError(message);
+            else setError(message);
+        },
         onClose,
     });
 
@@ -211,7 +231,14 @@ const CreateOrEditGameLogPopup = ({
     // A log with details has its platform among them, further down.
     const platformHere = hasDetails(draft.status) ? null : platform;
 
-    const year = game?.releaseDate ? releaseYear(game.releaseDate) : null;
+    const review = reviewLine(draft);
+    const details = detailsLine(draft, consoleName);
+    const sections = fields.has("review") || focusReview;
+    const bothClosed = !reviewOpen && !detailsOpen;
+    const deleteLabel =
+        several && consoleName
+            ? `Delete ${consoleName} log`
+            : "Delete this log";
 
     return (
         <Popup
@@ -220,10 +247,18 @@ const CreateOrEditGameLogPopup = ({
             titleId="log-editor-title"
             width="w-full sm:max-w-[880px]"
             long
-            title={game?.title ?? "…"}
-            eyebrow={year}
-            art={game?.artworkUrl}
-            cover={game?.coverUrl}
+            full
+            hero={
+                <LogHeader
+                    titleId="log-editor-title"
+                    game={game}
+                    draft={draft}
+                    dispatch={dispatch}
+                    ready={hydrated}
+                    otherRatings={otherRatings}
+                    onAdvanced={() => setCategoriesOpen(true)}
+                />
+            }
             tabs={
                 hydrated &&
                 savedCount > 0 && (
@@ -239,32 +274,35 @@ const CreateOrEditGameLogPopup = ({
                 )
             }
             footer={
-                <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-                    {deletable && (
-                        <button
-                            type="button"
-                            onClick={() => setConfirmingDelete(true)}
-                            disabled={busy}
-                            className="min-h-11 text-label text-danger lift hover:underline disabled:opacity-60 sm:min-h-0"
+                <>
+                    {error && (
+                        <p
+                            role="alert"
+                            className="mb-3 text-body-sm text-danger"
                         >
-                            {several && consoleName
-                                ? `Delete ${consoleName} log`
-                                : "Delete this log"}
-                        </button>
+                            {error}
+                        </p>
                     )}
-                    <div className="flex w-full gap-2.5 sm:ml-auto sm:w-auto">
+                    <div className="flex items-center gap-3">
+                        {deletable && (
+                            <button
+                                type="button"
+                                aria-label={deleteLabel}
+                                onClick={() => setConfirmingDelete(true)}
+                                disabled={busy}
+                                className="grid size-12 shrink-0 cursor-pointer place-items-center rounded-sm border border-subtle text-label text-danger lift hover:bg-danger-subtle disabled:opacity-60 sm:-ml-3 sm:flex sm:w-auto sm:items-center sm:gap-2 sm:border-transparent sm:px-3"
+                            >
+                                <Trash2 size={18} aria-hidden />
+                                <span className="hidden sm:inline">
+                                    {deleteLabel}
+                                </span>
+                            </button>
+                        )}
                         <Button
-                            variant="secondary"
-                            onClick={leave}
-                            disabled={busy}
-                            className="flex-1 sm:flex-none"
-                        >
-                            Cancel
-                        </Button>
-                        <Button
+                            size="lg"
                             onClick={() => void save()}
                             disabled={busy || !hydrated}
-                            className="flex-1 sm:flex-none"
+                            className="flex-1 sm:ml-auto sm:w-52 sm:flex-none"
                         >
                             {busy
                                 ? "Saving…"
@@ -273,7 +311,7 @@ const CreateOrEditGameLogPopup = ({
                                   : "Save entry"}
                         </Button>
                     </div>
-                </div>
+                </>
             }
         >
             {failed ? (
@@ -288,7 +326,7 @@ const CreateOrEditGameLogPopup = ({
                     </div>
                 )
             )}
-            <div className={cn("flex flex-col gap-5", !hydrated && "hidden")}>
+            <div className={cn("flex flex-col gap-4", !hydrated && "hidden")}>
                 {tab?.logId === null && savedCount > 0 && consoleError && (
                     <p role="alert" className="text-body-sm text-danger">
                         {consoleError}
@@ -304,119 +342,80 @@ const CreateOrEditGameLogPopup = ({
                     }
                 />
 
-                {fields.has("rating") && (
-                    <div className="rounded-md border border-subtle bg-surface-sunken/50 px-5 py-4">
-                        <RatingMeter
-                            value={draft.rating}
-                            onChange={(value) =>
-                                dispatch({ type: "rating", value })
-                            }
-                            label="Your rating"
-                            aside={
-                                <button
-                                    type="button"
-                                    onClick={() => setCategoriesOpen(true)}
-                                    className={cn(
-                                        "group/advanced relative inline-flex cursor-pointer items-center gap-0.5 text-label-sm before:absolute before:-inset-x-2 before:-inset-y-3 before:content-[''] hover:text-brand-text",
-                                        draft.breakdown
-                                            ? "text-brand-text"
-                                            : "text-content-muted"
-                                    )}
-                                >
-                                    {draft.breakdown
-                                        ? "Edit advanced ratings"
-                                        : "Add advanced ratings"}
-                                    <ChevronRight
-                                        size={13}
-                                        aria-hidden
-                                        className="transition-transform group-hover/advanced:translate-x-0.5"
-                                    />
-                                </button>
-                            }
-                        />
-                        {otherRatings.length > 0 && (
-                            <p className="mt-2 text-label-sm text-content-muted">
-                                You gave it {otherRatings.join(", ")}
-                            </p>
-                        )}
+                {platformHere && (
+                    <div className="sm:max-w-sm">
+                        <LogPlatform value={draft.system} {...platformHere} />
                     </div>
                 )}
 
-                {/* One row from md, where neither fills one alone. */}
-                {(platformHere || fields.has("hype")) && (
+                {sections && (
                     <div
                         className={cn(
-                            "flex flex-col gap-5",
-                            platformHere &&
-                                fields.has("hype") &&
-                                "md:grid md:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] md:gap-4"
+                            "grid gap-3",
+                            bothClosed &&
+                                hasDetails(draft.status) &&
+                                "sm:grid-cols-2"
                         )}
                     >
-                        {platformHere && (
-                            <LogPlatform
-                                value={draft.system}
-                                {...platformHere}
-                            />
-                        )}
-                        {fields.has("hype") && (
-                            <HypeMeter
-                                value={draft.hype}
-                                gameTitle={game?.title}
-                                onChange={(value) =>
-                                    dispatch({ type: "hype", value })
-                                }
-                                inRow={!!platformHere}
-                            />
-                        )}
-                    </div>
-                )}
-
-                {(fields.has("review") || focusReview) && (
-                    <div>
-                        <div className="mb-2 flex flex-wrap items-baseline justify-between gap-3">
-                            <span className="text-label text-content-muted">
-                                Review (optional)
-                            </span>
-                            <div className="flex flex-wrap items-center gap-3.5">
-                                {reviewControls}
+                        <LogSection
+                            ref={reviewRef}
+                            id="log-review"
+                            icon={MessageSquareQuote}
+                            title={review ? "Your review" : "Write a review"}
+                            summary={review ?? "What did you think of it?"}
+                            filled={!!review}
+                            open={reviewOpen}
+                            onToggle={() => setReviewOpen((open) => !open)}
+                        >
+                            <div className="mb-3 flex items-center gap-x-3.5">
+                                <div className="flex flex-1 flex-wrap items-center gap-x-4 gap-y-2">
+                                    {reviewControls}
+                                </div>
                                 <button
                                     type="button"
                                     onClick={() => setReviewExpanded(true)}
                                     aria-label="Expand review"
                                     title="Expand review"
-                                    className="relative flex size-6 cursor-pointer items-center justify-center rounded-sm text-content-muted lift before:absolute before:-inset-2.5 before:content-[''] hover:bg-surface-hover hover:text-content"
+                                    className="relative flex size-6 shrink-0 cursor-pointer items-center justify-center rounded-sm text-content-muted lift before:absolute before:-inset-2.5 before:content-[''] hover:bg-surface-hover hover:text-content"
                                 >
                                     <Maximize2 size={14} aria-hidden />
                                 </button>
                             </div>
-                        </div>
-                        <div ref={reviewRef}>
                             <ReviewEditor
                                 key={`${hydrated}:${active}:${reviewVersion}`}
                                 label="Review"
                                 initial={draft.reviewDoc}
                                 onChange={setReviewDoc}
                                 placeholder={reviewPlaceholder}
-                                autoFocus={focusReview && hydrated}
+                                autoFocus={hydrated && error === null}
                             />
-                        </div>
+                            <ReviewCount draft={draft} />
+                        </LogSection>
+
+                        {hasDetails(draft.status) && (
+                            <LogSection
+                                ref={detailsRef}
+                                id="log-details"
+                                icon={SlidersHorizontal}
+                                title="Details"
+                                summary={
+                                    details ??
+                                    (platform
+                                        ? "Hours, dates, platform"
+                                        : "Hours, dates, achievements")
+                                }
+                                filled={!!details}
+                                open={detailsOpen}
+                                onToggle={() => setDetailsOpen((open) => !open)}
+                            >
+                                <LogDetails
+                                    draft={draft}
+                                    dispatch={dispatch}
+                                    platform={platform}
+                                />
+                            </LogSection>
+                        )}
                     </div>
-                )}
-
-                {hasDetails(draft.status) && (
-                    <LogDetails
-                        draft={draft}
-                        dispatch={dispatch}
-                        open={detailsOpen}
-                        onToggle={() => setDetailsOpen((open) => !open)}
-                        platform={platform}
-                    />
-                )}
-
-                {error && (
-                    <p role="alert" className="text-body-sm text-danger">
-                        {error}
-                    </p>
                 )}
             </div>
 
@@ -427,6 +426,7 @@ const CreateOrEditGameLogPopup = ({
                     onChange={setReviewDoc}
                     placeholder={reviewPlaceholder}
                     controls={reviewControls}
+                    count={<ReviewCount draft={draft} />}
                     onClose={() => {
                         setReviewExpanded(false);
                         setReviewVersion((v) => v + 1);

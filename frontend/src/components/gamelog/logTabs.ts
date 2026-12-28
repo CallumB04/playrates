@@ -111,12 +111,18 @@ export const needsConsole = (tab: LogTab, tabs: LogTab[]): boolean =>
 export const mustNameConsole = (tab: LogTab, tabs: LogTab[]): boolean =>
     needsConsole({ ...tab, draft: { ...tab.draft, system: "" } }, tabs);
 
-/** What stops these tabs saving, if anything: the first one, and whether
- *  it's shown by the platform or at the foot of the form. */
+export interface LogProblem {
+    /** The part of the form it can be put right in. */
+    about: "console" | "review" | "details";
+    message: string;
+}
+
+/** What stops these tabs saving, if anything: the first one, and where it
+ *  can be put right. */
 export const firstProblem = (
     pending: LogTab[],
     tabs: LogTab[]
-): { key: string; about: "console" | "draft"; message: string } | null => {
+): (LogProblem & { key: string }) | null => {
     for (const t of pending) {
         if (needsConsole(t, tabs)) {
             return {
@@ -125,8 +131,8 @@ export const firstProblem = (
                 message: "Pick the platform this log is for.",
             };
         }
-        const message = validateDraft(t.draft);
-        if (message) return { key: t.key, about: "draft", message };
+        const problem = validateDraft(t.draft);
+        if (problem) return { key: t.key, ...problem };
     }
     return null;
 };

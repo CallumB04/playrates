@@ -65,6 +65,10 @@ const open = (queryClient = createTestQueryClient()) => {
     return onClose;
 };
 
+/** Opens a part of the form that waits behind a press. */
+const section = (name: RegExp) =>
+    userEvent.click(screen.getByRole("button", { name }));
+
 const save = () => screen.getByRole("button", { name: "Save entry" });
 
 describe("CreateOrEditGameLogPopup", () => {
@@ -105,6 +109,7 @@ describe("CreateOrEditGameLogPopup", () => {
         );
         const onClose = open();
         await waitFor(() => expect(save()).toBeEnabled());
+        await section(/^Write a review/);
         await userEvent.type(screen.getByLabelText("Review"), "Loved it");
         await userEvent.click(save());
 
@@ -146,15 +151,19 @@ describe("CreateOrEditGameLogPopup", () => {
         open();
         const tabs = await screen.findAllByRole("tab");
         const played = () => screen.getByLabelText("Hours played");
+        await section(/^Details/);
         await userEvent.click(tabs[1]!);
         await userEvent.type(played(), "1");
         await userEvent.click(tabs[0]!);
         await userEvent.type(played(), "1");
+        // Closed again: the problem opens the part it's in.
+        await section(/^Details/);
         await userEvent.click(screen.getByRole("button", { name: "Save all" }));
 
         const why = "Completed achievements can’t exceed the total.";
         expect(await screen.findByText(why)).toBeInTheDocument();
         expect(tabs[1]).toHaveAttribute("aria-selected", "true");
+        expect(played()).toBeInTheDocument();
         expect(writes).toEqual([]);
 
         // It's about that tab, so it goes when you leave it.
@@ -234,7 +243,8 @@ describe("CreateOrEditGameLogPopup", () => {
         open();
         await waitFor(() => expect(save()).toBeEnabled());
         const platform = () => screen.queryByLabelText("Platform");
-        const details = () => screen.queryByRole("button", { name: /details/ });
+        const details = () =>
+            screen.queryByRole("button", { name: /^Details/ });
 
         for (const shelf of ["Backlog", "Wishlist"]) {
             await userEvent.click(plate(shelf));
@@ -244,8 +254,44 @@ describe("CreateOrEditGameLogPopup", () => {
         }
 
         await userEvent.click(plate("Playing"));
-        expect(details()).toBeInTheDocument();
+        await userEvent.click(details()!);
         expect(screen.getByLabelText("Hours to beat")).toBeInTheDocument();
         expect(screen.getAllByLabelText("Platform")).toHaveLength(1);
+    });
+
+    it("says what's in a closed section, and rates and clears from the top", async () => {
+        server.use(
+            http.get(`${API}/me/logs`, () =>
+                HttpResponse.json({
+                    gameId: 1,
+                    logs: [
+                        {
+                            ...buildGameLog({
+                                id: 5,
+                                status: "playing",
+                                playedStatus: null,
+                                rating: 8,
+                                hoursPlayed: 41,
+                                startDate: null,
+                                achievementsCompleted: null,
+                                achievementsTotal: null,
+                            }),
+                            review: null,
+                        },
+                    ],
+                    rollup: null,
+                })
+            )
+        );
+        open();
+        expect(
+            await screen.findByRole("button", { name: /^Details.*41h/ })
+        ).toHaveAttribute("aria-expanded", "false");
+        const rating = () =>
+            screen.getByRole("slider", { name: "Your rating" });
+        expect(rating()).toHaveAttribute("aria-valuetext", "8");
+        await userEvent.click(screen.getByRole("button", { name: "Clear" }));
+        expect(rating()).toHaveAttribute("aria-valuetext", "Not rated");
+        expect(screen.queryByRole("button", { name: "Clear" })).toBeNull();
     });
 });

@@ -69,6 +69,55 @@ describe("the offer after saving a log", () => {
     expect(await ask(app, { loved: false })).toEqual({ offer: null });
   });
 
+  const backlog = buildGameLog({
+    id: 90,
+    user_id: USER_A,
+    game_id: 2,
+    status: "backlog",
+    played_status: null,
+    rating: null,
+  });
+  const reviewed = {
+    reviews: [buildReview({ user_id: USER_A, game_id: 1 })],
+  };
+
+  it("asks what's next once it's reviewed, with something on the backlog", async () => {
+    const { app, state } = setup({}, reviewed);
+    state.gameLogs.push(backlog);
+    expect(await ask(app, { loved: false })).toEqual({ offer: "next" });
+  });
+
+  it("points to a friend's review, and says whose", async () => {
+    const { app, state } = setup({}, reviewed);
+    state.gameLogs.push(backlog);
+    state.friendWithReview = "kestrel";
+    expect(await ask(app, { loved: false })).toEqual({
+      offer: "friend",
+      friend: "kestrel",
+    });
+  });
+
+  it("doesn't ask for a review twice running when there's something else to say", async () => {
+    const { app, state } = setup(
+      { rating: 7 },
+      { games: [1, 2, 3].map((id) => buildGame({ id })) },
+    );
+    state.gameLogs.push(
+      buildGameLog({
+        id: 91,
+        user_id: USER_A,
+        game_id: 2,
+        played_status: "finished",
+        rating: 7,
+      }),
+      { ...backlog, game_id: 3 },
+    );
+    expect(await ask(app, { loved: false })).toEqual({ offer: "review" });
+    expect(await ask(app, { loved: false, gameId: 2 })).toEqual({
+      offer: "next",
+    });
+  });
+
   it("leaves a full set of favourites alone", async () => {
     const { app, state } = setup();
     for (let i = 0; i < 6; i++)

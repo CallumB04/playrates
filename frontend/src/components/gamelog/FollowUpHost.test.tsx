@@ -14,7 +14,11 @@ const auth = vi.hoisted(() => ({ user: null as unknown }));
 vi.mock("../../contexts/AuthContext", () => ({ useAuth: () => auth }));
 auth.user = buildProfile();
 const review = vi.hoisted(() => vi.fn());
-vi.mock("./useLogFlow", () => ({ useLogFlow: () => ({ review }) }));
+const view = vi.hoisted(() => vi.fn());
+vi.mock("./useLogFlow", () => ({ useLogFlow: () => ({ review, view }) }));
+vi.mock("../pickNext/PickNextPopup", () => ({
+    default: () => <div role="dialog" aria-label="Pick your next game" />,
+}));
 
 const API = "http://localhost:3000/api/v1";
 const game = { id: 7, title: "Celeste" };
@@ -77,6 +81,34 @@ describe("FollowUpHost", () => {
             await screen.findByRole("button", { name: "Write a review" }, WAIT)
         );
         expect(review).toHaveBeenCalledWith(7);
+    });
+
+    it("opens the picker on what to play next", async () => {
+        show();
+        act(() => holdFollowUp({ kind: "next", game }));
+        await screen.findByText(
+            "Finished Celeste. What’s next?",
+            undefined,
+            WAIT
+        );
+        await userEvent.click(
+            screen.getByRole("button", { name: "Pick a game" })
+        );
+        expect(
+            await screen.findByRole("dialog", { name: "Pick your next game" })
+        ).toBeInTheDocument();
+    });
+
+    it("opens a friend's log of it, where their review is", async () => {
+        show();
+        act(() => holdFollowUp({ kind: "friend", game, friend: "kestrel" }));
+        await screen.findByText(
+            "See what kestrel thought of Celeste",
+            undefined,
+            WAIT
+        );
+        await userEvent.click(screen.getByRole("button", { name: "Read it" }));
+        expect(view).toHaveBeenCalledWith(7, { owner: "kestrel" });
     });
 
     it("waits for the save's own toast to go, and takes no for an answer", async () => {

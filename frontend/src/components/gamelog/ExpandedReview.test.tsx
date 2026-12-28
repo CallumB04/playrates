@@ -32,6 +32,7 @@ const Harness = ({ onClose = vi.fn() }: { onClose?: () => void }) => {
                 onChange={setDoc}
                 placeholder="Write your review"
                 controls={<span>Controls</span>}
+                count={<span>14 / 5,000</span>}
                 onClose={onClose}
             />
         </>
