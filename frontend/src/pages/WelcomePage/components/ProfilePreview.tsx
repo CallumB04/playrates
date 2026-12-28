@@ -56,6 +56,21 @@ export const ShelfRow = ({
     </ul>
 );
 
+/** Their background, dimmed and fading into the page as a profile's does. */
+export const Ground = ({ url }: { url: string | null }) => (
+    <div className="relative size-full bg-brand [mask-image:linear-gradient(to_bottom,black_35%,rgb(0_0_0/0.7)_58%,rgb(0_0_0/0.35)_78%,rgb(0_0_0/0.1)_93%,transparent)]">
+        {url && (
+            <img
+                key={url}
+                src={igdbSized(url, "1080p")}
+                alt=""
+                className="wlc-ground size-full object-cover"
+            />
+        )}
+        <span className="absolute inset-0 bg-surface/10 dark:bg-surface/25" />
+    </div>
+);
+
 /** Their profile as it'll be, beside the choices that make it. */
 const ProfilePreview = ({
     background,
@@ -76,15 +91,8 @@ const ProfilePreview = ({
                     padding: "none",
                 })}
             >
-                <div className="aspect-[2.4] max-h-[38dvh] w-full overflow-hidden bg-brand">
-                    {background && (
-                        <img
-                            key={background}
-                            src={igdbSized(background, "1080p")}
-                            alt=""
-                            className="wlc-ground size-full object-cover"
-                        />
-                    )}
+                <div className="aspect-[2.4] max-h-[38dvh] w-full overflow-hidden">
+                    <Ground url={background} />
                 </div>
                 <div className="px-8 pb-8">
                     <div className="relative -mt-16 flex items-end gap-5">

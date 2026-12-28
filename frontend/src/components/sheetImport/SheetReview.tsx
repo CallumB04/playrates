@@ -13,6 +13,7 @@ import {
 } from "../../lib/sheetImport/rows";
 import GamePicker from "../community/GamePicker";
 import GameCover from "../game/GameCover";
+import ImportActions from "../import/ImportActions";
 import Button from "../ui/Button";
 import Toggle from "../ui/Toggle";
 import { games, importedMessage } from "./sheetCopy";
@@ -211,27 +212,22 @@ const SheetReview = ({
                 )}
             </ul>
 
-            <div className="flex flex-col-reverse gap-2 border-t border-subtle pt-4 in-data-import-page:sticky in-data-import-page:bottom-0 in-data-import-page:bg-surface in-data-import-page:pb-5 sm:flex-row sm:justify-end">
-                <Button
-                    variant="secondary"
-                    onClick={onBack}
-                    disabled={add.isPending}
-                    className="w-full sm:w-auto"
-                >
-                    Back
-                </Button>
-                <Button
-                    onClick={() => add.mutate()}
-                    disabled={chosen === 0 || add.isPending}
-                    className="w-full sm:w-auto"
-                >
-                    {add.isPending
+            <ImportActions
+                back={{
+                    label: "Back",
+                    onClick: onBack,
+                    disabled: add.isPending,
+                }}
+                go={{
+                    label: add.isPending
                         ? "Importing…"
                         : chosen === 0
                           ? "Tick a game to import it"
-                          : `Import ${games(chosen)}`}
-                </Button>
-            </div>
+                          : `Import ${games(chosen)}`,
+                    onClick: () => add.mutate(),
+                    disabled: chosen === 0 || add.isPending,
+                }}
+            />
         </div>
     );
 };

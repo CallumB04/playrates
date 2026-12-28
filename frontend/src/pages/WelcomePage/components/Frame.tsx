@@ -132,7 +132,12 @@ const Frame = ({
                         <button
                             type="button"
                             onClick={onSkip}
-                            className={cn("-my-3 shrink-0", quiet)}
+                            className={cn(
+                                "-my-3 shrink-0",
+                                quiet,
+                                banner &&
+                                    "text-white hover:text-white lg:text-content-secondary lg:hover:text-content"
+                            )}
                         >
                             Skip
                         </button>

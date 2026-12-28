@@ -1,10 +1,15 @@
 import { useState } from "react";
 import { Check, Globe, Lock, Users } from "lucide-react";
-import type { ProfileVisibility, UpdateProfileInput } from "@playrates/shared";
+import {
+    ageOn,
+    type ProfileVisibility,
+    type UpdateProfileInput,
+} from "@playrates/shared";
 import Field from "../../../components/ui/Field";
 import { Input } from "../../../components/ui/Input";
 import Toggle from "../../../components/ui/Toggle";
 import { cn } from "../../../lib/cn";
+import { todayIsoDate } from "../../../lib/format";
 import { keepChoices, readChoices } from "../../../lib/welcomeChoices";
 import ProfilePreview from "../components/ProfilePreview";
 import { Go, Split, Step, Title } from "../components/Step";
@@ -14,27 +19,39 @@ const WHO = [
     {
         value: "everyone",
         name: "Everyone",
-        line: "Anyone can see your profile",
+        line: "Anyone can see your profile and games, on PlayRates and in search engines.",
         Icon: Globe,
     },
     {
         value: "friends",
         name: "Friends",
-        line: "Only people you’re friends with",
+        line: "People can find you, but only your friends can see your games.",
         Icon: Users,
     },
-    { value: "private", name: "Only me", line: "Nobody else", Icon: Lock },
+    {
+        value: "private",
+        name: "Only me",
+        line: "People can find you, but nobody else can see your games.",
+        Icon: Lock,
+    },
 ] as const satisfies { value: ProfileVisibility; [key: string]: unknown }[];
 
+const ADULT = 18;
+
 /**
- * Who sees their profile. Nothing is chosen for them, and they can't finish
- * without choosing. Kept on the device as they leave; the finish sends it.
+ * Who sees their profile. Everyone is chosen already for somebody we know is
+ * an adult. A member can be 13, so for anybody else nothing is, and they
+ * can't finish without choosing. Kept on the device as they leave; the finish sends it.
  */
 const VisibilityStep = () => {
     const { user, preview, next } = useJourney();
     const kept = readChoices(user.id);
     const [who, setWho] = useState<ProfileVisibility | null>(
-        kept.profile?.profileVisibility ?? null
+        () =>
+            kept.profile?.profileVisibility ??
+            (user.birthDate && ageOn(user.birthDate, todayIsoDate()) >= ADULT
+                ? "everyone"
+                : null)
     );
     const [firstName, setFirstName] = useState(
         kept.profile?.firstName ?? user.firstName ?? ""
@@ -88,7 +105,7 @@ const VisibilityStep = () => {
                                     <label
                                         key={value}
                                         className={cn(
-                                            "flex min-h-18 cursor-pointer items-center gap-4 rounded-lg border px-4 text-left transition-colors duration-150",
+                                            "flex min-h-18 cursor-pointer items-center gap-4 rounded-lg border px-4 py-3 text-left transition-colors duration-150",
                                             "has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-brand",
                                             on
                                                 ? "border-brand bg-brand-subtle ring-1 ring-brand"
@@ -106,11 +123,12 @@ const VisibilityStep = () => {
                                         <Icon
                                             size={24}
                                             aria-hidden
-                                            className={
+                                            className={cn(
+                                                "shrink-0",
                                                 on
                                                     ? "text-brand-text"
                                                     : "text-content-muted"
-                                            }
+                                            )}
                                         />
                                         <span className="flex-1">
                                             <span className="block text-name font-semibold">
@@ -121,7 +139,7 @@ const VisibilityStep = () => {
                                             </span>
                                         </span>
                                         {on && (
-                                            <span className="wlc-pop grid size-6 place-items-center rounded-full bg-brand text-content-on-solid">
+                                            <span className="light wlc-pop grid size-6 shrink-0 place-items-center rounded-full bg-brand text-white">
                                                 <Check
                                                     size={14}
                                                     strokeWidth={3}

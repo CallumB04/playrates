@@ -2,6 +2,7 @@ import { useId, useState, type ComponentType } from "react";
 import { useMutation } from "@tanstack/react-query";
 import type { SteamLibraryItem, SteamPreview } from "@playrates/shared";
 import { ApiError, previewSteamLibrary } from "../../api";
+import ImportActions from "../import/ImportActions";
 import Button from "../ui/Button";
 import { Input } from "../ui/Input";
 import DiscardPopup from "../ui/DiscardPopup";
@@ -117,26 +118,18 @@ const SteamImportModal = ({
             }
             footer={
                 !preview && (
-                    <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
-                        <Button
-                            type="button"
-                            variant="secondary"
-                            onClick={onClose}
-                            className="w-full sm:w-auto"
-                        >
-                            Cancel
-                        </Button>
-                        <Button
-                            type="submit"
-                            form={formId}
-                            disabled={
-                                profile.trim().length < 2 || find.isPending
-                            }
-                            className="w-full sm:w-auto"
-                        >
-                            {find.isPending ? "Looking…" : "Find my games"}
-                        </Button>
-                    </div>
+                    <ImportActions
+                        inFooter
+                        back={{ label: "Cancel", onClick: onClose }}
+                        go={{
+                            label: find.isPending
+                                ? "Looking…"
+                                : "Find my games",
+                            form: formId,
+                            disabled:
+                                profile.trim().length < 2 || find.isPending,
+                        }}
+                    />
                 )
             }
         >

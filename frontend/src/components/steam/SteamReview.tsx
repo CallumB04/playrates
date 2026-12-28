@@ -5,6 +5,7 @@ import type { SteamLibraryItem, SteamPreview } from "@playrates/shared";
 import { importSteamLibrary } from "../../api";
 import { useNotify } from "../../contexts/NotificationContext";
 import { formatCount, plural } from "../../lib/format";
+import ImportActions from "../import/ImportActions";
 import Button from "../ui/Button";
 import Progress from "../ui/Progress";
 import Toggle from "../ui/Toggle";
@@ -232,24 +233,16 @@ const SteamReview = ({
                 </div>
             )}
 
-            <div className="flex flex-col-reverse gap-2 border-t border-subtle pt-4 in-data-import-page:sticky in-data-import-page:bottom-0 in-data-import-page:bg-surface in-data-import-page:pb-5 sm:flex-row sm:items-center sm:justify-end">
-                <Button
-                    variant="secondary"
-                    onClick={onClose}
-                    className="w-full sm:w-auto"
-                >
-                    Cancel
-                </Button>
-                <Button
-                    onClick={() => add.mutate()}
-                    disabled={(chosen === 0 && filling === 0) || add.isPending}
-                    className="w-full sm:w-auto"
-                >
-                    {add.isPending
+            <ImportActions
+                back={{ label: "Cancel", onClick: onClose }}
+                go={{
+                    label: add.isPending
                         ? "Adding…"
-                        : addButtonLabel(chosen, filling)}
-                </Button>
-            </div>
+                        : addButtonLabel(chosen, filling),
+                    onClick: () => add.mutate(),
+                    disabled: (chosen === 0 && filling === 0) || add.isPending,
+                }}
+            />
         </div>
     );
 };

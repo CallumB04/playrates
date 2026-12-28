@@ -3,6 +3,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { Check } from "lucide-react";
 import {
     igdbSized,
+    MAX_ONBOARDING_GENRES,
     MIN_ONBOARDING_GENRES,
     ONBOARDING_GENRE_LABELS,
     ONBOARDING_GENRES,
@@ -17,32 +18,28 @@ import { prefetchGames } from "../lib/useWelcomeGames";
 const GenresStep = () => {
     const { genres, setGenres, next } = useJourney();
     const client = useQueryClient();
-    const left = MIN_ONBOARDING_GENRES - genres.length;
+    const enough = genres.length >= MIN_ONBOARDING_GENRES;
+    const full = genres.length >= MAX_ONBOARDING_GENRES;
 
     useEffect(() => {
-        if (left > 0) return;
+        if (!enough) return;
         // After a pause, as they may not be finished picking.
         const timer = setTimeout(
             () => void prefetchGames(client, "wishlist", genres),
             500
         );
         return () => clearTimeout(timer);
-    }, [client, genres, left]);
+    }, [client, genres, enough]);
 
-    const toggle = (genre: OnboardingGenre) =>
-        setGenres(
-            genres.includes(genre)
-                ? genres.filter((g) => g !== genre)
-                : [...genres, genre]
-        );
+    const toggle = (genre: OnboardingGenre) => {
+        if (genres.includes(genre))
+            setGenres(genres.filter((g) => g !== genre));
+        else if (!full) setGenres([...genres, genre]);
+    };
 
     const go = (
-        <Go onClick={() => next()} disabled={left > 0}>
-            {left <= 0
-                ? "Continue"
-                : left === MIN_ONBOARDING_GENRES
-                  ? `Pick ${left}`
-                  : `Pick ${left} more`}
+        <Go onClick={() => next()} disabled={!enough}>
+            Continue
         </Go>
     );
     return (
@@ -50,7 +47,10 @@ const GenresStep = () => {
             <Split
                 action={go}
                 side={
-                    <Title className="pb-4" lead="Pick three or more.">
+                    <Title
+                        className="pb-4"
+                        lead={`Pick up to ${MAX_ONBOARDING_GENRES}.`}
+                    >
                         What do you like playing?
                     </Title>
                 }
@@ -67,11 +67,15 @@ const GenresStep = () => {
                                 <button
                                     type="button"
                                     aria-pressed={on}
+                                    aria-disabled={(full && !on) || undefined}
                                     onClick={() => toggle(genre)}
                                     className={cn(
-                                        "relative isolate flex size-full cursor-pointer items-end overflow-hidden rounded-lg p-3 text-left text-white transition-[box-shadow,transform] duration-150 active:scale-[0.98] lg:p-5",
+                                        "relative isolate flex size-full cursor-pointer items-end overflow-hidden rounded-lg p-3 text-left text-white transition-[box-shadow,transform,opacity] duration-150 lg:p-5",
                                         "focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-brand",
-                                        on && "ring-3 ring-brand"
+                                        on && "ring-3 ring-brand",
+                                        full && !on
+                                            ? "cursor-default opacity-45"
+                                            : "active:scale-[0.98]"
                                     )}
                                 >
                                     <img
@@ -84,7 +88,7 @@ const GenresStep = () => {
                                         {ONBOARDING_GENRE_LABELS[genre]}
                                     </span>
                                     {on && (
-                                        <span className="wlc-pop absolute top-2 right-2 grid size-7 place-items-center rounded-full bg-brand text-content-on-solid lg:top-3 lg:right-3 lg:size-8">
+                                        <span className="light wlc-pop absolute top-2 right-2 grid size-7 place-items-center rounded-full bg-brand text-white lg:top-3 lg:right-3 lg:size-8">
                                             <Check
                                                 size={16}
                                                 strokeWidth={3}

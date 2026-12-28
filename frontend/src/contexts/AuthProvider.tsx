@@ -191,7 +191,6 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
                         data: {
                             username,
                             news: emails?.news === true,
-                            tips: emails?.tips === true,
                         },
                         captchaToken,
                         emailRedirectTo: confirmedUrl(),

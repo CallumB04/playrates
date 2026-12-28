@@ -202,7 +202,7 @@ const theEnd = async (user: ReturnType<typeof userEvent.setup>) => {
     await user.click(screen.getByRole("radio", { name: /Friends/ }));
     await user.type(screen.getByLabelText("First name (optional)"), "Sam");
     await press(user, "Finish");
-    await heading(/^You’re set/);
+    await heading(/^Welcome to PlayRates,/);
 };
 
 describe("the welcome", () => {
@@ -225,7 +225,7 @@ describe("the welcome", () => {
 
         await waitFor(() => expect(writes).toContain("onboarded"));
         // Still there once what was typed has been saved and let go of.
-        await heading("You’re set, Sam");
+        await heading("Welcome to PlayRates, Sam");
         expect(writes).toContain("add 1 played");
         expect(writes).toContain("add 2 played");
         expect(writes.some((w) => /^log \d+ {"rating":10}$/.test(w))).toBe(
@@ -260,9 +260,19 @@ describe("the welcome", () => {
         const { user } = land();
         await press(user, "Find something new");
         await heading("What do you like playing?");
-        for (const button of screen.getAllByRole("button", { name: "Pick 3" }))
+        for (const button of screen.getAllByRole("button", {
+            name: "Continue",
+        }))
             expect(button).toBeDisabled();
-        for (const genre of ["Cosy", "Puzzle", "RPG"]) await press(user, genre);
+        for (const genre of ["Cosy", "Puzzle", "RPG", "Horror"])
+            await press(user, genre);
+        // A fifth has to wait for one of them to come off.
+        const fifth = screen.getByRole("button", { name: "Racing" });
+        expect(fifth).toHaveAttribute("aria-disabled", "true");
+        await user.click(fifth);
+        expect(fifth).toHaveAttribute("aria-pressed", "false");
+        await press(user, "Horror");
+        expect(fifth).not.toHaveAttribute("aria-disabled");
         await press(user, "Continue");
         await heading("Which ones look good?");
         await press(user, "Portal");
@@ -273,6 +283,76 @@ describe("the welcome", () => {
         expect(writes).toEqual(["add 3 wishlist"]);
         expect(saved.genres).toEqual(["cosy", "puzzle", "rpg"]);
     }, 15_000);
+
+    it("has three answers to the question and no way past it", async () => {
+        land();
+        await heading("What brings you here?");
+        const names = screen
+            .getAllByRole("button")
+            .map((button) => button.textContent);
+        expect([...new Set(names)]).toEqual([
+            "Log out",
+            "Log games I’ve played",
+            "Sort out my backlog",
+            "Find something new",
+        ]);
+    });
+
+    it("moves on from the question even when the answer can't be saved", async () => {
+        server.use(
+            http.patch(`${API}/me/onboarding`, () => HttpResponse.error())
+        );
+        // Somebody else's, as what's unsaved is kept for the next visit.
+        auth.user = buildProfile({ id: "offline", onboardedAt: null });
+        const { user } = land();
+        await press(user, "Sort out my backlog");
+        await heading("What’s waiting to be played?");
+    });
+
+    it("lets every step after the question be skipped, adding and changing nothing", async () => {
+        const { user } = land();
+        await press(user, "Find something new");
+        for (const title of [
+            "What do you like playing?",
+            "Which ones look good?",
+        ]) {
+            await heading(title);
+            await press(user, "Skip");
+        }
+        await screen.findAllByRole("heading", { name: "Make it yours" });
+        await press(user, "Skip");
+        await heading("Who can see your profile?");
+        await press(user, "Skip");
+        await heading("Welcome to PlayRates, newplayer");
+        await waitFor(() => expect(writes).toEqual(["onboarded"]));
+    }, 15_000);
+
+    it("carries on for somebody who was just looking around", async () => {
+        saved = { aim: "around", step: "played", genres: [] };
+        const { user } = land();
+        await heading("What have you played?");
+        await press(user, "Back");
+        await heading("What brings you here?");
+    });
+
+    it("has Everyone chosen only for somebody known to be 18 or over", async () => {
+        saved = { aim: "new", step: "visibility", genres: [] };
+        const chosen = async (birthDate: string | null) => {
+            auth.user = buildProfile({ onboardedAt: null, birthDate });
+            const { unmount } = land();
+            await heading("Who can see your profile?");
+            const on = screen
+                .getAllByRole<HTMLInputElement>("radio")
+                .filter((radio) => radio.checked)
+                .map((radio) => radio.value);
+            unmount();
+            return on;
+        };
+        const year = new Date().getFullYear();
+        expect(await chosen(null)).toEqual([]);
+        expect(await chosen(`${year - 15}-01-01`)).toEqual([]);
+        expect(await chosen(`${year - 30}-01-01`)).toEqual(["everyone"]);
+    });
 
     it("goes back to a step as it was left, where a game can come off again", async () => {
         const { user } = land();
@@ -401,6 +481,25 @@ describe("the welcome", () => {
         expect(saved.step).toBe("played");
     }, 10_000);
 
+    it("steps back through an import a stage at a time", async () => {
+        const { user } = land();
+        await press(user, "Log games I’ve played");
+        await press(user, "Spreadsheet");
+        await user.upload(
+            await screen.findByLabelText("Choose a file"),
+            new File(["Title,Status\nHades,Finished\n"], "games.csv", {
+                type: "text/csv",
+            })
+        );
+        await screen.findByText("Which column is which?");
+        await press(user, "Next");
+        await screen.findByText("Where does each status go?");
+        await user.click(screen.getAllByRole("button", { name: "Back" })[0]!);
+        await screen.findByText("Which column is which?");
+        await user.click(screen.getAllByRole("button", { name: "Back" })[0]!);
+        await screen.findByLabelText("Choose a file");
+    }, 10_000);
+
     it("logs out from the quiet button", async () => {
         const { user } = land();
         await press(user, "Log out");
@@ -412,7 +511,7 @@ describe("who the welcome is for", () => {
     it("takes someone who owes it there from any page, and back at the end", async () => {
         saved = { aim: "new", step: "finish", genres: [] };
         const { user } = land("/game/1/hades");
-        await heading("You’re set");
+        await heading(/^Welcome to PlayRates,/);
         expect(where()).toBe("/welcome");
         await user.click(
             await screen.findByRole("link", { name: /^Go to The Witcher/ })

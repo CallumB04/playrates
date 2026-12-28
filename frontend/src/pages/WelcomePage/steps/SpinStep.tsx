@@ -21,6 +21,7 @@ const SpinStep = () => {
     const shelf = useWelcomeShelf("backlog");
     const notify = useNotify();
     const [saving, setSaving] = useState(false);
+    const [ground, setGround] = useState<HTMLElement | null>(null);
     // Settled once, as playing one takes it off the backlog.
     const [games, setGames] = useState<PickedGame[] | null>(null);
     if (games === null && !shelf.loading && !shelf.fetching) {
@@ -54,8 +55,11 @@ const SpinStep = () => {
         }
     };
     return (
-        <Step>
+        <Step
+            ground={<div ref={setGround} className="absolute inset-0 -z-10" />}
+        >
             <SpinStage
+                ground={ground}
                 candidates={candidates}
                 onPlay={(candidate) => void play(candidate)}
                 saving={saving}

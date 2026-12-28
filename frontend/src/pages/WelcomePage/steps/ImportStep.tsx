@@ -1,6 +1,7 @@
-import { lazy, Suspense, useEffect, useRef, useState } from "react";
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
 import type { OnboardingList } from "@playrates/shared";
 import GameCover from "../../../components/game/GameCover";
+import { ImportFrameContext } from "../../../components/import/importFrame";
 import type { ImportSource } from "../../../components/import/importSources";
 import type { PopupProps } from "../../../components/ui/Popup";
 import { formatCount, plural } from "../../../lib/format";
@@ -28,29 +29,38 @@ const ImportPage = ({
     children,
 }: PopupProps) => {
     const { guard } = useJourney();
+    const back = useRef<(() => void) | null>(null);
+    const [foot, setFoot] = useState<HTMLElement | null>(null);
+    const frame = useMemo(() => ({ foot, back }), [foot]);
     useEffect(() => {
-        guard.current = onClose;
+        // A stage back where there is one, then out of it.
+        guard.current = () => (back.current ?? onClose)();
         return () => {
             guard.current = null;
         };
     }, [guard, onClose]);
     return (
-        <Step>
-            <div
-                data-import-page
-                className="min-h-0 flex-1 overflow-y-auto overscroll-contain"
-            >
-                <div className="mx-auto flex min-h-full w-full max-w-[640px] flex-col px-4 pt-2 pb-[max(--spacing(5),env(safe-area-inset-bottom))] lg:pt-6 lg:pb-10">
-                    <div id={titleId}>
-                        <Title lead={blurb || undefined}>{title}</Title>
+        <ImportFrameContext value={frame}>
+            <Step>
+                <div
+                    data-import-page
+                    // On a wide screen the buttons follow it until it's too tall.
+                    className="min-h-0 flex-1 overflow-y-auto overscroll-contain lg:flex-initial"
+                >
+                    <div className="mx-auto flex w-full max-w-[640px] flex-col px-4 pt-2 pb-4 lg:pt-6">
+                        <div id={titleId}>
+                            <Title lead={blurb || undefined}>{title}</Title>
+                        </div>
+                        <div className="mt-6">{children}</div>
+                        {footer}
                     </div>
-                    <div className="mt-6">{children}</div>
-                    {footer && (
-                        <div className="mt-auto pt-6 lg:mt-0">{footer}</div>
-                    )}
                 </div>
-            </div>
-        </Step>
+                <footer
+                    ref={setFoot}
+                    className="mx-auto w-full max-w-[640px] shrink-0 px-4 pt-3 pb-[max(--spacing(5),env(safe-area-inset-bottom))] lg:pb-10"
+                />
+            </Step>
+        </ImportFrameContext>
     );
 };
 

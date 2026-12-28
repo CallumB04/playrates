@@ -258,7 +258,7 @@ const PickStep = ({ list }: { list: OnboardingList }) => {
                                     <Button
                                         variant="secondary"
                                         onClick={() => setSet(wall.nextSet)}
-                                        className="self-start group-data-keyboard/frame:max-lg:hidden"
+                                        className="max-lg:min-h-12 max-lg:w-full group-data-keyboard/frame:max-lg:hidden lg:self-start"
                                     >
                                         <RefreshCw size={16} aria-hidden />
                                         Show me others

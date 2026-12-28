@@ -12,7 +12,11 @@ import { useUpdateAvatar } from "../../../hooks/queries/useProfiles";
 import { compressAvatar } from "../../../lib/avatarImage";
 import { saveErrorMessage } from "../../../lib/saveErrors";
 import { keepChoices, readChoices } from "../../../lib/welcomeChoices";
-import ProfilePreview, { Avatar, ShelfRow } from "../components/ProfilePreview";
+import ProfilePreview, {
+    Avatar,
+    Ground,
+    ShelfRow,
+} from "../components/ProfilePreview";
 import { Go, Split, Step, Title } from "../components/Step";
 import { useJourney } from "../lib/journeyContext";
 import { preload } from "../lib/pictures";
@@ -138,7 +142,7 @@ const LookStep = () => {
                                   />
                                   {on && (
                                       <span className="absolute inset-0 rounded-md ring-3 ring-brand ring-inset">
-                                          <span className="wlc-pop absolute top-1.5 right-1.5 grid size-6 place-items-center rounded-full bg-brand text-content-on-solid">
+                                          <span className="light wlc-pop absolute top-1.5 right-1.5 grid size-6 place-items-center rounded-full bg-brand text-white">
                                               <Check
                                                   size={14}
                                                   strokeWidth={3}
@@ -162,16 +166,9 @@ const LookStep = () => {
                    the bar at the top. */
                 <div
                     aria-hidden
-                    className="absolute inset-x-0 top-0 -z-10 h-[calc(33dvh+env(safe-area-inset-top))] overflow-hidden bg-brand lg:hidden"
+                    className="absolute inset-x-0 top-0 -z-10 h-[calc(33dvh+env(safe-area-inset-top))] overflow-hidden lg:hidden"
                 >
-                    {ground && (
-                        <img
-                            key={ground}
-                            src={igdbSized(ground, "1080p")}
-                            alt=""
-                            className="wlc-ground size-full object-cover"
-                        />
-                    )}
+                    <Ground url={ground} />
                     <span className="absolute inset-x-0 top-0 h-28 bg-linear-to-b from-black/60 to-transparent" />
                 </div>
             }

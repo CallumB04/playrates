@@ -1,9 +1,17 @@
-import { useId, useState, type ComponentType, type DragEvent } from "react";
+import {
+    useId,
+    useRef,
+    useState,
+    type ComponentType,
+    type DragEvent,
+} from "react";
 import { FileSpreadsheet } from "lucide-react";
 import type { Sheet } from "../../lib/sheetImport/parse";
 import { readSheetFile, SHEET_ACCEPT } from "../../lib/sheetImport/readFile";
 import type { Draft } from "../../lib/sheetImport/rows";
 import { cn } from "../../lib/cn";
+import ImportFoot from "../import/ImportFoot";
+import Button from "../ui/Button";
 import ConfirmPopup from "../ui/ConfirmPopup";
 import Popup, { type PopupProps } from "../ui/Popup";
 import SheetMapping from "./SheetMapping";
@@ -35,6 +43,7 @@ const SheetImportModal = ({
     const [step, setStep] = useState<Step>({ kind: "pick" });
     const [problem, setProblem] = useState<string | null>(null);
     const [reading, setReading] = useState(false);
+    const field = useRef<HTMLInputElement>(null);
     const [dragging, setDragging] = useState(false);
     const [confirming, setConfirming] = useState(false);
 
@@ -105,7 +114,9 @@ const SheetImportModal = ({
                                 <FileSpreadsheet size={22} aria-hidden />
                             </span>
                             <span className="flex flex-col gap-1">
-                                <span className="text-body font-medium text-content">
+                                {/* On a phone filling the screen, the
+                                    button at its foot says it. */}
+                                <span className="text-body font-medium text-content in-data-import-page:max-lg:hidden">
                                     {reading ? "Reading…" : "Choose a file"}
                                     <span className="max-sm:hidden">
                                         {reading ? "" : " or drop it here"}
@@ -116,7 +127,9 @@ const SheetImportModal = ({
                                 </span>
                             </span>
                             <input
+                                ref={field}
                                 type="file"
+                                aria-label="Choose a file"
                                 accept={SHEET_ACCEPT}
                                 disabled={reading}
                                 aria-invalid={problem ? true : undefined}
@@ -142,6 +155,16 @@ const SheetImportModal = ({
                                 too.
                             </p>
                         )}
+                        <ImportFoot>
+                            <Button
+                                size="lg"
+                                onClick={() => field.current?.click()}
+                                disabled={reading}
+                                className="min-h-13 w-full lg:hidden"
+                            >
+                                {reading ? "Reading…" : "Choose a file"}
+                            </Button>
+                        </ImportFoot>
                     </div>
                 )}
                 {/* Kept, hidden, under the review, so Back finds every

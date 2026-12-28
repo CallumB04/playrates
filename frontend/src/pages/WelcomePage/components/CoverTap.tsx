@@ -69,9 +69,11 @@ const CoverTap = ({
                 </span>
             )}
             {picked && (
+                // The day's deeper colours in both themes: white is lost on
+                // the night's.
                 <span
                     className={cn(
-                        "wlc-pop absolute top-1.5 right-1.5 grid size-7 place-items-center rounded-full text-content-on-solid shadow-cover",
+                        "light wlc-pop absolute top-1.5 right-1.5 grid size-7 place-items-center rounded-full text-white shadow-cover",
                         TONE[list].mark
                     )}
                 >

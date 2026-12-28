@@ -2,7 +2,6 @@ import { useState, type FormEvent } from "react";
 import AgreeToTerms from "../../../components/auth/AgreeToTerms";
 import FormField from "../../../components/auth/FormField";
 import NewsOptIn from "../../../components/auth/NewsOptIn";
-import TipsOptIn from "../../../components/auth/TipsOptIn";
 import StepHeading from "../../../components/auth/StepHeading";
 import Button from "../../../components/ui/Button";
 import { ApiError } from "../../../api/client";
@@ -21,7 +20,6 @@ const UsernameStep = ({ onLogOut }: { onLogOut: () => void }) => {
     const [value, setValue] = useState("");
     const [agreed, setAgreed] = useState(false);
     const [news, setNews] = useState(false);
-    const [tips, setTips] = useState(false);
     const [error, setError] = useState<string>();
     const availability = useUsernameAvailability(value);
 
@@ -38,14 +36,10 @@ const UsernameStep = ({ onLogOut }: { onLogOut: () => void }) => {
         event.preventDefault();
         setError(undefined);
         try {
-            // A provider sign-up starts with both off; ticked, they're on.
-            const emailPrefs = {
-                ...(news && { news: true }),
-                ...(tips && { tips: true }),
-            };
             await update.mutateAsync({
                 username: name,
-                ...(news || tips ? { emailPrefs } : {}),
+                // A provider sign-up starts with it off.
+                ...(news ? { emailPrefs: { news: true } } : {}),
             });
         } catch (err) {
             setError(
@@ -57,9 +51,23 @@ const UsernameStep = ({ onLogOut }: { onLogOut: () => void }) => {
     };
 
     return (
-        <JoinShell closable={false}>
+        <JoinShell
+            closable={false}
+            corner={
+                <button
+                    type="button"
+                    onClick={onLogOut}
+                    className="min-h-11 cursor-pointer rounded-sm px-1 text-body-sm text-content-on-media/85 focus-visible:outline-2 focus-visible:outline-content-on-media lg:hidden"
+                >
+                    Log out
+                </button>
+            }
+        >
             <StepHeading title="Pick your username" />
-            <form onSubmit={submit} className="mt-6 flex flex-col gap-5">
+            <form
+                onSubmit={submit}
+                className="mt-6 flex flex-col gap-5 max-lg:flex-1"
+            >
                 <FormField
                     label="Username"
                     value={value}
@@ -89,15 +97,11 @@ const UsernameStep = ({ onLogOut }: { onLogOut: () => void }) => {
                         checked={news}
                         onChange={(e) => setNews(e.target.checked)}
                     />
-                    <TipsOptIn
-                        checked={tips}
-                        onChange={(e) => setTips(e.target.checked)}
-                    />
                 </div>
                 <Button
                     type="submit"
                     size="lg"
-                    className="min-h-13 w-full"
+                    className="min-h-13 w-full max-lg:mt-auto"
                     disabled={
                         availability.state !== "free" ||
                         !agreed ||
@@ -111,6 +115,7 @@ const UsernameStep = ({ onLogOut }: { onLogOut: () => void }) => {
                     variant="ghost"
                     size="lg"
                     onClick={onLogOut}
+                    className="max-lg:hidden"
                 >
                     Log out
                 </Button>

@@ -28,6 +28,11 @@ import { useProfileShelf } from "../lib/useWelcomeLook";
 
 const PREVIEW_XP = 60;
 
+/** A long username is one word: made smaller, down to a point, rather than
+ *  broken across lines. */
+const fitted = (name: string) =>
+    `clamp(1.25rem, ${(100 / (name.length * 0.66)).toFixed(1)}cqw, 1em)`;
+
 const order = (i: number) => ({ "--i": i }) as React.CSSProperties;
 
 /** Everything the steps kept, sent, and the welcome marked done. */
@@ -105,7 +110,10 @@ const FinishStep = () => {
 
     // Read once: what's kept here goes as soon as it's saved.
     const [name] = useState(
-        () => readChoices(user.id).profile?.firstName ?? user.firstName
+        () =>
+            readChoices(user.id).profile?.firstName ||
+            user.firstName ||
+            user.username
     );
     const middle = (games.length - 1) / 2;
     // Nowhere to go in a preview but back where it was opened from.
@@ -173,10 +181,16 @@ const FinishStep = () => {
                 <h1
                     id={TITLE_ID}
                     tabIndex={-1}
-                    className="wlc-rise mt-10 text-center font-display text-[2.5rem] leading-none font-semibold tracking-tight outline-none lg:mt-12 lg:text-[3.5rem]"
+                    className="wlc-rise @container mt-10 w-full max-w-[1100px] text-center font-display text-[2.25rem] leading-[1.05] font-semibold tracking-tight text-balance outline-none lg:mt-12 lg:text-[3.5rem]"
                     style={order(6)}
                 >
-                    {name ? `You’re set, ${name}` : "You’re set"}
+                    Welcome to PlayRates,{" "}
+                    <span
+                        className="inline-block max-w-full wrap-anywhere"
+                        style={{ fontSize: fitted(name) }}
+                    >
+                        {name}
+                    </span>
                 </h1>
                 {/* Its height kept while it loads, so nothing moves. */}
                 <div
@@ -189,9 +203,11 @@ const FinishStep = () => {
                                 <span className="font-display text-section">
                                     Level {earned.level.level}
                                 </span>
-                                <span className="font-display text-name font-semibold text-(--gold-400)">
-                                    +{formatCount(earned.xp)} XP
-                                </span>
+                                {earned.xp > 0 && (
+                                    <span className="font-display text-name font-semibold text-(--gold-400)">
+                                        +{formatCount(earned.xp)} XP
+                                    </span>
+                                )}
                             </div>
                             <div
                                 role="progressbar"

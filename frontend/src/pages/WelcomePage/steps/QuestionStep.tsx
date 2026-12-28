@@ -1,6 +1,5 @@
 import { useEffect } from "react";
 import { useQueryClient } from "@tanstack/react-query";
-import { ArrowRight } from "lucide-react";
 import { igdbSized, ONBOARDING_GENRES } from "@playrates/shared";
 import { cn } from "../../../lib/cn";
 import { Step, Title } from "../components/Step";
@@ -14,10 +13,8 @@ const WAYS = [
     { aim: "new", title: "Find something new" },
 ] as const;
 
-/** Beneath the last card's own arrival. */
-const last = { "--i": WAYS.length + 1 } as React.CSSProperties;
-
-/** The one question. A tap answers it and moves on. */
+/** The one question, and the one step with no Skip: a tap answers it and
+ *  moves on, saved or not. */
 const QuestionStep = () => {
     const { aim, answer } = useJourney();
     const client = useQueryClient();
@@ -34,7 +31,7 @@ const QuestionStep = () => {
 
     return (
         <Step>
-            <div className="flex min-h-0 flex-1 flex-col px-4 pb-[max(--spacing(3),env(safe-area-inset-bottom))] lg:px-10 lg:pb-7">
+            <div className="flex min-h-0 flex-1 flex-col px-4 pb-[max(--spacing(5),env(safe-area-inset-bottom))] lg:px-10 lg:pb-10">
                 <Title className="wlc-rise pt-2 pb-5 lg:pt-3 lg:pb-8 lg:text-center">
                     What brings you here?
                 </Title>
@@ -73,14 +70,6 @@ const QuestionStep = () => {
                         </button>
                     ))}
                 </div>
-                <button
-                    type="button"
-                    onClick={() => answer("around")}
-                    style={last}
-                    className="wlc-rise mx-auto mt-2 flex min-h-12 cursor-pointer items-center gap-2 rounded-sm px-4 text-body text-content-secondary hover:text-content focus-visible:outline-2 focus-visible:outline-brand lg:mt-4"
-                >
-                    Just looking around <ArrowRight size={16} aria-hidden />
-                </button>
             </div>
         </Step>
     );

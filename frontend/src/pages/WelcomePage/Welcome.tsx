@@ -111,9 +111,9 @@ const Steps = ({ journey }: { journey: Journey }) => {
                                 : journey.back()
             }
             onSkip={
-                step === "played_rate" || step === "spin"
-                    ? () => journey.next("skip")
-                    : undefined
+                step === "question" || importing
+                    ? undefined
+                    : () => journey.next("skip")
             }
             leave={{
                 label: journey.preview ? "Stop preview" : "Log out",

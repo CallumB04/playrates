@@ -18,7 +18,7 @@ export interface AuthContextValue {
         password: string,
         username: string,
         captchaToken?: string,
-        emails?: { news?: boolean; tips?: boolean }
+        emails?: { news?: boolean }
     ) => Promise<{ signedIn: boolean }>;
     signIn: (
         email: string,
