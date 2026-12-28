@@ -326,7 +326,7 @@ export const createAdminService = (deps: {
       return paginate(
         rows.map((row) => ({
           ...toUserSummary(row, at),
-          step: steps.get(row.id),
+          ...steps.get(row.id),
         })),
         pagination,
         total,

@@ -8,6 +8,7 @@ import { cn } from "../../../lib/cn";
 import { formatCount, formatDate } from "../../../lib/format";
 import SectionHeader from "../components/SectionHeader";
 import { RANGE_LABELS } from "../lib/adminFormat";
+import { journeyPoints } from "../lib/journeyPoints";
 import JourneyPlot from "./JourneyPlot";
 
 const Total = ({ label, value }: { label: string; value: number }) => (
@@ -17,15 +18,15 @@ const Total = ({ label, value }: { label: string; value: number }) => (
     </div>
 );
 
-/** How far the people who join get, from signing up to a first game. Who is
- *  where is on Users. */
+/** How far the people who had the welcome before v1.2.2 got, from signing up
+ *  to a first game. */
 const Joining = ({ range }: { range: AdminRange }) => {
     const { data, isPending, isPlaceholderData } = useAdminWelcome(range);
     const period = RANGE_LABELS[range];
     return (
         <section className="flex flex-col gap-4">
             <SectionHeader
-                title="New member journey"
+                title="The old welcome"
                 note={
                     data?.since
                         ? `Joined in the last ${period}, counted from ${formatDate(data.since)}`
@@ -38,11 +39,7 @@ const Joining = ({ range }: { range: AdminRange }) => {
             ) : !data ? (
                 <EmptyNote>This didn’t load. Health says why.</EmptyNote>
             ) : data.joined === 0 ? (
-                <EmptyNote>
-                    {data.since
-                        ? `No one joined in the last ${period}.`
-                        : "Nothing yet. This starts counting with the next person to join."}
-                </EmptyNote>
+                <EmptyNote>No one had it in the last {period}.</EmptyNote>
             ) : (
                 <div
                     className={cardClass(
@@ -59,7 +56,10 @@ const Joining = ({ range }: { range: AdminRange }) => {
                             value={data.logged}
                         />
                     </dl>
-                    <JourneyPlot steps={data.steps} joined={data.joined} />
+                    <JourneyPlot
+                        points={journeyPoints(data.steps)}
+                        joined={data.joined}
+                    />
                 </div>
             )}
         </section>

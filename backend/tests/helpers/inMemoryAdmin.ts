@@ -419,11 +419,17 @@ export const createInMemoryAdmin = (state: InMemoryState): AdminRepository => {
             const opened = state.welcomeEvents.filter(
               (e) => e.user_id === p.id,
             );
+            const row = state.onboardings.find((o) => o.user_id === p.id);
             return [
               p.id,
-              p.onboarded_at
-                ? "done"
-                : ((opened.at(-1)?.step as JoinStep) ?? "username"),
+              {
+                step: p.onboarded_at
+                  ? "done"
+                  : (row?.step ??
+                    (opened.at(-1)?.step as JoinStep) ??
+                    "username"),
+                aim: row?.aim ?? null,
+              },
             ];
           }),
       );

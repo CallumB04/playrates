@@ -127,7 +127,7 @@ export const TotalUsersPopup = ({ data, onClose }: PopupProps) => {
                     }
                 />
                 <Stat
-                    label="Finished the welcome"
+                    label="Finished onboarding"
                     value={share(totals.onboarded, totals.users)}
                 />
             </PopupBand>
@@ -342,8 +342,8 @@ export const SignupsPopup = ({ data, onClose }: PopupProps) => {
                                         </span>
                                         <span className="block text-label-sm text-content-muted">
                                             {user.onboardedAt
-                                                ? "Finished the welcome"
-                                                : "Hasn’t finished the welcome"}
+                                                ? "Finished onboarding"
+                                                : "Hasn’t finished onboarding"}
                                         </span>
                                     </span>
                                     <span className="shrink-0 text-right text-label-sm text-content-muted">

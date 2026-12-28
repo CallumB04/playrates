@@ -71,7 +71,7 @@ const UserModal = ({
                             ? "Here now"
                             : `Last here ${relativeTime(user.lastSeenAt)}`}{" "}
                         · joined {formatMonthYear(user.createdAt)}
-                        {!user.onboardedAt && " · hasn’t finished the welcome"}
+                        {!user.onboardedAt && " · hasn’t finished onboarding"}
                     </p>
                 )
             }

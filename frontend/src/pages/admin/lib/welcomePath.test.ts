@@ -1,16 +1,21 @@
 import { describe, expect, it } from "vitest";
-import type { AdminWelcomePath } from "@playrates/shared";
+import type { AdminOnboardingPath } from "@playrates/shared";
 import { pathLines } from "./welcomePath";
 
 const at = (minute: number) =>
     new Date(Date.UTC(2026, 11, 25, 12, minute)).toISOString();
 
-const path = (over: Partial<AdminWelcomePath> = {}): AdminWelcomePath => ({
+const path = (
+    over: Partial<AdminOnboardingPath> = {}
+): AdminOnboardingPath => ({
     joinedAt: at(0),
     confirmedAt: at(0),
     usernameAt: at(0),
     finishedAt: null,
     firstLogAt: null,
+    aim: null,
+    firstAim: null,
+    aimAt: null,
     events: [],
     errors: [],
     ...over,
@@ -47,7 +52,7 @@ describe("pathLines", () => {
             "Hit an error on /: Down",
             "Pressed Continue",
             "Logged their first game",
-            "Finished the welcome",
+            "Finished onboarding",
         ]);
         expect(lines[6]!.tone).toBe("bad");
     });
@@ -65,5 +70,48 @@ describe("pathLines", () => {
             "Moved on, with nothing to ask",
             "Left for the Steam import",
         ]);
+    });
+
+    it("says what they chose, that they changed it, and how an import went", () => {
+        const lines = pathLines(
+            path({
+                aim: "backlog",
+                firstAim: "new",
+                aimAt: at(2),
+                events: [
+                    { step: "question", action: "open", at: at(1) },
+                    { step: "question", action: "next", at: at(2) },
+                    { step: "genres", action: "back", at: at(3) },
+                    { step: "question", action: "next", at: at(4) },
+                    {
+                        step: "import",
+                        action: "open",
+                        detail: "steam",
+                        at: at(5),
+                    },
+                    {
+                        step: "import",
+                        action: "stop",
+                        detail: "steam",
+                        at: at(6),
+                    },
+                ],
+            })
+        );
+        expect(lines.slice(1).map((l) => l.text)).toEqual([
+            "Opened “What brings you here”",
+            "Chose “Find something new”",
+            "Went back",
+            "Changed it to “Sort out my backlog”",
+            "Started a Steam import",
+            "Gave up on a Steam import",
+        ]);
+    });
+
+    it("says what they chose even when the step was never sent", () => {
+        const lines = pathLines(
+            path({ aim: "around", firstAim: "around", aimAt: at(2) })
+        );
+        expect(lines[1]!.text).toBe("Chose “Just looking around”");
     });
 });

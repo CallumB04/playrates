@@ -21,11 +21,10 @@ import AdminPageHeader from "../components/AdminPageHeader";
 import BarPlot from "../components/BarPlot";
 import LinePlot from "../components/LinePlot";
 import SectionHeader from "../components/SectionHeader";
-import { bucketLabel, RANGE_LABELS } from "../lib/adminFormat";
+import { bucketLabel, RANGE_CHOICES, RANGE_LABELS } from "../lib/adminFormat";
 import { addedIn, runningTotal } from "../lib/plot";
 import { Change } from "./Change";
 import InsightCard from "./InsightCard";
-import Joining from "./Joining";
 import NeedsYou from "./NeedsYou";
 import Staying from "./Staying";
 import { LogsPopup, RepliesPopup, ReviewsPopup } from "./popups/ActivityPopups";
@@ -39,13 +38,6 @@ import {
     SignupsPopup,
     TotalUsersPopup,
 } from "./popups/PeoplePopups";
-
-const RANGES: { value: AdminRange; label: string }[] = [
-    { value: "7d", label: "7 days" },
-    { value: "30d", label: "30 days" },
-    { value: "90d", label: "90 days" },
-    { value: "12m", label: "A year" },
-];
 
 type Open =
     | "total"
@@ -409,7 +401,7 @@ const OverviewPage = () => {
                                 label="Period"
                                 value={range}
                                 onChange={setRange}
-                                segments={RANGES}
+                                segments={RANGE_CHOICES}
                             />
                         }
                     />
@@ -438,7 +430,6 @@ const OverviewPage = () => {
                             {more && (
                                 <div className="flex flex-col gap-10 pt-2">
                                     <Leaders range={range} open={setOpen} />
-                                    <Joining range={range} />
                                     <Staying range={range} />
                                 </div>
                             )}

@@ -1,26 +1,11 @@
 import { useState } from "react";
-import type { AdminWelcome, JoinStep } from "@playrates/shared";
 import { cn } from "../../../lib/cn";
 import { sliderProps, usePlotCursor } from "../components/usePlotCursor";
 import { share } from "../lib/adminFormat";
-import { journeyPoints } from "../lib/journeyPoints";
-
-const NAMES: Record<JoinStep, string> = {
-    joined: "Joined",
-    confirmed: "Email",
-    username: "Username",
-    you: "Profile",
-    privacy: "Privacy",
-    games: "Games",
-    rate: "Ratings",
-    tour: "Tour",
-    done: "First game",
-};
+import type { JourneyPoint } from "../lib/journeyPoints";
 
 const HEIGHT = 200;
 const TOP = 28;
-
-type Point = ReturnType<typeof journeyPoints>[number];
 
 /** What happened at one step, over its point. Turned inwards at either end,
  *  so it never leaves the card. */
@@ -30,7 +15,7 @@ const Tip = ({
     side,
     above,
 }: {
-    point: Point;
+    point: JourneyPoint;
     joined: number;
     side: "start" | "middle" | "end";
     /** For a point near the foot of the plot, with no room under it. */
@@ -47,7 +32,7 @@ const Tip = ({
     >
         <span className="flex items-baseline justify-between gap-5">
             <span className="text-body-sm font-semibold text-content">
-                {NAMES[point.step]}
+                {point.name}
             </span>
             <span className="font-mono text-body-sm font-semibold text-brand-text">
                 {share(point.passed, joined)}
@@ -64,14 +49,20 @@ const Tip = ({
     </span>
 );
 
-/** The same steps down a phone's screen, where nine across don't fit. */
-const Steps = ({ points, joined }: { points: Point[]; joined: number }) => (
+/** The same steps down a phone's screen, where they don't fit side by side. */
+const Steps = ({
+    points,
+    joined,
+}: {
+    points: JourneyPoint[];
+    joined: number;
+}) => (
     <ol className="flex flex-col gap-4 sm:hidden">
         {points.map((p) => (
-            <li key={p.step}>
+            <li key={p.name}>
                 <span className="flex items-baseline justify-between gap-3">
                     <span className="text-body-sm font-semibold text-content">
-                        {NAMES[p.step]}
+                        {p.name}
                     </span>
                     <span className="font-mono text-body-sm font-semibold text-content">
                         {share(p.passed, joined)}
@@ -96,16 +87,15 @@ const Steps = ({ points, joined }: { points: Point[]; joined: number }) => (
     </ol>
 );
 
-/** The share of new members still going after each step, from signing up to
- *  a first game. Pointing at a step says how people got past it. */
+/** The share of new members still going after each step. Pointing at a step says how people got past it. */
 const JourneyPlot = ({
-    steps,
+    points,
     joined,
 }: {
-    steps: AdminWelcome["steps"];
+    points: JourneyPoint[];
+    /** Who the shares are of. */
     joined: number;
 }) => {
-    const points = journeyPoints(steps);
     const count = points.length;
     const cursor = usePlotCursor<HTMLDivElement>(count);
     const [focused, setFocused] = useState(false);
@@ -126,7 +116,7 @@ const JourneyPlot = ({
                     "New members still going after each step",
                     cursor.index,
                     count,
-                    `${NAMES[at.step]}, ${share(at.passed, joined)}: ${at.parts.join(", ")}`
+                    `${at.name}, ${share(at.passed, joined)}: ${at.parts.join(", ")}`
                 )}
                 {...cursor.handlers}
                 onFocus={() => setFocused(true)}
@@ -168,7 +158,7 @@ const JourneyPlot = ({
                     </svg>
                     {points.map((p, i) => (
                         <span
-                            key={p.step}
+                            key={p.name}
                             aria-hidden
                             className="pointer-events-none absolute"
                             style={{ left: `${x(i)}%`, top: y(p.passed) }}
@@ -219,14 +209,14 @@ const JourneyPlot = ({
                 >
                     {points.map((p, i) => (
                         <span
-                            key={p.step}
+                            key={p.name}
                             className={
                                 shown && i === cursor.index
                                     ? "font-medium text-content"
                                     : "text-content-muted"
                             }
                         >
-                            {NAMES[p.step]}
+                            {p.name}
                         </span>
                     ))}
                 </div>

@@ -6,8 +6,8 @@ import {
   type AdminGameEventsQuery,
   type AdminMetric,
   type AdminTotals,
+  type AdminUserSummary,
   type AdminUsersQuery,
-  type JoinStep,
   type AnnouncementInput,
 } from "@playrates/shared";
 import type { Db } from "../../config/supabase.js";
@@ -155,8 +155,11 @@ export interface AdminRepository {
     to: number,
   ): Promise<{ rows: AdminUserDirectoryRow[]; total: number }>;
   userById(id: string): Promise<AdminUserDirectoryRow | null>;
-  /** The furthest each of these people got on their way in, by id. */
-  joinSteps(ids: string[]): Promise<Map<string, JoinStep>>;
+  /** Where each of these people is on their way in, and what they said
+   *  brings them here, by id. */
+  joinSteps(
+    ids: string[],
+  ): Promise<Map<string, Pick<AdminUserSummary, "step" | "aim">>>;
 
   /** Days on or after `from`, oldest first. */
   igdbUsage(from: string): Promise<IgdbUsageDayRow[]>;
@@ -545,12 +548,15 @@ export const createAdminRepository = (db: Db): AdminRepository => ({
 
   async joinSteps(ids) {
     if (ids.length === 0) return new Map();
-    const { data, error } = await db.rpc("admin_welcome_steps", {
+    const { data, error } = await db.rpc("admin_onboarding_steps", {
       p_users: ids,
     });
     if (error) throw error;
-    const rows = data as { user_id: string; step: JoinStep }[];
-    return new Map(rows.map((row) => [row.user_id, row.step]));
+    const rows = data as ({ user_id: string } & Pick<
+      AdminUserSummary,
+      "step" | "aim"
+    >)[];
+    return new Map(rows.map(({ user_id, ...row }) => [user_id, row]));
   },
 
   async igdbUsage(from) {

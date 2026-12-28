@@ -1,4 +1,4 @@
-import type { AdminBucket } from "@playrates/shared";
+import type { AdminBucket, AdminRange } from "@playrates/shared";
 
 const MONTHS = [
     "Jan",
@@ -46,6 +46,22 @@ export const RANGE_LABELS = {
     "90d": "90 days",
     "12m": "12 months",
 } as const;
+
+export const RANGE_CHOICES: { value: AdminRange; label: string }[] = [
+    { value: "7d", label: "7 days" },
+    { value: "30d", label: "30 days" },
+    { value: "90d", label: "90 days" },
+    { value: "12m", label: "A year" },
+];
+
+/** "45 sec", "4 min", "2 hours": how long a thing usually takes. */
+export const roughTime = (seconds: number): string => {
+    if (seconds < 60) return `${Math.round(seconds)} sec`;
+    const minutes = Math.round(seconds / 60);
+    if (minutes < 60) return `${minutes} min`;
+    const hours = Math.round(minutes / 60);
+    return hours === 1 ? "1 hour" : `${hours} hours`;
+};
 
 /** 0.4567 → "46%". With nothing to divide it reads as a dash. */
 export const share = (part: number, whole: number): string =>

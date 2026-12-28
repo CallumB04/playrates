@@ -32,6 +32,7 @@ import {
     fetchAdminStaying,
     fetchAdminUser,
     fetchAdminUsers,
+    fetchAdminOnboarding,
     fetchAdminWelcome,
     fetchWelcomePath,
     fetchDatabaseTables,
@@ -77,6 +78,14 @@ export const useAdminStaying = (range: AdminRange) =>
         placeholderData: keepPreviousData,
     });
 
+export const useAdminOnboarding = (range: AdminRange) =>
+    useQuery({
+        queryKey: queryKeys.admin.onboarding(range),
+        queryFn: () => fetchAdminOnboarding(range),
+        placeholderData: keepPreviousData,
+    });
+
+/** The welcome there was before v1.2.2. */
 export const useAdminWelcome = (range: AdminRange) =>
     useQuery({
         queryKey: queryKeys.admin.welcome(range),

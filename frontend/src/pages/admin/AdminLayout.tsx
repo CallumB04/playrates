@@ -5,6 +5,7 @@ import {
     CalendarDays,
     ChevronDown,
     Flag,
+    Footprints,
     Gamepad2,
     HeartPulse,
     LayoutDashboard,
@@ -64,6 +65,7 @@ const ADMIN_GROUPS: AdminView[][] = [
     ],
     [
         { to: "/admin/users", label: "Users", icon: Users },
+        { to: "/admin/onboarding", label: "Onboarding", icon: Footprints },
         { to: "/admin/games", label: "Games", icon: Gamepad2 },
         { to: "/admin/events", label: "Events", icon: CalendarDays },
         {
@@ -83,7 +85,7 @@ const ADMIN_VIEWS = [...ADMIN_GROUPS.flat(), ...MORE_VIEWS];
 
 const tabClass = (active: boolean) =>
     cn(
-        "flex min-h-11 shrink-0 cursor-pointer items-center gap-2 rounded-sm px-1.5 py-2 text-body-sm whitespace-nowrap lift xl:px-3",
+        "flex min-h-11 shrink-0 cursor-pointer items-center gap-2 rounded-sm px-1.5 py-2 text-body-sm whitespace-nowrap lift xl:px-2",
         "focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand",
         active
             ? "bg-surface-raised font-medium text-content"
@@ -176,12 +178,12 @@ const AdminLayout = () => {
                     <ThemeToggle />
                 </div>
 
-                {/* Twelve views don't fit a phone or a tablet: the row
-                    scrolls there, and groups from lg. */}
+                {/* Thirteen views don't fit a phone or a tablet: the row
+                    scrolls there, and groups from xl. */}
                 <TabRow
                     label="Admin sections"
                     active={current.to}
-                    className="lg:hidden"
+                    className="xl:hidden"
                 >
                     {ADMIN_VIEWS.map((view) => (
                         <TabRowLink key={view.to} to={view.to}>
@@ -201,7 +203,7 @@ const AdminLayout = () => {
                 </TabRow>
                 <nav
                     aria-label="Admin"
-                    className="hidden items-center gap-1 self-start rounded-md border border-subtle bg-surface-sunken p-1 lg:flex lg:flex-wrap"
+                    className="hidden items-center gap-1 self-start rounded-md border border-subtle bg-surface-sunken p-1 xl:flex xl:flex-wrap"
                 >
                     {ADMIN_GROUPS.map((group, i) => (
                         <div

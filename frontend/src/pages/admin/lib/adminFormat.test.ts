@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { bucketLabel, share } from "./adminFormat";
+import { bucketLabel, roughTime, share } from "./adminFormat";
 
 describe("bucketLabel", () => {
     it("reads the date as the UTC day it is, not the viewer's", () => {
@@ -15,5 +15,14 @@ describe("share", () => {
     it("is a whole percentage, and a dash with nothing to divide", () => {
         expect(share(1, 3)).toBe("33%");
         expect(share(0, 0)).toBe("–");
+    });
+});
+
+describe("roughTime", () => {
+    it("is in the biggest unit that has one", () => {
+        expect(roughTime(45)).toBe("45 sec");
+        expect(roughTime(210)).toBe("4 min");
+        expect(roughTime(3600)).toBe("1 hour");
+        expect(roughTime(9000)).toBe("3 hours");
     });
 });

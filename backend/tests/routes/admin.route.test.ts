@@ -743,7 +743,7 @@ describe("admin feeds", () => {
     });
   });
 
-  it("says how far each user got on their way in", async () => {
+  it("says how far each user got on their way in, and what they came for", async () => {
     const base = seed();
     const { app, state } = buildTestApp({
       seed: {
@@ -753,21 +753,25 @@ describe("admin feeds", () => {
         ),
       },
     });
-    state.welcomeEvents.push({
+    state.onboardings.push({
       user_id: USER_A,
-      step: "games",
-      action: "open",
+      aim: "backlog",
+      step: "spin",
+      genres: [],
     });
     const response = await request(app)
       .get("/api/v1/admin/users")
       .set("Authorization", authHeader(ADMIN));
     const steps = Object.fromEntries(
-      response.body.data.map((u: { id: string; step: string }) => [
+      response.body.data.map((u: { id: string; step: string; aim: string }) => [
         u.id,
-        u.step,
+        [u.step, u.aim],
       ]),
     );
-    expect(steps).toMatchObject({ [USER_A]: "games", [ADMIN]: "done" });
+    expect(steps).toMatchObject({
+      [USER_A]: ["spin", "backlog"],
+      [ADMIN]: ["done", null],
+    });
   });
 
   it("orders users by how many games they've logged, most first", async () => {

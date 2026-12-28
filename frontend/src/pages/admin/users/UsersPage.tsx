@@ -18,6 +18,7 @@ import { useAdminUsers } from "../../../hooks/queries/useAdmin";
 import { cn } from "../../../lib/cn";
 import { formatCount, formatDate, relativeTime } from "../../../lib/format";
 import AdminPageHeader from "../components/AdminPageHeader";
+import { AIM_LABELS } from "../lib/aims";
 import { JOIN_STEP_NOW } from "../lib/welcomePath";
 import UserModal from "./UserModal";
 
@@ -43,26 +44,34 @@ const COUNTS = [
 /* One grid for the header and every row, so the figures stand in columns
    without a table's chrome. Below sm the figures fold into a sentence. */
 const GRID =
-    "sm:grid sm:grid-cols-[minmax(0,1fr)_9.5rem_6.5rem_repeat(5,3.75rem)] sm:items-center sm:gap-x-3";
+    "sm:grid sm:grid-cols-[minmax(0,1fr)_10.5rem_6.5rem_repeat(5,3.75rem)] sm:items-center sm:gap-x-3";
 
-/** Finished, or the step they got to and no further. */
+/** What they came for, and whether they finished or the step they're at. */
 const Onboarding = ({
-    step,
+    user: { step, aim },
     className,
 }: {
-    step: AdminUserSummary["step"];
+    user: AdminUserSummary;
     className?: string;
 }) =>
     step && (
-        <span
-            className={cn(
-                className,
-                step === "done"
-                    ? "text-content-muted"
-                    : "font-medium text-brand-text"
+        <span className={className}>
+            {aim && (
+                <span className="block truncate text-content">
+                    {AIM_LABELS[aim]}
+                </span>
             )}
-        >
-            {step === "done" ? "Finished" : JOIN_STEP_NOW[step]}
+            <span
+                className={cn(
+                    "block truncate",
+                    aim && "text-label-sm",
+                    step === "done"
+                        ? "text-content-muted"
+                        : "font-medium text-brand-text"
+                )}
+            >
+                {step === "done" ? "Finished" : JOIN_STEP_NOW[step]}
+            </span>
         </span>
     );
 
@@ -119,17 +128,17 @@ const Row = ({
                         </span>{" "}
                         days active
                     </span>
-                    {user.step !== "done" && (
+                    {(user.aim || user.step !== "done") && (
                         <Onboarding
-                            step={user.step}
+                            user={user}
                             className="block text-label-sm sm:hidden"
                         />
                     )}
                 </span>
             </span>
 
-            <span className="hidden truncate text-body-sm sm:block">
-                <Onboarding step={user.step} />
+            <span className="hidden min-w-0 text-body-sm sm:block">
+                <Onboarding user={user} />
             </span>
 
             <span

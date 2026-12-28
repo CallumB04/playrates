@@ -47,6 +47,7 @@ const KINDS: Record<string, string> = {
     referral_active: "Invites got going",
     welcome: "Welcome",
     wishlist_release: "Wishlist release days",
+    first_fortnight: "First two weeks",
     streak_at_risk: "Streak reminders",
     task_nearly_done: "Task reminders",
     weekly_digest: "Weekly digest",

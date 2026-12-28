@@ -87,8 +87,10 @@ describe("Joining", () => {
         expect(within(plot).queryByText("4 completed")).toBeNull();
     });
 
-    it("says it starts with the next person to join, before anyone has", async () => {
-        render(welcome({ since: null, joined: 0, stuck: [] }));
-        expect(await screen.findByText(/Nothing yet/)).toBeInTheDocument();
+    it("says so when no one had it in the period", async () => {
+        render(welcome({ joined: 0, stuck: [] }));
+        expect(
+            await screen.findByText("No one had it in the last 30 days.")
+        ).toBeInTheDocument();
     });
 });

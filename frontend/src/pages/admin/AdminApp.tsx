@@ -2,6 +2,7 @@ import { Navigate, Route, Routes } from "react-router-dom";
 import AdminLayout from "./AdminLayout";
 import OverviewPage from "./overview/OverviewPage";
 import ActivityPage from "./activity/ActivityPage";
+import OnboardingPage from "./onboarding/OnboardingPage";
 import UsersPage from "./users/UsersPage";
 import FeedbackPage from "./feedback/FeedbackPage";
 import ReportsPage from "./reports/ReportsPage";
@@ -20,6 +21,7 @@ const AdminApp = () => (
             <Route index element={<Navigate to="overview" replace />} />
             <Route path="overview" element={<OverviewPage />} />
             <Route path="activity" element={<ActivityPage />} />
+            <Route path="onboarding" element={<OnboardingPage />} />
             <Route path="users" element={<UsersPage />} />
             <Route path="reports" element={<ReportsPage />} />
             <Route path="feedback" element={<FeedbackPage />} />

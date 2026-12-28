@@ -1,6 +1,7 @@
 import { useWelcomePath } from "../../../hooks/queries/useAdmin";
 import { cn } from "../../../lib/cn";
 import { displayTimeZone, formatDate } from "../../../lib/format";
+import { AIM_LABELS } from "../lib/aims";
 import { pathLines } from "../lib/welcomePath";
 
 const clock = (iso: string) =>
@@ -19,8 +20,13 @@ const WelcomePath = ({ userId }: { userId: string }) => {
     const lines = pathLines(path);
     return (
         <section>
-            <h3 className="border-b border-subtle pb-2 text-label text-content-muted">
-                Getting started
+            <h3 className="flex items-baseline justify-between gap-3 border-b border-subtle pb-2 text-label text-content-muted">
+                Onboarding
+                {path.aim && (
+                    <span className="font-medium text-content">
+                        {AIM_LABELS[path.aim]}
+                    </span>
+                )}
             </h3>
             <ol className="mt-2 flex flex-col">
                 {lines.map((line, i) => {
