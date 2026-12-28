@@ -72,14 +72,11 @@ const PrivacyPage = () => (
                 Which emails you want. Account emails, like password resets,
                 always send. The others, about friend requests, replies,
                 reactions and loves, gifts and invites, wishlist release days,
-                streak reminders, news and tips for getting started, you can
-                turn on or off one by one in{" "}
+                streak reminders and news, you can turn on or off one by one in{" "}
                 <Link to="/settings?section=emails">Settings</Link> or with the
                 link at the bottom of any email. Reminders are off unless you
-                turn them on, and news and tips are off unless you ticked their
-                boxes when you signed up. Tips are four emails at most in your
-                first two weeks, and which you get depends on what you’ve logged
-                and what you said brings you here.
+                turn them on, and news is off unless you ticked its box when you
+                signed up.
             </li>
         </ul>
 

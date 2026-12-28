@@ -163,9 +163,6 @@ const Group = ({
     </section>
 );
 
-/** How long after joining the last of the tips can still go out. */
-const TIPS_FOR_MS = 17 * 24 * 60 * 60 * 1000;
-
 const PUSH_ON =
     "Friend requests, replies and gifts, and your streak reminders if they’re on under Emails.";
 
@@ -356,13 +353,6 @@ const SettingsPage = () => {
     // With every email off, a category reads as off too, though it keeps
     // its own choice for when they come back on.
     const silenced = (scope: EmailScope) => scope !== "all" && !emailPrefs.all;
-    // Tips are for the first two weeks: after them, a switch for nothing.
-    const emailCategories = OFFERED_EMAIL_CATEGORIES.filter(
-        ({ key }) =>
-            key !== "tips" ||
-            emailPrefs.tips ||
-            Date.now() - Date.parse(user?.createdAt ?? "") < TIPS_FOR_MS
-    );
     const emailToggle = (scope: EmailScope, label: string) => (
         <Toggle
             checked={emailPrefs[scope] && !silenced(scope)}
@@ -619,7 +609,7 @@ const SettingsPage = () => {
                     </Setting>
                 </Group>
                 <Group>
-                    {emailCategories.map((category) => (
+                    {OFFERED_EMAIL_CATEGORIES.map((category) => (
                         <Setting
                             key={category.key}
                             label={category.label}

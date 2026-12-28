@@ -90,10 +90,14 @@ const Close = ({ className }: { className?: string }) => {
 const JoinShell = ({
     children,
     closable = true,
+    corner,
 }: {
     children: ReactNode;
     /** False for a step that has to be answered. */
     closable?: boolean;
+    /** On a phone, in the art's corner where Close would be, for a step
+     *  whose button is the last thing on the screen. */
+    corner?: ReactNode;
 }) => {
     const { data: trending } = useGames({
         trending: true,
@@ -131,6 +135,7 @@ const JoinShell = ({
                     {closable && (
                         <Close className="text-content-on-media hover:bg-content-on-media/10 focus-visible:outline-content-on-media lg:hidden" />
                     )}
+                    {corner}
                 </div>
 
                 {/* On a phone, only the motto under the mark: the covers and
@@ -174,10 +179,22 @@ const JoinShell = ({
                         <Close className="text-content-secondary hover:bg-surface-hover hover:text-content focus-visible:outline-brand" />
                     )}
                 </div>
-                <div className="mx-auto flex w-full max-w-[400px] flex-1 flex-col px-5 pt-8 pb-10 sm:px-0 lg:justify-center lg:py-10">
+                <div
+                    className={cn(
+                        "mx-auto flex w-full max-w-[400px] flex-1 flex-col px-5 pt-8 sm:px-0 lg:justify-center lg:py-10",
+                        corner
+                            ? "pb-[max(--spacing(5),env(safe-area-inset-bottom))]"
+                            : "pb-10"
+                    )}
+                >
                     {children}
                 </div>
-                <p className="pb-[calc(--spacing(6)+env(safe-area-inset-bottom))] text-center text-label-sm text-content-muted">
+                <p
+                    className={cn(
+                        "pb-[calc(--spacing(6)+env(safe-area-inset-bottom))] text-center text-label-sm text-content-muted",
+                        !!corner && "max-lg:hidden"
+                    )}
+                >
                     <Link to="/terms" className="hover:text-content">
                         Terms
                     </Link>

@@ -1,6 +1,6 @@
-import { useRef, useState, type ReactNode } from "react";
+import { useContext, useRef, useState, type ReactNode } from "react";
 import { Link } from "react-router-dom";
-import { Gift, UserPlus } from "lucide-react";
+import { Gamepad2, Gift, UserPlus } from "lucide-react";
 import type {
     AnnouncementNotification,
     AppNotification,
@@ -23,6 +23,7 @@ import type {
     FriendUser,
     WelcomeNotification,
     WrappedReadyNotification,
+    FirstStepsNotification,
     LovedTooNotification,
 } from "@playrates/shared";
 import { lovedTooLine, lovedTooPath, wrappedPath } from "@playrates/shared";
@@ -41,6 +42,7 @@ import { openFeedback } from "../../lib/feedbackBox";
 import { questPath } from "../../lib/questPath";
 import { useFriendRelation } from "../../hooks/queries/useFriends";
 import { usePatchNotification } from "../../hooks/queries/useNotificationActions";
+import { LogFlowContext } from "../gamelog/useLogFlow";
 import GameCover from "../game/GameCover";
 import { HiddenCover } from "../game/HiddenGame";
 import { threadPath } from "../community/paths";
@@ -52,6 +54,7 @@ import {
     plural,
 } from "../../lib/format";
 import { friendRequestState } from "./friendRequestState";
+import { firstStepCopy } from "./firstSteps";
 import IconMark from "./IconMark";
 import AnnouncementBody from "./AnnouncementBody";
 import ShowMoreToggle from "../ui/ShowMoreToggle";
@@ -726,6 +729,53 @@ export const LovedTooContent = ({
             >
                 See who
             </Link>
+        </>
+    );
+};
+
+/** The game's cover, for one about a game. */
+export const FirstStepsLeading = ({
+    notification: { step },
+}: {
+    notification: FirstStepsNotification;
+}) =>
+    "gameId" in step ? (
+        <CoverLeading notification={step} />
+    ) : (
+        <IconMark icon={Gamepad2} tone="brand" />
+    );
+
+export const FirstStepsContent = ({
+    notification,
+    onNavigate,
+}: ContentProps<FirstStepsNotification>) => {
+    const { step } = notification;
+    const open = useOpen(notification, onNavigate);
+    const flow = useContext(LogFlowContext);
+    const { title, body, label, to } = firstStepCopy(step);
+    return (
+        <>
+            <p className={cn(TITLE, "text-balance")}>{title}</p>
+            {body && <p className={BODY}>{body}</p>}
+            {to ? (
+                <Link
+                    to={to}
+                    onClick={open}
+                    className={buttonClass("primary", "mt-2")}
+                >
+                    {label}
+                </Link>
+            ) : (
+                <Button
+                    onClick={() => {
+                        open();
+                        if ("gameId" in step) flow?.open(step.gameId);
+                    }}
+                    className="mt-2"
+                >
+                    {label}
+                </Button>
+            )}
         </>
     );
 };

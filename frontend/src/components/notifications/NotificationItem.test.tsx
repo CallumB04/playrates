@@ -15,7 +15,9 @@ import { server } from "../../test/msw/server";
 import { renderWithProviders } from "../../test/renderWithProviders";
 import { buildFriendEdge, buildProfile } from "../../test/msw/handlers";
 import ToastStack from "../feedback/ToastStack";
+import { LogFlowContext, type LogFlow } from "../gamelog/useLogFlow";
 import NotificationItem from "./NotificationItem";
+import { summaryOf } from "./notificationSummary";
 
 // A friend request's Accept and Decline belong to someone signed in.
 vi.mock("../../contexts/AuthContext", () => ({
@@ -353,6 +355,115 @@ describe("NotificationItem", () => {
             "href",
             "/game/7#fans"
         );
+    });
+
+    it.each([
+        [
+            { about: "log", games: 0 },
+            "What have you played?",
+            "Add a game",
+            "/library",
+        ],
+        [
+            { about: "log", games: 2 },
+            "What else have you played?",
+            "Add a game",
+            "/library",
+        ],
+        [
+            { about: "backlog" },
+            "What are you meaning to play?",
+            "Add a game",
+            "/library",
+        ],
+        [
+            { about: "spin", games: 8 },
+            "Can’t decide what to play?",
+            "Pick my next game",
+            "/me/games?type=backlog&edit=pick",
+        ],
+        [
+            { about: "find" },
+            "Looking for something new?",
+            "Find a game",
+            "/library",
+        ],
+        [
+            {
+                about: "wishlist",
+                gameId: 7,
+                gameTitle: "Celeste",
+                coverUrl: null,
+                releaseDate: "2018-01-25",
+            },
+            "Have you played Celeste yet?",
+            "See the game",
+            "/game/7",
+        ],
+        [
+            {
+                about: "wishlist",
+                gameId: 7,
+                gameTitle: "Celeste",
+                coverUrl: null,
+                releaseDate: "2999-01-25",
+            },
+            "Celeste comes out on 25 January",
+            "See the game",
+            "/game/7",
+        ],
+        [
+            { about: "favourites" },
+            "Which games are your favourites?",
+            "Pick favourites",
+            "/me#favourites",
+        ],
+    ])(
+        "sends a first two weeks' nudge where it's done: %j",
+        (step, title, label, href) => {
+            const n = {
+                ...welcome(),
+                kind: "first_steps",
+                step,
+            } as AppNotification;
+            renderItem(n);
+            expect(screen.getByText(title)).toBeInTheDocument();
+            expect(screen.getByRole("link", { name: label })).toHaveAttribute(
+                "href",
+                href
+            );
+            expect(summaryOf([n])).toBe(title);
+        }
+    );
+
+    it("opens the game's log to rate it from a first two weeks' nudge", async () => {
+        const seen = capturePatch();
+        const open = vi.fn();
+        renderWithProviders(
+            <LogFlowContext value={{ open } as unknown as LogFlow}>
+                <NotificationItem
+                    notification={
+                        {
+                            ...welcome(),
+                            kind: "first_steps",
+                            step: {
+                                about: "rate",
+                                gameId: 7,
+                                gameTitle: "Celeste",
+                                coverUrl: null,
+                            },
+                        } as AppNotification
+                    }
+                    onNavigate={vi.fn()}
+                />
+            </LogFlowContext>
+        );
+        expect(
+            screen.getByText("What did you think of Celeste?")
+        ).toBeInTheDocument();
+        await userEvent.click(screen.getByRole("button", { name: "Rate it" }));
+        expect(open).toHaveBeenCalledWith(7);
+        await waitFor(() => expect(seen).toHaveBeenCalledWith({ read: true }));
     });
 
     it("sends a ready Wrapped to the reader's own year", () => {

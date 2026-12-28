@@ -13,9 +13,7 @@ const NewsOptIn = (
             className="mt-0.5 size-4.5 shrink-0 accent-brand"
             {...props}
         />
-        <span>
-            Email me news about PlayRates now and then. You can stop any time.
-        </span>
+        <span>Email me news about PlayRates</span>
     </label>
 );
 

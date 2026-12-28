@@ -48,14 +48,6 @@ export const EMAIL_CATEGORIES = [
     defaultOn: false,
   },
   {
-    key: "tips",
-    label: "Getting started",
-    description: "Four at most, in your first two weeks.",
-    // Marketing, by the law's reckoning: only for those who ticked for it
-    // when they signed up, which is what writes it.
-    defaultOn: false,
-  },
-  {
     key: "digest",
     label: "Weekly digest",
     description:

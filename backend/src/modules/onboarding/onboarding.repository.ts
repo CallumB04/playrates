@@ -6,6 +6,7 @@ import type {
   UpdateOnboardingInput,
 } from "@playrates/shared";
 import type { Db } from "../../config/supabase.js";
+import type { FirstStepsRow } from "../../types/database.types.js";
 
 export interface OnboardingRepository {
   /** Null for someone who hasn't started. */
@@ -22,6 +23,8 @@ export interface OnboardingRepository {
   refreshGames(): Promise<number>;
   /** The games they've logged, latest first. */
   loggedGameIds(userId: string, limit: number): Promise<number[]>;
+  /** Everyone in their first two weeks with room for a nudge today. */
+  firstSteps(now: string): Promise<FirstStepsRow[]>;
 }
 
 const toOnboarding = (row: Record<string, unknown>): Onboarding => ({
@@ -85,5 +88,17 @@ export const createOnboardingRepository = (db: Db): OnboardingRepository => ({
     if (error) throw error;
     const ids = ((data ?? []) as { game_id: number }[]).map((r) => r.game_id);
     return [...new Set(ids)];
+  },
+
+  async firstSteps(now) {
+    const { data, error } = await db.rpc("first_steps_members", { p_now: now });
+    if (error) throw error;
+    const id = (value: number | null) =>
+      value === null ? null : Number(value);
+    return ((data ?? []) as FirstStepsRow[]).map((row) => ({
+      ...row,
+      rate_id: id(row.rate_id),
+      wish_id: id(row.wish_id),
+    }));
   },
 });

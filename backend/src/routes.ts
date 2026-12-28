@@ -109,6 +109,7 @@ import { createFeatureUsesRouter } from "./modules/featureUses/featureUses.route
 import { createGaming25Nudge } from "./modules/gaming25/gaming25.nudge.js";
 import { createFollowUpsService } from "./modules/followUps/followUps.service.js";
 import { createMyFollowUpsRouter } from "./modules/followUps/followUps.routes.js";
+import { createFirstSteps } from "./modules/onboarding/onboarding.firstSteps.js";
 import { createOnboardingService } from "./modules/onboarding/onboarding.service.js";
 import {
   createMyOnboardingRouter,
@@ -325,6 +326,8 @@ export const buildRoutes = ({
     repos.gaming25,
     repos.notifications,
   );
+  // One reader, so a picture on two pages is only fetched once.
+  const readTones = createArtTones(repos.games, email.defer);
   const gameLogs = afterLogging(
     createGameLogsService(
       repos.gameLogs,
@@ -334,7 +337,7 @@ export const buildRoutes = ({
       canSeeExplicit,
       (userId, gameId, logId) =>
         email.defer(gaming25Nudge(userId, gameId, logId)),
-      createArtTones(repos.games, email.defer),
+      readTones,
     ),
     ["create", "replace", "patch", "upsertOwn", "patchOwn"],
     gamesLogged,
@@ -364,6 +367,7 @@ export const buildRoutes = ({
     profileGate,
     repos.games,
     repos.blocks,
+    readTones,
   );
   const notifications = createNotificationsService(
     repos.notifications,
@@ -449,6 +453,7 @@ export const buildRoutes = ({
     notifications: repos.notifications,
     provider,
     emails,
+    wrapped: repos.wrapped,
     emailOf: (userId) => authAdmin.getEmail(userId),
     logger,
   });
@@ -805,6 +810,7 @@ export const buildRoutes = ({
       feedback,
       followUps,
       onboarding,
+      firstSteps: createFirstSteps(repos.onboarding, repos.notifications),
       emails,
       admin: repos.admin,
       alerts,

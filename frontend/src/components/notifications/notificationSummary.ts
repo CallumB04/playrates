@@ -7,6 +7,7 @@ import {
 import { BRAND_NAME } from "../../constants/brand";
 import { formatCount, formatMessageCount, plural } from "../../lib/format";
 import { itemName } from "../shop/shopItems";
+import { firstStepCopy } from "./firstSteps";
 import { namesOf } from "./notificationSections";
 
 const WEEKDAY = new Intl.DateTimeFormat("en-GB", { weekday: "long" });
@@ -75,6 +76,8 @@ const one = (n: AppNotification): string => {
             return FEEDBACK_ASK;
         case "loved_too":
             return lovedTooLine(n.people, n.gameTitle);
+        case "first_steps":
+            return firstStepCopy(n.step).title;
         case "announcement":
             return n.title;
         case "wrapped_ready":

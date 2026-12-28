@@ -2,7 +2,6 @@ import {
   alertEmail,
   announcementEmail,
   friendAcceptedEmail,
-  firstFortnightEmail,
   friendRequestEmail,
   giftEmail,
   inviteActiveEmail,
@@ -15,7 +14,6 @@ import {
   wishlistReleaseEmail,
   wrappedNewsEmail,
   type EmailLinks,
-  type FortnightThing,
   type RenderedEmail,
 } from "../../src/modules/email/email.templates.js";
 import type { SiteWrapped } from "../../src/modules/wrapped/wrapped.mapper.js";
@@ -250,77 +248,6 @@ export const emailSamples = (links: EmailLinks): EmailSample[] => [
     name: "Welcome",
     trigger: "You finish signing up",
     email: welcomeEmail({ username: "tester", firstName: "Sam" }, links),
-  },
-  ...(
-    [
-      [
-        "question",
-        "no answer yet",
-        "Day 1, 3, 7 or 14: you haven’t said what you came for",
-        { kind: "question" },
-      ],
-      [
-        "carry-on",
-        "carry on",
-        "Day 1: you stopped part way through the welcome",
-        { kind: "carry_on" },
-      ],
-      [
-        "rate",
-        "rate your games",
-        "Day 3 or 7: you came to log games, and some have no rating",
-        { kind: "rate", games: 4 },
-      ],
-      [
-        "log",
-        "log a few more",
-        "Day 3 or 7: you came to log games, and have rated all of them",
-        { kind: "log" },
-      ],
-      [
-        "spin",
-        "the random picker",
-        "Day 3 or 7: you came to sort out your backlog",
-        { kind: "spin", games: 12 },
-      ],
-      [
-        "backlog",
-        "an empty backlog",
-        "Day 7: you came to sort out your backlog, and it’s empty",
-        { kind: "backlog" },
-      ],
-      [
-        "wishlist",
-        "a wishlisted game",
-        "Day 3 or 7: you came to find something new",
-        { kind: "wishlist", game: G.hades2 },
-      ],
-      [
-        "suggestion",
-        "a game to try",
-        "Day 3 or 7: you came to find something new, with nothing out on your wishlist",
-        { kind: "suggestion", game: G.astroBot },
-      ],
-    ] as [string, string, string, FortnightThing][]
-  ).map(([key, name, trigger, thing]) => ({
-    key: `fortnight-${key}`,
-    name: `First two weeks: ${name}`,
-    trigger: `${trigger} (only if you ticked for tips)`,
-    email: firstFortnightEmail({ username: "tester", thing }, links),
-  })),
-  {
-    key: "fortnight-last",
-    name: "First two weeks: the last one",
-    trigger:
-      "Day 14: you haven’t been in for a week (only if you ticked for tips)",
-    email: firstFortnightEmail(
-      {
-        username: "tester",
-        thing: { kind: "spin", games: 12 },
-        last: true,
-      },
-      links,
-    ),
   },
   {
     key: "announcement",

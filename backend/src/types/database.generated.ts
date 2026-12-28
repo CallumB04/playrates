@@ -2463,14 +2463,14 @@ isOneToOne: false
 "feedback_summary":
 { Args: { "p_weeks"?: number }; Returns: Json
                            },
-"first_fortnight_members":
+"first_steps_members":
 { Args: { "p_limit"?: number,"p_now"?: string }; Returns: {
-              "aim": string,"backlog": number,"email": string,"finished": boolean,"games": number,"playing": number,"rated": number,"seen_lately": boolean,"seen_since": boolean,"stage": string,"suggested_game": number,"unrated": number,"user_id": string,"username": string,"wishlist_game": number
+              "aim": string,"backlog": number,"favourites": number,"games": number,"playing": number,"rate_cover": string,"rate_id": number,"rate_title": string,"told": (string)[],"user_id": string,"wish_cover": string,"wish_date": string,"wish_id": number,"wish_title": string,"wishlist": number
             }[]
                            },
 "follow_up_facts":
 { Args: { "p_game": number,"p_user": string }; Returns: {
-              "adult": boolean,"favourite": boolean,"favourites": number,"finished": boolean,"rating": number,"reviewed": boolean
+              "adult": boolean,"backlog": number,"favourite": boolean,"favourites": number,"finished": boolean,"friend": string,"last_offer": string,"rating": number,"reviewed": boolean
             }[]
                            },
 "game_acclaim":
@@ -2550,6 +2550,11 @@ isOneToOne: false
 "open_daily_chest":
 { Args: { "p_day": string,"p_step": number,"p_tokens": number,"p_user": string }; Returns: {
               "day": string,"fresh": boolean,"step": number,"tokens": number
+            }[]
+                           },
+"people_like_you":
+{ Args: { "p_limit"?: number,"p_user": string }; Returns: {
+              "accent": string,"agreement": number,"art_game_id": number,"avatar_url": string,"bio": string,"game_ids": (number)[],"id": string,"last_seen_at": string,"shared": number,"username": string
             }[]
                            },
 "player_metrics":

@@ -28,6 +28,7 @@ export const NOTIFICATION_KINDS = [
   "tasks_ending",
   "feedback_ask",
   "loved_too",
+  "first_steps",
   "announcement",
   "wrapped_ready",
 ] as const;
@@ -248,6 +249,34 @@ export const lovedTooLine = (people: number, gameTitle: string): string => {
 /** Where that leads: the people themselves, on the game's page. */
 export const lovedTooPath = (gameId: number): string => `/game/${gameId}#fans`;
 
+/** One of the few nudges of someone's first two weeks: something they came
+ *  to do and haven't, with what they've done so far to say it by. */
+export type FirstStep =
+  | {
+      about: "rate";
+      gameId: number;
+      gameTitle: string;
+      coverUrl: string | null;
+    }
+  | { about: "log"; games: number }
+  | { about: "backlog" }
+  | { about: "spin"; games: number }
+  | { about: "find" }
+  | {
+      about: "wishlist";
+      gameId: number;
+      gameTitle: string;
+      coverUrl: string | null;
+      /** To the day: YYYY-MM-DD, gone by or not far off. */
+      releaseDate: string;
+    }
+  | { about: "favourites" };
+
+export interface FirstStepsNotification extends NotificationBase {
+  kind: "first_steps";
+  step: FirstStep;
+}
+
 /** A friend bought you something from the shop. */
 export interface GiftReceivedNotification extends NotificationBase {
   kind: "gift_received";
@@ -307,6 +336,7 @@ export type AppNotification =
   | TasksEndingNotification
   | FeedbackAskNotification
   | LovedTooNotification
+  | FirstStepsNotification
   | AnnouncementNotification
   | WrappedReadyNotification
   | UnknownNotification;

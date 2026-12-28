@@ -329,24 +329,6 @@ describe("SettingsPage's emails", () => {
         ).toBeInTheDocument();
     });
 
-    it("offers the tips switch only while there are tips to come", () => {
-        const { unmount } = renderWithProviders(<SettingsPage />, {
-            route: "/settings?section=emails",
-        });
-        expect(screen.queryByRole("switch", { name: "Getting started" })).toBe(
-            null
-        );
-        unmount();
-
-        const joined = user.createdAt;
-        user.createdAt = new Date().toISOString();
-        open("/settings?section=emails");
-        expect(
-            screen.getByRole("switch", { name: "Getting started" })
-        ).not.toBeChecked();
-        user.createdAt = joined;
-    });
-
     it("puts a switch back when the change doesn't save", async () => {
         server.use(
             http.patch(`${API}/profiles/me`, () =>

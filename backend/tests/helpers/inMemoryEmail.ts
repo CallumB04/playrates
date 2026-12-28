@@ -114,12 +114,6 @@ export const createInMemoryEmailRepo = (
             : [];
         });
     },
-    // Who is due is the database's to say, and tested there.
-    async firstFortnight() {
-      return state.firstFortnight.filter(
-        (row) => !find(row.user_id, "first_fortnight", row.stage),
-      );
-    },
     async setPrefs(userId, prefs) {
       const profile = state.profiles.find((p) => p.id === userId);
       if (profile) profile.email_prefs = prefs;

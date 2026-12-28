@@ -8,7 +8,6 @@ import type { Db } from "../../config/supabase.js";
 import type {
   EmailMessageWithMember,
   EmailSendTotalRow,
-  FirstFortnightRow,
   MemberEmailRow,
   WishlistReleaseRow,
 } from "../../types/database.types.js";
@@ -67,8 +66,6 @@ export interface EmailRepository {
   memberEmails(ids: string[] | null): Promise<MemberEmailRow[]>;
   memberIdByEmail(email: string): Promise<string | null>;
   wishlistReleasesOn(day: string): Promise<WishlistReleaseRow[]>;
-  /** Everyone due an email of their first two weeks, longest here first. */
-  firstFortnight(now: string): Promise<FirstFortnightRow[]>;
   /** Overwrites the stored switches with these. */
   setPrefs(userId: string, prefs: Record<string, boolean>): Promise<void>;
   /**
@@ -183,20 +180,6 @@ export const createEmailRepository = (db: Db): EmailRepository => ({
       rows.push(...page.map((r) => ({ ...r, game_id: Number(r.game_id) })));
       if (page.length < PAGE) return rows;
     }
-  },
-
-  async firstFortnight(now) {
-    const { data, error } = await db.rpc("first_fortnight_members", {
-      p_now: now,
-    });
-    if (error) throw error;
-    const id = (value: number | null) =>
-      value === null ? null : Number(value);
-    return ((data ?? []) as FirstFortnightRow[]).map((row) => ({
-      ...row,
-      wishlist_game: id(row.wishlist_game),
-      suggested_game: id(row.suggested_game),
-    }));
   },
 
   async setPrefs(userId, prefs) {

@@ -3,6 +3,7 @@ import {
   replyReasonOf,
   type AnnouncementTone,
   type AppNotification,
+  type FirstStep,
   type FriendRelation,
 } from "@playrates/shared";
 import { toFriendUser } from "../friends/friends.mapper.js";
@@ -43,6 +44,36 @@ const num = (value: unknown): number | null =>
   typeof value === "number" && Number.isFinite(value) ? value : null;
 const str = (value: unknown): string | null =>
   typeof value === "string" ? value : null;
+
+/** A first two weeks' nudge as it was raised, or null where it's missing
+ *  what it needs, or is about something this build doesn't know. */
+const firstStepOf = (data: Record<string, unknown>): FirstStep | null => {
+  const gameId = num(data.gameId);
+  const gameTitle = str(data.gameTitle);
+  const game =
+    gameId !== null && gameTitle
+      ? { gameId, gameTitle, coverUrl: str(data.coverUrl) }
+      : null;
+  const games = num(data.games);
+  const releaseDate = str(data.releaseDate);
+  switch (data.about) {
+    case "rate":
+      return game && { about: "rate", ...game };
+    case "wishlist":
+      return game && releaseDate
+        ? { about: "wishlist", ...game, releaseDate }
+        : null;
+    case "log":
+    case "spin":
+      return games === null ? null : { about: data.about, games };
+    case "backlog":
+    case "find":
+    case "favourites":
+      return { about: data.about };
+    default:
+      return null;
+  }
+};
 
 /** Resolves the caller's current relationship with an actor. Supplied by the
  *  service so the mapper stays pure. */
@@ -323,6 +354,13 @@ export const toNotification = (
         coverUrl: str(row.data.coverUrl),
         people,
       };
+    }
+
+    case "first_steps": {
+      const step = firstStepOf(row.data);
+      return step
+        ? { ...base, kind: "first_steps", step }
+        : { ...base, kind: "unknown" };
     }
 
     case "wrapped_ready": {

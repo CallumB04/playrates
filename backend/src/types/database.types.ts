@@ -619,7 +619,7 @@ export interface FeedbackAskRow {
 /** One row of follow_ups. */
 export interface FollowUpRow {
   user_id: string;
-  kind: "favourite" | "review" | "loved_too";
+  kind: "favourite" | "review" | "friend" | "next" | "loved_too";
   game_id: number;
   made_at: string;
 }
@@ -633,6 +633,12 @@ export interface FollowUpFactsRow {
   /** How many favourites they have. */
   favourites: number;
   adult: boolean;
+  /** A friend with a review of it they can read. */
+  friend: string | null;
+  /** Other games on their backlog, not counting any they're playing. */
+  backlog: number;
+  /** The kind of offer they had last, whatever game it was about. */
+  last_offer: string | null;
 }
 
 /** One row of claim_loved_too(). */
@@ -644,25 +650,26 @@ export interface LovedTooRow {
   people: number;
 }
 
-/** One row of first_fortnight_members(). */
-export interface FirstFortnightRow {
+/** One row of first_steps_members(). */
+export interface FirstStepsRow {
   user_id: string;
-  email: string;
-  username: string;
-  stage: "day_1" | "day_3" | "day_7" | "day_14";
   aim: string | null;
-  /** The welcome, to its end. */
-  finished: boolean;
-  /** Been back since the day they joined, and in the last week. */
-  seen_since: boolean;
-  seen_lately: boolean;
+  /** What the ones before were about. */
+  told: string[];
   games: number;
-  rated: number;
-  unrated: number;
   playing: number;
   backlog: number;
-  wishlist_game: number | null;
-  suggested_game: number | null;
+  wishlist: number;
+  favourites: number;
+  /** The last game they played and gave no rating. */
+  rate_id: number | null;
+  rate_title: string | null;
+  rate_cover: string | null;
+  /** One from their wishlist that's out, or nearly. */
+  wish_id: number | null;
+  wish_title: string | null;
+  wish_cover: string | null;
+  wish_date: string | null;
 }
 
 export interface ContentReportRow {

@@ -7,6 +7,7 @@ import type { Alerts, JobFailure, JobName } from "../admin/alerts.js";
 import type { EmailService } from "../email/email.service.js";
 import type { FeedbackService } from "../feedback/feedback.service.js";
 import type { FollowUpsService } from "../followUps/followUps.service.js";
+import type { FirstSteps } from "../onboarding/onboarding.firstSteps.js";
 import type { OnboardingService } from "../onboarding/onboarding.service.js";
 import type { ProgressService } from "../progress/progress.service.js";
 import type { GamesRepository } from "./games.repository.js";
@@ -21,10 +22,8 @@ interface Deps {
   feedback: Pick<FeedbackService, "ask">;
   followUps: Pick<FollowUpsService, "sayLovedToo">;
   onboarding: Pick<OnboardingService, "refreshGames">;
-  emails: Pick<
-    EmailService,
-    "sendWishlistReleases" | "reconcileAudience" | "sendFirstFortnight"
-  >;
+  firstSteps: FirstSteps;
+  emails: Pick<EmailService, "sendWishlistReleases" | "reconcileAudience">;
   admin: Pick<AdminRepository, "pruneOldRows" | "recordDatabaseSize">;
   alerts: Pick<Alerts, "jobFailed">;
   /** Vercel sends it as a bearer token on each scheduled call. Without
@@ -48,6 +47,7 @@ export const createCronRouter = ({
   feedback,
   followUps,
   onboarding,
+  firstSteps,
   emails,
   admin,
   alerts,
@@ -143,21 +143,19 @@ export const createCronRouter = ({
 
   // Streaks about to go and tasks about to end, in the bell once a day,
   // the one time a member is asked what they think, and what follows someone
-  // through their first two weeks. The emails last, on what the day has left.
+  // through their first two weeks. That last, as it leaves alone anyone who
+  // has had one of the others today.
   router.get("/nudges", async (req, res) => {
     const { part, finish } = jobOf(req, res, "nudges");
     const nudged = await part("Streak and task reminders", progress.nudge());
     const asked = await part("Asking for feedback", feedback.ask());
     const loved = await part("Who else loves it", followUps.sayLovedToo());
-    const fortnight = await part(
-      "First fortnight emails",
-      emails.sendFirstFortnight(),
-    );
+    const steps = await part("First two weeks", firstSteps.nudge());
     await finish({
       ...nudged,
       ...asked,
       ...loved,
-      firstFortnight: fortnight?.sent ?? null,
+      ...steps,
     });
   });
 

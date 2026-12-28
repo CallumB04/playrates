@@ -81,6 +81,7 @@ describe("eventEmail for the newer kinds", () => {
       "announcement",
       "tasks_ending",
       "feedback_ask",
+      "first_steps",
     ] as const)
       expect(eventEmail(kind, {}, me, null, links)).toBeNull();
   });

@@ -2,8 +2,8 @@ import { z } from "zod";
 import { listQuery } from "./common.js";
 import type { Game } from "./game.js";
 
-/** What brings someone here. "around" is Just looking around: it goes the
- *  way of "played", and is counted as its own answer. */
+/** What brings someone here. "around" is Just looking around, which
+ *  isn't offered any more: it goes the way of "played", for whoever chose it. */
 export const ONBOARDING_AIMS = ["played", "backlog", "new", "around"] as const;
 export type OnboardingAim = (typeof ONBOARDING_AIMS)[number];
 
@@ -30,9 +30,7 @@ const MIDDLE: Record<OnboardingAim, OnboardingStep[]> = {
 };
 
 /** The steps for an answer, in order; without one, only the question. */
-export const onboardingRoute = (
-  aim: OnboardingAim | null,
-): OnboardingStep[] =>
+export const onboardingRoute = (aim: OnboardingAim | null): OnboardingStep[] =>
   aim
     ? ["question", ...MIDDLE[aim], "look", "visibility", "finish"]
     : ["question"];
@@ -67,7 +65,9 @@ export const ONBOARDING_GENRE_LABELS: Record<OnboardingGenre, string> = {
   fighting: "Fighting",
   sandbox: "Sandbox",
 };
-export const MIN_ONBOARDING_GENRES = 3;
+/** How many to pick. The API takes more, for an answer from before. */
+export const MIN_ONBOARDING_GENRES = 1;
+export const MAX_ONBOARDING_GENRES = 4;
 
 export interface Onboarding {
   aim: OnboardingAim | null;

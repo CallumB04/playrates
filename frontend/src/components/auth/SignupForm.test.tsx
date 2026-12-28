@@ -105,8 +105,8 @@ describe("SignupForm", () => {
             "longenough1",
             "brandnew",
             undefined,
-            // News and tips are off unless ticked.
-            { news: false, tips: false }
+            // News is off unless ticked.
+            { news: false }
         );
         expect(onSignedUp).toHaveBeenCalledWith("new@example.test", true);
     });
@@ -116,7 +116,7 @@ describe("SignupForm", () => {
         renderWithProviders(<SignupForm onSignedUp={vi.fn()} />);
 
         const news = screen.getByRole("checkbox", {
-            name: /Email me news about PlayRates/,
+            name: "Email me news about PlayRates",
         });
         expect(news).not.toBeChecked();
 
@@ -136,33 +136,8 @@ describe("SignupForm", () => {
             "longenough1",
             "brandnew",
             undefined,
-            { news: true, tips: false },
+            { news: true },
         ]);
-    });
-
-    it("asks for tips only when their own box is ticked", async () => {
-        const user = userEvent.setup();
-        renderWithProviders(<SignupForm onSignedUp={vi.fn()} />);
-
-        const tips = screen.getByRole("checkbox", {
-            name: /tips in my first two weeks/,
-        });
-        expect(tips).not.toBeChecked();
-        await user.click(tips);
-        await fill(user, {
-            username: "brandnew",
-            email: "new@example.test",
-            password: "longenough1",
-        });
-        await user.click(
-            screen.getByRole("button", { name: "Create account" })
-        );
-
-        await waitFor(() => expect(signUp).toHaveBeenCalledOnce());
-        expect(signUp.mock.lastCall).toContainEqual({
-            news: false,
-            tips: true,
-        });
     });
 
     /** The error must be in the DOM and marked up, not just styled in. */
