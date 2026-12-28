@@ -1,48 +1,97 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useLocation, useSearchParams } from "react-router-dom";
-import { Check } from "lucide-react";
-import {
-    SHOP_GROUPS,
-    SHOP_KINDS,
-    shopTrail,
-    type ShopEntry,
-    type ShopKind,
-} from "@playrates/shared";
-import PageHeader from "../../components/ui/PageHeader";
-import SegmentedChoice from "../../components/ui/SegmentedChoice";
-import { cardClass } from "../../components/ui/cardClass";
+import type { ShopEntry, ShopKind } from "@playrates/shared";
 import LoadFailed from "../../components/ui/LoadFailed";
 import { Skeleton } from "../../components/ui/Skeleton";
-import { TokenCoin } from "../../components/progress/TokenAmount";
 import ItemSheet from "../../components/shop/ItemSheet";
-import { useWear } from "../../components/shop/useWear";
-import { ItemThumb } from "../../components/shop/ItemPreview";
-import { GROUP_LABELS, KIND_LABELS } from "../../components/shop/shopItems";
+import { lookOf } from "../../components/shop/shopItems";
 import TabRow, { TabLabel, TabRowButton } from "../../components/ui/TabRow";
 import SignUpPlate from "../../components/SignUpPlate";
 import { useAuth } from "../../contexts/AuthContext";
-import { useShop } from "../../hooks/queries/useProgress";
+import { useUserFavourites } from "../../hooks/queries/useFavourites";
+import { useUserShelf } from "../../hooks/queries/useGameLogs";
+import { useProgress, useShop } from "../../hooks/queries/useProgress";
 import { usePageMeta } from "../../hooks/usePageMeta";
-import { formatCount } from "../../lib/format";
-import { cn } from "../../lib/cn";
+import { HORIZON } from "../HomePage/lib/heroArt";
+import { profileArt } from "../ProfilePage/lib/profileArt";
+import FittingRoom, { type Outfit } from "./components/FittingRoom";
+import ItemTiles from "./components/ItemTiles";
+import LookRail from "./components/LookRail";
+import { LOOK_GROUPS, NOTHING_ON, tap } from "./lib/tryOn";
 
-/** The section a link's hash names: /shop#reaction. */
-const kindIn = (hash: string) => SHOP_KINDS.find((k) => hash === `#${k}`);
+const TABS = [
+    { key: "looks", label: "Looks", kinds: ["cosmetic", "name"] },
+    { key: "reaction", label: "Reactions", kinds: ["reaction"] },
+    { key: "slot", label: "Slots", kinds: ["slot"] },
+    { key: "helper", label: "Other", kinds: ["helper"] },
+] as const satisfies { key: string; label: string; kinds: ShopKind[] }[];
+type Tab = (typeof TABS)[number]["key"];
 
-/** Where tokens are spent: looks, room on your profile, and the rest. */
+/** Over the items, where the tab's own name isn't enough. */
+const TITLES: Record<Exclude<Tab, "looks">, string> = {
+    reaction: "Reactions",
+    slot: "Room on your profile",
+    helper: "Streak",
+};
+
+/** The tab a link's hash names: /shop#reaction, or an older link's
+ *  /shop#name. */
+const tabIn = (hash: string): Tab | undefined =>
+    TABS.find(({ kinds }) =>
+        (kinds as readonly string[]).includes(hash.slice(1))
+    )?.key;
+
+/** Your own picture, as at the top of your profile, and a few of your
+ *  covers for what holds games. */
+const useOwnGames = () => {
+    const { user } = useAuth();
+    const username = user?.username ?? "";
+    const favourites = useUserFavourites(username);
+    const shelf = useUserShelf(username, undefined, { limit: 24 }, !!username);
+    return useMemo(() => {
+        const games = [
+            ...(favourites.data ?? []),
+            ...(shelf.data?.data ?? []).flatMap((entry) => entry.game ?? []),
+        ];
+        const waiting = favourites.isPending || shelf.isPending;
+        return {
+            art:
+                waiting && !user?.background
+                    ? ("waiting" as const)
+                    : (profileArt(
+                          user?.background ?? null,
+                          games,
+                          !!user?.showSexualContent
+                      ) ?? HORIZON),
+            covers: [...new Set(games.map((g) => g.coverUrl))].slice(0, 3),
+        };
+    }, [
+        user,
+        favourites.data,
+        favourites.isPending,
+        shelf.data,
+        shelf.isPending,
+    ]);
+};
+
+/** Where tokens are spent: looks, tried on before they're bought, room on
+ *  your profile, and the rest. */
 const ShopPage = () => {
     const { user, isLoading } = useAuth();
     const { data: shop, isError, refetch } = useShop();
+    const { data: progress } = useProgress();
+    const { art, covers } = useOwnGames();
     const { hash } = useLocation();
-    const [kind, setKind] = useState<ShopKind>(
-        () => kindIn(hash) ?? "cosmetic"
-    );
+    const [tab, setTab] = useState<Tab>(() => tabIn(hash) ?? "looks");
     // A link followed while already here moves to its section too.
     useEffect(() => {
-        const linked = kindIn(hash);
-        if (linked) setKind(linked);
+        const linked = tabIn(hash);
+        if (linked) setTab(linked);
     }, [hash]);
-    const [open, setOpen] = useState<ShopEntry | null>(null);
+    const [trying, setTrying] = useState(NOTHING_ON);
+    const [open, setOpen] = useState<{ item: string; gift?: boolean } | null>(
+        null
+    );
     // `?item=` opens one item, for a page that sends you here for it: out of
     // pin slots, say. It leaves the URL as the popup closes.
     const [params, setParams] = useSearchParams();
@@ -65,104 +114,99 @@ const ShopPage = () => {
             />
         );
     }
-    if (!shop || !user) {
-        return (
-            <div className="flex flex-col gap-6">
-                <Skeleton className="h-20 rounded-lg" />
-                <Skeleton className="h-96 rounded-lg" />
-            </div>
-        );
-    }
+    if (!shop || !user) return <ShopSkeleton />;
+
+    const find = (item: string | null | undefined) =>
+        shop.items.find((i) => i.item === item);
+    const look = (item: string | undefined) => (item ? lookOf(item) : null);
+    const frame = look(trying.on.frame);
+    const theme = look(trying.on.theme);
+    const font = look(trying.on.font);
+    const colour = look(trying.on.colour);
+    const outfit: Outfit = {
+        frame: frame?.kind === "frame" ? frame.frame : (progress ?? user).frame,
+        theme:
+            theme?.kind === "theme"
+                ? theme.theme
+                : (progress?.look.cardTheme ?? "default"),
+        font: font?.kind === "font" ? font.font : (user.nameFont ?? "default"),
+        colour:
+            colour?.kind === "colour"
+                ? colour.colour
+                : (user.nameColour ?? "default"),
+    };
+
+    const { kinds } = TABS.find((t) => t.key === tab)!;
+    const items = shop.items.filter((i) =>
+        (kinds as readonly ShopKind[]).includes(i.kind)
+    );
+    // Fresh from the shop, so it shows what you own now.
+    const last = find(trying.last) ?? null;
+    const sheet: ShopEntry | undefined = find(open?.item ?? linked);
 
     return (
-        <div className="flex flex-col gap-5 lg:gap-6">
-            <PageHeader
-                title="Shop"
-                trail={shopTrail()}
-                actions={
-                    <span
-                        className="inline-flex items-center gap-2 font-mono text-2xl leading-none font-bold text-content tabular-nums sm:text-3xl"
-                        aria-label={`${formatCount(shop.tokens)} tokens`}
-                    >
-                        <TokenCoin className="size-6 sm:size-7" />
-                        <span aria-hidden>{formatCount(shop.tokens)}</span>
-                    </span>
-                }
-            />
-
-            {/* Five sections don't fit a phone's width: the profile's
-                row of tabs there, scrolling, and the switch from sm up. */}
-            <TabRow label="Shop sections" active={kind} className="sm:hidden">
-                {SHOP_KINDS.map((k) => (
-                    <TabRowButton
-                        key={k}
-                        active={k === kind}
-                        onClick={() => setKind(k)}
-                    >
-                        <TabLabel>{KIND_LABELS[k]}</TabLabel>
-                    </TabRowButton>
-                ))}
-            </TabRow>
-            <div className="hidden sm:block">
-                <SegmentedChoice
-                    label="Shop sections"
-                    segments={SHOP_KINDS.map((k) => ({
-                        value: k,
-                        label: KIND_LABELS[k],
-                    }))}
-                    value={kind}
-                    onChange={setKind}
-                    fill
-                    className="max-w-xl"
-                />
-            </div>
-
-            <div className="flex flex-col gap-8">
-                {SHOP_GROUPS.map((group) => {
-                    const items = shop.items.filter(
-                        (i) => i.kind === kind && i.group === group
-                    );
-                    if (items.length === 0) return null;
-                    return (
-                        <section key={group} aria-labelledby={`shop-${group}`}>
-                            <h2
-                                id={`shop-${group}`}
-                                className="mb-3 font-display text-section text-content"
-                            >
-                                {GROUP_LABELS[group]}
-                            </h2>
-                            {/* Three across unless that leaves a row short that four would fill. */}
-                            <ul
-                                className={cn(
-                                    "grid stagger grid-cols-2 gap-3 sm:gap-4",
-                                    items.length % 4 === 0
-                                        ? "lg:grid-cols-4"
-                                        : "lg:grid-cols-3"
-                                )}
-                            >
-                                {items.map((item) => (
-                                    <li key={item.item}>
-                                        <ShopTile
-                                            item={item}
-                                            tokens={shop.tokens}
-                                            onOpen={() => setOpen(item)}
-                                        />
-                                    </li>
-                                ))}
-                            </ul>
-                        </section>
-                    );
-                })}
-            </div>
-
-            {(open ?? shop.items.find((i) => i.item === linked)) && (
-                <ItemSheet
-                    // Fresh from the shop, so it shows what you own now.
-                    item={
-                        shop.items.find(
-                            (i) => i.item === (open?.item ?? linked)
-                        ) ?? open!
+        <div className="flex flex-col gap-14 lg:gap-10">
+            {/* The tabs stand on the picture's foot, so they're dark with
+                it. */}
+            <div className="flex flex-col gap-5 lg:gap-7">
+                <FittingRoom
+                    user={user}
+                    level={progress?.level.level ?? user.level}
+                    tokens={shop.tokens}
+                    art={art}
+                    outfit={outfit}
+                    item={last}
+                    hint={
+                        tab === "looks"
+                            ? "Pick anything to try it on"
+                            : "Pick one to see where it goes"
                     }
+                    onBuy={() => last && setOpen({ item: last.item })}
+                    onGift={() =>
+                        last && setOpen({ item: last.item, gift: true })
+                    }
+                />
+                <TabRow label="Shop sections" active={tab} className="dark">
+                    {TABS.map(({ key, label }) => (
+                        <TabRowButton
+                            key={key}
+                            active={key === tab}
+                            onClick={() => setTab(key)}
+                        >
+                            <TabLabel>{label}</TabLabel>
+                        </TabRowButton>
+                    ))}
+                </TabRow>
+            </div>
+
+            {tab === "looks" ? (
+                <div className="grid gap-9 lg:grid-cols-2 lg:gap-x-12 lg:gap-y-11">
+                    {LOOK_GROUPS.map((group) => (
+                        <LookRail
+                            key={group}
+                            group={group}
+                            items={items.filter((i) => i.group === group)}
+                            picked={trying.on[group]}
+                            tokens={shop.tokens}
+                            onTap={(item) => setTrying((was) => tap(was, item))}
+                        />
+                    ))}
+                </div>
+            ) : (
+                <ItemTiles
+                    key={tab}
+                    title={TITLES[tab]}
+                    items={items}
+                    tokens={shop.tokens}
+                    covers={covers}
+                    onOpen={(item) => setOpen({ item: item.item })}
+                />
+            )}
+
+            {sheet && (
+                <ItemSheet
+                    item={sheet}
+                    gift={open?.gift}
                     onClose={() => {
                         setOpen(null);
                         if (linked) setParams({}, { replace: true });
@@ -173,62 +217,14 @@ const ShopPage = () => {
     );
 };
 
-/** An item as a picture and a price. Everything else is in its popup. */
-const ShopTile = ({
-    item,
-    tokens,
-    onOpen,
-}: {
-    item: ShopEntry;
-    tokens: number;
-    onOpen: () => void;
-}) => {
-    const { wearing } = useWear();
-    const owned = item.maxOwned === 1 && item.owned > 0;
-    const full = item.owned >= item.maxOwned;
-    const worn = owned && wearing(item.item);
-    return (
-        <button
-            type="button"
-            onClick={onOpen}
-            className={cardClass(
-                cn(
-                    "group flex w-full cursor-pointer flex-col overflow-hidden text-left lift active:scale-[0.98]",
-                    "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand",
-                    !worn && "hover:border-strong"
-                ),
-                { padding: "none", tone: worn ? "accent" : "default" }
-            )}
-        >
-            {/* Drawn for a small tile, so scaled up to fill this one. */}
-            <span className="grid h-34 place-items-center overflow-hidden bg-surface-sunken/60 *:scale-115 sm:h-52 sm:*:scale-145">
-                <ItemThumb item={item} />
-            </span>
-            <span className="flex items-center justify-between gap-2 px-3 py-2.5">
-                <span className="min-w-0 truncate text-body-sm font-medium text-content">
-                    {item.label}
-                </span>
-                {owned || full ? (
-                    <span className="inline-flex shrink-0 items-center gap-1 text-label-sm text-content-muted">
-                        <Check size={13} className="text-action" aria-hidden />
-                        {worn ? "Active" : owned ? "Owned" : "Full"}
-                    </span>
-                ) : (
-                    <span
-                        className={cn(
-                            "inline-flex shrink-0 items-center gap-1 font-mono text-label font-bold tabular-nums",
-                            item.price > tokens
-                                ? "text-content-muted"
-                                : "text-content"
-                        )}
-                    >
-                        <TokenCoin className="size-3.5" />
-                        {formatCount(item.price)}
-                    </span>
-                )}
-            </span>
-        </button>
-    );
-};
+const ShopSkeleton = () => (
+    <div aria-busy className="flex flex-col gap-10">
+        <div className="flex min-h-[380px] items-end justify-between gap-6 lg:min-h-[448px]">
+            <Skeleton className="size-26 rounded-full! lg:size-40" />
+            <Skeleton className="aspect-4/5 w-36 rounded-md! lg:w-60" />
+        </div>
+        <Skeleton className="h-64 rounded-lg" />
+    </div>
+);
 
 export default ShopPage;

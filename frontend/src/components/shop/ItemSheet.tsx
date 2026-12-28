@@ -110,10 +110,13 @@ const Done = ({ text, stamp = true }: { text: string; stamp?: boolean }) => (
  */
 const ItemSheet = ({
     item,
+    gift = false,
     onBought,
     onClose,
 }: {
     item: ShopEntry;
+    /** Opened to give it away, rather than for yourself. */
+    gift?: boolean;
     /** For a purchase made on the way to something, to finish it. */
     onBought?: () => void;
     onClose: () => void;
@@ -123,7 +126,7 @@ const ItemSheet = ({
     const buy = useBuy();
     const { data: shop } = useShop();
     const { wearing, wear, pending } = useWear();
-    const [giving, setGiving] = useState(false);
+    const [giving, setGiving] = useState(gift);
     // What the purchase left, straight from it, before the shop refreshes.
     const [left, setLeft] = useState<number | null>(null);
     const justBought = left !== null;

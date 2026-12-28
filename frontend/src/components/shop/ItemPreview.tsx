@@ -169,7 +169,7 @@ const NamePreview = ({
     return (
         <span
             className={cn(
-                "max-w-full truncate px-3 font-display font-semibold text-content",
+                "max-w-full truncate px-1 font-display font-semibold text-content",
                 className
             )}
         >
@@ -216,7 +216,7 @@ export const ItemThumb = ({
                     theme={look.theme}
                     username={user.username}
                     avatarUrl={user.avatarUrl}
-                    level={data?.level.level ?? 1}
+                    level={data?.level.level ?? user.level}
                     size="thumb"
                     className="w-20 shadow-lifted"
                 />
