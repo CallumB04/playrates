@@ -53,6 +53,7 @@
        comes up behind it. */
     --animate-pick-pop: pick-pop 700ms cubic-bezier(0.3, 1.6, 0.5, 1) both;
     --animate-pick-flood: pick-flood 1800ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+    --animate-pick-dim: pick-dim 900ms ease-out both;
     --animate-pick-shine: pick-shine 900ms cubic-bezier(0.4, 0, 0.2, 1) 180ms
         both;
 }
@@ -312,6 +313,12 @@
     }
 }
 
+@keyframes pick-dim {
+    from {
+        opacity: 0;
+    }
+}
+
 @keyframes pick-flood {
     from {
         opacity: 0;
@@ -356,6 +363,7 @@
         --animate-bar-rise: none;
         --animate-pick-pop: none;
         --animate-pick-flood: none;
+        --animate-pick-dim: none;
         --animate-pick-shine: none;
         --exit-pop: 0;
         --exit-dialog: 0;

@@ -1058,6 +1058,23 @@
     }
 }
 
+/* The same for pictures out of focus, whose flat colour shows the steps
+   above as bands. */
+@utility hero-art-soft {
+    mask-image: linear-gradient(
+        to bottom,
+        rgb(0 0 0 / 0.32) 0,
+        rgb(0 0 0 / 0.5) 10%,
+        rgb(0 0 0 / 0.72) 20%,
+        rgb(0 0 0 / 0.68) 26%,
+        rgb(0 0 0 / 0.45) 35%,
+        rgb(0 0 0 / 0.32) 50%,
+        rgb(0 0 0 / 0.18) 65%,
+        rgb(0 0 0 / 0.07) 85%,
+        transparent 100%
+    );
+}
+
 /* The dark under it: whole behind the words, then into the page. */
 @utility hero-ground {
     mask-image: linear-gradient(

@@ -20,11 +20,14 @@ export interface MoreMenuItem {
 const MoreMenu = ({
     label,
     items,
+    size = "sm",
     className,
 }: {
     /** What the button is called when read aloud: "More for Sam". */
     label: string;
     items: MoreMenuItem[];
+    /** `touch` beside 48px buttons. */
+    size?: "sm" | "touch";
     className?: string;
 }) => {
     const [open, setOpen] = useState(false);
@@ -45,11 +48,16 @@ const MoreMenu = ({
                 onClick={() => setOpen((was) => !was)}
                 className={buttonClass(
                     "secondary",
-                    "max-sm:size-11 max-sm:px-0",
-                    "sm"
+                    size === "touch"
+                        ? "size-12 shrink-0 px-0!"
+                        : "max-sm:size-11 max-sm:px-0",
+                    size
                 )}
             >
-                <EllipsisVertical size={16} aria-hidden />
+                <EllipsisVertical
+                    size={size === "touch" ? 19 : 16}
+                    aria-hidden
+                />
             </button>
             {open && (
                 <div

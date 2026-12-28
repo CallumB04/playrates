@@ -20,6 +20,7 @@ import {
     relativeTime,
     releaseYear,
     setDisplayTimeZone,
+    formatDayMonth,
     formatDayTime,
     formatWeekdayTime,
     dateParts,
@@ -267,6 +268,13 @@ describe("formatMonthYearShort", () => {
 
     it("renders an em dash when there is no date", () => {
         expect(formatMonthYearShort(null)).toBe("–");
+    });
+});
+
+describe("formatDayMonth", () => {
+    it("says a date's day and month, whatever zone it's read in", () => {
+        setDisplayTimeZone("America/New_York");
+        expect(formatDayMonth("2027-01-12")).toBe("12 January");
     });
 });
 

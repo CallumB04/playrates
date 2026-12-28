@@ -226,6 +226,12 @@ export const formatDate = (iso: string | null | undefined): string =>
           ).format(new Date(iso))
         : "–";
 
+/** "11 February": a day not far off, or not long gone. */
+export const formatDayMonth = (iso: string): string =>
+    formatter({ day: "numeric", month: "long" }, zoneFor(iso)).format(
+        new Date(iso)
+    );
+
 /** "11 Dec, 03:30", in the viewer's zone: when something happens on a day. */
 export const formatDayTime = (iso: string): string =>
     formatter(

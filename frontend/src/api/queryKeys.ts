@@ -11,6 +11,7 @@ export const queryKeys = {
         list: (filters: Record<string, unknown>) =>
             ["games", "list", filters] as const,
         upcoming: ["games", "upcoming"] as const,
+        shelves: ["games", "shelves"] as const,
         byId: (id: number) => ["games", id] as const,
         stats: (id: number) => ["games", id, "stats"] as const,
         related: (id: number) => ["games", id, "related"] as const,
@@ -165,6 +166,7 @@ export const queryKeys = {
         mine: ["friends", "me"] as const,
         activity: ["friends", "me", "activity"] as const,
         matches: ["friends", "me", "matches"] as const,
+        people: ["friends", "me", "people"] as const,
         shared: ["friends", "me", "shared"] as const,
         blocked: ["friends", "me", "blocked"] as const,
         newMembers: ["friends", "me", "new"] as const,
@@ -224,6 +226,7 @@ export const queryKeys = {
         emailMessages: (filters: Record<string, unknown>) =>
             ["admin", "email", "messages", filters] as const,
         attention: ["admin", "attention"] as const,
+        glance: ["admin", "glance"] as const,
         wrapped: ["admin", "wrapped"] as const,
         wrappedAudience: ["admin", "wrapped", "audience"] as const,
         health: ["admin", "health"] as const,

@@ -15,7 +15,8 @@ import MobileSearch from "./MobileSearch";
 import { cn } from "../../lib/cn";
 import { useSignOut } from "../../hooks/useSignOut";
 import { useBareHeader } from "../../hooks/useBareHeader";
-import { useHeroTone } from "../../lib/heroTone";
+import { useBackdropShown, useHeroTone } from "../../lib/heroTone";
+import { isProfilePath } from "../../lib/profilePaths";
 import { BREAKPOINT, useMediaQuery } from "../../hooks/useMediaQuery";
 
 /** Stays at the top at every width, translucent so a page's own colours
@@ -28,10 +29,19 @@ const Header = () => {
 
     const [searchOpen, setSearchOpen] = useState(false);
 
-    // Over the art at the top of a member's Home: no bar, and the art's own
-    // light or dark words.
+    // Over the art at the top of a member's Home, shop or People, or of a
+    // profile or the community: no bar, and the art's own light or dark words.
     const ref = useRef<HTMLElement>(null);
-    const bare = useBareHeader(ref, location.pathname === "/" && !!session);
+    // A game, review or event with a picture at its top is the same.
+    const backdrop = useBackdropShown();
+    const bare = useBareHeader(
+        ref,
+        backdrop ||
+            (["/", "/shop", "/people"].includes(location.pathname)
+                ? !!session
+                : isProfilePath(location.pathname) ||
+                  /^\/community(\/topic\/\w+)?\/?$/.test(location.pathname))
+    );
     const tone = useHeroTone();
 
     // Where the page lands is ScrollRestoration's (AppProviders).
