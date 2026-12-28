@@ -79,7 +79,7 @@ const Bringing = ({
     count: number | undefined;
     onRemove?: () => void;
 }) => (
-    <li className="flex min-h-9 max-w-full min-w-0 items-center gap-2 text-body-sm">
+    <li className="flex min-h-11 max-w-full min-w-0 items-center gap-2 text-body-sm">
         {swatch}
         <span className="truncate font-semibold text-content sm:max-w-56">
             {name}
@@ -90,9 +90,13 @@ const Bringing = ({
                 type="button"
                 onClick={onRemove}
                 aria-label={`Remove ${name}`}
-                className="relative -ml-1 grid size-7 shrink-0 cursor-pointer place-items-center rounded-sm text-content-muted transition-colors before:absolute before:-inset-2 before:content-[''] hover:bg-surface-hover hover:text-content focus-visible:outline-2 focus-visible:outline-brand"
+                className="group/x -mx-3 grid size-11 shrink-0 cursor-pointer place-items-center rounded-sm text-content-secondary focus-visible:outline-2 focus-visible:-outline-offset-4 focus-visible:outline-brand"
             >
-                <X size={15} aria-hidden />
+                {/* A thumb's 44px, each its own and none over another: the
+                    square seen is smaller. */}
+                <span className="grid size-7 place-items-center rounded-sm transition-colors group-hover/x:bg-surface-hover group-hover/x:text-content group-active/x:bg-surface-active">
+                    <X size={16} aria-hidden />
+                </span>
             </button>
         )}
     </li>
@@ -228,7 +232,7 @@ const PickNextPopup = ({ onClose }: { onClose: () => void }) => {
             )}
             <ul
                 aria-label="Picking from"
-                className="flex max-w-full flex-wrap justify-center gap-x-6"
+                className="flex max-w-full flex-wrap justify-center gap-x-4"
             >
                 <Bringing
                     name="Your backlog"

@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { act, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { PickCandidate } from "@playrates/shared";
 import SpinStage from "./SpinStage";
@@ -98,6 +98,31 @@ describe("SpinStage", () => {
             screen.getByRole("button", { name: "Play this one" })
         ).toBeVisible();
         expect(screen.getByRole("status")).toBeEmptyDOMElement();
+    });
+
+    it("keeps a game's art behind it, the pick's coming in over the last once it's loaded", async () => {
+        const user = userEvent.setup();
+        stage([HADES, PORTAL]);
+        const behind = () => [
+            ...document.querySelectorAll<HTMLImageElement>(
+                ".pointer-events-none > img"
+            ),
+        ];
+        const [first] = behind();
+        expect(first).toHaveClass("blur-xl", "opacity-0");
+        fireEvent.load(first!);
+        expect(first).not.toHaveClass("opacity-0");
+
+        vi.spyOn(Math, "random").mockReturnValue(0);
+        await user.click(screen.getByRole("button", { name: "Spin" }));
+        // Until the pick's own has loaded, the first is still there.
+        expect(behind()).toHaveLength(2);
+        expect(behind()[0]).toBe(first);
+        const won = behind()[1]!;
+        expect(won.src).toContain("wide-1");
+        expect(won).not.toHaveClass("blur-xl");
+        fireEvent.load(won);
+        expect(behind()).toEqual([won]);
     });
 
     it("goes straight to asking with one game", () => {

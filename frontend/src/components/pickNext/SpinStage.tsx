@@ -6,6 +6,7 @@ import {
     useState,
     type ReactNode,
 } from "react";
+import { createPortal } from "react-dom";
 import { Dices, Play, RotateCw } from "lucide-react";
 import { igdbSized, type PickCandidate } from "@playrates/shared";
 import { usePrefersReducedMotion } from "../../hooks/usePrefersReducedMotion";
@@ -14,14 +15,15 @@ import {
     goRound,
     pickGame,
     REEL_IDLE,
+    REEL_START,
     reelOrder,
     reelTo,
 } from "../../lib/pickNext/pick";
 import { primeTicks } from "../../lib/pickNext/reelSound";
-import { hasWideArt } from "../../lib/wideArt";
 import GameCover from "../game/GameCover";
 import HypeFlames from "../gamelog/HypeFlames";
 import Button from "../ui/Button";
+import PickBackdrop from "./PickBackdrop";
 import PickReel from "./PickReel";
 import { sourceLine } from "./pickCopy";
 
@@ -38,6 +40,9 @@ export interface SpinStageProps {
     onResult?: (candidate: PickCandidate | null) => void;
     /** Under the reel before it's spun: what it picks from. */
     extra?: ReactNode;
+    /** Where the art goes, when the stage itself moves: behind it all in
+     *  the stage's own parent without one. */
+    ground?: HTMLElement | null;
 }
 
 /** The covers' width, held back where the screen is short, and how much
@@ -49,38 +54,11 @@ const SIZES = {
 /* --from is the reel's own 1.4 over the size it grows to. */
 const WON = "[--won:2] [--from:0.7] sm:[--won:1.66] sm:[--from:0.843]";
 
-/** The pick's art over everything behind the stage. */
-const Flood = ({ game }: { game: PickCandidate["game"] }) => {
-    const wide = hasWideArt(game);
-    const url = wide ? game.artworkUrl : game.coverUrl;
-    return (
-        <div
-            aria-hidden
-            className="pointer-events-none absolute inset-0 -z-10 overflow-hidden"
-        >
-            {url && (
-                <img
-                    key={url}
-                    src={igdbSized(url, wide ? "1080p" : "cover_big")}
-                    alt=""
-                    className={cn(
-                        "size-full animate-pick-flood object-cover",
-                        // No wide picture: the cover's colours, not a
-                        // corner of it blown up.
-                        !wide && "blur-3xl"
-                    )}
-                />
-            )}
-            <span className="absolute inset-0 bg-(--ink-950)/40" />
-            <span className="absolute inset-0 bg-linear-to-t from-(--ink-950) via-(--ink-950)/40 to-(--ink-950)/30" />
-        </div>
-    );
-};
-
 /**
  * Picks a game to play next: a reel of covers that spins, slows and stops
- * on one, weighted towards what they're keenest on. The pick's own art
- * then fills the screen, and they play it or spin again.
+ * on one, weighted towards what they're keenest on. Behind it is one of the
+ * games, soft and dim, until the pick's own art fills the screen; they play
+ * it or spin again.
  *
  * It fills its parent, which is the ground it stands on: `dark relative
  * isolate bg-surface`, as the art goes behind everything else in there.
@@ -94,11 +72,14 @@ const SpinStage = ({
     headingId,
     onResult,
     extra,
+    ground,
 }: SpinStageProps) => {
     const still = usePrefersReducedMotion();
     const [run, setRun] = useState<{
         id: number;
         picked: PickCandidate;
+        /** What it stopped on before, still behind this one. */
+        last?: PickCandidate;
         landAt: number;
         reel: PickCandidate[];
         landed: boolean;
@@ -112,6 +93,9 @@ const SpinStage = ({
     const only = candidates.length === 1 && !run ? candidates[0]! : null;
     const won = run?.landed ? run.picked : only;
     const spinning = !!run && !run.landed;
+    // While it waits or turns: the last pick's, or the one the reel started on.
+    const behind = won ?? run?.last ?? idle[REEL_START];
+    const backdrop = behind && <PickBackdrop game={behind.game} soft={!won} />;
 
     const title = useRef<HTMLHeadingElement>(null);
     // The spin's own button has gone, so the game takes focus and is read.
@@ -141,6 +125,7 @@ const SpinStage = ({
         setRun({
             id: (run?.id ?? 0) + 1,
             picked,
+            last,
             ...reelTo(
                 last ? reelOrder(candidates, Math.random, last) : order,
                 picked
@@ -164,10 +149,10 @@ const SpinStage = ({
                 WON
             )}
         >
-            {won && <Flood game={won.game} />}
+            {ground ? createPortal(backdrop, ground) : backdrop}
             <div
                 className={cn(
-                    "flex min-h-full shrink-0 flex-col items-center gap-6 pt-4 pb-5 lg:pb-8",
+                    "flex min-h-full shrink-0 flex-col items-center gap-6 pt-4 pb-[max(--spacing(5),env(safe-area-inset-bottom))] lg:pb-8",
                     size === "popup" ? "lg:pt-0" : "lg:gap-8"
                 )}
             >
@@ -246,7 +231,8 @@ const SpinStage = ({
                     </div>
                 )}
 
-                <div className="mt-auto flex w-full flex-col gap-2 px-4 lg:order-1 lg:mt-0 lg:w-auto lg:flex-row-reverse lg:gap-4">
+                {/* Reversed, so on a phone the way on stays where Spin was. */}
+                <div className="mt-auto flex w-full flex-col-reverse gap-2 px-4 lg:order-1 lg:mt-0 lg:w-auto lg:flex-row-reverse lg:gap-4">
                     {won ? (
                         <>
                             <Button
