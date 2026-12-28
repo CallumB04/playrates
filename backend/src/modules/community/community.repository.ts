@@ -116,6 +116,8 @@ export interface CommunityRepository {
   listMessages(threadId: number): Promise<MessageCardRow[]>;
   /** The opening message, whatever part of the thread is being read. */
   findOpening(threadId: number): Promise<MessageCardRow | null>;
+  /** How each of these threads opens, by thread. */
+  openings(threadIds: number[]): Promise<Map<number, unknown>>;
   /** Up to `limit` top-level messages on one side of a place in the thread,
    *  nearest first, the opening message aside. From the start or the end
    *  without a place; `inclusive` counts the message at it. */
@@ -400,6 +402,23 @@ export const createCommunityRepository = (db: Db): CommunityRepository => ({
       .maybeSingle();
     if (error) throw error;
     return (data as MessageCardRow | null) ?? null;
+  },
+
+  async openings(threadIds) {
+    if (threadIds.length === 0) return new Map();
+    const { data, error } = await db
+      .from("community_messages")
+      .select("thread_id, body")
+      .in("thread_id", threadIds)
+      .eq("is_opening", true)
+      .is("deleted_at", null);
+    if (error) throw error;
+    return new Map(
+      ((data ?? []) as { thread_id: number; body: unknown }[]).map((row) => [
+        row.thread_id,
+        row.body,
+      ]),
+    );
   },
 
   async listTopLevel(threadId, { direction, place, inclusive, limit }) {

@@ -37,7 +37,14 @@ const Rank = ({ rank }: { rank: number }) => (
     <span
         className={cn(
             "w-5 shrink-0 font-mono text-label tabular-nums",
-            rank === 1 ? "font-semibold text-brand-text" : "text-content-muted"
+            "font-bold",
+            rank === 1
+                ? "text-medal-gold"
+                : rank === 2
+                  ? "text-medal-silver"
+                  : rank === 3
+                    ? "text-medal-bronze"
+                    : "text-content-muted"
         )}
     >
         {formatCount(rank)}

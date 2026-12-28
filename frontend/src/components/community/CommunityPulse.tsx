@@ -15,8 +15,8 @@ const ROW =
 
 /**
  * What the community is doing right now: the games it is talking about and
- * the newest replies. One plain card for both, so the patch notes above
- * stay the only thing in the column with colour.
+ * the newest replies. One plain card for both, with no colour
+ * of its own.
  */
 const CommunityPulse = ({
     games,
@@ -77,10 +77,6 @@ const CommunityPulse = ({
                         ))}
                     </ul>
                 </div>
-            )}
-
-            {games.length > 0 && replies.length > 0 && (
-                <hr className="mx-3 my-1.5 border-subtle" />
             )}
 
             {replies.length > 0 && (

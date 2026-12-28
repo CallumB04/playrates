@@ -13,6 +13,7 @@ import type {
   ThreadDetail,
   ThreadListQuery,
   ThreadPageQuery,
+  ThreadSubject,
   TrendingThread,
   VoteResult,
 } from "@playrates/shared";
@@ -38,7 +39,8 @@ import { paginate, toRange } from "../../lib/pagination.js";
 import type { CommunityImageStore } from "../../config/communityImageStore.js";
 import type { GamesRepository } from "../games/games.repository.js";
 import type { ProfilesRepository } from "../profiles/profiles.repository.js";
-import type { ProfileRow } from "../../types/database.types.js";
+import type { GameRow, ProfileRow } from "../../types/database.types.js";
+import { keptTone } from "../games/artTone.js";
 import type { NotificationsRepository } from "../notifications/notifications.repository.js";
 import {
   communityReplyKey,
@@ -64,6 +66,30 @@ import type {
 
 /** Trending shows at least this many threads where that many exist. */
 const TRENDING_MIN = 3;
+
+/** Two lines beside a cover, at the widest a row gets. */
+const EXCERPT_MAX = 220;
+
+const ADULT_RATINGS = new Set(["Mature", "Adults Only"]);
+
+/** What the top of the community needs to know of a game's wide art before
+ *  filling the screen with it. */
+const withArtFacts = (
+  subject: ThreadSubject,
+  gameOf: Map<number, GameRow>,
+): ThreadSubject => {
+  const row = subject.kind === "game" && gameOf.get(subject.game.id);
+  if (!row) return subject;
+  return {
+    ...subject,
+    game: {
+      ...subject.game,
+      artTone: keptTone(row),
+      mature:
+        row.pegi_rating === "18" || ADULT_RATINGS.has(row.esrb_rating ?? ""),
+    },
+  };
+};
 
 /** At least this many messages come above the one a link names. */
 const CONTEXT_ABOVE = 5;
@@ -429,8 +455,23 @@ export const createCommunityService = (
         showSexualContent: explicit,
       });
       const hidden = await hiddenFor(viewerId);
+      const shown = rows.filter(visibleTo(hidden));
+      const [cards, openings] = await Promise.all([
+        cardsOf(shown, hidden),
+        repo.openings(shown.map((row) => row.id)),
+      ]);
       return paginate(
-        await cardsOf(rows.filter(visibleTo(hidden)), hidden),
+        cards.map((card) => {
+          const body = openings.get(card.id);
+          return body
+            ? {
+                ...card,
+                excerpt: toExcerpt(body as RichTextDoc, EXCERPT_MAX, {
+                  hideSpoilers: true,
+                }),
+              }
+            : card;
+        }),
         pagination,
         total,
       );
@@ -461,10 +502,15 @@ export const createCommunityService = (
                 )
               ).filter(visibleTo(hidden)),
             ];
-      const cards = await cardsOf(rows, hidden);
+      const [cards, about] = await Promise.all([
+        cardsOf(rows, hidden),
+        games.findByIds(rows.flatMap((row) => row.game_id ?? [])),
+      ]);
+      const gameOf = new Map(about.map((game) => [game.id, game]));
       return Promise.all(
         cards.map(async (card, index) => ({
           ...card,
+          subject: withArtFacts(card.subject, gameOf),
           rank: index + 1,
           activity: await repo.threadActivity(card.id),
         })),

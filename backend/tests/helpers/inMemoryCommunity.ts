@@ -293,6 +293,17 @@ export const createInMemoryCommunity = (
       );
     },
 
+    async openings(threadIds) {
+      const found = await Promise.all(
+        threadIds.map(async (id) => [id, await this.findOpening(id)] as const),
+      );
+      return new Map(
+        found.flatMap(([id, row]) =>
+          row && !row.deleted_at ? [[id, row.body] as const] : [],
+        ),
+      );
+    },
+
     async listTopLevel(threadId, { direction, place, inclusive, limit }) {
       const rows = (await this.listMessages(threadId)).filter(
         (m) => m.parent_id === null && !m.is_opening,
