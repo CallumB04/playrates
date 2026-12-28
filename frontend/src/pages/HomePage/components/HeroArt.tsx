@@ -14,6 +14,10 @@ const srcSetFor = (url: string) =>
         ? `${igdbSized(url, "720p")} 1280w, ${igdbSized(url, "1080p")} 1920w`
         : undefined;
 
+/** By its picture as well as its game: a profile can move from one of a
+ *  game's pictures to another. */
+const keyOf = (game: HeroGame) => `${game.id} ${game.artworkUrl}`;
+
 /** A picture that fades in once it has loaded, so none shows half drawn. */
 const Picture = ({
     game,
@@ -48,12 +52,19 @@ const Picture = ({
             decoding="async"
             draggable={false}
             onLoad={() => setLoaded(true)}
-            style={{ transitionDuration: `${FADE_MS}ms` }}
+            style={{
+                transitionDuration: `${FADE_MS}ms`,
+                objectPosition:
+                    wide && game.position !== undefined
+                        ? `50% ${game.position}%`
+                        : undefined,
+            }}
             className={cn(
                 "absolute inset-0 size-full object-cover object-[50%_28%] transition-opacity ease-out motion-reduce:transition-none",
                 // Without a wide picture, the cover's colours rather than a
                 // corner of it blown up.
                 !wide && "scale-125 blur-3xl",
+                wide && game.soft && "scale-105 blur-md",
                 loaded ? "opacity-100" : "opacity-0"
             )}
         />
@@ -71,12 +82,25 @@ const Picture = ({
 const HeroArt = ({
     game,
     next,
+    waiting = false,
+    gentle = false,
+    titled = false,
+    className = "h-[520px] lg:h-[620px]",
 }: {
     game: HeroGame | undefined;
     /** The one after, fetched ahead so it's there when it's wanted. */
     next?: HeroGame;
+    /** Which game isn't known yet: the dark its picture will stand on. */
+    waiting?: boolean;
+    /** Where its pictures are often out of focus. */
+    gentle?: boolean;
+    /** The page's title stands at the top of it, where it's strongest. */
+    titled?: boolean;
+    /** How far down it goes: to what's below the words, which stands on the
+     *  page. Its last fifth is the fade. */
+    className?: string;
 }) => {
-    const tone = toneFor(game);
+    const tone = waiting ? "dark" : toneFor(game);
     useEffect(() => {
         setHeroTone(tone);
     }, [tone]);
@@ -96,7 +120,10 @@ const HeroArt = ({
     return createPortal(
         <div
             aria-hidden
-            className="pointer-events-none absolute inset-x-0 top-0 -z-10 h-[520px] overflow-hidden lg:h-[620px]"
+            className={cn(
+                "pointer-events-none absolute inset-x-0 top-0 -z-10 overflow-hidden",
+                className
+            )}
         >
             <div
                 className={cn(
@@ -104,12 +131,27 @@ const HeroArt = ({
                     tone === "dark" ? "opacity-100" : "opacity-0"
                 )}
             />
-            <div className="absolute inset-0 overflow-hidden hero-art">
-                {settled && settled.id !== game?.id && (
-                    <Picture key={settled.id} game={settled} />
+            <div
+                className={cn(
+                    "absolute inset-0 overflow-hidden",
+                    gentle ? "hero-art-soft" : "hero-art"
                 )}
-                {game && <Picture key={game.id} game={game} onShown={settle} />}
+            >
+                {settled && keyOf(settled) !== (game && keyOf(game)) && (
+                    <Picture key={keyOf(settled)} game={settled} />
+                )}
+                {game && (
+                    <Picture key={keyOf(game)} game={game} onShown={settle} />
+                )}
             </div>
+            {titled && (
+                <div
+                    className={cn(
+                        "absolute inset-x-0 top-0 h-56 bg-linear-to-b from-surface/80 via-surface/50 to-transparent",
+                        tone === "dark" && "dark"
+                    )}
+                />
+            )}
         </div>,
         document.body
     );

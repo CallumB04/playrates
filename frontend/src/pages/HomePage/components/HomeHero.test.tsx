@@ -49,7 +49,6 @@ const base = {
 const ground = () => screen.getByRole("region");
 
 beforeEach(() => {
-    window.localStorage.clear();
     server.use(
         http.get(`${API}/me/shelf`, () =>
             HttpResponse.json({
@@ -86,10 +85,6 @@ describe("HomeHero", () => {
         expect(
             covers.getByRole("button", { name: "Hades II" })
         ).toHaveAttribute("aria-pressed", "true");
-        // Choosing one stops it moving on.
-        expect(
-            screen.getByRole("button", { name: "Move through your games" })
-        ).toBeInTheDocument();
     });
 
     it("moves with a swipe across, not with a scroll or from the screen's edge", () => {
@@ -117,12 +112,9 @@ describe("HomeHero", () => {
         expect(ground()).not.toHaveClass("dark");
     });
 
-    it("has nothing to move between, or to pause, with one game", () => {
+    it("has nothing to move between with one game", () => {
         renderWithProviders(<HomeHero {...base} playing={[witcher]} />);
         expect(screen.queryByRole("list")).not.toBeInTheDocument();
-        expect(
-            screen.queryByRole("button", { name: /through your games/ })
-        ).not.toBeInTheDocument();
     });
 
     it("leads to the shelf for more games than fit", () => {

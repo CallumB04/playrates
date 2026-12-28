@@ -13,7 +13,6 @@ const wait = (ms = HERO_MS) => act(() => void vi.advanceTimersByTime(ms));
 
 beforeEach(() => {
     vi.useFakeTimers();
-    window.localStorage.clear();
     reduced = false;
     hero = document.createElement("section");
     hero.innerHTML = "<button>Update</button>";
@@ -44,7 +43,7 @@ describe("useHeroCycle", () => {
         expect(result.current.at).toBe(0);
     });
 
-    it("stops for good once a game is chosen, or stepped to", () => {
+    it("stops for the visit once a game is chosen, or stepped to", () => {
         const { result } = cycle();
         act(() => result.current.open(3));
         wait(HERO_MS * 3);
@@ -53,20 +52,6 @@ describe("useHeroCycle", () => {
         expect(result.current.at).toBe(0);
         act(() => result.current.step(-1));
         expect(result.current.at).toBe(2);
-    });
-
-    it("can be paused, is still paused on the next visit, and set off again", () => {
-        const first = cycle();
-        act(() => first.result.current.toggle());
-        wait(HERO_MS * 2);
-        expect(first.result.current.at).toBe(0);
-        first.unmount();
-
-        const { result } = cycle();
-        expect(result.current.running).toBe(false);
-        act(() => result.current.toggle());
-        wait();
-        expect(result.current.at).toBe(1);
     });
 
     it("waits while the keyboard is on it, a popup is open or the tab is hidden", () => {
@@ -92,11 +77,31 @@ describe("useHeroCycle", () => {
         expect(result.current.at).toBe(1);
     });
 
-    it("stands still, with nothing to pause, for less motion or one game", () => {
-        expect(cycle([1]).result.current.canRun).toBe(false);
+    it("starts its time again once they've left it alone", () => {
+        const { result } = cycle();
+        wait(HERO_MS - 2000);
+        hero.querySelector("button")!.focus();
+        wait(3000);
+        hero.querySelector("button")!.blur();
+        wait(HERO_MS - 1000);
+        expect(result.current.at).toBe(0);
+        wait(1000);
+        expect(result.current.at).toBe(1);
+    });
+
+    it("waits while the pointer is on it", () => {
+        const { result } = cycle();
+        const matches = vi.spyOn(hero, "matches").mockReturnValue(true);
+        wait(HERO_MS * 2);
+        expect(result.current.at).toBe(0);
+        matches.mockRestore();
+        wait();
+        expect(result.current.at).toBe(1);
+    });
+
+    it("stands still for less motion", () => {
         reduced = true;
         const { result } = cycle();
-        expect(result.current.canRun).toBe(false);
         wait(HERO_MS * 2);
         expect(result.current.at).toBe(0);
     });

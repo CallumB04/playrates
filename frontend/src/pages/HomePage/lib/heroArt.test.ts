@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { artOfTheDay, toneFor, type HeroGame } from "./heroArt";
+import { artOfTheDay, shelfArt, toneFor, type HeroGame } from "./heroArt";
 
 const game = (extra: Partial<HeroGame> = {}): HeroGame => ({
     id: 1,
@@ -41,5 +41,16 @@ describe("artOfTheDay", () => {
         );
         expect(on("2026-12-28T01:00Z")).toBe(on("2026-12-28T22:00Z"));
         expect(artOfTheDay([game({ artworkUrl: null })])).toBeUndefined();
+    });
+});
+
+describe("shelfArt", () => {
+    const at = (name: string) =>
+        game({ artworkUrl: `https://images.igdb.com/t_1080p/${name}.jpg` });
+
+    it("prefers drawn art to a screenshot, and has none without a wide picture", () => {
+        expect(shelfArt([at("sc8e2l"), at("ar1cwx")])).toMatch(/ar1cwx/);
+        expect(shelfArt([at("sc8e2l"), at("sc1")])).toMatch(/sc8e2l/);
+        expect(shelfArt([game({ artworkUrl: null })])).toBeUndefined();
     });
 });

@@ -1,6 +1,6 @@
 import { useMemo, useRef, type ReactNode, type TouchEvent } from "react";
 import { Link } from "react-router-dom";
-import { Dices, Gamepad2, Pause, Pencil, Play } from "lucide-react";
+import { Dices, Gamepad2, Pencil } from "lucide-react";
 import type { GameLogWithGame } from "../../../api";
 import GameCover from "../../../components/game/GameCover";
 import PickNextButton from "../../../components/pickNext/PickNextButton";
@@ -12,7 +12,7 @@ import { useMyShelf } from "../../../hooks/queries/useGameLogs";
 import { cn } from "../../../lib/cn";
 import { formatCount, plural } from "../../../lib/format";
 import { shelfPath } from "../../../lib/profilePaths";
-import { artOfTheDay, toneFor, type HeroGame } from "../lib/heroArt";
+import { artOfTheDay, HORIZON, toneFor, type HeroGame } from "../lib/heroArt";
 import { useHeroCycle } from "../lib/useHeroCycle";
 import HeroArt from "./HeroArt";
 
@@ -20,7 +20,7 @@ import HeroArt from "./HeroArt";
  *  in it, so what's under it never moves. On a short screen it's as tall as
  *  its words. */
 const HERO =
-    "flex flex-col justify-end text-content tall:min-h-[336px] lg:tall:min-h-[372px]";
+    "flex flex-col justify-end text-content tall:min-h-[424px] lg:tall:min-h-[372px]";
 const TITLE = "font-display font-semibold text-balance";
 const COVER =
     "aspect-3/4 w-[92px] shrink-0 min-[22.5rem]:w-[124px] lg:w-[200px]";
@@ -49,7 +49,7 @@ const Hero = ({
         className={cn(HERO, toneFor(game) === "dark" && "dark")}
         {...props}
     >
-        <HeroArt game={game} next={next} />
+        <HeroArt game={game} next={next} className="h-[650px] lg:h-[620px]" />
         {children}
     </section>
 );
@@ -62,7 +62,6 @@ const Switcher = ({
     more,
     moreTo,
     onOpen,
-    pause,
 }: {
     games: { id: number; game: HeroGame }[];
     at: number;
@@ -70,10 +69,8 @@ const Switcher = ({
     more: number;
     moreTo: string;
     onOpen: (id: number) => void;
-    pause: ReactNode;
 }) => (
-    <div className="col-span-2 -my-1 flex items-center justify-center lg:col-span-1 lg:my-0 lg:items-end lg:gap-2">
-        {pause}
+    <div className="order-1 col-span-2 flex justify-center lg:order-none lg:col-span-1 lg:col-start-3 lg:row-span-2 lg:row-start-1 lg:self-end">
         <ul
             aria-label="Games you’re playing"
             className="relative flex min-w-0 flex-wrap items-center justify-center lg:-m-1.5 lg:max-w-[424px] lg:[scrollbar-width:none] lg:flex-nowrap lg:justify-start lg:gap-3 lg:overflow-x-auto lg:p-1.5"
@@ -147,11 +144,6 @@ const Switcher = ({
                 </li>
             )}
         </ul>
-        {/* As wide as the pause button, so the dots stay in the middle,
-            while there's room for it. */}
-        {pause && games.length < 8 && (
-            <span aria-hidden className="w-11 lg:hidden" />
-        )}
     </div>
 );
 
@@ -172,7 +164,7 @@ const Playing = ({
     const hero = useRef<HTMLElement>(null);
     const shown = useMemo(() => logs.slice(0, SHOWN), [logs]);
     const ids = useMemo(() => shown.map((log) => log.id), [shown]);
-    const { at, canRun, running, open, step, toggle } = useHeroCycle(hero, ids);
+    const { at, open, step } = useHeroCycle(hero, ids);
     const log = shown[at]!;
     const { game } = log;
     const next =
@@ -204,12 +196,12 @@ const Playing = ({
             onTouchStart={onTouchStart}
             onTouchEnd={onTouchEnd}
         >
-            <div className="grid grid-cols-[auto_minmax(0,1fr)] items-end gap-x-4 gap-y-2 [--content-muted:var(--content-secondary)] lg:grid-cols-[auto_minmax(0,1fr)_auto] lg:gap-x-8">
+            <div className="grid grid-cols-[auto_minmax(0,1fr)] items-end gap-x-4 [--content-muted:var(--content-secondary)] lg:grid-cols-[auto_minmax(0,1fr)_auto] lg:grid-rows-[1fr_auto] lg:gap-x-8">
                 <Link
                     to={`/game/${game.id}`}
                     tabIndex={-1}
                     aria-hidden
-                    className="lift"
+                    className="lift lg:row-span-2"
                 >
                     <GameCover
                         key={game.id}
@@ -223,7 +215,7 @@ const Playing = ({
                         )}
                     />
                 </Link>
-                <div className="min-w-0">
+                <div className="min-w-0 self-center lg:self-end">
                     <h2 id="home-hero">
                         <Link
                             to={`/game/${game.id}`}
@@ -249,32 +241,41 @@ const Playing = ({
                             />
                         )}
                     </p>
-                    <div className="mt-3 flex gap-2 lg:mt-4">
-                        <Button
-                            size="lg"
-                            onClick={() => onUpdateLog(log)}
-                            className="flex-1 lg:max-w-52"
-                        >
-                            <Pencil size={17} aria-hidden />
-                            Update
-                        </Button>
-                        {canPick && (
-                            <PickNextButton>
-                                {(pick) => (
-                                    <Button
-                                        variant="outline"
-                                        size="icon"
-                                        onClick={pick}
-                                        aria-label="Pick another game"
-                                        title="Pick another game"
-                                        className="sm:size-12!"
-                                    >
-                                        <Dices size={19} aria-hidden />
-                                    </Button>
-                                )}
-                            </PickNextButton>
-                        )}
-                    </div>
+                </div>
+                {/* Under the dots on a phone, whole width and one over the
+                    other, where a thumb is. */}
+                <div
+                    className={cn(
+                        "order-2 col-span-2 flex flex-col gap-2 sm:flex-row sm:*:flex-1 lg:order-none lg:col-span-1 lg:col-start-2 lg:mt-4 lg:*:flex-none",
+                        logs.length === 1 && "mt-5"
+                    )}
+                >
+                    <Button
+                        size="lg"
+                        onClick={() => onUpdateLog(log)}
+                        className="w-full lg:w-52"
+                    >
+                        <Pencil size={17} aria-hidden />
+                        Update
+                    </Button>
+                    {canPick && (
+                        <PickNextButton>
+                            {(pick) => (
+                                <Button
+                                    variant="outline"
+                                    size="lg"
+                                    onClick={pick}
+                                    title="Pick another game"
+                                    className="w-full lg:w-12 lg:px-0!"
+                                >
+                                    <Dices size={19} aria-hidden />
+                                    <span className="lg:sr-only">
+                                        Pick another game
+                                    </span>
+                                </Button>
+                            )}
+                        </PickNextButton>
+                    )}
                 </div>
                 {logs.length > 1 && (
                     <Switcher
@@ -283,36 +284,6 @@ const Playing = ({
                         more={logs.length - shown.length}
                         moreTo={shelfPath(username, "playing")}
                         onOpen={open}
-                        pause={
-                            canRun && (
-                                <button
-                                    type="button"
-                                    onClick={toggle}
-                                    aria-label={
-                                        running
-                                            ? "Stop moving through your games"
-                                            : "Move through your games"
-                                    }
-                                    className="grid size-11 shrink-0 cursor-pointer place-items-center rounded-sm text-content transition-colors hover:text-brand-text focus-visible:outline-2 focus-visible:outline-brand"
-                                >
-                                    {running ? (
-                                        <Pause
-                                            size={15}
-                                            fill="currentColor"
-                                            strokeWidth={0}
-                                            aria-hidden
-                                        />
-                                    ) : (
-                                        <Play
-                                            size={15}
-                                            fill="currentColor"
-                                            strokeWidth={0}
-                                            aria-hidden
-                                        />
-                                    )}
-                                </button>
-                            )
-                        }
                     />
                 )}
             </div>
@@ -381,16 +352,6 @@ const BacklogWaiting = ({ backlog }: { backlog: number }) => {
     );
 };
 
-/** Horizon, as in the welcome. Chosen by hand: it's the first thing a new
- *  member sees here, and they can be 13. */
-const HORIZON: HeroGame = {
-    id: 0,
-    title: "",
-    coverUrl: null,
-    artworkUrl: "https://images.igdb.com/igdb/image/upload/t_1080p/ar1cwx.jpg",
-    artTone: "dark",
-};
-
 /** With nothing on the go the art is only for the mood, and its tone isn't
  *  known: these pictures aren't read. White words on dark hold on any. */
 const dark = (game: HeroGame | undefined): HeroGame | undefined =>
@@ -399,13 +360,13 @@ const dark = (game: HeroGame | undefined): HeroGame | undefined =>
 /** The top's own outline while what's on the go loads. */
 export const HeroSkeleton = () => (
     <div aria-busy className={HERO}>
-        <div className="flex items-end gap-4 lg:gap-8">
-            <Skeleton className={cn(COVER, "rounded-md!")} />
-            <div className="min-w-0 flex-1">
+        <div className="grid grid-cols-[auto_minmax(0,1fr)] items-end gap-x-4 lg:gap-x-8">
+            <Skeleton className={cn(COVER, "rounded-md! lg:row-span-2")} />
+            <div className="self-center lg:self-end">
                 <Skeleton className="h-6 w-4/5 max-w-md lg:h-11" />
                 <Skeleton className="mt-3 h-5 w-16" />
-                <Skeleton className="mt-4 h-12 w-full lg:w-52" />
             </div>
+            <Skeleton className="col-span-2 mt-11 h-12 w-full lg:col-span-1 lg:mt-4 lg:w-52" />
         </div>
     </div>
 );

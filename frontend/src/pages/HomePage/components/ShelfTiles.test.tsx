@@ -28,7 +28,13 @@ describe("ShelfTiles", () => {
         );
         expect(
             screen.getAllByRole("link").map((l) => l.getAttribute("aria-label"))
-        ).toEqual(["Played 1,204", "Backlog 12", "Wishlist 0"]);
+        ).toEqual([
+            "Played 1,204",
+            "Backlog 12",
+            "Wishlist: Save the games you want",
+        ]);
+        // An empty shelf offers something to do, not a nought.
+        expect(screen.queryByText("0")).not.toBeInTheDocument();
         expect(
             screen
                 .getByRole("link", { name: "Backlog 12" })
