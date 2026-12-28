@@ -54,7 +54,7 @@ th{color:var(--soft);font-weight:500}td:first-child{color:var(--soft)}td+td{font
 .pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(14px,1.6vw,28px);margin-top:32px;align-items:start}
 .pair.m{max-width:760px}.one{margin-top:32px;max-width:1180px}.one.m{max-width:366px}
 .many{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 clamp(28px,4vw,72px)}.many .pair,.many .one{margin-top:40px}.many .pair{gap:12px}
-.phones{display:flex;flex-wrap:wrap;gap:0 28px}.phones .one{flex:0 1 340px}
+.phones{display:flex;flex-wrap:wrap;gap:0 28px}.phones .one{flex:0 1 340px}.many .phones{grid-column:1/-1}
 figcaption{margin-bottom:10px;color:var(--soft)}.after figcaption{color:var(--ink);font-weight:500}
 .shot{display:block;width:100%;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:var(--up);cursor:zoom-in;max-height:min(84vh,960px)}
 .m .shot{border-radius:20px}.shot:hover{border-color:var(--iris)}
