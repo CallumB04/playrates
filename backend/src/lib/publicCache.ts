@@ -14,6 +14,8 @@ const DAY =
    it. */
 const RULES: [RegExp, string][] = [
   [/^\/(genres|platforms)(\/|$)/, DAY],
+  // Prepared once a day, and asked for by everyone who signs up.
+  [/^\/onboarding\/games$/, DAY],
   [/^\/(events(\/|$)|games\/\d+\/events$)/, LIVE],
   [
     /^\/(games|stats|reviews|lists|community\/(threads|trending|patch-notes|games|latest)|gaming-25\/most-loved)(\/|$)/,
