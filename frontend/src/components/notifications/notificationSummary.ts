@@ -1,7 +1,8 @@
-import type {
-    AppNotification,
-    CommunityReplyNotification,
-    ReplyReason,
+import {
+    lovedTooLine,
+    type AppNotification,
+    type CommunityReplyNotification,
+    type ReplyReason,
 } from "@playrates/shared";
 import { BRAND_NAME } from "../../constants/brand";
 import { formatCount, formatMessageCount, plural } from "../../lib/format";
@@ -72,6 +73,8 @@ const one = (n: AppNotification): string => {
             return GAMING_25_NUDGE;
         case "feedback_ask":
             return FEEDBACK_ASK;
+        case "loved_too":
+            return lovedTooLine(n.people, n.gameTitle);
         case "announcement":
             return n.title;
         case "wrapped_ready":

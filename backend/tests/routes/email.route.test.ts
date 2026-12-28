@@ -247,7 +247,7 @@ describe("emails from what happens in the app", () => {
 });
 
 describe("email settings", () => {
-  it("start as each category's default: reminders off, the rest on", async () => {
+  it("start as each category's default: reminders and tips off, the rest on", async () => {
     const { app } = buildTestApp({ seed: baseSeed() });
     const response = await request(app).get("/api/v1/profiles/me").set("Authorization", authHeader(USER_A));
     expect(response.body.emailPrefs).toEqual({
@@ -259,6 +259,7 @@ describe("email settings", () => {
       wishlist_releases: true,
       reminders: false,
       digest: true,
+      tips: false,
       news: true,
     });
   });

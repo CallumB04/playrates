@@ -80,6 +80,7 @@ export const EMAIL_REASONS: Record<EmailScope, string> = {
   news: "You’re getting this because you have news emails on.",
   reminders:
     "You’re getting this because you turned on streak reminder emails.",
+  tips: "You’re getting this because you asked for tips.",
   digest: "You’re getting this because you have the weekly digest on.",
 };
 
@@ -727,6 +728,125 @@ export const welcomeEmail = (
         `   ${s.text}`,
       ]),
     ],
+  });
+};
+
+/* ------------------------------------------------------- first fortnight */
+
+/** What an email of someone's first two weeks is about. */
+export type FortnightThing =
+  | { kind: "question" | "carry_on" | "log" | "backlog" }
+  | { kind: "rate" | "spin"; games: number }
+  | { kind: "wishlist" | "suggestion"; game: ReleasedGame };
+
+/** Where the welcome is picked up again. */
+const WELCOME_PATH = "/welcome";
+
+const fortnightCopy = (
+  thing: FortnightThing,
+  username: string,
+): { title: string; line: string; path: string; label: string } => {
+  const shelf = (type: string) =>
+    `/user/${encodeURIComponent(username)}/games?type=${type}`;
+  switch (thing.kind) {
+    case "question":
+      return {
+        title: "What brings you to PlayRates?",
+        line: "Log games you’ve played, sort out your backlog or find something new. Pick one and we’ll start there.",
+        path: WELCOME_PATH,
+        label: "Pick one",
+      };
+    case "carry_on":
+      return {
+        title: "Carry on where you left off",
+        line: "Your place is saved, and there are only a few steps.",
+        path: WELCOME_PATH,
+        label: "Carry on",
+      };
+    case "rate":
+      return {
+        title: "What did you think of them?",
+        line:
+          thing.games === 1
+            ? "One of your games doesn’t have a rating yet."
+            : `${thing.games} of your games don’t have a rating yet.`,
+        path: shelf("played"),
+        label: "Rate your games",
+      };
+    case "log":
+      return {
+        title: "What else have you played?",
+        line: "Old favourites count too.",
+        path: "/library",
+        label: "Add a game",
+      };
+    case "spin":
+      return {
+        title: "Can’t decide what to play?",
+        line:
+          thing.games === 1
+            ? "There’s a game waiting in your backlog."
+            : `Let us pick one of the ${thing.games} games in your backlog.`,
+        path: shelf("backlog"),
+        label: thing.games === 1 ? "See your backlog" : "Pick my next game",
+      };
+    case "backlog":
+      return {
+        title: "What are you meaning to play?",
+        line: "Add the games to your backlog, and we’ll pick one when you can’t decide.",
+        path: "/library",
+        label: "Add a game",
+      };
+    case "wishlist":
+      return {
+        title: `Have you played ${thing.game.title} yet?`,
+        line: "It’s on your wishlist.",
+        path: `/game/${thing.game.id}`,
+        label: "See the game",
+      };
+    case "suggestion":
+      return {
+        title: `Have you played ${thing.game.title}?`,
+        line: "We think you might like it.",
+        path: `/game/${thing.game.id}`,
+        label: "See the game",
+      };
+  }
+};
+
+export const firstFortnightEmail = (
+  data: {
+    username: string;
+    thing: FortnightThing;
+    /** The fourteenth day's, after which there are no more. */
+    last?: boolean;
+  },
+  links: EmailLinks,
+): RenderedEmail => {
+  const { title, line, path, label } = fortnightCopy(data.thing, data.username);
+  const href = url(links, path);
+  const goodbye = "This is the last of these emails.";
+  return build({
+    scope: "tips",
+    links,
+    subject: title,
+    preview: line,
+    title,
+    body: [
+      emailParagraph(escapeHtml(line)),
+      ...("game" in data.thing
+        ? [
+            emailGame({
+              href,
+              title: data.thing.game.title,
+              cover: data.thing.game.coverUrl,
+            }),
+          ]
+        : []),
+      emailButton(href, label),
+      ...(data.last ? [emailNote(goodbye)] : []),
+    ].join("\n"),
+    lines: [line, "", `${label}: ${href}`, ...(data.last ? ["", goodbye] : [])],
   });
 };
 

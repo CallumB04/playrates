@@ -27,6 +27,7 @@ export const NOTIFICATION_KINDS = [
   "task_nearly_done",
   "tasks_ending",
   "feedback_ask",
+  "loved_too",
   "announcement",
   "wrapped_ready",
 ] as const;
@@ -220,6 +221,33 @@ export interface FeedbackAskNotification extends NotificationBase {
   kind: "feedback_ask";
 }
 
+/** On someone's second day: how many people here love a game they do. */
+export interface LovedTooNotification extends NotificationBase {
+  kind: "loved_too";
+  gameId: number;
+  gameTitle: string;
+  coverUrl: string | null;
+  people: number;
+}
+
+/** "Three people here love Celeste too", in the bell and on a lock screen. */
+export const lovedTooLine = (people: number, gameTitle: string): string => {
+  const words = [
+    "Two",
+    "Three",
+    "Four",
+    "Five",
+    "Six",
+    "Seven",
+    "Eight",
+    "Nine",
+  ];
+  return `${words[people - 2] ?? people.toLocaleString("en-GB")} people here love ${gameTitle} too`;
+};
+
+/** Where that leads: the people themselves, on the game's page. */
+export const lovedTooPath = (gameId: number): string => `/game/${gameId}#fans`;
+
 /** A friend bought you something from the shop. */
 export interface GiftReceivedNotification extends NotificationBase {
   kind: "gift_received";
@@ -278,6 +306,7 @@ export type AppNotification =
   | TaskNearlyDoneNotification
   | TasksEndingNotification
   | FeedbackAskNotification
+  | LovedTooNotification
   | AnnouncementNotification
   | WrappedReadyNotification
   | UnknownNotification;

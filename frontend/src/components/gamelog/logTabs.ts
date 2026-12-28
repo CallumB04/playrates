@@ -1,4 +1,4 @@
-import type { LogWithReview } from "@playrates/shared";
+import { FAVOURITE_OFFER_RATING, type LogWithReview } from "@playrates/shared";
 import {
     emptyDraft,
     logReducer,
@@ -150,6 +150,14 @@ const isDone = (draft: LogDraft | null) =>
  *  offering to share. Shelving it, or saving one already finished, isn't. */
 export const justFinished = (tabs: LogTab[]): LogTab | undefined =>
     tabs.find((t) => isDone(t.draft) && !isDone(t.original));
+
+/** Whether a save just rated the game high enough to be a favourite. */
+export const justLoved = (tabs: LogTab[]): boolean =>
+    tabs.some(
+        (t) =>
+            (t.draft.rating ?? 0) >= FAVOURITE_OFFER_RATING &&
+            (t.original?.rating ?? 0) < FAVOURITE_OFFER_RATING
+    );
 
 /**
  * Choosing a console from "+": it names a saved log that has none, the one

@@ -1,5 +1,5 @@
 import type { Game, GameLog } from "@playrates/shared";
-import { ApiError } from "../../api";
+import { ApiError, askFollowUp } from "../../api";
 import { useAuth } from "../../contexts/AuthContext";
 import { useNotify } from "../../contexts/NotificationContext";
 import { OFFER_DWELL_MS } from "../../contexts/notificationQueue";
@@ -8,10 +8,33 @@ import {
     useMyGameLogIds,
 } from "../../hooks/queries/useGameLogs";
 import { writeLastSystem } from "../../lib/drafts";
+import { holdFollowUp } from "../../lib/followUp";
 import { shareMoment } from "../../lib/shareMoment";
 import { toGameLogInput, toReviewInput } from "./logEditorReducer";
-import { firstProblem, isDirty, savedTab, type LogTab } from "./logTabs";
-import { momentIn, savedMessage } from "./saveOutcome";
+import {
+    firstProblem,
+    isDirty,
+    justFinished,
+    justLoved,
+    savedTab,
+    type LogTab,
+} from "./logTabs";
+import { milestoneIn, momentIn, savedMessage } from "./saveOutcome";
+
+/** How long the save's own toast waits to hear whether there's an offer. */
+const ASK_MS = 1500;
+
+/** The offer to follow a save, if there's one to make. No answer in time is
+ *  a no: it's never worth holding up "Entry saved" for. */
+const followUpTo = async (gameId: number, pending: LogTab[]) => {
+    const loved = justLoved(pending);
+    const finished = !!justFinished(pending);
+    if (!loved && !finished) return null;
+    return Promise.race([
+        askFollowUp({ gameId, loved, finished }).catch(() => null),
+        new Promise<null>((resolve) => setTimeout(resolve, ASK_MS, null)),
+    ]);
+};
 
 interface SaveLogsOptions {
     gameId: number;
@@ -133,7 +156,14 @@ export const useSaveLogs = ({
 
         const count = (loggedIds?.length ?? 0) + 1;
         const saved = { pending, savedCount, created, count };
-        const moment = user && game && momentIn(saved, user.username, game);
+        // A round number is its own moment, and one thing is asked at a time.
+        const followUp =
+            game && !milestoneIn(saved)
+                ? await followUpTo(gameId, pending)
+                : null;
+        if (game && followUp) holdFollowUp({ kind: followUp, game });
+        const moment =
+            user && game && !followUp && momentIn(saved, user.username, game);
         notify(
             savedMessage(saved, nameOf),
             "success",

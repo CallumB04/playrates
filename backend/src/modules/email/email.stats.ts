@@ -28,7 +28,8 @@ export const toEmailStats = ({
   newsSubscribers: number;
   now: Date;
 }): EmailStats => {
-  const own = (rows: EmailSendTotalRow[]) => rows.filter((r) => r.transactional);
+  const own = (rows: EmailSendTotalRow[]) =>
+    rows.filter((r) => r.transactional);
 
   const last24h = { sent: 0, capped: 0, failed: 0 };
   for (const row of own(window)) last24h[row.status] += row.recipients;

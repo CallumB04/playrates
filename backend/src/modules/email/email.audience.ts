@@ -50,7 +50,8 @@ export const createResendAudience = (
         });
         return;
       } catch (error) {
-        if (!(error instanceof ResendError && error.status === 404)) throw error;
+        if (!(error instanceof ResendError && error.status === 404))
+          throw error;
       }
       await client.request("POST", "/contacts", {
         email,
@@ -63,7 +64,8 @@ export const createResendAudience = (
       try {
         await client.request("DELETE", contact(email));
       } catch (error) {
-        if (!(error instanceof ResendError && error.status === 404)) throw error;
+        if (!(error instanceof ResendError && error.status === 404))
+          throw error;
       }
     },
 

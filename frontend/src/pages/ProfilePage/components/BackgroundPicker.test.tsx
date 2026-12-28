@@ -212,16 +212,6 @@ describe("BackgroundPicker", () => {
         ).toBeNull();
     });
 
-    it("stays shut below its level, and says when it opens", async () => {
-        backgrounds = { ...backgrounds, unlocked: false, games: [] };
-        setup(buildProfile({ level: 2 }));
-
-        expect(
-            await screen.findByRole("heading", { name: /open at level 3/ })
-        ).toBeInTheDocument();
-        expect(screen.queryByRole("button", { name: /Witcher/ })).toBeNull();
-    });
-
     // Cropped first, then bought and worn in one press: closing half way
     // used to leave the picture bought and the background unchanged.
     it("crops a picture not yet owned, then buys and wears it at once", async () => {

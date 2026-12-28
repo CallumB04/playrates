@@ -24,6 +24,10 @@ import {
   groupWishlistReleases,
   planReconcile,
 } from "./email.events.js";
+import {
+  FIRST_FORTNIGHT_PER_DAY,
+  fortnightPick,
+} from "./email.firstFortnight.js";
 import type { GamesRepository } from "../games/games.repository.js";
 import type { EmailRepository, NewEmailMessage } from "./email.repository.js";
 import { emailStatsStart, toEmailStats } from "./email.stats.js";
@@ -34,11 +38,13 @@ import {
 } from "./email.sender.js";
 import {
   announcementEmail,
+  firstFortnightEmail,
   patchNotesEmail,
   wrappedNewsEmail,
   welcomeEmail,
   wishlistReleaseEmail,
   type EmailLinks,
+  type FortnightThing,
   type RenderedEmail,
 } from "./email.templates.js";
 import { readUnsubscribeToken, signUnsubscribeToken } from "./email.tokens.js";
@@ -550,6 +556,70 @@ export const createEmailService = ({
         sent += await sendOnce(kind, items);
       }
       return { sent };
+    },
+
+    /**
+     * The emails of someone's first two weeks, to those who ticked for them.
+     * Only so many a day, the longest here first; the rest are still due
+     * tomorrow. What the cap or a failure stops is given back, and so are
+     * they. Safe to run twice.
+     */
+    async sendFirstFortnight(now = new Date()): Promise<{ sent: number }> {
+      const since = new Date(now.getTime() - DAY_MS / 2).toISOString();
+      const [due, already] = await Promise.all([
+        repo.firstFortnight(now.toISOString()),
+        repo.sentTo("first_fortnight", since),
+      ]);
+      const picked = due
+        .flatMap((member) => {
+          const pick = fortnightPick(member);
+          return pick ? [{ member, pick }] : [];
+        })
+        .slice(0, Math.max(0, FIRST_FORTNIGHT_PER_DAY - already.length));
+      const ids = picked.flatMap(({ pick }) =>
+        "gameId" in pick ? [pick.gameId] : [],
+      );
+      const byId = new Map(
+        (ids.length > 0 ? await games.findByIds([...new Set(ids)]) : []).map(
+          (game) => [game.id, game],
+        ),
+      );
+
+      const items: Queued[] = [];
+      for (const { member, pick } of picked) {
+        const target = addressed(member.user_id, "tips");
+        if (!target) return { sent: 0 };
+        let thing: FortnightThing;
+        if ("gameId" in pick) {
+          const game = byId.get(pick.gameId);
+          if (!game) continue;
+          thing = {
+            kind: pick.kind,
+            game: {
+              id: game.id,
+              title: game.title,
+              coverUrl: game.box_art_url ?? game.cover_url,
+            },
+          };
+        } else thing = pick;
+        items.push({
+          userId: member.user_id,
+          ref: member.stage,
+          message: message(
+            member.email,
+            firstFortnightEmail(
+              {
+                username: member.username,
+                thing,
+                last: member.stage === "day_14",
+              },
+              target.links,
+            ),
+            target.headers,
+          ),
+        });
+      }
+      return { sent: await sendOnce("first_fortnight", items) };
     },
 
     syncContact,

@@ -337,6 +337,24 @@ describe("NotificationItem", () => {
         act(() => closeFeedback());
     });
 
+    it("says how many people love a game, and leads to them on its page", () => {
+        renderItem({
+            ...welcome(),
+            kind: "loved_too",
+            gameId: 7,
+            gameTitle: "Celeste",
+            coverUrl: null,
+            people: 3,
+        } as AppNotification);
+        expect(
+            screen.getByText("Three people here love Celeste too")
+        ).toBeInTheDocument();
+        expect(screen.getByRole("link", { name: "See who" })).toHaveAttribute(
+            "href",
+            "/game/7#fans"
+        );
+    });
+
     it("sends a ready Wrapped to the reader's own year", () => {
         renderItem({
             ...welcome(),

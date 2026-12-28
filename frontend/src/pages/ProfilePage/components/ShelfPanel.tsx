@@ -18,7 +18,10 @@ import { useMyShelf } from "../../../hooks/queries/useGameLogs";
 import DrawerTabs from "./DrawerTabs";
 import ShelfTile from "./ShelfTile";
 import ListFoot from "./ListFoot";
-import type { ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
+import { useQuickAdd } from "../../../hooks/queries/useGameLogs";
+import { useSuggestedGames } from "../../../hooks/queries/useSuggestions";
+import SuggestedGames from "./SuggestedGames";
 
 interface ShelfPanelProps {
     active: GameStatus;
@@ -72,6 +75,15 @@ const EMPTY_COPY: Record<
     },
 };
 
+/** What an empty shelf asks above the games it suggests. */
+const SUGGEST_TITLE = {
+    wishlist: "Any of these for your wishlist?",
+    backlog: "Been meaning to play any of these?",
+};
+type SuggestedShelf = keyof typeof SUGGEST_TITLE;
+const canSuggest = (shelf: GameStatus): shelf is SuggestedShelf =>
+    shelf in SUGGEST_TITLE;
+
 /** The picker over the art of the backlog's most hyped games: the shelf's
  *  own entries come without their art, and in whatever order it's sorted. */
 const BacklogBanner = () => {
@@ -114,6 +126,27 @@ const ShelfPanel = ({
     // An empty Playing shelf, with games waiting to be started.
     const pickFromBacklog = active === "playing" && (counts.backlog ?? 0) > 0;
 
+    const quickAdd = useQuickAdd();
+    const bare =
+        isMyAccount &&
+        !isLoading &&
+        !onRetry &&
+        !filtered &&
+        !search &&
+        entries.length === 0;
+    /* Once an empty shelf has offered some, they stay for the visit: gone
+       after the first, there'd be no adding a second. */
+    const [offeredOn, setOfferedOn] = useState<GameStatus | null>(null);
+    useEffect(() => {
+        if (bare) setOfferedOn(active);
+    }, [bare, active]);
+    const shelf =
+        canSuggest(active) && (bare || offeredOn === active) && isMyAccount
+            ? active
+            : null;
+    const suggested = useSuggestedGames(shelf);
+    const offering = shelf !== null && suggested.games.length > 0;
+
     return (
         <section>
             <DrawerTabs
@@ -133,113 +166,151 @@ const ShelfPanel = ({
                     </div>
                 )}
 
-            <div
-                className={cardClass(list ? "mt-3 p-1.5 sm:p-2" : "mt-3 p-5", {
-                    padding: "none",
-                })}
-            >
-                {isLoading ? (
-                    <div className="grid grid-cols-2 gap-x-3.5 gap-y-4 sm:grid-cols-4 md:grid-cols-5 xl:grid-cols-7">
-                        {Array.from(
-                            { length: Math.min(perPage, 14) },
-                            (_, i) => (
-                                <TileSkeleton key={i} />
-                            )
-                        )}
-                    </div>
-                ) : onRetry ? (
-                    <LoadFailed
-                        title="These games didn’t load"
-                        onRetry={onRetry}
+            {offering && (
+                <div className={cardClass("mt-3 p-5", { padding: "none" })}>
+                    <SuggestedGames
+                        key={shelf}
+                        title={SUGGEST_TITLE[shelf]}
+                        games={suggested.games}
+                        to={`your ${shelf}`}
+                        onAdd={(game) => quickAdd(game.id, game.title, shelf)}
                     />
-                ) : entries.length === 0 && (filtered || search) ? (
-                    <EmptyPlate
-                        title="Nothing matches"
-                        body={
-                            search
-                                ? `Nothing on this shelf has “${search}” in its title${filtered ? " with these filters" : ""}.`
-                                : "No games on this shelf match the filters."
+                    {bare && (
+                        <div className="mt-5 flex flex-col gap-2 sm:flex-row">
+                            <Link
+                                to="/library"
+                                className={buttonClass("secondary")}
+                            >
+                                {empty.cta}
+                            </Link>
+                            <ImportGamesButton>
+                                {(open) => (
+                                    <Button variant="secondary" onClick={open}>
+                                        Import games
+                                    </Button>
+                                )}
+                            </ImportGamesButton>
+                        </div>
+                    )}
+                </div>
+            )}
+
+            {!(offering && bare) && (
+                <div
+                    className={cardClass(
+                        list ? "mt-3 p-1.5 sm:p-2" : "mt-3 p-5",
+                        {
+                            padding: "none",
                         }
-                    />
-                ) : entries.length === 0 ? (
-                    <EmptyPlate
-                        title={empty.title}
-                        body={isMyAccount ? empty.body : "Nothing here yet."}
-                        action={
-                            isMyAccount ? (
-                                <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row">
-                                    {pickFromBacklog && (
-                                        <PickNextButton>
-                                            {(open) => (
-                                                <Button
-                                                    onClick={open}
-                                                    className="w-full sm:w-auto"
-                                                >
-                                                    <Dices
-                                                        size={16}
-                                                        aria-hidden
-                                                    />
-                                                    Pick my next game
-                                                </Button>
-                                            )}
-                                        </PickNextButton>
-                                    )}
-                                    {/* The picker draws from the backlog,
+                    )}
+                >
+                    {isLoading || (shelf && bare && suggested.isLoading) ? (
+                        <div className="grid grid-cols-2 gap-x-3.5 gap-y-4 sm:grid-cols-4 md:grid-cols-5 xl:grid-cols-7">
+                            {Array.from(
+                                { length: Math.min(perPage, 14) },
+                                (_, i) => (
+                                    <TileSkeleton key={i} />
+                                )
+                            )}
+                        </div>
+                    ) : onRetry ? (
+                        <LoadFailed
+                            title="These games didn’t load"
+                            onRetry={onRetry}
+                        />
+                    ) : entries.length === 0 && (filtered || search) ? (
+                        <EmptyPlate
+                            title="Nothing matches"
+                            body={
+                                search
+                                    ? `Nothing on this shelf has “${search}” in its title${filtered ? " with these filters" : ""}.`
+                                    : "No games on this shelf match the filters."
+                            }
+                        />
+                    ) : entries.length === 0 ? (
+                        <EmptyPlate
+                            title={empty.title}
+                            body={
+                                isMyAccount ? empty.body : "Nothing here yet."
+                            }
+                            action={
+                                isMyAccount ? (
+                                    <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row">
+                                        {pickFromBacklog && (
+                                            <PickNextButton>
+                                                {(open) => (
+                                                    <Button
+                                                        onClick={open}
+                                                        className="w-full sm:w-auto"
+                                                    >
+                                                        <Dices
+                                                            size={16}
+                                                            aria-hidden
+                                                        />
+                                                        Pick my next game
+                                                    </Button>
+                                                )}
+                                            </PickNextButton>
+                                        )}
+                                        {/* The picker draws from the backlog,
                                         so it's the other way in. */}
-                                    {pickFromBacklog ? (
-                                        <Button
-                                            variant="secondary"
-                                            onClick={() => onSelect("backlog")}
-                                            className="w-full sm:w-auto"
-                                        >
-                                            View backlog
-                                        </Button>
-                                    ) : (
-                                        <Link
-                                            to="/library"
-                                            className={buttonClass(
-                                                "primary",
-                                                "w-full sm:w-auto"
-                                            )}
-                                        >
-                                            {empty.cta}
-                                        </Link>
-                                    )}
-                                    {/* Nothing imports as playing. */}
-                                    {active !== "playing" && (
-                                        <ImportGamesButton>
-                                            {(open) => (
-                                                <Button
-                                                    variant="secondary"
-                                                    onClick={open}
-                                                    className="w-full sm:w-auto"
-                                                >
-                                                    Import games
-                                                </Button>
-                                            )}
-                                        </ImportGamesButton>
-                                    )}
-                                </div>
-                            ) : undefined
-                        }
-                    />
-                ) : list ? (
-                    list
-                ) : (
-                    <div className="grid stagger grid-cols-2 gap-x-3.5 gap-y-4 sm:grid-cols-4 md:grid-cols-5 xl:grid-cols-7">
-                        {entries.map((entry) => (
-                            <ShelfTile
-                                key={entry.gameId}
-                                entry={entry}
-                                shelf={active}
-                                sort={sort}
-                                platforms={platforms}
-                                actions={buildTileActions(entry)}
-                            />
-                        ))}
-                    </div>
-                )}
-            </div>
+                                        {pickFromBacklog ? (
+                                            <Button
+                                                variant="secondary"
+                                                onClick={() =>
+                                                    onSelect("backlog")
+                                                }
+                                                className="w-full sm:w-auto"
+                                            >
+                                                View backlog
+                                            </Button>
+                                        ) : (
+                                            <Link
+                                                to="/library"
+                                                className={buttonClass(
+                                                    "primary",
+                                                    "w-full sm:w-auto"
+                                                )}
+                                            >
+                                                {empty.cta}
+                                            </Link>
+                                        )}
+                                        {/* Nothing imports as playing. */}
+                                        {active !== "playing" && (
+                                            <ImportGamesButton>
+                                                {(open) => (
+                                                    <Button
+                                                        variant="secondary"
+                                                        onClick={open}
+                                                        className="w-full sm:w-auto"
+                                                    >
+                                                        Import games
+                                                    </Button>
+                                                )}
+                                            </ImportGamesButton>
+                                        )}
+                                    </div>
+                                ) : undefined
+                            }
+                        />
+                    ) : list ? (
+                        list
+                    ) : (
+                        <div className="grid stagger grid-cols-2 gap-x-3.5 gap-y-4 sm:grid-cols-4 md:grid-cols-5 xl:grid-cols-7">
+                            {entries.map((entry) => (
+                                <ShelfTile
+                                    key={entry.gameId}
+                                    entry={entry}
+                                    shelf={active}
+                                    sort={sort}
+                                    platforms={platforms}
+                                    actions={buildTileActions(entry)}
+                                />
+                            ))}
+                        </div>
+                    )}
+                </div>
+            )}
 
             <ListFoot pagination={pagination} />
         </section>

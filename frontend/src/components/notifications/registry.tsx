@@ -42,6 +42,7 @@ import {
     TaskNearlyDoneContent,
     TasksEndingContent,
     FeedbackAskContent,
+    LovedTooContent,
     UnknownContent,
     WelcomeContent,
     WrappedReadyContent,
@@ -163,6 +164,12 @@ export const NOTIFICATION_RENDERERS: {
         icon: MessageSquareHeart,
         tone: "brand",
         Content: FeedbackAskContent,
+    },
+    loved_too: {
+        icon: Heart,
+        tone: "love",
+        Content: LovedTooContent,
+        Leading: CoverLeading,
     },
     announcement: {
         icon: ANNOUNCEMENT_PRESENTATION.update.icon,

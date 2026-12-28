@@ -9,6 +9,7 @@ import OAuthButtons from "./OAuthButtons";
 import PasswordField from "./PasswordField";
 import AgreeToTerms from "./AgreeToTerms";
 import NewsOptIn from "./NewsOptIn";
+import TipsOptIn from "./TipsOptIn";
 import { useCaptcha } from "./useCaptcha";
 
 interface SignupFormProps {
@@ -84,7 +85,10 @@ const SignupForm = ({ onSignedUp, autoFocus = true }: SignupFormProps) => {
                 password,
                 username,
                 captchaToken,
-                data.get("news") === "on"
+                {
+                    news: data.get("news") === "on",
+                    tips: data.get("tips") === "on",
+                }
             );
             // A welcome only once you're in: with a link still to follow,
             // the inbox step says what happens next.
@@ -134,6 +138,7 @@ const SignupForm = ({ onSignedUp, autoFocus = true }: SignupFormProps) => {
 
             <AgreeToTerms name="agree" error={errors.agree} />
             <NewsOptIn name="news" />
+            <TipsOptIn name="tips" />
             {captcha.field}
 
             <Button type="submit" size="lg" disabled={isSubmitting}>

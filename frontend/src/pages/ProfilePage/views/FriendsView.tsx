@@ -7,8 +7,29 @@ import { buttonClass } from "../../../components/ui/buttonClass";
 import EmptyPlate from "../../../components/ui/EmptyPlate";
 import { InviteButton } from "../../../components/progress/Invite";
 import ListEmpty from "../components/ListEmpty";
+import { useSuggestedPeople } from "../../../hooks/queries/useSuggestions";
 import FriendRow from "../components/FriendRow";
 import FriendRequests from "../components/FriendRequests";
+
+/** People to look at, for someone with no friends here yet. */
+const PeopleToMeet = () => {
+    const people = useSuggestedPeople();
+    if (people.length === 0) return null;
+    return (
+        <section className="px-2 pt-5 pb-2">
+            <h3 className="mb-1.5 font-display text-heading text-content">
+                People you might get on with
+            </h3>
+            <ul className="-mx-2 grid sm:grid-cols-2 sm:gap-x-4 lg:grid-cols-3">
+                {people.map((person) => (
+                    <li key={person.id}>
+                        <FriendRow friend={person} />
+                    </li>
+                ))}
+            </ul>
+        </section>
+    );
+};
 
 interface FriendsViewProps {
     /** Every edge: friends, and on your own profile your requests too. */
@@ -55,27 +76,30 @@ const FriendsView = ({
                     isOwner ? (
                         // The people you'd want here may not be on PlayRates
                         // yet: asking them comes first.
-                        <EmptyPlate
-                            title="No friends yet"
-                            body="Invite people you know, or find some who rate like you."
-                            action={
-                                <div className="flex flex-col gap-2 sm:flex-row">
-                                    <InviteButton
-                                        variant="button"
-                                        className="w-full sm:w-auto"
-                                    />
-                                    <Link
-                                        to="/people"
-                                        className={buttonClass(
-                                            "secondary",
-                                            "w-full sm:w-auto"
-                                        )}
-                                    >
-                                        Find people
-                                    </Link>
-                                </div>
-                            }
-                        />
+                        <>
+                            <EmptyPlate
+                                title="No friends yet"
+                                body="Invite people you know, or find some who rate like you."
+                                action={
+                                    <div className="flex flex-col gap-2 sm:flex-row">
+                                        <InviteButton
+                                            variant="button"
+                                            className="w-full sm:w-auto"
+                                        />
+                                        <Link
+                                            to="/people"
+                                            className={buttonClass(
+                                                "secondary",
+                                                "w-full sm:w-auto"
+                                            )}
+                                        >
+                                            Find people
+                                        </Link>
+                                    </div>
+                                }
+                            />
+                            <PeopleToMeet />
+                        </>
                     ) : (
                         <ListEmpty title="No friends yet" />
                     )

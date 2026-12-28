@@ -12,6 +12,8 @@ import PinnedLists from "../components/PinnedLists";
 import PinnedReviews from "../components/PinnedReviews";
 import FavouritesEditor from "../components/FavouritesEditor";
 import WishlistTop from "../components/WishlistTop";
+import { onlineVisibilityOf } from "../../../lib/onlineVisibility";
+import { useScrollToHash } from "../../../hooks/useScrollToHash";
 
 interface ProfileViewProps {
     profile: Profile;
@@ -34,7 +36,10 @@ export const ProfileAbout = ({
             profile={profile}
             owner={
                 isOwner && user
-                    ? { onEdit: onEditProfile, hideOnline: user.hideOnline }
+                    ? {
+                          onEdit: onEditProfile,
+                          hideOnline: onlineVisibilityOf(user) === "private",
+                      }
                     : undefined
             }
         />
@@ -49,6 +54,7 @@ const ProfileView = ({
     onEditProfile,
 }: ProfileViewProps) => {
     const [editing, setEditing] = useState(false);
+    useScrollToHash();
     const { data: favourites } = useUserFavourites(profile.username, canSee);
 
     return (

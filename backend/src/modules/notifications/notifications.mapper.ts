@@ -309,6 +309,22 @@ export const toNotification = (
     case "feedback_ask":
       return { ...base, kind: "feedback_ask" };
 
+    case "loved_too": {
+      const gameId = num(row.data.gameId);
+      const gameTitle = str(row.data.gameTitle);
+      const people = num(row.data.people);
+      if (gameId === null || !gameTitle || people === null)
+        return { ...base, kind: "unknown" };
+      return {
+        ...base,
+        kind: "loved_too",
+        gameId,
+        gameTitle,
+        coverUrl: str(row.data.coverUrl),
+        people,
+      };
+    }
+
     case "wrapped_ready": {
       const year = num(row.data.year);
       if (year === null) return { ...base, kind: "unknown" };

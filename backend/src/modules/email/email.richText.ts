@@ -69,7 +69,9 @@ const listHtml = (
 ): string => {
   const tag = block.type === "bulletList" ? "ul" : "ol";
   const start =
-    block.type === "orderedList" && block.attrs?.start && block.attrs.start !== 1
+    block.type === "orderedList" &&
+    block.attrs?.start &&
+    block.attrs.start !== 1
       ? ` start="${block.attrs.start}"`
       : "";
   const items = block.content
@@ -111,7 +113,8 @@ const blockHtml = (block: RichTextBlock): string => {
 };
 
 const blockText = (block: RichTextBlock, indent = ""): string => {
-  if (block.type === "image") return block.attrs.alt ? `${indent}${block.attrs.alt}` : "";
+  if (block.type === "image")
+    return block.attrs.alt ? `${indent}${block.attrs.alt}` : "";
   if (isList(block)) {
     const first = block.type === "orderedList" ? (block.attrs?.start ?? 1) : 1;
     return block.content
@@ -132,7 +135,10 @@ export interface RichTextRenderOptions {
   skipFirstHeading?: boolean;
 }
 
-const blocksOf = (doc: RichTextDoc, { skipFirstHeading }: RichTextRenderOptions) => {
+const blocksOf = (
+  doc: RichTextDoc,
+  { skipFirstHeading }: RichTextRenderOptions,
+) => {
   if (!skipFirstHeading) return doc.content;
   const at = doc.content.findIndex((b) => b.type === "heading");
   return at === -1 ? doc.content : doc.content.filter((_, i) => i !== at);

@@ -27,8 +27,8 @@ const PrivacyPage = () => (
             else. There are no ads or tracking cookies, and nothing is sold. You
             can download everything or delete your account from{" "}
             <Link to="/settings">Settings</Link> whenever you like. If your
-            child has an account, there’s a <a href="#parents">part for parents</a>{" "}
-            further down.
+            child has an account, there’s a{" "}
+            <a href="#parents">part for parents</a> further down.
         </p>
 
         <h2>Who we are</h2>
@@ -36,8 +36,8 @@ const PrivacyPage = () => (
             PlayRates is run by Callum Burgoyne, an individual in the UK, who is
             the data controller for this site. That’s the legal way of saying
             who decides what happens to your information and is responsible for
-            it. “We” on this page means PlayRates. You can reach us at{" "}
-            <Email />.
+            it. “We” on this page means PlayRates. You can reach us at <Email />
+            .
         </p>
 
         <h2>What we store</h2>
@@ -72,12 +72,14 @@ const PrivacyPage = () => (
                 Which emails you want. Account emails, like password resets,
                 always send. The others, about friend requests, replies,
                 reactions and loves, gifts and invites, wishlist release days,
-                streak reminders and news, you can turn on or off one
-                by one in{" "}
+                streak reminders, news and tips for getting started, you can
+                turn on or off one by one in{" "}
                 <Link to="/settings?section=emails">Settings</Link> or with the
                 link at the bottom of any email. Reminders are off unless you
-                turn them on, and news is off unless you ticked the box when you
-                signed up.
+                turn them on, and news and tips are off unless you ticked their
+                boxes when you signed up. Tips are four emails at most in your
+                first two weeks, and which you get depends on what you’ve logged
+                and what you said brings you here.
             </li>
         </ul>
 
@@ -124,16 +126,26 @@ const PrivacyPage = () => (
                 When you were last active, so your friends can see if you’re
                 online, and your profile can show the day you were last on. It
                 updates every couple of minutes while the site is open. You
-                choose who sees the day, and hiding your online status in
-                Settings hides both.
+                choose who sees each in Settings. To begin with, only your
+                friends can see when you’re online.
             </li>
             <li>
                 Which days you used the site. We use this to count active users.
             </li>
             <li>
-                Which steps of the welcome you open when you join, and whether
-                you continue or skip, so we can see where people get stuck. Not
-                what you type.
+                When we’ve offered to add a game to your favourites or asked you
+                for a review of it, and which game it was, so we don’t ask
+                twice.
+            </li>
+            <li>
+                What you say brings you here when you join, the kinds of game
+                you pick and how far through the welcome you’ve got, so we can
+                suggest games and take you back to your place.
+            </li>
+            <li>
+                Which steps of the welcome you open, whether you continue, skip,
+                go back or import, and whether you’re on a phone or a computer,
+                so we can see where people get stuck. Not what you type.
             </li>
             <li>
                 An activity log of things like new logs, reviews and posts,
@@ -187,8 +199,8 @@ const PrivacyPage = () => (
             </li>
         </ul>
         <p>
-            We don’t use your data for advertising or profiling, and no decisions
-            about you are made automatically.
+            We don’t use your data for advertising or profiling, and no
+            decisions about you are made automatically.
         </p>
 
         <h2>Who else handles it</h2>
@@ -227,9 +239,9 @@ const PrivacyPage = () => (
         </p>
         <ul>
             <li>
-                <strong>Google</strong> and <strong>Discord</strong>, if you
-                log in with one of them. They know you logged in to PlayRates,
-                under their own privacy policies.
+                <strong>Google</strong> and <strong>Discord</strong>, if you log
+                in with one of them. They know you logged in to PlayRates, under
+                their own privacy policies.
             </li>
             <li>
                 <strong>IGDB</strong>, which Twitch runs, supplies game details.
@@ -328,8 +340,8 @@ const PrivacyPage = () => (
                 immediate and can’t be undone.
             </li>
             <li>
-                <strong>Object</strong> to, or ask us to limit, anything we do on
-                the basis of legitimate interests.
+                <strong>Object</strong> to, or ask us to limit, anything we do
+                on the basis of legitimate interests.
             </li>
         </ul>
         <p>

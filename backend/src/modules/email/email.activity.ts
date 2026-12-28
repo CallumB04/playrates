@@ -53,7 +53,12 @@ export const tallyPage = (
  */
 export const createResendActivity = (client: ResendClient): SendActivity => ({
   async since(at) {
-    const counted: RecentSends = { sent: 0, more: false, bounced: 0, complained: 0 };
+    const counted: RecentSends = {
+      sent: 0,
+      more: false,
+      bounced: 0,
+      complained: 0,
+    };
     let after: string | null = null;
     for (let page = 0; page < MAX_PAGES; page++) {
       const query: string = after ? `&after=${encodeURIComponent(after)}` : "";

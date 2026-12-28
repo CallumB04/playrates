@@ -23,8 +23,9 @@ import type {
     FriendUser,
     WelcomeNotification,
     WrappedReadyNotification,
+    LovedTooNotification,
 } from "@playrates/shared";
-import { wrappedPath } from "@playrates/shared";
+import { lovedTooLine, lovedTooPath, wrappedPath } from "@playrates/shared";
 import Button from "../ui/Button";
 import { buttonClass } from "../ui/buttonClass";
 import {
@@ -534,7 +535,7 @@ const WEEKDAY = new Intl.DateTimeFormat("en-GB", { weekday: "long" });
 /** XP and tokens as the rest of the site says them, the coin for tokens. */
 const Reward = ({ xp, tokens }: { xp: number; tokens: number }) => (
     <span className="inline-flex items-center gap-1 font-mono text-label-sm font-semibold text-content tabular-nums">
-        +{formatCount(xp)} XP
+        <span className="text-accent-content">+{formatCount(xp)} XP</span>
         {tokens > 0 && (
             <>
                 <span aria-hidden> · </span>+{formatCount(tokens)}
@@ -704,6 +705,27 @@ export const FeedbackAskContent = ({
             >
                 Send feedback
             </Button>
+        </>
+    );
+};
+
+export const LovedTooContent = ({
+    notification,
+    onNavigate,
+}: ContentProps<LovedTooNotification>) => {
+    const open = useOpen(notification, onNavigate);
+    return (
+        <>
+            <p className={cn(TITLE, "text-balance")}>
+                {lovedTooLine(notification.people, notification.gameTitle)}
+            </p>
+            <Link
+                to={lovedTooPath(notification.gameId)}
+                onClick={open}
+                className={buttonClass("primary", "mt-2")}
+            >
+                See who
+            </Link>
         </>
     );
 };

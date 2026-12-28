@@ -17,7 +17,7 @@ export interface SavedLogs {
 /* A new game that lands on a milestone says so: the moment people remember a
    site by. Another console of a game already logged isn't a new game, and
    ordinary saves stay plain. */
-const milestoneIn = ({ savedCount, created, count }: SavedLogs) =>
+export const milestoneIn = ({ savedCount, created, count }: SavedLogs) =>
     savedCount === 0 && created ? logMilestone(count) : null;
 
 /** What the toast says once everything has saved. */
