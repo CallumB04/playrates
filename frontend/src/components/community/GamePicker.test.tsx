@@ -206,9 +206,7 @@ describe("GamePicker", () => {
                 const thin = params.get("q") === "obscure";
                 const page = paginated([
                     buildGame({ id: 1, title: "Obscure" }),
-                    ...(quick
-                        ? []
-                        : [buildGame({ id: 2, title: "Penumbra" })]),
+                    ...(quick ? [] : [buildGame({ id: 2, title: "Penumbra" })]),
                 ]);
                 return HttpResponse.json(
                     quick && thin
@@ -224,8 +222,12 @@ describe("GamePicker", () => {
         await waitFor(() => expect(asked).toEqual(["hades ours"]));
         await userEvent.clear(box);
         await userEvent.type(box, "obscure");
-        await screen.findByRole("option", { name: /Obscure/ });
-        expect(asked).toEqual(["hades ours", "obscure ours"]);
+        await waitFor(() =>
+            expect(asked).toEqual(["hades ours", "obscure ours"])
+        );
+        expect(
+            await screen.findByRole("option", { name: /Obscure/ })
+        ).toBeInTheDocument();
 
         await screen.findByRole("option", { name: /Penumbra/ });
         expect(asked).toEqual(["hades ours", "obscure ours", "obscure IGDB"]);
