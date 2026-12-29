@@ -1,12 +1,12 @@
 import { describe, expect, it } from "vitest";
 import {
     GAMING_25_HEIGHTS,
-    PROMPT_HEIGHTS,
     aboutHeight,
     balance,
     gamesHeights,
     listsHeights,
     planProfile,
+    promptHeights,
     reviewsHeights,
     type Part,
 } from "./profileLayout";
@@ -33,7 +33,7 @@ const review: Part = {
 };
 const prompts: Part = {
     key: "pin_prompts",
-    heights: PROMPT_HEIGHTS,
+    heights: promptHeights(2, true),
     spans: true,
 };
 const about = (lines: number, bio = "") =>

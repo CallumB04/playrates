@@ -50,15 +50,18 @@ const SuggestedGames = ({
             <ul
                 aria-label={title}
                 className={cn(
-                    "mt-2.5 flex flex-wrap gap-1.5 sm:gap-2",
-                    // Five to a row on a phone: a sixth would hang alone.
-                    centred && "justify-center max-sm:*:nth-6:hidden"
+                    // One row on a phone, of as many as fit at a size worth
+                    // looking at.
+                    "mt-2.5 flex gap-1.5 sm:flex-wrap sm:gap-2",
+                    centred
+                        ? "justify-center max-sm:*:nth-[n+5]:hidden"
+                        : "max-sm:*:nth-[n+6]:hidden"
                 )}
             >
                 {games.map((game) => {
                     const on = picked.has(game.id);
                     return (
-                        <li key={game.id}>
+                        <li key={game.id} className="w-15 min-w-0 sm:w-18">
                             <button
                                 type="button"
                                 onClick={() => void pick(game)}
@@ -68,14 +71,14 @@ const SuggestedGames = ({
                                 aria-label={label(game.title)}
                                 title={game.title}
                                 className={cn(
-                                    "group relative block w-12 cursor-pointer rounded-xs lift hover:-translate-y-0.5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand sm:w-14",
+                                    "group relative block w-full cursor-pointer rounded-xs lift hover:-translate-y-0.5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand",
                                     on && "pointer-events-none"
                                 )}
                             >
                                 <GameCover
                                     coverUrl={game.coverUrl}
                                     title=""
-                                    sizes="56px"
+                                    sizes="72px"
                                     className={cn(
                                         "aspect-3/4 w-full rounded-xs transition-opacity",
                                         on && "opacity-45"

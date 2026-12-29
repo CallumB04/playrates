@@ -33,12 +33,12 @@ const ENDINGS = [
     {
         value: "none",
         label: STATUS_PRESENTATION.played.label,
-        icon: STATUS_PRESENTATION.played.icon,
+        icon: STATUS_PRESENTATION.played.mark,
     },
     ...PLAYED_STATUSES.map((status) => ({
         value: status,
         label: STATUS_PRESENTATION[status].label,
-        icon: STATUS_PRESENTATION[status].icon,
+        icon: STATUS_PRESENTATION[status].mark,
     })),
 ];
 

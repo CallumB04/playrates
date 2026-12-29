@@ -3,7 +3,6 @@ import type { Profile } from "@playrates/shared";
 import { useAuth } from "../../../contexts/AuthContext";
 import EmptyPlate from "../../../components/ui/EmptyPlate";
 import { Skeleton } from "../../../components/ui/Skeleton";
-import Gaming25Card from "../../../components/gaming25/Gaming25Card";
 import WrappedCard from "../../../components/wrapped/LazyWrappedCard";
 import { BREAKPOINT, useMediaQuery } from "../../../hooks/useMediaQuery";
 import { useScrollToHash } from "../../../hooks/useScrollToHash";
@@ -12,7 +11,9 @@ import { onlineVisibilityOf } from "../../../lib/onlineVisibility";
 import AboutCard from "../components/AboutCard";
 import FavouriteGames from "../components/FavouriteGames";
 import FavouritesEditor from "../components/FavouritesEditor";
+import Gaming25Card from "../components/Gaming25Card";
 import PinnedLists from "../components/PinnedLists";
+import { Gaming25Prompt } from "../components/PinPrompt";
 import PinnedReviews from "../components/PinnedReviews";
 import WishlistTop, { WISHLIST_TOP } from "../components/WishlistTop";
 import { ABOUT_ROWS, aboutLines } from "../lib/about";
@@ -22,7 +23,7 @@ import {
     gamesHeights,
     listsHeights,
     planProfile,
-    PROMPT_HEIGHTS,
+    promptHeights,
     reviewsHeights,
     WRAPPED_HEIGHT,
     type Movable,
@@ -110,12 +111,18 @@ const ProfileView = ({
     const hasAbout =
         !!owner || !!profile.bio || lines.length > 0 || links.length > 0;
 
+    const promptGaming25 = isOwner && !gaming25?.picks.length;
     const prompts =
-        parts.promptLists || parts.promptReviews ? (
+        parts.promptLists || parts.promptReviews || promptGaming25 ? (
             <div
                 key="pin_prompts"
                 className="grid gap-3 *:only:col-span-full lg:in-data-[column=main]:grid-cols-2"
             >
+                {promptGaming25 && (
+                    <div className="lg:in-data-[column=main]:col-span-full">
+                        <Gaming25Prompt username={username} />
+                    </div>
+                )}
                 {parts.promptReviews && (
                     <PinnedReviews username={username} reviews={[]} isOwner />
                 )}
@@ -126,13 +133,8 @@ const ProfileView = ({
         ) : null;
 
     const drawn: Record<Movable, ReactNode> = {
-        gaming_25: (isOwner || !!gaming25?.picks.length) && (
-            <Gaming25Card
-                key="gaming_25"
-                username={username}
-                isOwner={isOwner}
-                grid={gaming25}
-            />
+        gaming_25: !!gaming25?.picks.length && (
+            <Gaming25Card key="gaming_25" username={username} grid={gaming25} />
         ),
         pinned_lists: lists.length > 0 && (
             <PinnedLists
@@ -167,7 +169,10 @@ const ProfileView = ({
         wishlist: gamesHeights(
             Math.min(wishlist?.data.length ?? 0, WISHLIST_TOP)
         ),
-        pin_prompts: PROMPT_HEIGHTS,
+        pin_prompts: promptHeights(
+            Number(parts.promptLists) + Number(parts.promptReviews),
+            promptGaming25
+        ),
     };
     // Three covers across the whole page would stand taller than the screen.
     const spans: Record<Movable, boolean> = {
@@ -242,15 +247,15 @@ const ProfileView = ({
                             : "lg:row-span-2 lg:row-start-1"
                     )}
                 >
+                    {parts.hasWrapped && (
+                        <WrappedCard username={username} isOwner={isOwner} />
+                    )}
                     {hasAbout && (
                         <AboutCard
                             profile={profile}
                             owner={owner}
                             friendsSince={friendsSince}
                         />
-                    )}
-                    {parts.hasWrapped && (
-                        <WrappedCard username={username} isOwner={isOwner} />
                     )}
                     {plan.side.map((key) => drawn[key])}
                 </div>

@@ -53,11 +53,18 @@ export const listsHeights = (count: number): Heights => {
     };
 };
 
-export const PROMPT_HEIGHTS: Heights = { main: 64, side: 140 };
+/** Two to a row, and the Gaming 25's a row of its own. */
+export const promptHeights = (pins: number, gaming25: boolean): Heights => {
+    const stacked = (rows: number) => rows * 64 + Math.max(0, rows - 1) * 12;
+    return {
+        main: stacked(Number(pins > 0) + Number(gaming25)),
+        side: stacked(pins + Number(gaming25)),
+    };
+};
 /** Never in the narrow column, where its covers would be stamps. */
-export const GAMING_25_HEIGHTS: Heights = { main: 330, side: Infinity };
-/** With the gap above it. */
-export const WRAPPED_HEIGHT = 62 + GAP;
+export const GAMING_25_HEIGHTS: Heights = { main: 297, side: Infinity };
+/** With the gap under it. */
+export const WRAPPED_HEIGHT = 66 + GAP;
 
 /** The About card: its bio by the line, its ledger, its links. */
 export const aboutHeight = ({

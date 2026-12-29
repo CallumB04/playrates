@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { screen } from "@testing-library/react";
 import { GAMING_25_CATEGORIES, type Gaming25 } from "@playrates/shared";
-import { buildGame } from "../../test/msw/handlers";
-import { renderWithProviders } from "../../test/renderWithProviders";
+import { buildGame } from "../../../test/msw/handlers";
+import { renderWithProviders } from "../../../test/renderWithProviders";
 import Gaming25Card from "./Gaming25Card";
 
 const grid = (count: number): Gaming25 => ({
@@ -21,33 +21,24 @@ const grid = (count: number): Gaming25 => ({
     lovedByViewer: false,
 });
 
-const render = (picks: number, isOwner: boolean) =>
-    renderWithProviders(
-        <Gaming25Card username="halcyon" isOwner={isOwner} grid={grid(picks)} />
-    );
+const render = (picks: number) =>
+    renderWithProviders(<Gaming25Card username="halcyon" grid={grid(picks)} />);
 
 describe("Gaming25Card", () => {
     it("is one link to the grid, saying how far along it is", () => {
-        render(14, false);
+        render(14);
         const card = screen.getByRole("link", { name: "halcyon’s Gaming 25" });
         expect(card).toHaveAttribute("href", "/user/halcyon/gaming-25");
         expect(card).toHaveTextContent("14 of 25");
     });
 
     it("counts nothing once all 25 are picked", () => {
-        render(25, false);
+        render(25);
         expect(screen.queryByText(/of 25/)).toBeNull();
     });
 
-    it("invites its owner to begin one", () => {
-        render(0, true);
-        expect(
-            screen.getByRole("link", { name: "Make your Gaming 25" })
-        ).toHaveTextContent("Best story");
-    });
-
-    it("isn't there for a visitor when there's none", () => {
-        const { container } = render(0, false);
+    it("isn't there when nothing has been picked", () => {
+        const { container } = render(0);
         expect(container).toBeEmptyDOMElement();
     });
 });

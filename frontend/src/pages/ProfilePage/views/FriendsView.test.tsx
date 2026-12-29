@@ -70,7 +70,7 @@ describe("FriendsView", () => {
         ).toHaveLength(3);
 
         await userEvent.click(
-            screen.getByRole("button", { name: "See all 5" })
+            screen.getByRole("button", { name: "Show all 5" })
         );
         const dialog = await screen.findByRole("dialog", {
             name: "Requests you’ve sent",

@@ -2,7 +2,6 @@ import { useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { ArrowRight, Grid3x3, Share2 } from "lucide-react";
 import {
-    GAMING_25_CENTRE,
     GAMING_25_SIZE,
     gaming25Trail,
     type Gaming25,
@@ -30,7 +29,7 @@ import { gaming25Path, profilePath } from "../../lib/profilePaths";
 import { whyCannotLove } from "../../lib/voting";
 import { cn } from "../../lib/cn";
 import HeroArt from "../HomePage/components/HeroArt";
-import { profileArt } from "../ProfilePage/lib/profileArt";
+import { gaming25Art } from "./lib/gaming25Art";
 
 const statusOf = (error: unknown) =>
     error instanceof ApiError ? error.status : undefined;
@@ -89,12 +88,9 @@ const LoadedGaming25 = ({ grid }: { grid: Gaming25 }) => {
         user ? `?ref=${encodeURIComponent(user.username)}` : ""
     }`;
 
-    // The favourite's art, or the next that suits whoever's looking.
-    const games = [
-        ...grid.picks.filter((pick) => pick.category === GAMING_25_CENTRE),
-        ...grid.picks.filter((pick) => pick.category !== GAMING_25_CENTRE),
-    ].map((pick) => pick.game);
-    const art = profileArt(null, games, !!user?.showSexualContent);
+    // The same one for the visit, whatever is picked or loved meanwhile.
+    const [chance] = useState(Math.random);
+    const art = gaming25Art(grid.picks, chance);
 
     return (
         <div className="flex flex-col gap-10 lg:gap-14">

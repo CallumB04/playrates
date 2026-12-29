@@ -52,7 +52,7 @@ const Offer = ({ username, taken }: { username: string; taken: number[] }) => {
     return (
         <SuggestedGames
             className="mt-5"
-            title="You rated these 8 or more. Is one a favourite?"
+            title="Choose your favourites"
             games={games}
             label={(title) => `Add ${title} to your favourites`}
             onPick={(game) => add(game.id)}
