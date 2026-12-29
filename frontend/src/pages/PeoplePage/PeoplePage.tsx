@@ -18,8 +18,7 @@ import { usePageMeta } from "../../hooks/usePageMeta";
 import { cn } from "../../lib/cn";
 import HeroArt from "../HomePage/components/HeroArt";
 import { toneFor } from "../HomePage/lib/heroArt";
-import { NewThisWeek, PeopleRows } from "./components/PeopleRows";
-import RateToMatch from "./components/RateToMatch";
+import { MostActive, NewThisWeek, PeopleRows } from "./components/PeopleRows";
 import TopMatch from "./components/TopMatch";
 
 const asFriendUser = (profile: Profile): FriendUser => ({
@@ -88,7 +87,10 @@ const PeoplePage = () => {
     // Only ever a real match: nobody is put here for sharing a game.
     const top = first && first.agreement !== null ? first : undefined;
     const rest = data?.people.slice(top ? 1 : 0) ?? [];
-    const known = new Set(data?.people.map((p) => p.user.id));
+    const active = data?.active ?? [];
+    const known = new Set(
+        [...(data?.people ?? []), ...active].map((p) => p.user.id)
+    );
     const fresh = data?.newMembers.filter((m) => !known.has(m.user.id)) ?? [];
     const art = (!searching && top?.art) || undefined;
 
@@ -167,7 +169,7 @@ const PeoplePage = () => {
                 </div>
             ) : data ? (
                 <>
-                    {!top && <RateToMatch />}
+                    <MostActive members={active} />
                     <PeopleRows
                         title={top ? "More like you" : "Plays what you play"}
                         people={rest}

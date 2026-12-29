@@ -96,6 +96,17 @@ export interface PersonLikeYou {
 export interface PeopleLikeYou {
   people: PersonLikeYou[];
   newMembers: NewMember[];
+  /** Who does the most here, for a member nobody matches yet. Left out once
+   *  somebody does. */
+  active?: ActiveMember[];
+}
+
+/** One of the busiest members this month, whom the viewer could add. */
+export interface ActiveMember {
+  user: FriendUser;
+  level: number;
+  /** Up to three they like best. Never an adult one. */
+  games: SharedGame[];
 }
 
 /** Someone who joined this week, for a newcomer's first day on Find

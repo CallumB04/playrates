@@ -8,7 +8,7 @@ import type {
     PersonLikeYou,
 } from "@playrates/shared";
 import { server } from "../../test/msw/server";
-import { buildGame, buildProfile } from "../../test/msw/handlers";
+import { buildProfile } from "../../test/msw/handlers";
 import { renderWithProviders } from "../../test/renderWithProviders";
 import PeoplePage from "./PeoplePage";
 
@@ -18,10 +18,6 @@ vi.mock("../../contexts/AuthContext", () => ({
 }));
 vi.mock("../../contexts/AccountFormContext", () => ({
     useAccountForm: () => ({ openSignup: vi.fn() }),
-}));
-const openLog = vi.fn();
-vi.mock("../../components/gamelog/useLogFlow", () => ({
-    useLogFlow: () => ({ open: openLog, view: vi.fn() }),
 }));
 
 const API = "http://localhost:3000/api/v1";
@@ -56,27 +52,9 @@ const answer = (body: Partial<PeopleLikeYou>) =>
             HttpResponse.json({ people: [], newMembers: [], ...body })
         )
     );
-/** Your played games, by title and rating. */
-const shelf = (games: [string, number | null][]) =>
-    server.use(
-        http.get(`${API}/me/shelf`, () =>
-            HttpResponse.json({
-                data: games.map(([title, rating], i) => ({
-                    gameId: i + 1,
-                    game: buildGame({ id: i + 1, title }),
-                    logs: [],
-                    rollup: { rating },
-                })),
-                meta: { page: 1, limit: 24, total: games.length },
-            })
-        )
-    );
-
 describe("PeoplePage", () => {
     beforeEach(() => {
         me = buildProfile();
-        openLog.mockClear();
-        shelf([]);
         server.use(
             http.get(`${API}/me/friends`, () => HttpResponse.json({ data: [] }))
         );
@@ -147,43 +125,33 @@ describe("PeoplePage", () => {
         expect(screen.queryByRole("button", { name: "Add friend" })).toBeNull();
     });
 
-    it("offers someone with nobody yet their own games to rate", async () => {
-        answer({});
-        shelf([
-            ["Hades", 9],
-            ["Celeste", null],
-        ]);
+    it("shows someone with no match yet who is active and who is new", async () => {
+        answer({
+            active: [
+                {
+                    user: person("busy", null).user,
+                    level: 24,
+                    games: [
+                        {
+                            id: 1,
+                            title: "Hades",
+                            coverUrl: "https://x.test/1.jpg",
+                        },
+                    ],
+                },
+            ],
+            newMembers: [newcomer("busy"), newcomer("fresh")],
+        });
         renderWithProviders(<PeoplePage />, { route: "/people" });
+        const active = (
+            await screen.findByRole("heading", { name: "Most active" })
+        ).closest("section")!;
         expect(
-            await screen.findByText(
-                "Rate three games to see who rates like you"
-            )
-        ).toBeInTheDocument();
-        expect(screen.getByRole("link", { name: "Hades" })).toBeInTheDocument();
-        // One slot left, for a game they haven't logged.
-        expect(
-            screen.getAllByRole("link", { name: "Find a game you’ve played" })
-        ).toHaveLength(1);
-        await userEvent.click(
-            screen.getByRole("button", { name: "Rate Celeste" })
-        );
-        expect(openLog).toHaveBeenCalledWith(2);
-    });
-
-    it("says so when they've rated plenty and nobody agrees", async () => {
-        answer({});
-        shelf([
-            ["Hades", 9],
-            ["Celeste", 8],
-            ["Fez", 7],
-        ]);
-        renderWithProviders(<PeoplePage />, { route: "/people" });
-        expect(
-            await screen.findByText(/Nobody rates like you yet/)
-        ).toBeInTheDocument();
-        expect(
-            screen.getByRole("link", { name: "Browse the library" })
-        ).toBeInTheDocument();
+            within(active).getByRole("link", { name: /busy/ })
+        ).toHaveTextContent("Level 24");
+        expect(screen.getAllByRole("link", { name: /busy/ })).toHaveLength(1);
+        expect(screen.getByRole("link", { name: /fresh/ })).toBeInTheDocument();
+        expect(screen.queryByText(/like you/)).toBeNull();
     });
 
     it("shows who's new once each, and nothing when nobody is", async () => {

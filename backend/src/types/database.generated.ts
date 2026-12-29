@@ -2277,7 +2277,12 @@ isOneToOne: false
                 }
           }
           Functions: {
-            "admin_activity_counts":
+            "active_members":
+{ Args: { "p_limit"?: number,"p_user": string }; Returns: {
+              "accent": string,"avatar_url": string,"bio": string,"game_ids": (number)[],"id": string,"last_seen_at": string,"username": string,"xp": number
+            }[]
+                           },
+"admin_activity_counts":
 { Args: { "p_game": number,"p_since": string,"p_user": string }; Returns: {
               "events": number,"kind": string
             }[]
@@ -2465,12 +2470,12 @@ isOneToOne: false
                            },
 "first_steps_members":
 { Args: { "p_limit"?: number,"p_now"?: string }; Returns: {
-              "aim": string,"backlog": number,"favourites": number,"games": number,"playing": number,"rate_cover": string,"rate_id": number,"rate_title": string,"told": (string)[],"user_id": string,"wish_cover": string,"wish_date": string,"wish_id": number,"wish_title": string,"wishlist": number
+              "aim": string,"backlog": number,"favourites": number,"friends": number,"games": number,"lists": number,"look": boolean,"playing": number,"rate_cover": string,"rate_id": number,"rate_title": string,"review_cover": string,"review_id": number,"review_title": string,"told": (string)[],"user_id": string,"wish_cover": string,"wish_date": string,"wish_id": number,"wish_title": string,"wishlist": number
             }[]
                            },
 "follow_up_facts":
 { Args: { "p_game": number,"p_user": string }; Returns: {
-              "adult": boolean,"backlog": number,"favourite": boolean,"favourites": number,"finished": boolean,"friend": string,"last_offer": string,"rating": number,"reviewed": boolean
+              "adult": boolean,"backlog": number,"cover_url": string,"favourite": boolean,"favourites": number,"finished": boolean,"friend": string,"friend_id": string,"friend_review_id": number,"last_offer": string,"rating": number,"reviewed": boolean,"title": string
             }[]
                            },
 "game_acclaim":
@@ -2479,6 +2484,11 @@ isOneToOne: false
 "game_fans":
 { Args: { "p_game": number,"p_limit"?: number }; Returns: {
               "accent": string,"avatar_url": string,"bio": string,"id": string,"last_seen_at": string,"rating": number,"username": string
+            }[]
+                           },
+"game_news_on":
+{ Args: { "p_day": string }; Returns: {
+              "about": string,"cover_url": string,"finished": string,"game_id": number,"title": string,"user_id": string
             }[]
                            },
 "game_playrates_stats":

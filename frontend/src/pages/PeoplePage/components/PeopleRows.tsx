@@ -1,6 +1,12 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
-import type { NewMember, PersonLikeYou } from "@playrates/shared";
+import type {
+    ActiveMember,
+    FriendUser,
+    NewMember,
+    PersonLikeYou,
+    SharedGame,
+} from "@playrates/shared";
 import GameCover from "../../../components/game/GameCover";
 import ProfilePicture from "../../../components/ProfilePicture";
 import PresenceDot from "../../../components/ui/PresenceDot";
@@ -13,10 +19,16 @@ const LINK =
 
 const COVERS = 3;
 
+const ROWS = "grid gap-x-12 gap-y-5 sm:grid-cols-2 lg:grid-cols-3 lg:gap-y-7";
+
 const Row = ({
-    person: { user, agreement, shared, games },
+    user,
+    line,
+    games,
 }: {
-    person: PersonLikeYou;
+    user: FriendUser;
+    line: string;
+    games: SharedGame[];
 }) => (
     <Link
         to={`/user/${user.username}`}
@@ -37,9 +49,7 @@ const Row = ({
                 {user.username}
             </span>
             <span className="block truncate text-body-sm text-content-secondary">
-                {agreement === null
-                    ? formatCountOf(shared, "shared game")
-                    : `${agreement}% match`}
+                {line}
             </span>
         </span>
         <span className="flex shrink-0 gap-1.5">
@@ -73,10 +83,21 @@ export const PeopleRows = ({
     return (
         <section className="flex flex-col gap-5">
             <h2 className="font-display text-section text-content">{title}</h2>
-            <ul className="grid gap-x-12 gap-y-5 sm:grid-cols-2 lg:grid-cols-3 lg:gap-y-7">
+            <ul className={ROWS}>
                 {(open ? people : people.slice(0, few)).map((person) => (
                     <li key={person.user.id} className="min-w-0">
-                        <Row person={person} />
+                        <Row
+                            user={person.user}
+                            line={
+                                person.agreement === null
+                                    ? formatCountOf(
+                                          person.shared,
+                                          "shared game"
+                                      )
+                                    : `${person.agreement}% match`
+                            }
+                            games={person.games}
+                        />
                     </li>
                 ))}
             </ul>
@@ -90,6 +111,27 @@ export const PeopleRows = ({
         </section>
     );
 };
+
+/** The busiest members this month, for anybody who hasn't a match yet. */
+export const MostActive = ({ members }: { members: ActiveMember[] }) =>
+    members.length > 0 && (
+        <section className="flex flex-col gap-5">
+            <h2 className="font-display text-section text-content">
+                Most active
+            </h2>
+            <ul className={ROWS}>
+                {members.map(({ user, level, games }) => (
+                    <li key={user.id} className="min-w-0">
+                        <Row
+                            user={user}
+                            line={`Level ${level}`}
+                            games={games}
+                        />
+                    </li>
+                ))}
+            </ul>
+        </section>
+    );
 
 export const NewThisWeek = ({ members }: { members: NewMember[] }) =>
     members.length > 0 && (

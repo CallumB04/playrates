@@ -304,6 +304,40 @@ describe("the People page", () => {
     expect(JSON.stringify(body)).not.toContain("Game 1");
   });
 
+  const earned = (user_id: string, xp: number) => ({
+    id: xp,
+    user_id,
+    source: "game_logged",
+    key: `log:${xp}`,
+    xp,
+    data: {},
+    created_at: new Date().toISOString(),
+  });
+
+  it("shows someone nobody matches yet who does the most here", async () => {
+    const body = await page(
+      { ...seed(), gameLogs: [] },
+      { xpEvents: [earned(USER_B, 60), earned(USER_C, 400)] },
+    );
+    expect(body.people).toEqual([]);
+    expect(body.active.map((m: { user: { id: string } }) => m.user.id)).toEqual(
+      [USER_C, USER_B],
+    );
+    expect(body.active[0].level).toBeGreaterThan(body.active[1].level);
+  });
+
+  it("names nobody twice, and stops once somebody matches", async () => {
+    const xpEvents = [earned(USER_B, 60), earned(USER_C, 400)];
+    expect((await page(seed(), { xpEvents })).active).toBeUndefined();
+    const s = seed();
+    s.gameLogs = s.gameLogs.filter((l) => l.user_id !== USER_B);
+    const body = await page(s, { xpEvents });
+    expect(ids(body)).toEqual([USER_C]);
+    expect(body.active.map((m: { user: { id: string } }) => m.user.id)).toEqual(
+      [USER_B],
+    );
+  });
+
   it("needs signing in", async () => {
     const { app } = buildTestApp({ seed: seed() });
     expect((await request(app).get("/api/v1/me/friends/people")).status).toBe(

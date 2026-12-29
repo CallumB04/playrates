@@ -66,6 +66,11 @@ export interface PersonLikeYouRow extends FriendProfileRow {
   art_game_id: number | null;
 }
 
+export interface ActiveMemberRow extends FriendProfileRow {
+  xp: number;
+  game_ids: number[];
+}
+
 export interface GameFanRow extends FriendProfileRow {
   rating: number;
 }
@@ -80,6 +85,8 @@ export interface FriendsRepository {
   /** Best match first, then most in common. Only those the caller could
    *  see and ask: open, unblocked, not asked yet, taking requests. */
   peopleLikeYou(userId: string, limit: number): Promise<PersonLikeYouRow[]>;
+  /** Busiest this month first, under the same limits. */
+  activeMembers(userId: string, limit: number): Promise<ActiveMemberRow[]>;
   listForUser(userId: string): Promise<FriendshipWithUsers[]>;
   /** Recent logs from everyone the viewer is friends with. */
   activityFor(
@@ -125,6 +132,15 @@ export const createFriendsRepository = (db: Db): FriendsRepository => ({
     });
     if (error) throw error;
     return (data ?? []) as PersonLikeYouRow[];
+  },
+
+  async activeMembers(userId, limit) {
+    const { data, error } = await db.rpc("active_members", {
+      p_user: userId,
+      p_limit: limit,
+    });
+    if (error) throw error;
+    return (data ?? []) as ActiveMemberRow[];
   },
 
   async gameFans(gameId, limit) {

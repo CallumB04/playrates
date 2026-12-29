@@ -633,8 +633,12 @@ export interface FollowUpFactsRow {
   /** How many favourites they have. */
   favourites: number;
   adult: boolean;
+  title: string;
+  cover_url: string | null;
   /** A friend with a review of it they can read. */
   friend: string | null;
+  friend_id: string | null;
+  friend_review_id: number | null;
   /** Other games on their backlog, not counting any they're playing. */
   backlog: number;
   /** The kind of offer they had last, whatever game it was about. */
@@ -670,6 +674,24 @@ export interface FirstStepsRow {
   wish_title: string | null;
   wish_cover: string | null;
   wish_date: string | null;
+  friends: number;
+  lists: number;
+  /** Whether they've a picture or a background of their own. */
+  look: boolean;
+  /** The game they rated highest, 8 or more, and haven't reviewed. */
+  review_id: number | null;
+  review_title: string | null;
+  review_cover: string | null;
+}
+
+/** One row of game_news_on(). */
+export interface GameNewsRow {
+  user_id: string;
+  about: "wishlist" | "series";
+  game_id: number;
+  title: string;
+  cover_url: string | null;
+  finished: string | null;
 }
 
 export interface ContentReportRow {

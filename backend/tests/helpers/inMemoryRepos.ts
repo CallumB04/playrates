@@ -35,6 +35,7 @@ import type {
   ContentReportRow,
   FeedbackAskRow,
   FirstStepsRow,
+  GameNewsRow,
   FollowUpRow,
   LovedTooRow,
   FeedbackRow,
@@ -165,6 +166,7 @@ export interface SeedData {
   gaming25s?: Gaming25Row[];
   gaming25Picks?: Gaming25PickState[];
   gaming25Loves?: Gaming25Love[];
+  xpEvents?: XpEventState[];
   databaseBytes?: number;
   databaseSizes?: { day: string; bytes: number }[];
   events?: EventRow[];
@@ -245,7 +247,9 @@ export interface InMemoryState {
   patchNoteDrafts: PatchNoteDraft[];
   followUps: FollowUpRow[];
   /** The friend the database would say has reviewed any game asked about. */
-  friendWithReview: string | null;
+  friendWithReview: { id: string; username: string; reviewId: number } | null;
+  /** Who is waiting for a game out today. */
+  gameNews: GameNewsRow[];
   /** Who the database would say is on their second day, with company. */
   lovedTooReady: LovedTooRow[];
   /** Who the database would say has room for a nudge in their first two
@@ -389,6 +393,7 @@ export const createInMemoryRepos = (
     feedbackAsks: [],
     followUps: [],
     friendWithReview: null,
+    gameNews: [],
     lovedTooReady: [],
     firstSteps: [],
     wrappedShares: [...(seed.wrappedShares ?? [])],
@@ -419,7 +424,7 @@ export const createInMemoryRepos = (
     showcaseReveals: (seed.showcaseReveals ?? []).map((r) => ({ ...r })),
     showcaseHype: [...(seed.showcaseHype ?? [])],
     settings: new Map(Object.entries(seed.settings ?? {})),
-    xpEvents: [],
+    xpEvents: [...(seed.xpEvents ?? [])],
     tokenEvents: [],
     dailyChests: [],
     userBadges: [],
@@ -851,7 +856,11 @@ export const createInMemoryRepos = (
           favourites: favourites.length,
           adult: game.has_sexual_content,
           // The database's to work out; a test says who.
-          friend: state.friendWithReview,
+          title: game.title,
+          cover_url: game.cover_url,
+          friend: state.friendWithReview?.username ?? null,
+          friend_id: state.friendWithReview?.id ?? null,
+          friend_review_id: state.friendWithReview?.reviewId ?? null,
           backlog: new Set(
             state.gameLogs
               .filter(
@@ -883,6 +892,9 @@ export const createInMemoryRepos = (
           made_at: new Date().toISOString(),
         });
         return true;
+      },
+      async gameNews() {
+        return state.gameNews;
       },
       async claimLovedToo() {
         const due = state.lovedTooReady.filter(
@@ -2516,6 +2528,33 @@ export const createInMemoryRepos = (
               (b.agreement ?? -1) - (a.agreement ?? -1) || b.shared - a.shared,
           )
           .slice(0, limit);
+      },
+      /* As the SQL: who has earned the most, under the limits above. */
+      async activeMembers(userId, limit) {
+        const found = [];
+        for (const p of state.profiles) {
+          const between = (a: string, b: string) =>
+            (a === userId && b === p.id) || (a === p.id && b === userId);
+          const xp = state.xpEvents
+            .filter((e) => e.user_id === p.id)
+            .reduce((sum, e) => sum + e.xp, 0);
+          if (
+            xp === 0 ||
+            p.id === userId ||
+            p.profile_visibility !== "everyone" ||
+            (p.friend_requests_from ?? "everyone") !== "everyone" ||
+            state.friendships.some((f) => between(f.user_a_id, f.user_b_id)) ||
+            state.blocks.some((b) => between(b.blocker_id, b.blocked_id))
+          ) {
+            continue;
+          }
+          const game_ids = state.gameLogs
+            .filter((l) => l.user_id === p.id && l.status === "played")
+            .map((l) => l.game_id)
+            .slice(0, 3);
+          found.push({ ...p, xp, game_ids });
+        }
+        return found.sort((a, b) => b.xp - a.xp).slice(0, limit);
       },
       async gameFans(gameId, limit) {
         return state.gameLogs

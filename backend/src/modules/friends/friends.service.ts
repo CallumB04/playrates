@@ -1,6 +1,8 @@
 import {
   canSeeProfile,
+  levelFor,
   relationFor,
+  type ActiveMember,
   type BlockedUser,
   type FriendActivity,
   type FriendEdge,
@@ -71,6 +73,7 @@ const SHARED_PLAYERS_SHOWN = 6;
 const NEW_MEMBERS_SHOWN = 6;
 /** One across the top and four rows of three. */
 const PEOPLE_SHOWN = 13;
+const ACTIVE_SHOWN = 6;
 const WEEK_MS = 7 * 24 * 60 * 60 * 1000;
 
 export const createFriendsService = (
@@ -294,7 +297,44 @@ export const createFriendsService = (
           };
         }),
         newMembers,
+        ...(rows.some((r) => r.agreement !== null)
+          ? {}
+          : { active: await this.activeMembers(callerId, rows) }),
       };
+    },
+
+    /** Who does the most here, but for anyone the page names already. */
+    async activeMembers(
+      callerId: string,
+      named: { id: string }[],
+    ): Promise<ActiveMember[]> {
+      const known = new Set(named.map((r) => r.id));
+      const found = (
+        await repo.activeMembers(callerId, ACTIVE_SHOWN + known.size)
+      )
+        .filter((row) => !known.has(row.id))
+        .slice(0, ACTIVE_SHOWN);
+      const [rows, gameRows] = await Promise.all([
+        withPresence(found),
+        games.findByIds([...new Set(found.flatMap((r) => r.game_ids))]),
+      ]);
+      const byId = new Map(gameRows.map((g) => [g.id, g]));
+      return rows.map((row) => ({
+        user: toFriendUser(row),
+        level: levelFor(row.xp).level,
+        games: row.game_ids.flatMap((id) => {
+          const game = byId.get(id);
+          return game
+            ? [
+                {
+                  id,
+                  title: game.title,
+                  coverUrl: game.box_art_url ?? game.cover_url,
+                },
+              ]
+            : [];
+        }),
+      }));
     },
 
     /** Who joined this week, leaving out the caller, their friends, anyone
