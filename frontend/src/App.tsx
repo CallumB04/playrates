@@ -13,6 +13,7 @@ import WelcomeGate from "./components/onboarding/WelcomeGate";
 import FeedbackHost from "./components/feedback/FeedbackHost";
 import FollowUpHost from "./components/gamelog/FollowUpHost";
 import ProgressMoments from "./components/progress/ProgressMoments";
+import LazyInviteToast from "./components/notifications/LazyInviteToast";
 import LazyWrappedReadyToast from "./components/wrapped/LazyWrappedReadyToast";
 import ReferralCapture from "./components/progress/ReferralCapture";
 import AuthLinkResult from "./components/auth/AuthLinkResult";
@@ -43,6 +44,7 @@ const ListPage = lazy(() => import("./pages/ListPage/ListPage"));
 const Gaming25Page = lazy(() => import("./pages/Gaming25Page/Gaming25Page"));
 const WrappedPage = lazy(() => import("./pages/WrappedPage/WrappedRoute"));
 const LibraryPage = lazy(() => import("./pages/LibraryPage/LibraryPage"));
+const GenrePage = lazy(() => import("./pages/LibraryPage/GenrePage"));
 const GamePage = lazy(() => import("./pages/GamePage/GamePage"));
 const SettingsPage = lazy(() => import("./pages/SettingsPage"));
 const ResetPasswordPage = lazy(() => import("./pages/ResetPasswordPage"));
@@ -206,7 +208,7 @@ function App() {
                                         />
                                         <Route
                                             path="/games/genre/:slug"
-                                            element={<HubPage kind="genre" />}
+                                            element={<GenrePage />}
                                         />
                                         <Route
                                             path="/games/platform/:slug"
@@ -330,6 +332,7 @@ function App() {
             <ProgressMoments />
             <FollowUpHost />
             <LazyWrappedReadyToast />
+            <LazyInviteToast />
             <ReferralCapture />
             <AuthLinkResult />
             {/* Visits and Core Web Vitals, cookieless, from the site's own

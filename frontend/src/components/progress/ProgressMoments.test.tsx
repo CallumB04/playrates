@@ -89,17 +89,16 @@ describe("ProgressMoments", () => {
             ...overrides,
         });
 
-    it("says XP and a badge in one toast, and a new level in a popup at a pause", async () => {
+    it("says XP in a toast, leaves the badge to the bell, and a new level in a popup at a pause", async () => {
         vi.useFakeTimers({ shouldAdvanceTime: true });
         respond(levelledUp());
         mount();
 
-        // The badge's own XP goes with the badge, the rest beside it, and
-        // the tokens as the coin, said in words only to a screen reader.
-        const toast = await screen.findByText(/New badge: Collector, Bronze/);
-        expect(toast.closest("li")).toHaveTextContent(
-            "New badge: Collector, Bronze · +5 XP · +10 tokens"
-        );
+        // The badge's own XP goes unsaid with it. The tokens are the coin,
+        // said in words only to a screen reader.
+        const toast = await screen.findByText(/\+5 XP/);
+        expect(toast.closest("li")).toHaveTextContent(/\+10\s?tokens/);
+        expect(screen.queryByText(/Collector/)).toBeNull();
         expect(screen.getAllByRole("listitem")).toHaveLength(1);
         await waitFor(() =>
             expect(seen).toContainEqual({
@@ -225,7 +224,7 @@ describe("ProgressMoments", () => {
         );
         respond(levelledUp());
         const first = mount();
-        await screen.findByText(/New badge: Collector/);
+        await screen.findByText(/\+5 XP/);
         await pause();
         await userEvent.click(
             await screen.findByRole("button", { name: "Nice" })
@@ -237,7 +236,7 @@ describe("ProgressMoments", () => {
         await waitFor(() => expect(seen.length).toBeGreaterThan(1));
         await pause();
         expect(screen.queryByRole("dialog")).toBeNull();
-        expect(screen.queryByText(/New badge/)).toBeNull();
+        expect(screen.queryByText(/\+5 XP/)).toBeNull();
 
         // And it keeps sending until the save lands.
         refuse = false;
@@ -325,7 +324,7 @@ describe("ProgressMoments", () => {
         expect(screen.queryByText(/Rated a game/)).toBeNull();
     });
 
-    it("says no XP over the welcome, and holds a badge until it closes", async () => {
+    it("says no XP over the welcome", async () => {
         setWelcomeOpen(true);
         respond(
             progress({
@@ -346,41 +345,23 @@ describe("ProgressMoments", () => {
         );
 
         await waitFor(() =>
-            expect(seen).toContainEqual({ xpEventId: 4, badges: [] })
-        );
-        expect(screen.queryByText(/XP/)).toBeNull();
-        expect(screen.queryByText(/New badge/)).toBeNull();
-
-        act(() => setWelcomeOpen(false));
-        expect(
-            await screen.findByText("New badge: Collector, Bronze")
-        ).toBeInTheDocument();
-    });
-
-    it("holds a badge for an account the welcome is still owed to", async () => {
-        auth.user = buildProfile({
-            onboardedAt: null,
-            usernameChosenAt: "2026-11-12T00:00:00.000Z",
-        });
-        respond(
-            progress({
-                xp: 50,
-                level: levelFor(50),
-                unseen: {
-                    xp: [],
-                    badges: [{ badge: "collector", metal: 1, unlockedAt: "" }],
-                    tokens: 0,
-                },
+            expect(seen).toContainEqual({
+                xpEventId: 4,
+                badges: [{ badge: "collector", metal: 1 }],
             })
         );
-        mount();
+        act(() => setWelcomeOpen(false));
+        expect(screen.queryByText(/XP/)).toBeNull();
+    });
 
-        await waitFor(() => expect(screen.queryByText(/New badge/)).toBeNull());
-        await new Promise((resolve) => setTimeout(resolve, 50));
-        expect(screen.queryByText(/New badge/)).toBeNull();
-        expect(seen).not.toContainEqual(
-            expect.objectContaining({
-                badges: [{ badge: "collector", metal: 1 }],
+    it("reads the bell again when there's a badge to find in it", async () => {
+        const queryClient = new QueryClient();
+        const invalidate = vi.spyOn(queryClient, "invalidateQueries");
+        respond(levelledUp());
+        renderWithProviders(<ProgressMoments />, { queryClient });
+        await waitFor(() =>
+            expect(invalidate).toHaveBeenCalledWith({
+                queryKey: ["notifications"],
             })
         );
     });

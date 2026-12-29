@@ -1,9 +1,9 @@
 import type { ReactNode } from "react";
 import { Link } from "react-router-dom";
 import type { FriendUser } from "@playrates/shared";
-import ProfilePicture from "../../../components/ProfilePicture";
-import PresenceDot from "../../../components/ui/PresenceDot";
-import { cn } from "../../../lib/cn";
+import ProfilePicture from "../ProfilePicture";
+import PresenceDot from "../ui/PresenceDot";
+import { cn } from "../../lib/cn";
 
 /** A friend, or someone who may become one, in their own words. Only being
  *  online is worth saying: beside the name, so every row is the same
@@ -12,6 +12,7 @@ const FriendRow = ({
     friend,
     actions,
     stacked = false,
+    dense = false,
 }: {
     friend: FriendUser;
     /** Buttons at the row's end, outside its link. */
@@ -19,15 +20,20 @@ const FriendRow = ({
     /** Under the name on a phone, for more than one: beside it they left
      *  it no room. */
     stacked?: boolean;
+    /** One short line each, for a list that can run to fifty. */
+    dense?: boolean;
 }) => {
     const link = (
         <Link
             to={`/user/${friend.username}`}
-            className="flex h-full min-w-0 flex-1 items-center gap-3.5 rounded-md p-2.5 lift hover:bg-surface-hover focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand"
+            className={cn(
+                "flex h-full min-w-0 flex-1 items-center rounded-md lift hover:bg-surface-hover focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand",
+                dense ? "gap-3 px-2.5 py-1.5" : "gap-3.5 p-2.5"
+            )}
         >
             <span className="relative shrink-0">
                 <ProfilePicture
-                    variant="review"
+                    variant={dense ? "friendRow" : "review"}
                     username={friend.username}
                     file={friend.avatarUrl ?? ""}
                     accent={friend.accent}
@@ -47,7 +53,12 @@ const FriendRow = ({
                     )}
                 </span>
                 {friend.bio && (
-                    <span className="line-clamp-1 text-body-sm text-content-secondary">
+                    <span
+                        className={cn(
+                            "line-clamp-1 text-body-sm text-content-secondary",
+                            dense && "max-sm:hidden"
+                        )}
+                    >
                         {friend.bio}
                     </span>
                 )}

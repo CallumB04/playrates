@@ -8,7 +8,7 @@ import EmptyPlate from "../../../components/ui/EmptyPlate";
 import { InviteButton } from "../../../components/progress/Invite";
 import ListEmpty from "../components/ListEmpty";
 import { useSuggestedPeople } from "../../../hooks/queries/useSuggestions";
-import FriendRow from "../components/FriendRow";
+import FriendRow from "../../../components/friends/FriendRow";
 import Section from "../components/Section";
 import FriendRequests from "../components/FriendRequests";
 

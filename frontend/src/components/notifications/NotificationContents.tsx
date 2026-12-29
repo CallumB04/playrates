@@ -1,6 +1,24 @@
 import { useContext, useRef, useState, type ReactNode } from "react";
 import { Link } from "react-router-dom";
-import { Gamepad2, Gift, UserPlus } from "lucide-react";
+import {
+    Bookmark,
+    ChevronRight,
+    Dices,
+    Gamepad2,
+    Gift,
+    Heart,
+    ListChecks,
+    ListOrdered,
+    Medal,
+    MessageSquare,
+    Search,
+    Sparkles,
+    Star,
+    UserCheck,
+    UserPlus,
+    Users,
+    type LucideIcon,
+} from "lucide-react";
 import type {
     AnnouncementNotification,
     AppNotification,
@@ -24,13 +42,16 @@ import type {
     WelcomeNotification,
     WrappedReadyNotification,
     FirstStepsNotification,
-    FriendReviewNotification,
     GameOutNotification,
-    LovedTooNotification,
+    BadgeEarnedNotification,
 } from "@playrates/shared";
-import { lovedTooLine, lovedTooPath, wrappedPath } from "@playrates/shared";
-import Button from "../ui/Button";
-import { buttonClass } from "../ui/buttonClass";
+import {
+    badgeDef,
+    badgeText,
+    wrappedPath,
+    type FirstStep,
+    type Metal,
+} from "@playrates/shared";
 import {
     BRAND_NAME,
     BRAND_PITCH,
@@ -39,16 +60,16 @@ import {
 import ProfilePicture from "../ProfilePicture";
 import { useAuth } from "../../contexts/AuthContext";
 import { giftPath, itemName } from "../shop/shopItems";
+import BadgeMedal from "../progress/BadgeMedal";
 import { TokenCoin } from "../progress/TokenAmount";
 import { openFeedback } from "../../lib/feedbackBox";
 import { questPath } from "../../lib/questPath";
-import { useFriendRelation } from "../../hooks/queries/useFriends";
 import { usePatchNotification } from "../../hooks/queries/useNotificationActions";
 import { LogFlowContext } from "../gamelog/useLogFlow";
 import GameCover from "../game/GameCover";
 import { HiddenCover } from "../game/HiddenGame";
 import { threadPath } from "../community/paths";
-import { gaming25Path } from "../../lib/profilePaths";
+import { gaming25Path, profilePath } from "../../lib/profilePaths";
 import {
     formatCount,
     formatCountOf,
@@ -57,7 +78,8 @@ import {
 } from "../../lib/format";
 import { friendRequestState } from "./friendRequestState";
 import { firstStepCopy } from "./firstSteps";
-import IconMark from "./IconMark";
+import IconMark, { MarkedFace } from "./IconMark";
+import type { NotificationTone } from "./notificationTones";
 import AnnouncementBody from "./AnnouncementBody";
 import ShowMoreToggle from "../ui/ShowMoreToggle";
 import { useClamped } from "../../hooks/useClamped";
@@ -65,6 +87,7 @@ import { cn } from "../../lib/cn";
 import { announcementLook } from "./announcementTones";
 import type { ContentProps } from "./registry";
 import {
+    badgeName,
     FEEDBACK_ASK,
     GAMING_25_NUDGE,
     replyPhrase,
@@ -74,6 +97,36 @@ import {
 
 const TITLE = "text-body-sm font-medium text-content";
 const BODY = "mt-0.5 text-body-sm text-content-secondary";
+/** What to do about it, as words: a real button is only for an answer. */
+const NEXT =
+    "relative mt-1 inline-flex cursor-pointer items-center gap-0.5 rounded-xs text-body-sm font-semibold text-brand-text before:absolute before:-inset-x-1 before:-inset-y-2 before:content-[''] hover:underline focus-visible:outline-2 focus-visible:outline-brand";
+
+const Next = ({
+    to,
+    onClick,
+    children,
+}: {
+    /** None for something that opens over the page. */
+    to?: string | null;
+    onClick: () => void;
+    children: string;
+}) => {
+    const words = (
+        <>
+            {children}
+            <ChevronRight size={15} aria-hidden />
+        </>
+    );
+    return to ? (
+        <Link to={to} onClick={onClick} className={NEXT}>
+            {words}
+        </Link>
+    ) : (
+        <button type="button" onClick={onClick} className={NEXT}>
+            {words}
+        </button>
+    );
+};
 
 /** The row's link, or none for one about an adult game the reader hasn't
  *  chosen to see: the page it would open is missing to them. */
@@ -140,49 +193,27 @@ export const WelcomeContent = ({
     </>
 );
 
+/** What became of a request, once it's answered. One still waiting is a card
+ *  of its own: see FriendRequestCard. */
 export const FriendRequestContent = ({
     notification,
     onNavigate,
 }: ContentProps<FriendRequestNotification>) => {
-    const { actor, relation } = notification;
-    const { accept, remove, isPending } = useFriendRelation(actor.id);
-    const state = friendRequestState(relation);
-
+    const state = friendRequestState(notification.relation);
     return (
         <>
             <p className={TITLE}>
-                <ActorLink actor={actor} onNavigate={onNavigate} />{" "}
+                <ActorLink actor={notification.actor} onNavigate={onNavigate} />{" "}
                 <span className="font-normal text-content-secondary">
                     sent you a friend request
                 </span>
             </p>
-
-            {state.actionable ? (
-                <div className="mt-2 flex gap-2">
-                    <Button
-                        onClick={() => accept.mutate()}
-                        disabled={isPending}
-                        aria-label={`Accept ${actor.username}’s request`}
-                    >
-                        Accept
-                    </Button>
-                    <Button
-                        variant="ghost"
-                        onClick={() => remove.mutate()}
-                        disabled={isPending}
-                        aria-label={`Decline ${actor.username}’s request`}
-                    >
-                        Decline
-                    </Button>
-                </div>
-            ) : (
-                <p className={BODY}>{state.note}</p>
-            )}
+            {!state.actionable && <p className={BODY}>{state.note}</p>}
         </>
     );
 };
 
-const ActorLink = ({
+export const ActorLink = ({
     actor,
     onNavigate,
 }: {
@@ -225,16 +256,35 @@ export const ActorFace = ({
     />
 );
 
+/** Corner marks say what someone's face is there for. */
+export const AcceptedFace = (props: {
+    notification: FriendAcceptedNotification;
+}) => (
+    <MarkedFace icon={UserCheck} tone="green">
+        <ActorFace {...props} />
+    </MarkedFace>
+);
+
+export const ReplyFace = (props: {
+    notification: CommunityReplyNotification;
+}) => (
+    <MarkedFace icon={MessageSquare} tone="blue">
+        <ActorFace {...props} />
+    </MarkedFace>
+);
+
 /** The sender's face, or the gift itself once their account is gone. */
 export const GiftFace = ({
-    notification,
+    notification: { actor },
 }: {
     notification: GiftReceivedNotification;
 }) =>
-    notification.actor ? (
-        <ActorFace notification={{ actor: notification.actor }} />
+    actor ? (
+        <MarkedFace icon={Gift} tone="purple">
+            <ActorFace notification={{ actor }} />
+        </MarkedFace>
     ) : (
-        <IconMark icon={Gift} tone="brand" />
+        <IconMark icon={Gift} tone="purple" />
     );
 
 /** Opening a community notification is reading it. */
@@ -552,14 +602,16 @@ const Reward = ({ xp, tokens }: { xp: number; tokens: number }) => (
 );
 
 export const ReferralFace = ({
-    notification,
+    notification: { actor },
 }: {
-    notification: ReferralActiveNotification;
+    notification: ReferralActiveNotification | ReferralJoinedNotification;
 }) =>
-    notification.actor ? (
-        <ActorFace notification={{ actor: notification.actor }} />
+    actor ? (
+        <MarkedFace icon={UserPlus} tone="green">
+            <ActorFace notification={{ actor }} />
+        </MarkedFace>
     ) : (
-        <IconMark icon={UserPlus} tone="brand" />
+        <IconMark icon={UserPlus} tone="green" />
     );
 
 export const ReferralActiveContent = ({
@@ -679,13 +731,9 @@ export const Gaming25NudgeContent = ({
                 You’ve played {formatCountOf(notification.games, "game")} since
                 you last changed it.
             </p>
-            <Link
-                to={user ? gaming25Path(user.username) : "/"}
-                onClick={open}
-                className={buttonClass("primary", "mt-2")}
-            >
+            <Next to={user ? gaming25Path(user.username) : "/"} onClick={open}>
                 Open your Gaming 25
-            </Link>
+            </Next>
         </>
     );
 };
@@ -701,58 +749,17 @@ export const FeedbackAskContent = ({
             <p className={BODY}>
                 We’d love to know what you think, good or bad.
             </p>
-            <Button
-                className="mt-2"
+            <Next
                 onClick={() => {
                     open();
                     openFeedback();
                 }}
             >
                 Send feedback
-            </Button>
+            </Next>
         </>
     );
 };
-
-export const LovedTooContent = ({
-    notification,
-    onNavigate,
-}: ContentProps<LovedTooNotification>) => {
-    const open = useOpen(notification, onNavigate);
-    return (
-        <>
-            <p className={cn(TITLE, "text-balance")}>
-                {lovedTooLine(notification.people, notification.gameTitle)}
-            </p>
-            <Link
-                to={lovedTooPath(notification.gameId)}
-                onClick={open}
-                className={buttonClass("primary", "mt-2")}
-            >
-                See who
-            </Link>
-        </>
-    );
-};
-
-export const FriendReviewContent = ({
-    notification,
-    onNavigate,
-}: ContentProps<FriendReviewNotification>) => (
-    <RowLink
-        to={`/game/${notification.gameId}#review-${notification.reviewId}`}
-        onClick={useOpen(notification, onNavigate)}
-    >
-        <p className={TITLE}>
-            {notification.actor.username}{" "}
-            <span className="font-normal text-content-secondary">
-                has reviewed
-            </span>{" "}
-            {notification.gameTitle}{" "}
-            <span className="font-normal text-content-secondary">too</span>
-        </p>
-    </RowLink>
-);
 
 export const GameOutContent = ({
     notification,
@@ -776,6 +783,24 @@ export const GameOutContent = ({
     </RowLink>
 );
 
+const STEP_MARKS: Record<
+    FirstStep["about"],
+    { icon: LucideIcon; tone: NotificationTone }
+> = {
+    rate: { icon: Star, tone: "gold" },
+    log: { icon: Gamepad2, tone: "orange" },
+    backlog: { icon: Bookmark, tone: "teal" },
+    spin: { icon: Dices, tone: "teal" },
+    find: { icon: Search, tone: "blue" },
+    wishlist: { icon: Heart, tone: "pink" },
+    review: { icon: MessageSquare, tone: "blue" },
+    favourites: { icon: Heart, tone: "red" },
+    friends: { icon: Users, tone: "green" },
+    look: { icon: Sparkles, tone: "purple" },
+    lists: { icon: ListOrdered, tone: "blue" },
+    tasks: { icon: ListChecks, tone: "gold" },
+};
+
 /** The game's cover, for one about a game. */
 export const FirstStepsLeading = ({
     notification: { step },
@@ -785,7 +810,7 @@ export const FirstStepsLeading = ({
     "gameId" in step ? (
         <CoverLeading notification={step} />
     ) : (
-        <IconMark icon={Gamepad2} tone="brand" />
+        <IconMark {...STEP_MARKS[step.about]} />
     );
 
 export const FirstStepsContent = ({
@@ -800,27 +825,66 @@ export const FirstStepsContent = ({
         <>
             <p className={cn(TITLE, "text-balance")}>{title}</p>
             {body && <p className={BODY}>{body}</p>}
-            {to ? (
-                <Link
-                    to={to}
-                    onClick={open}
-                    className={buttonClass("primary", "mt-2")}
-                >
-                    {label}
-                </Link>
-            ) : (
-                <Button
-                    onClick={() => {
-                        open();
-                        if (step.about === "review") flow?.review(step.gameId);
-                        else if ("gameId" in step) flow?.open(step.gameId);
-                    }}
-                    className="mt-2"
-                >
-                    {label}
-                </Button>
-            )}
+            <Next
+                to={to}
+                onClick={() => {
+                    open();
+                    if (to) return;
+                    if (step.about === "review") flow?.review(step.gameId);
+                    else if ("gameId" in step) flow?.open(step.gameId);
+                }}
+            >
+                {label}
+            </Next>
         </>
+    );
+};
+
+/** The medal itself. */
+export const BadgeLeading = ({
+    notification,
+}: {
+    notification: BadgeEarnedNotification;
+}) => {
+    const badge = badgeDef(notification.badge);
+    return badge ? (
+        <BadgeMedal
+            badge={badge}
+            metal={notification.metal as Metal}
+            className="size-10!"
+        />
+    ) : (
+        <IconMark icon={Medal} tone="gold" />
+    );
+};
+
+export const BadgeEarnedContent = ({
+    notification,
+    onNavigate,
+}: ContentProps<BadgeEarnedNotification>) => {
+    const open = useOpen(notification, onNavigate);
+    const { user } = useAuth();
+    const badge = badgeDef(notification.badge);
+    return (
+        <Link
+            to={user ? profilePath(user.username, "badges") : "/"}
+            onClick={open}
+            className="group block"
+        >
+            <p className={TITLE}>
+                <span className="font-normal text-content-secondary">
+                    New badge:
+                </span>{" "}
+                <span className="group-hover:underline">
+                    {badgeName(notification)}
+                </span>
+            </p>
+            {badge && (
+                <p className={BODY}>
+                    {badgeText(badge, notification.metal as Metal)}
+                </p>
+            )}
+        </Link>
     );
 };
 

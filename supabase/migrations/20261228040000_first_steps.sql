@@ -108,7 +108,7 @@ as $$
         select 1 from public.notifications n
         where n.user_id = d.id
           and (n.kind = 'first_steps' and n.created_at >= d.since
-               or n.kind in ('first_steps', 'loved_too', 'feedback_ask', 'game_out',
+               or n.kind in ('first_steps', 'feedback_ask', 'game_out',
                              'gaming_25_nudge', 'streak_at_risk', 'tasks_ending')
                   and n.created_at > p_now - interval '20 hours')
     )

@@ -7,7 +7,11 @@ import {
     useMarkNotificationsSeen,
 } from "../../hooks/queries/useNotificationActions";
 import { useNotifications } from "../../hooks/queries/useNotifications";
-import { awaitingAnswer } from "@playrates/shared";
+import {
+    awaitingAnswer,
+    type FriendRequestNotification,
+} from "@playrates/shared";
+import { FriendRequestCard, FriendRequestsCard } from "./FriendRequestCard";
 import NotificationItem from "./NotificationItem";
 import { feedSections } from "./notificationSections";
 
@@ -32,6 +36,24 @@ const HeaderAction = ({
     </button>
 );
 
+/** One request looks like one; any more are a single card with the count. */
+const Requests = ({
+    items,
+    count,
+    onNavigate,
+    onOpen,
+}: {
+    items: FriendRequestNotification[];
+    count: number;
+    onNavigate: () => void;
+    onOpen: () => void;
+}) =>
+    Math.max(items.length, count) > 1 ? (
+        <FriendRequestsCard items={items} count={count} onOpen={onOpen} />
+    ) : (
+        <FriendRequestCard notification={items[0]!} onNavigate={onNavigate} />
+    );
+
 /**
  * The list itself, shared by the desktop popover and the mobile sheet: what
  * waits on an answer, what's new since the bell was last opened, then the
@@ -41,10 +63,13 @@ const HeaderAction = ({
  */
 const NotificationPanel = ({
     onNavigate,
+    onRequests,
     titleId,
 }: {
     /** Closes whichever shell is around it, when a row links away. */
     onNavigate: () => void;
+    /** Opens the list of friend requests, over the page rather than the bell. */
+    onRequests: () => void;
     titleId: string;
 }) => {
     const { data, isLoading, isError, refetch } = useNotifications(false);
@@ -119,9 +144,7 @@ const NotificationPanel = ({
 
     return (
         <>
-            {/* pr-11 clears the sheet's close control below `sm`; the popover
-                renders no close button, so it reclaims the space. */}
-            <div className="flex items-center justify-between gap-3 pr-11 sm:pr-0">
+            <div className="flex items-center justify-between gap-3">
                 <h2
                     id={titleId}
                     className="font-display text-lg font-semibold text-content"
@@ -185,15 +208,28 @@ const NotificationPanel = ({
                                 {section.label}
                             </h3>
                             <ul className="flex flex-col gap-0.5">
-                                {section.entries.map((entry) => (
-                                    <NotificationItem
-                                        key={entry.key}
-                                        notification={entry.items[0]!}
-                                        group={entry.items}
+                                {section.id === "needs" ? (
+                                    <Requests
+                                        items={
+                                            section.entries.flatMap(
+                                                (e) => e.items
+                                            ) as FriendRequestNotification[]
+                                        }
+                                        count={data?.awaitingAnswer ?? 0}
                                         onNavigate={onNavigate}
-                                        onReadChange={onReadChange}
+                                        onOpen={onRequests}
                                     />
-                                ))}
+                                ) : (
+                                    section.entries.map((entry) => (
+                                        <NotificationItem
+                                            key={entry.key}
+                                            notification={entry.items[0]!}
+                                            group={entry.items}
+                                            onNavigate={onNavigate}
+                                            onReadChange={onReadChange}
+                                        />
+                                    ))
+                                )}
                             </ul>
                         </section>
                     ))

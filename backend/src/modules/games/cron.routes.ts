@@ -20,7 +20,7 @@ interface Deps {
   repo: GamesRepository;
   progress: Pick<ProgressService, "nudge">;
   feedback: Pick<FeedbackService, "ask">;
-  followUps: Pick<FollowUpsService, "sayLovedToo" | "sayGameOut">;
+  followUps: Pick<FollowUpsService, "sayGameOut">;
   onboarding: Pick<OnboardingService, "refreshGames">;
   firstSteps: FirstSteps;
   emails: Pick<EmailService, "sendWishlistReleases" | "reconcileAudience">;
@@ -143,20 +143,18 @@ export const createCronRouter = ({
 
   // Streaks about to go and tasks about to end, in the bell once a day,
   // the one time a member is asked what they think, a game out today, and
-  // what follows someone through their first four weeks. That last, as it leaves alone anyone who
-  // has had one of the others today.
+  // what follows someone through their first four weeks. That goes last, as
+  // it leaves alone anyone who has had one of the others today.
   router.get("/nudges", async (req, res) => {
     const { part, finish } = jobOf(req, res, "nudges");
     const nudged = await part("Streak and task reminders", progress.nudge());
     const asked = await part("Asking for feedback", feedback.ask());
     const out = await part("Games out today", followUps.sayGameOut());
-    const loved = await part("Who else loves it", followUps.sayLovedToo());
     const steps = await part("First four weeks", firstSteps.nudge());
     await finish({
       ...nudged,
       ...asked,
       ...out,
-      ...loved,
       ...steps,
     });
   });

@@ -2402,11 +2402,6 @@ isOneToOne: false
 "catalogue_storage":
 { Args: Record<PropertyKey, never>; Returns: number
                            },
-"claim_loved_too":
-{ Args: { "p_limit"?: number,"p_now"?: string }; Returns: {
-              "cover_url": string,"game_id": number,"people": number,"title": string,"user_id": string
-            }[]
-                           },
 "community_latest_replies":
 { Args: { "p_limit": number,"p_show_sexual": boolean }; Returns: {
               "author_accent": string,"author_avatar_url": string,"author_first_name": string,"author_id": string,"author_username": string,"body": Json,"created_at": string,"id": number,"thread_id": number,"thread_title": string
@@ -2475,7 +2470,7 @@ isOneToOne: false
                            },
 "follow_up_facts":
 { Args: { "p_game": number,"p_user": string }; Returns: {
-              "adult": boolean,"backlog": number,"cover_url": string,"favourite": boolean,"favourites": number,"finished": boolean,"friend": string,"friend_id": string,"friend_review_id": number,"last_offer": string,"rating": number,"reviewed": boolean,"title": string
+              "adult": boolean,"backlog": number,"done": boolean,"favourite": boolean,"favourites": number,"friend": string,"friend_review_id": number,"last_offer": string,"playing": number,"rating": number,"reviewed": boolean
             }[]
                            },
 "game_acclaim":

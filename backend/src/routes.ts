@@ -218,11 +218,7 @@ export const buildRoutes = ({
     ...baseRepos,
     notifications: withBlocks(
       withPush(
-        withEmails(
-          baseRepos.notifications,
-          emails.afterRaise,
-          emails.afterRaiseOnce,
-        ),
+        withEmails(baseRepos.notifications, emails.afterRaise),
         push.afterRaise,
       ),
       baseRepos.blocks,

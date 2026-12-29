@@ -507,51 +507,6 @@ export const createEmailService = ({
       return { sent };
     },
 
-    /** The reminders the nudge job just put in the bell, to those who
-     *  asked for them by email. Each goes once per member and period, so
-     *  the daily run can pass them all again. */
-    async sendReminders(
-      drafts: NotificationDraft[],
-    ): Promise<{ sent: number }> {
-      const wanted = drafts.filter(
-        (d) => EMAIL_CATEGORY_OF[d.kind] === "reminders",
-      );
-      if (wanted.length === 0) return { sent: 0 };
-      const members = new Map(
-        (await repo.memberEmails([...new Set(wanted.map((d) => d.userId))]))
-          .filter((m) =>
-            emailAllowed(resolveEmailPrefs(m.email_prefs), "reminders"),
-          )
-          .map((m) => [m.id, m]),
-      );
-
-      let sent = 0;
-      for (const kind of ["streak_at_risk"] as const) {
-        const items: Queued[] = [];
-        for (const draft of wanted) {
-          const member = members.get(draft.userId);
-          if (draft.kind !== kind || !member) continue;
-          const target = addressed(member.id, "reminders");
-          if (!target) return { sent };
-          const email = eventEmail(
-            kind,
-            draft.data ?? {},
-            { username: member.username, avatar_url: null },
-            null,
-            target.links,
-          );
-          if (!email) continue;
-          items.push({
-            userId: member.id,
-            ref: draft.dedupeKey ?? kind,
-            message: message(member.email, email, target.headers),
-          });
-        }
-        sent += await sendOnce(kind, items);
-      }
-      return { sent };
-    },
-
     syncContact,
 
     async removeContact(email: string): Promise<void> {
@@ -823,10 +778,6 @@ export const createEmailService = ({
     afterRaise(draft: NotificationDraft): void {
       if (!EMAIL_CATEGORY_OF[draft.kind]) return;
       later(draft.kind, () => service.sendEvent(draft));
-    },
-
-    afterRaiseOnce(drafts: NotificationDraft[]): void {
-      later("reminders", () => service.sendReminders(drafts));
     },
 
     afterOnboarding(userId: string): void {

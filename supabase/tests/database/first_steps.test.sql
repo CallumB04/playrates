@@ -52,9 +52,9 @@ select pg_temp.joined('8 days 2 hours');
 select is((select told from first_steps_members(now(), 100000)
            where user_id = 'fc000001-0000-4000-8000-000000000001'),
     array['rate'], 'and the next knows what the last was about');
-select pg_temp.told('loved_too', '3 hours');
+select pg_temp.told('feedback_ask', '3 hours');
 select is_empty('select pg_temp.due()', 'never two nudges in a day');
-update notifications set created_at = now() - interval '22 hours' where kind = 'loved_too';
+update notifications set created_at = now() - interval '22 hours' where kind = 'feedback_ask';
 select isnt_empty('select pg_temp.due()', 'but yesterday''s is no bar');
 
 insert into games (slug, title, release_date, release_precision, has_sexual_content) values

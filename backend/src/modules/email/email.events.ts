@@ -10,13 +10,10 @@ import {
   friendRequestEmail,
   giftEmail,
   inviteActiveEmail,
-  inviteJoinedEmail,
   replyEmail,
   friendAcceptedEmail,
   milestoneEmail,
   type MilestoneSubject,
-  endDay,
-  streakEmail,
   type EmailLinks,
   type ReleasedGame,
   type RenderedEmail,
@@ -95,15 +92,6 @@ export const eventEmail = (
       );
     }
 
-    case "referral_joined": {
-      const username = str(data.username) ?? actor?.username;
-      if (!username) return null;
-      return inviteJoinedEmail(
-        { username, xp: REFERRAL.inviterXp, tokens: REFERRAL.inviterTokens },
-        links,
-      );
-    }
-
     case "referral_active": {
       const username = str(data.username) ?? actor?.username;
       if (!username) return null;
@@ -133,20 +121,6 @@ export const eventEmail = (
       const subject = milestoneSubject(kind, data, recipient.username);
       if (milestone === null || !subject) return null;
       return milestoneEmail({ milestone, subject }, links);
-    }
-
-    case "streak_at_risk": {
-      const weeks = num(data.weeks);
-      const endsAt = str(data.endsAt);
-      if (weeks === null || !endsAt) return null;
-      return streakEmail(
-        {
-          weeks,
-          shield: data.shield === true,
-          day: endDay(endsAt, str(data.zone)),
-        },
-        links,
-      );
     }
 
     default:

@@ -2,31 +2,6 @@ import { describe, expect, it } from "vitest";
 import { pushMessage } from "../../src/modules/push/push.messages.js";
 
 describe("pushMessage", () => {
-  it("says how many people here love a game, and opens at them", () => {
-    expect(
-      pushMessage(
-        "loved_too",
-        { gameId: 7, gameTitle: "Celeste", people: 3 },
-        null,
-        "me",
-      ),
-    ).toEqual({
-      title: "Three people here love Celeste too",
-      body: "See who they are.",
-      url: "/game/7#fans",
-      tag: "loved_too",
-    });
-    expect(
-      pushMessage(
-        "loved_too",
-        { gameId: 7, gameTitle: "Celeste", people: 24 },
-        null,
-        "me",
-      )?.title,
-    ).toBe("24 people here love Celeste too");
-    expect(pushMessage("loved_too", { gameId: 7 }, null, "me")).toBeNull();
-  });
-
   it("opens a reply at the message", () => {
     expect(
       pushMessage(

@@ -619,7 +619,7 @@ export interface FeedbackAskRow {
 /** One row of follow_ups. */
 export interface FollowUpRow {
   user_id: string;
-  kind: "favourite" | "review" | "friend" | "next" | "loved_too";
+  kind: "favourite" | "review" | "friend" | "next";
   game_id: number;
   made_at: string;
 }
@@ -627,31 +627,22 @@ export interface FollowUpRow {
 /** One row of follow_up_facts(). */
 export interface FollowUpFactsRow {
   rating: number | null;
-  finished: boolean;
+  /** Finished, mastered, shelved or retired. */
+  done: boolean;
   reviewed: boolean;
   favourite: boolean;
   /** How many favourites they have. */
   favourites: number;
   adult: boolean;
-  title: string;
-  cover_url: string | null;
   /** A friend with a review of it they can read. */
   friend: string | null;
-  friend_id: string | null;
   friend_review_id: number | null;
   /** Other games on their backlog, not counting any they're playing. */
   backlog: number;
+  /** Other games they're playing. */
+  playing: number;
   /** The kind of offer they had last, whatever game it was about. */
   last_offer: string | null;
-}
-
-/** One row of claim_loved_too(). */
-export interface LovedTooRow {
-  user_id: string;
-  game_id: number;
-  title: string;
-  cover_url: string | null;
-  people: number;
 }
 
 /** One row of first_steps_members(). */

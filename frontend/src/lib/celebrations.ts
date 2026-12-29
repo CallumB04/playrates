@@ -24,7 +24,7 @@ export const setQuietCelebrations = (quiet: boolean): void => {
 };
 
 /** Quieter: a new level is a toast rather than a popup, and XP goes
- *  unsaid unless a badge came with it. */
+ *  unsaid. */
 export const useQuietCelebrations = (): boolean =>
     useSyncExternalStore(
         (listener) => {

@@ -22,19 +22,19 @@ export const ANNOUNCEMENT_PRESENTATION: Record<
         label: "Update",
         hint: "Something new on PlayRates",
         icon: Megaphone,
-        tone: "brand",
+        tone: "purple",
     },
     info: {
         label: "Info",
         hint: "Worth knowing, nothing to do",
         icon: Info,
-        tone: "info",
+        tone: "blue",
     },
     warning: {
         label: "Heads up",
         hint: "Downtime, a change that needs action",
         icon: TriangleAlert,
-        tone: "warning",
+        tone: "amber",
     },
     celebration: {
         label: "Celebration",
@@ -46,7 +46,7 @@ export const ANNOUNCEMENT_PRESENTATION: Record<
         label: "Event",
         hint: "Something on, or about to be",
         icon: CalendarDays,
-        tone: "accent",
+        tone: "orange",
     },
 };
 

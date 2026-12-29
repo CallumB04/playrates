@@ -1,11 +1,19 @@
 import { Link } from "react-router-dom";
-import type {
-    AppNotification,
-    CommunityReplyNotification,
-    FriendAcceptedNotification,
-    FriendUser,
+import {
+    badgeDef,
+    type AppNotification,
+    type BadgeEarnedNotification,
+    type CommunityReplyNotification,
+    type FriendAcceptedNotification,
+    type FriendUser,
+    type Metal,
 } from "@playrates/shared";
+import BadgeMedal from "../progress/BadgeMedal";
 import ProfilePicture from "../ProfilePicture";
+import { useAuth } from "../../contexts/AuthContext";
+import { cn } from "../../lib/cn";
+import { formatCount } from "../../lib/format";
+import { profilePath } from "../../lib/profilePaths";
 import { usePatchNotification } from "../../hooks/queries/useNotificationActions";
 import { threadPath } from "../community/paths";
 import { namesOf } from "./notificationSections";
@@ -37,6 +45,32 @@ export const FacePair = ({ actors }: { actors: FriendUser[] }) => (
                 />
             </span>
         ))}
+    </span>
+);
+
+/** The day's best two medals, overlapping the same way. */
+export const MedalPair = ({ items }: { items: BadgeEarnedNotification[] }) => (
+    <span className="relative flex size-10 shrink-0">
+        {[...items]
+            .sort((a, b) => b.metal - a.metal)
+            .flatMap((n) => {
+                const badge = badgeDef(n.badge);
+                return badge ? [{ badge, metal: n.metal as Metal }] : [];
+            })
+            .slice(0, 2)
+            .map(({ badge, metal }, i) => (
+                <BadgeMedal
+                    key={`${badge.key}:${metal}`}
+                    badge={badge}
+                    metal={metal}
+                    size="xs"
+                    className={
+                        i === 0
+                            ? "absolute! top-0 left-0 z-10 size-7"
+                            : "absolute! right-0 bottom-0 size-7"
+                    }
+                />
+            ))}
     </span>
 );
 
@@ -103,5 +137,32 @@ export const ReplyGroupContent = ({
                 <p className={`${BODY} line-clamp-2`}>“{latest.excerpt}”</p>
             )}
         </RowLink>
+    );
+};
+
+export const BadgeGroupContent = ({
+    items,
+    onNavigate,
+}: {
+    items: BadgeEarnedNotification[];
+    onNavigate: () => void;
+}) => {
+    const open = useOpenAll(items, onNavigate);
+    const { user } = useAuth();
+    // A badge once, however many metals it went up in the day.
+    const names = [
+        ...new Set(items.flatMap((n) => badgeDef(n.badge)?.name ?? [])),
+    ];
+    return (
+        <Link
+            to={user ? profilePath(user.username, "badges") : "/"}
+            onClick={open}
+            className="group block"
+        >
+            <p className={cn(TITLE, "group-hover:underline")}>
+                {formatCount(items.length)} new badges
+            </p>
+            <p className={BODY}>{namesOf(names)}</p>
+        </Link>
     );
 };

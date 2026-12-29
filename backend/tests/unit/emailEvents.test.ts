@@ -65,7 +65,6 @@ describe("eventEmail for the newer kinds", () => {
     ["review_upvote_milestone", { gameId: 1, milestone: 5 }],
     ["list_upvote_milestone", { listId: 1, milestone: 5 }],
     ["gaming_25_love_milestone", {}],
-    ["streak_at_risk", { weeks: 2 }],
   ] as const)("sends nothing for %s missing what it needs", (kind, data) => {
     expect(eventEmail(kind, data, me, null, links)).toBeNull();
   });
@@ -80,6 +79,8 @@ describe("eventEmail for the newer kinds", () => {
     for (const kind of [
       "announcement",
       "tasks_ending",
+      "streak_at_risk",
+      "referral_joined",
       "feedback_ask",
       "first_steps",
     ] as const)

@@ -1,46 +1,15 @@
-import { useId, useState, type ComponentType } from "react";
+import { useState, type ComponentType } from "react";
 import type { FriendEdge } from "@playrates/shared";
 import Button from "../../../components/ui/Button";
-import Popup from "../../../components/ui/Popup";
+import FriendRow from "../../../components/friends/FriendRow";
+import {
+    ReceivedRow,
+    RequestsPopup,
+} from "../../../components/friends/RequestRows";
 import { useFriendRelation } from "../../../hooks/queries/useFriends";
 import { formatCount } from "../../../lib/format";
 import { cn } from "../../../lib/cn";
-import FriendRow from "./FriendRow";
 import Section from "./Section";
-
-const ReceivedRow = ({ edge }: { edge: FriendEdge }) => {
-    const { accept, remove, isPending } = useFriendRelation(edge.user.id);
-
-    return (
-        <FriendRow
-            friend={edge.user}
-            stacked
-            actions={
-                <>
-                    <Button
-                        size="sm"
-                        onClick={() => accept.mutate()}
-                        disabled={isPending}
-                        aria-label={`Accept ${edge.user.username}’s request`}
-                        className="max-sm:min-h-11"
-                    >
-                        Accept
-                    </Button>
-                    <Button
-                        variant="ghost"
-                        size="sm"
-                        onClick={() => remove.mutate()}
-                        disabled={isPending}
-                        aria-label={`Decline ${edge.user.username}’s request`}
-                        className="max-sm:min-h-11"
-                    >
-                        Decline
-                    </Button>
-                </>
-            }
-        />
-    );
-};
 
 // Nothing to accept on a request you sent, so the only action is taking it back.
 const SentRow = ({ edge }: { edge: FriendEdge }) => {
@@ -70,28 +39,6 @@ const SentRow = ({ edge }: { edge: FriendEdge }) => {
 const RECEIVED_SHOWN = 4;
 const SENT_SHOWN = 3;
 const SMALL_SHOWN = 2;
-
-const AllPopup = ({
-    title,
-    edges,
-    Row,
-    onClose,
-}: {
-    title: string;
-    edges: FriendEdge[];
-    Row: ComponentType<{ edge: FriendEdge }>;
-    onClose: () => void;
-}) => (
-    <Popup titleId={useId()} title={title} tone="plain" onClose={onClose}>
-        <ul className="-mx-2.5 flex flex-col">
-            {edges.map((edge) => (
-                <li key={edge.user.id}>
-                    <Row edge={edge} />
-                </li>
-            ))}
-        </ul>
-    </Popup>
-);
 
 /** Requests going one way: a few of them, with the rest a press away. */
 const Direction = ({
@@ -145,7 +92,7 @@ const Direction = ({
                 ))}
             </ul>
             {all && (
-                <AllPopup
+                <RequestsPopup
                     title={title}
                     edges={edges}
                     Row={Row}

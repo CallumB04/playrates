@@ -27,10 +27,9 @@ export const NOTIFICATION_KINDS = [
   "task_nearly_done",
   "tasks_ending",
   "feedback_ask",
-  "loved_too",
   "first_steps",
-  "friend_review",
   "game_out",
+  "badge_earned",
   "announcement",
   "wrapped_ready",
 ] as const;
@@ -172,6 +171,8 @@ export interface Gaming25NudgeNotification extends NotificationBase {
 /** Someone you invited signed up and said so. */
 export interface ReferralJoinedNotification extends NotificationBase {
   kind: "referral_joined";
+  /** Null once they've left; absent from an API older than it. */
+  actor?: FriendUser | null;
   username: string;
 }
 
@@ -224,43 +225,6 @@ export interface FeedbackAskNotification extends NotificationBase {
   kind: "feedback_ask";
 }
 
-/** On someone's second day: how many people here love a game they do. */
-export interface LovedTooNotification extends NotificationBase {
-  kind: "loved_too";
-  gameId: number;
-  gameTitle: string;
-  coverUrl: string | null;
-  people: number;
-}
-
-/** "Three people here love Celeste too", in the bell and on a lock screen. */
-export const lovedTooLine = (people: number, gameTitle: string): string => {
-  const words = [
-    "Two",
-    "Three",
-    "Four",
-    "Five",
-    "Six",
-    "Seven",
-    "Eight",
-    "Nine",
-  ];
-  return `${words[people - 2] ?? people.toLocaleString("en-GB")} people here love ${gameTitle} too`;
-};
-
-/** Where that leads: the people themselves, on the game's page. */
-export const lovedTooPath = (gameId: number): string => `/game/${gameId}#fans`;
-
-/** A game you've just finished, and a friend's review of it. */
-export interface FriendReviewNotification extends NotificationBase {
-  kind: "friend_review";
-  actor: FriendUser;
-  gameId: number;
-  gameTitle: string;
-  coverUrl: string | null;
-  reviewId: number;
-}
-
 /** A game out today: one they wishlisted, or in a series they've finished
  *  one of. */
 export interface GameOutNotification extends NotificationBase {
@@ -270,6 +234,14 @@ export interface GameOutNotification extends NotificationBase {
   coverUrl: string | null;
   /** The one they finished, or null for a wishlisted game. */
   finished: string | null;
+}
+
+/** A badge, or a badge's next metal. */
+export interface BadgeEarnedNotification extends NotificationBase {
+  kind: "badge_earned";
+  /** The badge's key. */
+  badge: string;
+  metal: number;
 }
 
 /** One of the few nudges of someone's first four weeks: something they came
@@ -369,10 +341,9 @@ export type AppNotification =
   | TaskNearlyDoneNotification
   | TasksEndingNotification
   | FeedbackAskNotification
-  | LovedTooNotification
   | FirstStepsNotification
-  | FriendReviewNotification
   | GameOutNotification
+  | BadgeEarnedNotification
   | AnnouncementNotification
   | WrappedReadyNotification
   | UnknownNotification;
@@ -446,7 +417,8 @@ export interface NotificationFeed extends Paginated<AppNotification> {
 /**
  * Which row of the bell a notification sits in. People doing the same
  * thing on the same day read as one line: friends accepting, or replies in
- * one thread. Everything else stands alone. `day` is the date in the
+ * one thread. So do a day's badges, and every friend request waiting,
+ * whatever day it came. Everything else stands alone. `day` is the date in the
  * member's own time zone, so the bell and its badge agree on what a day is.
  */
 export const notificationGroupKey = (
@@ -455,6 +427,8 @@ export const notificationGroupKey = (
     kind: string;
     threadId?: number | null;
     reason?: string | null;
+    /** A friend request nobody has answered yet. */
+    awaiting?: boolean;
   },
   day: string,
 ): string => {
@@ -464,6 +438,10 @@ export const notificationGroupKey = (
     case "community_reply":
       // Grouped only with the same reason, as each words it differently.
       return `reply:${n.threadId}:${n.reason ?? "reply"}:${day}`;
+    case "badge_earned":
+      return `badges:${day}`;
+    case "friend_request":
+      return n.awaiting ? "requests" : `one:${n.id}`;
     default:
       return `one:${n.id}`;
   }

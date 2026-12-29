@@ -37,7 +37,6 @@ import type {
   FirstStepsRow,
   GameNewsRow,
   FollowUpRow,
-  LovedTooRow,
   FeedbackRow,
   GameRequestRow,
   CommunityMessageRow,
@@ -251,7 +250,6 @@ export interface InMemoryState {
   /** Who is waiting for a game out today. */
   gameNews: GameNewsRow[];
   /** Who the database would say is on their second day, with company. */
-  lovedTooReady: LovedTooRow[];
   /** Who the database would say has room for a nudge in their first two
    *  weeks. */
   firstSteps: FirstStepsRow[];
@@ -394,7 +392,6 @@ export const createInMemoryRepos = (
     followUps: [],
     friendWithReview: null,
     gameNews: [],
-    lovedTooReady: [],
     firstSteps: [],
     wrappedShares: [...(seed.wrappedShares ?? [])],
     welcomeEvents: [],
@@ -846,8 +843,10 @@ export const createInMemoryRepos = (
         const ratings = logs.flatMap((l) => l.rating ?? []);
         return {
           rating: ratings.length > 0 ? Math.max(...ratings) : null,
-          finished: logs.some((l) =>
-            ["finished", "mastered"].includes(l.played_status ?? ""),
+          done: logs.some((l) =>
+            ["finished", "mastered", "shelved", "retired"].includes(
+              l.played_status ?? "",
+            ),
           ),
           reviewed: state.reviews.some(
             (r) => r.user_id === userId && r.game_id === gameId,
@@ -856,10 +855,7 @@ export const createInMemoryRepos = (
           favourites: favourites.length,
           adult: game.has_sexual_content,
           // The database's to work out; a test says who.
-          title: game.title,
-          cover_url: game.cover_url,
           friend: state.friendWithReview?.username ?? null,
-          friend_id: state.friendWithReview?.id ?? null,
           friend_review_id: state.friendWithReview?.reviewId ?? null,
           backlog: new Set(
             state.gameLogs
@@ -871,18 +867,20 @@ export const createInMemoryRepos = (
               )
               .map((l) => l.game_id),
           ).size,
+          playing: state.gameLogs.filter(
+            (l) =>
+              l.user_id === userId &&
+              l.status === "playing" &&
+              l.game_id !== gameId,
+          ).length,
           last_offer:
-            state.followUps.filter(
-              (f) => f.user_id === userId && f.kind !== "loved_too",
-            ).at(-1)?.kind ?? null,
+            state.followUps.filter((f) => f.user_id === userId).at(-1)?.kind ??
+            null,
         };
       },
       async claim(userId, gameId, kind) {
         const made = state.followUps.some(
-          (f) =>
-            f.user_id === userId &&
-            f.game_id === gameId &&
-            f.kind !== "loved_too",
+          (f) => f.user_id === userId && f.game_id === gameId,
         );
         if (made) return false;
         state.followUps.push({
@@ -895,22 +893,6 @@ export const createInMemoryRepos = (
       },
       async gameNews() {
         return state.gameNews;
-      },
-      async claimLovedToo() {
-        const due = state.lovedTooReady.filter(
-          (row) =>
-            !state.followUps.some(
-              (f) => f.user_id === row.user_id && f.kind === "loved_too",
-            ),
-        );
-        for (const { user_id, game_id } of due)
-          state.followUps.push({
-            user_id,
-            game_id,
-            kind: "loved_too",
-            made_at: new Date().toISOString(),
-          });
-        return due;
       },
     },
     onboarding: {
@@ -2753,6 +2735,7 @@ export const createInMemoryRepos = (
             id: n.id,
             kind: n.kind,
             created_at: n.created_at,
+            actor_id: n.actor_id,
             thread_id:
               (n.data as { threadId?: number } | null)?.threadId ?? null,
             reason: (n.data as { reason?: string } | null)?.reason ?? null,

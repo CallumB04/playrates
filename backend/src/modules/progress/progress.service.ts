@@ -104,6 +104,8 @@ interface Deal {
 /** Joined within this long before a period, it's still their first. */
 const NEWCOMER_MS = 14 * 24 * 60 * 60 * 1000;
 
+/** Lands on the profile without a word. */
+const FOUNDING_BADGE = "founding_member";
 const ALL_BADGES = BADGES as readonly BadgeDef[];
 
 /** Which moment a share picture is of. */
@@ -454,11 +456,14 @@ export const createProgressService = (
       metrics.streakBest = streak.best;
       const heldKeys = new Set(held.map((b) => `${b.badge}:${b.metal}`));
       let unlocked = false;
+      const news = new Map<string, Metal>();
       for (const badge of ALL_BADGES) {
         for (const metal of metalsReached(badge, metrics[badge.metric] ?? 0)) {
           if (heldKeys.has(`${badge.key}:${metal}`)) continue;
           await repo.unlockBadge(userId, badge.key, metal);
           unlocked = true;
+          // Several metals at once are one piece of news, the best of them.
+          news.set(badge.key, metal);
           const xp = badgeXp(badge, metal);
           if (xp > 0) {
             awards.push({
@@ -506,6 +511,19 @@ export const createProgressService = (
       if (newAwards.some((a) => a.key === streakKey)) {
         // Kept: the nudge about losing it has nothing left to say.
         await notifications.markReadByKey(userId, streakNudgeKey(periods.week));
+      }
+
+      /* A first run's badges have a reveal of their own. */
+      news.delete(FOUNDING_BADGE);
+      if (!launch && news.size > 0) {
+        await notifications.raiseOnce(
+          [...news].map(([badge, metal]) => ({
+            userId,
+            kind: "badge_earned" as const,
+            data: { badge, metal },
+            dedupeKey: `badge:${badge}:${metal}`,
+          })),
+        );
       }
 
       // Levels, after everything above has landed.

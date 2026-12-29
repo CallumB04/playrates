@@ -236,7 +236,12 @@ export const toNotification = (
     case "referral_joined": {
       const username = str(row.data.username);
       if (!username) return { ...base, kind: "unknown" };
-      return { ...base, kind: "referral_joined", username };
+      return {
+        ...base,
+        kind: "referral_joined",
+        actor: row.actor ? toFriendUser(row.actor, now) : null,
+        username,
+      };
     }
 
     case "referral_active": {
@@ -346,44 +351,11 @@ export const toNotification = (
     case "feedback_ask":
       return { ...base, kind: "feedback_ask" };
 
-    case "loved_too": {
-      const gameId = num(row.data.gameId);
-      const gameTitle = str(row.data.gameTitle);
-      const people = num(row.data.people);
-      if (gameId === null || !gameTitle || people === null)
-        return { ...base, kind: "unknown" };
-      return {
-        ...base,
-        kind: "loved_too",
-        gameId,
-        gameTitle,
-        coverUrl: str(row.data.coverUrl),
-        people,
-      };
-    }
-
     case "first_steps": {
       const step = firstStepOf(row.data);
       return step
         ? { ...base, kind: "first_steps", step }
         : { ...base, kind: "unknown" };
-    }
-
-    case "friend_review": {
-      const gameId = num(row.data.gameId);
-      const gameTitle = str(row.data.gameTitle);
-      const reviewId = num(row.data.reviewId);
-      if (!row.actor || gameId === null || !gameTitle || reviewId === null)
-        return { ...base, kind: "unknown" };
-      return {
-        ...base,
-        kind: "friend_review",
-        actor: toFriendUser(row.actor, now),
-        gameId,
-        gameTitle,
-        coverUrl: str(row.data.coverUrl),
-        reviewId,
-      };
     }
 
     case "game_out": {
@@ -398,6 +370,13 @@ export const toNotification = (
         coverUrl: str(row.data.coverUrl),
         finished: str(row.data.finished),
       };
+    }
+
+    case "badge_earned": {
+      const badge = str(row.data.badge);
+      const metal = num(row.data.metal);
+      if (!badge || metal === null) return { ...base, kind: "unknown" };
+      return { ...base, kind: "badge_earned", badge, metal };
     }
 
     case "wrapped_ready": {

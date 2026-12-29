@@ -1,7 +1,10 @@
 import {
-    lovedTooLine,
+    badgeDef,
+    METAL_NAMES,
     type AppNotification,
+    type BadgeEarnedNotification,
     type CommunityReplyNotification,
+    type Metal,
     type ReplyReason,
 } from "@playrates/shared";
 import { BRAND_NAME } from "../../constants/brand";
@@ -31,6 +34,17 @@ export const replyTarget = (n: CommunityReplyNotification): string =>
 /** The first line of a reminder that tasks are about to end. */
 export const tasksEndingLine = (period: "week" | "month"): string =>
     `1 day left to complete your ${period === "week" ? "weekly" : "monthly"} tasks`;
+
+/** "Finisher, Silver", or only its name for a badge with the one metal. */
+export const badgeName = (
+    n: Pick<BadgeEarnedNotification, "badge" | "metal">
+): string => {
+    const badge = badgeDef(n.badge);
+    if (!badge) return "a badge";
+    return badge.tiers.length > 1
+        ? `${badge.name}, ${METAL_NAMES[n.metal as Metal]}`
+        : badge.name;
+};
 
 export const GAMING_25_NUDGE = "Time to update your Gaming 25?";
 
@@ -74,14 +88,12 @@ const one = (n: AppNotification): string => {
             return GAMING_25_NUDGE;
         case "feedback_ask":
             return FEEDBACK_ASK;
-        case "loved_too":
-            return lovedTooLine(n.people, n.gameTitle);
         case "first_steps":
             return firstStepCopy(n.step).title;
-        case "friend_review":
-            return `${n.actor.username} has reviewed ${n.gameTitle} too`;
         case "game_out":
             return `${n.gameTitle} is out today`;
+        case "badge_earned":
+            return `New badge: ${badgeName(n)}`;
         case "announcement":
             return n.title;
         case "wrapped_ready":
@@ -109,6 +121,9 @@ export const summaryOf = (items: AppNotification[]): string => {
             ),
         ];
         return `${namesOf(names)} ${replyPhrase(first.reason)}${replyTarget(first)}`;
+    }
+    if (items.length > 1 && first.kind === "badge_earned") {
+        return `${items.length} new badges`;
     }
     return one(first);
 };

@@ -164,7 +164,7 @@ const Group = ({
 );
 
 const PUSH_ON =
-    "Friend requests, replies and gifts, and your streak reminders if they’re on under Emails.";
+    "Friend requests, replies, gifts and wishlist games out today.";
 
 const PUSH_HELP: Record<PushState, string> = {
     checking: PUSH_ON,
@@ -352,7 +352,9 @@ const SettingsPage = () => {
 
     // With every email off, a category reads as off too, though it keeps
     // its own choice for when they come back on.
-    const silenced = (scope: EmailScope) => scope !== "all" && !emailPrefs.all;
+    // Streak reminders come to a phone, not by email, so they never do.
+    const silenced = (scope: EmailScope) =>
+        scope !== "all" && scope !== "reminders" && !emailPrefs.all;
     const emailToggle = (scope: EmailScope, label: string) => (
         <Toggle
             checked={emailPrefs[scope] && !silenced(scope)}
@@ -679,6 +681,14 @@ const SettingsPage = () => {
                                 />
                             )}
                         </Setting>
+                        {device.push.state === "on" && (
+                            <Setting
+                                label="Streak reminders"
+                                help="When your streak needs something before the week ends."
+                            >
+                                {emailToggle("reminders", "Streak reminders")}
+                            </Setting>
+                        )}
                     </Group>
                 )}
             </>

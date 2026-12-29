@@ -72,7 +72,7 @@ export const createPushService = ({
 
       const recipient = await profiles.findById(draft.userId);
       if (!recipient) return 0;
-      // Reminders are asked for, under the same switch as their emails.
+      // Reminders are asked for, in Settings.
       if (
         isReminder(draft.kind) &&
         !resolveEmailPrefs(recipient.email_prefs).reminders

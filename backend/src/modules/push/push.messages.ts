@@ -1,9 +1,4 @@
-import {
-  lovedTooLine,
-  lovedTooPath,
-  replyReasonOf,
-  type NotificationKind,
-} from "@playrates/shared";
+import { replyReasonOf, type NotificationKind } from "@playrates/shared";
 import type { PushPayload } from "../../config/push.js";
 import { endDay, giftItemName, giftPath } from "../email/email.templates.js";
 
@@ -14,7 +9,6 @@ export const PUSHED: ReadonlySet<NotificationKind> = new Set([
   "community_reply",
   "gift_received",
   "streak_at_risk",
-  "loved_too",
   "game_out",
 ]);
 
@@ -98,19 +92,6 @@ export const pushMessage = (
             : "Log, rate, review or post anything to keep it.",
         url: "/progress#streak",
         tag: "streak",
-      };
-    }
-
-    case "loved_too": {
-      const gameId = num(data.gameId);
-      const gameTitle = str(data.gameTitle);
-      const people = num(data.people);
-      if (gameId === null || !gameTitle || people === null) return null;
-      return {
-        title: lovedTooLine(people, gameTitle),
-        body: "See who they are.",
-        url: lovedTooPath(gameId),
-        tag: "loved_too",
       };
     }
 

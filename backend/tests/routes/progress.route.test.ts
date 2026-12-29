@@ -521,6 +521,32 @@ describe("pinned reviews", () => {
   });
 });
 
+describe("badges in the bell", () => {
+  const told = (state: { notifications: { kind: string; data: unknown }[] }) =>
+    state.notifications
+      .filter((n) => n.kind === "badge_earned")
+      .map((n) => n.data);
+
+  it("says a badge once, by the best metal reached", async () => {
+    const { progress, state } = setup();
+    state.progressMetrics.set(USER_A, { finished: 30 });
+    await progress();
+    expect(told(state)).toContainEqual({ badge: "finisher", metal: 2 });
+    expect(told(state)).not.toContainEqual({ badge: "finisher", metal: 1 });
+    const before = told(state);
+    await progress();
+    expect(told(state)).toEqual(before);
+  });
+
+  it("leaves a first run's badges to the reveal", async () => {
+    const { progress, state } = setup();
+    state.progressMetrics.set(USER_A, { finished: 30 });
+    state.profiles.find((p) => p.id === USER_A)!.revealed_at = null;
+    await progress();
+    expect(told(state)).toEqual([]);
+  });
+});
+
 describe("referrals", () => {
   it("is said once, in the first week, never by yourself", async () => {
     const { app, state } = setup();
@@ -1032,7 +1058,6 @@ describe("nudges", () => {
       members: 4,
       raised: 1,
       asked: 0,
-      lovedToo: 0,
       firstSteps: 0,
       gameOut: 0,
     });
@@ -1062,41 +1087,22 @@ describe("nudges", () => {
     ).not.toBeNull();
   });
 
-  it("emails a reminder only to those who turned them on, and once", async () => {
+  it("never emails a reminder, whatever their switch says", async () => {
     const { app, state, email } = atFriday();
-    const a = state.profiles.find((p) => p.id === USER_A)!;
-    a.timezone = "Europe/London";
-
+    state.profiles.find((p) => p.id === USER_A)!.email_prefs = {
+      reminders: true,
+    };
     await cron(app, "test-cron-secret");
     await email.flush();
     expect(email.sent).toEqual([]);
-
-    a.email_prefs = { reminders: true };
-    // The bell already has it; the email still goes, once.
-    await cron(app, "test-cron-secret");
-    await cron(app, "test-cron-secret");
-    await email.flush();
-    expect(email.sent).toHaveLength(1);
-    expect(email.sent[0]).toMatchObject({
-      subject: "Your 1 week streak needs something by Monday",
-    });
-    expect(email.sent[0]!.text).toContain("a shield will keep it going");
-    expect(email.sent[0]!.headers?.["List-Unsubscribe"]).toBeDefined();
   });
 
-  it("emails and raises a reminder once when the job is delivered twice at the same moment", async () => {
-    const { app, state, email } = atFriday();
-    const a = state.profiles.find((p) => p.id === USER_A)!;
-    a.timezone = "Europe/London";
-    a.email_prefs = { reminders: true };
-
+  it("raises a reminder once when the job is delivered twice at the same moment", async () => {
+    const { app, state } = atFriday();
     await Promise.all([
       cron(app, "test-cron-secret"),
       cron(app, "test-cron-secret"),
     ]);
-    await email.flush();
-
-    expect(email.sent).toHaveLength(1);
     expect(
       state.notifications.filter((n) => n.kind === "streak_at_risk"),
     ).toHaveLength(1);

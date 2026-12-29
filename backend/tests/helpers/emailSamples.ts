@@ -5,11 +5,9 @@ import {
   friendRequestEmail,
   giftEmail,
   inviteActiveEmail,
-  inviteJoinedEmail,
   milestoneEmail,
   patchNotesEmail,
   replyEmail,
-  streakEmail,
   welcomeEmail,
   wishlistReleaseEmail,
   wrappedNewsEmail,
@@ -139,15 +137,6 @@ export const emailSamples = (links: EmailLinks): EmailSample[] => [
     ),
   },
   {
-    key: "invite-joined",
-    name: "Invite joined",
-    trigger: "Someone signs up from your invite link",
-    email: inviteJoinedEmail(
-      { username: "marlowe", xp: 300, tokens: 50 },
-      links,
-    ),
-  },
-  {
     key: "invite-active",
     name: "Invite got going",
     trigger: "Someone you invited logs enough games to count",
@@ -210,13 +199,6 @@ export const emailSamples = (links: EmailLinks): EmailSample[] => [
       },
       links,
     ),
-  },
-  {
-    key: "streak",
-    name: "Streak at risk",
-    trigger:
-      "Your weekly streak is about to end (reminders are off by default)",
-    email: streakEmail({ weeks: 6, shield: false, day: "Monday" }, links),
   },
   {
     key: "wrapped-ready",

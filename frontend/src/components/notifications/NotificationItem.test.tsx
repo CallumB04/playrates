@@ -77,7 +77,7 @@ describe("NotificationItem", () => {
         expect(screen.getByText("Welcome to PlayRates")).toBeInTheDocument();
     });
 
-    it("colours its unread dot after its mark, not always purple", () => {
+    it("wears its kind's solid colour on its mark", () => {
         const { container } = renderItem(
             welcome({
                 kind: "list_upvote_milestone",
@@ -86,7 +86,9 @@ describe("NotificationItem", () => {
                 milestone: 10,
             } as Partial<AppNotification>)
         );
-        expect(container.querySelector(".bg-love")).toBeInTheDocument();
+        expect(
+            container.querySelector(".bg-\\[\\#e11d48\\]")
+        ).toBeInTheDocument();
         expect(screen.getByText("Unread")).toHaveClass("sr-only");
     });
 
@@ -339,22 +341,57 @@ describe("NotificationItem", () => {
         act(() => closeFeedback());
     });
 
-    it("says how many people love a game, and leads to them on its page", () => {
+    it("says a new badge by name and metal, and leads to the badges", () => {
         renderItem({
             ...welcome(),
-            kind: "loved_too",
-            gameId: 7,
-            gameTitle: "Celeste",
-            coverUrl: null,
-            people: 3,
+            kind: "badge_earned",
+            badge: "finisher",
+            metal: 2,
         } as AppNotification);
-        expect(
-            screen.getByText("Three people here love Celeste too")
-        ).toBeInTheDocument();
-        expect(screen.getByRole("link", { name: "See who" })).toHaveAttribute(
-            "href",
-            "/game/7#fans"
+        expect(screen.getByRole("link")).toHaveTextContent(
+            "New badge: Finisher, SilverFinish 25 games"
         );
+        expect(screen.getByRole("link")).toHaveAttribute(
+            "href",
+            "/user/devuser/badges"
+        );
+    });
+
+    it("says a day's badges as one row, each named once", () => {
+        const earned = (id: number, badge: string, metal: number) =>
+            ({
+                ...welcome({ id }),
+                kind: "badge_earned",
+                badge,
+                metal,
+            }) as AppNotification;
+        const group = [
+            earned(3, "finisher", 2),
+            earned(2, "finisher", 1),
+            earned(1, "collector", 1),
+        ];
+        renderWithProviders(
+            <ul>
+                <NotificationItem
+                    notification={group[0]!}
+                    group={group}
+                    onNavigate={() => {}}
+                />
+            </ul>
+        );
+        expect(screen.getByText("3 new badges")).toBeInTheDocument();
+        expect(screen.getByText("Finisher and Collector")).toBeInTheDocument();
+        expect(summaryOf(group)).toBe("3 new badges");
+        expect(summaryOf([group[0]!])).toBe("New badge: Finisher, Silver");
+    });
+
+    it("draws a plain row for a kind newer than this tab", () => {
+        renderItem(
+            welcome({
+                kind: "from_the_future",
+            } as unknown as Partial<AppNotification>)
+        );
+        expect(screen.getByText("New notification")).toBeInTheDocument();
     });
 
     it.each([
@@ -640,14 +677,16 @@ describe("NotificationItem", () => {
                 ...overrides,
             }) as AppNotification;
 
-        it("wears its tone on its dot: a heads-up orange, an update purple", () => {
+        it("wears its tone on its mark: a heads-up amber, an update purple", () => {
             const { container, unmount } = renderItem(announcement());
-            expect(container.querySelector(".bg-warning")).toBeInTheDocument();
+            expect(
+                container.querySelector(".bg-\\[\\#b45309\\]")
+            ).toBeInTheDocument();
             unmount();
 
             const update = renderItem(announcement({ tone: "update" }));
             expect(
-                update.container.querySelector(".bg-brand")
+                update.container.querySelector(".bg-\\[\\#7c3aed\\]")
             ).toBeInTheDocument();
         });
 
@@ -655,7 +694,7 @@ describe("NotificationItem", () => {
             const { container } = renderItem(
                 announcement({ readAt: "2026-01-02T00:00:00.000Z" })
             );
-            expect(container.querySelector(".bg-warning")).toBeNull();
+            expect(container.querySelector(".bg-brand")).toBeNull();
         });
 
         it("shows the words it was sent with, and no link without one", () => {
@@ -771,31 +810,6 @@ describe("NotificationItem", () => {
                 },
                 relation,
             } as unknown as Partial<AppNotification>);
-
-        it("can't be cleared or read while it waits on an answer", () => {
-            renderItem(request("request-received"));
-            expect(
-                screen.queryByRole("button", { name: "Clear" })
-            ).not.toBeInTheDocument();
-            expect(
-                screen.queryByRole("button", { name: "Mark as read" })
-            ).not.toBeInTheDocument();
-            expect(screen.getByText("Unread")).toBeInTheDocument();
-        });
-
-        it("names whose request Accept and Decline answer", () => {
-            renderItem(request("request-received"));
-            expect(
-                screen.getByRole("button", {
-                    name: "Accept frostbyte’s request",
-                })
-            ).toBeInTheDocument();
-            expect(
-                screen.getByRole("button", {
-                    name: "Decline frostbyte’s request",
-                })
-            ).toBeInTheDocument();
-        });
 
         it("can be cleared once it has been answered", () => {
             renderItem(request("friend"));

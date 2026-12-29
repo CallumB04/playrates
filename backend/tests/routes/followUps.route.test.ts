@@ -38,7 +38,7 @@ const ask = async (app: Express, body: object = {}, as = USER_A) =>
     await request(app)
       .post("/api/v1/me/follow-ups")
       .set("Authorization", authHeader(as))
-      .send({ gameId: 1, loved: true, finished: true, ...body })
+      .send({ gameId: 1, loved: true, done: true, ...body })
   ).body;
 
 describe("the offer after saving a log", () => {
@@ -87,28 +87,48 @@ describe("the offer after saving a log", () => {
     expect(await ask(app, { loved: false })).toEqual({ offer: "next" });
   });
 
-  it("puts a friend's review in the bell, once, beside what the page asks", async () => {
+  it("asks what's next only when nothing else is being played", async () => {
     const { app, state } = setup({}, reviewed);
-    state.gameLogs.push(backlog);
-    state.friendWithReview = { id: USER_B, username: "kestrel", reviewId: 5 };
-    expect(await ask(app, { loved: false })).toEqual({ offer: "next" });
-    await ask(app, { loved: false });
-    const told = state.notifications.filter((n) => n.kind === "friend_review");
-    expect(told).toHaveLength(1);
-    expect(told[0]).toMatchObject({
-      user_id: USER_A,
-      actor_id: USER_B,
-      data: { gameId: 1, reviewId: 5 },
+    state.gameLogs.push(backlog, {
+      ...backlog,
+      id: 92,
+      game_id: 3,
+      status: "playing",
     });
+    expect(await ask(app, { loved: false })).toEqual({ offer: null });
   });
 
-  it("says nothing of a friend's review of a game that isn't finished", async () => {
-    const { app, state } = setup({ played_status: null }, {});
-    state.friendWithReview = { id: USER_B, username: "kestrel", reviewId: 5 };
-    await ask(app, { loved: false });
-    expect(state.notifications.map((n) => n.kind)).not.toContain(
-      "friend_review",
-    );
+  it.each(["mastered", "shelved", "retired"])(
+    "asks about one marked %s too",
+    async (played_status) => {
+      const { app } = setup({ rating: 7, played_status });
+      expect(await ask(app, { loved: false })).toEqual({ offer: "review" });
+    },
+  );
+
+  const kestrel = { id: USER_B, username: "kestrel", reviewId: 5 };
+
+  it("points to a friend's review, once theirs is written", async () => {
+    const { app, state } = setup({}, reviewed);
+    state.gameLogs.push(backlog);
+    state.friendWithReview = kestrel;
+    expect(await ask(app, { loved: false })).toEqual({
+      offer: "friend",
+      friend: { username: "kestrel", reviewId: 5 },
+    });
+    expect(state.notifications).toEqual([]);
+  });
+
+  it("asks for theirs before pointing to a friend's", async () => {
+    const { app, state } = setup({ rating: 7 });
+    state.friendWithReview = kestrel;
+    expect(await ask(app, { loved: false })).toEqual({ offer: "review" });
+  });
+
+  it("says nothing of a friend's review of a game that's only been played", async () => {
+    const { app, state } = setup({ rating: 7, played_status: null });
+    state.friendWithReview = kestrel;
+    expect(await ask(app, { loved: false })).toEqual({ offer: null });
   });
 
   it("tells whoever has waited for a game out today, once", async () => {
@@ -168,7 +188,7 @@ describe("the offer after saving a log", () => {
         game_id: 100 + i,
         position: i,
       });
-    expect(await ask(app, { finished: false })).toEqual({ offer: null });
+    expect(await ask(app, { done: false })).toEqual({ offer: null });
   });
 
   it("never suggests an adult game as a favourite", async () => {
@@ -176,7 +196,7 @@ describe("the offer after saving a log", () => {
       {},
       { games: [buildGame({ id: 1, has_sexual_content: true })] },
     );
-    expect(await ask(app, { finished: false })).toEqual({ offer: null });
+    expect(await ask(app, { done: false })).toEqual({ offer: null });
   });
 
   it("says nothing about a game someone else logged", async () => {
@@ -189,7 +209,7 @@ describe("the offer after saving a log", () => {
     const { app } = setup();
     const res = await request(app)
       .post("/api/v1/me/follow-ups")
-      .send({ gameId: 1, loved: true, finished: true });
+      .send({ gameId: 1, loved: true, done: true });
     expect(res.status).toBe(401);
   });
 
@@ -204,39 +224,5 @@ describe("the offer after saving a log", () => {
       ).body.followUps;
     expect(await exported(USER_A)).toHaveLength(1);
     expect(await exported(USER_B)).toEqual([]);
-  });
-});
-
-describe("who else loves a game, on the second day", () => {
-  const run = (app: Express) =>
-    request(app)
-      .get("/api/v1/cron/nudges")
-      .set("Authorization", "Bearer test-cron-secret");
-
-  it("is said once, ever, even after the notification is cleared out", async () => {
-    const { app, state } = setup();
-    state.lovedTooReady = [
-      {
-        user_id: USER_A,
-        game_id: 1,
-        title: "Celeste",
-        cover_url: null,
-        people: 3,
-      },
-    ];
-    expect((await run(app)).body).toMatchObject({ lovedToo: 1 });
-    const { body } = await request(app)
-      .get("/api/v1/me/notifications")
-      .set("Authorization", authHeader(USER_A));
-    expect(body.data[0]).toMatchObject({
-      kind: "loved_too",
-      gameId: 1,
-      gameTitle: "Celeste",
-      people: 3,
-    });
-
-    state.notifications.length = 0;
-    expect((await run(app)).body).toMatchObject({ lovedToo: 0 });
-    expect(state.notifications).toEqual([]);
   });
 });

@@ -3,11 +3,8 @@ import {
     FRAMES,
     NAME_COLOURS,
     NAME_FONTS,
-    METAL_NAMES,
     REACTIONS,
     levelTokens,
-    type BadgeDef,
-    type Metal,
     type XpGain,
 } from "@playrates/shared";
 import { SOURCE_LABELS } from "./sources";
@@ -25,20 +22,6 @@ export const xpToastReasons = (gains: XpGain[]): string => {
             ? `${reasons.slice(0, 2).join(", ")} and ${reasons.length - 2} more`
             : reasons.join(", ");
     return said ? `: ${said}` : "";
-};
-
-/** A badge just earned, as one line for a toast. */
-export const badgeToastText = (badge: BadgeDef, metal: Metal): string =>
-    badge.tiers.length > 1
-        ? `New badge: ${badge.name}, ${METAL_NAMES[metal]}`
-        : `New badge: ${badge.name}`;
-
-/** Several badges from one action, as one line. */
-export const badgesToastText = (badges: BadgeDef[]): string => {
-    const names = badges.map((b) => b.name);
-    return names.length > 2
-        ? `New badges: ${names.slice(0, 2).join(", ")} and ${names.length - 2} more`
-        : `New badges: ${names.join(" and ")}`;
 };
 
 /** A new level, or several gained together, as one line. */

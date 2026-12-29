@@ -1,16 +1,12 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import {
-    badgeDef,
-    type BadgeDef,
-    type Metal,
     type Progress,
 } from "@playrates/shared";
 import Button from "../../../../components/ui/Button";
 import { buttonClass } from "../../../../components/ui/buttonClass";
 import LaunchReveal from "../../../../components/progress/LaunchReveal";
 import LevelUpMoment from "../../../../components/progress/LevelUpMoment";
-import { badgeToastText } from "../../../../components/progress/rewardText";
 import { xpToast } from "../../../../components/progress/XpToast";
 import { useAuth } from "../../../../contexts/AuthContext";
 import { useNotify } from "../../../../contexts/NotificationContext";
@@ -123,8 +119,8 @@ const MomentsSection = () => {
 
             <Specimen
                 title="Reward toasts"
-                notes="XP and new badges, said in the corner like anything else the site tells you. A badge’s own XP goes with the badge rather than the XP toast."
-                meta="xpToast(gains, tokens) · badgeToastText(badge, metal) · notify(text, 'success')"
+                notes="XP, said in the corner like anything else the site tells you. A new badge goes in the bell instead."
+                meta="xpToast(gains, tokens) · notify(text, 'success')"
             >
                 <Button
                     variant="secondary"
@@ -155,20 +151,6 @@ const MomentsSection = () => {
                     }
                 >
                     XP with tokens
-                </Button>
-                <Button
-                    variant="secondary"
-                    onClick={() =>
-                        notify(
-                            badgeToastText(
-                                badgeDef("collector") as BadgeDef,
-                                2 as Metal
-                            ),
-                            "success"
-                        )
-                    }
-                >
-                    New badge
                 </Button>
             </Specimen>
 

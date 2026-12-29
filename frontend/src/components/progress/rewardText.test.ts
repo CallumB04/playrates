@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { badgeDef, levelTokens, type BadgeDef } from "@playrates/shared";
+import { levelTokens } from "@playrates/shared";
 import {
-    badgeToastText,
     nextReward,
     tokensBetween,
     unlocksBetween,
@@ -27,17 +26,6 @@ describe("xpToastReasons", () => {
                 { id: 3, source: "bio", xp: 10 },
             ])
         ).toBe(": Finished a game, Rated a game and 1 more");
-    });
-});
-
-describe("badgeToastText", () => {
-    it("names the metal only where a badge has more than one", () => {
-        expect(badgeToastText(badgeDef("collector") as BadgeDef, 2)).toBe(
-            "New badge: Collector, Silver"
-        );
-        expect(badgeToastText(badgeDef("gaming_25") as BadgeDef, 3)).toBe(
-            "New badge: Gaming 25"
-        );
     });
 });
 

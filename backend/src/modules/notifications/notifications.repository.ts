@@ -60,6 +60,7 @@ export interface NotificationsRepository {
       id: number;
       kind: string;
       created_at: string;
+      actor_id: string | null;
       thread_id: number | null;
       reason: string | null;
     }[]
@@ -220,7 +221,7 @@ export const createNotificationsRepository = (
   async unreadForRows(userId, without) {
     let builder = db
       .from("notifications")
-      .select("id, kind, created_at, data")
+      .select("id, kind, created_at, actor_id, data")
       .eq("user_id", userId)
       .is("read_at", null)
       .is("archived_at", null);
@@ -233,12 +234,14 @@ export const createNotificationsRepository = (
         id: number;
         kind: string;
         created_at: string;
+        actor_id: string | null;
         data: { threadId?: number; reason?: string } | null;
       }[]
     ).map((r) => ({
       id: r.id,
       kind: r.kind,
       created_at: r.created_at,
+      actor_id: r.actor_id,
       thread_id: r.data?.threadId ?? null,
       reason: r.data?.reason ?? null,
     }));
