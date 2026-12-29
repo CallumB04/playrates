@@ -45,7 +45,7 @@ const LogHeader = ({
     const art = wide ? game.artworkUrl : game?.coverUrl;
 
     return (
-        <header className="dark relative isolate flex min-h-[316px] flex-col justify-end overflow-hidden bg-surface-raised px-5 pt-10 pb-4 text-content sm:min-h-[316px] sm:px-7 sm:pt-14 sm:pb-6 [@media(min-height:740px)]:max-sm:min-h-[352px] [@media(min-height:800px)]:sm:min-h-[380px] [@media(min-height:800px)]:sm:pt-20">
+        <header className="dark relative isolate flex min-h-[316px] flex-col justify-end overflow-hidden bg-surface-raised px-5 pt-10 pb-2 text-content sm:min-h-[316px] sm:px-7 sm:pt-14 sm:pb-6 [@media(min-height:740px)]:max-sm:min-h-[352px] [@media(min-height:800px)]:sm:min-h-[336px]">
             {art && (
                 <img
                     src={igdbSized(art, wide ? "1080p" : "cover_big")}
@@ -57,10 +57,7 @@ const LogHeader = ({
                     )}
                 />
             )}
-            <span
-                aria-hidden
-                className="absolute inset-0 -z-10 bg-linear-to-t from-(--ink-900) via-(--ink-900)/72 to-(--ink-900)/15"
-            />
+            <span aria-hidden className="absolute inset-0 -z-10 art-shade" />
             <div className="grid grid-cols-[auto_minmax(0,1fr)] items-end gap-x-4 gap-y-4 sm:grid-rows-[1fr_auto] sm:gap-x-8">
                 <GameCover
                     coverUrl={game?.coverUrl ?? null}
@@ -112,7 +109,7 @@ const LogHeader = ({
                                 }
                             />
                         )}
-                        <div className="mt-3 flex min-h-5 flex-wrap items-center gap-x-5 gap-y-3">
+                        <div className="mt-3 flex min-h-5 flex-wrap items-center gap-x-5 gap-y-3 max-sm:mt-2.5">
                             {rates && (
                                 <button
                                     type="button"

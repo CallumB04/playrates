@@ -4,6 +4,7 @@ import { useGame } from "../hooks/queries/useGames";
 import { useMyLogBundle } from "../hooks/queries/useGameLogs";
 import LoadFailed from "./ui/LoadFailed";
 import Popup from "./ui/Popup";
+import Reveal from "./ui/Reveal";
 import { TextSkeleton } from "./ui/Skeleton";
 import ConfirmPopup from "./ui/ConfirmPopup";
 import Button from "./ui/Button";
@@ -62,7 +63,6 @@ const CreateOrEditGameLogPopup = ({
     onClose,
 }: CreateOrEditGameLogPopupProps) => {
     const reviewRef = useRef<HTMLDivElement>(null);
-    const detailsRef = useRef<HTMLDivElement>(null);
     const playedOn = usePlayedOn();
 
     const { data: game } = useGame(gameId);
@@ -103,8 +103,12 @@ const CreateOrEditGameLogPopup = ({
     const [consoleError, setConsoleError] = useState<string | null>(null);
     const [confirmingDelete, setConfirmingDelete] = useState(false);
     const [confirmingDiscard, setConfirmingDiscard] = useState(false);
-    const [reviewOpen, setReviewOpen] = useState(focusReview);
-    const [detailsOpen, setDetailsOpen] = useState(false);
+    // One at a time, so what's open is always under the two of them.
+    const [opened, setOpened] = useState<"review" | "details" | null>(
+        focusReview ? "review" : null
+    );
+    const toggle = (section: "review" | "details") =>
+        setOpened((was) => (was === section ? null : section));
     const [reviewExpanded, setReviewExpanded] = useState(false);
     /* The editor reads its starting text once, so it starts again from the
        draft after the expanded one has written to it. */
@@ -113,18 +117,6 @@ const CreateOrEditGameLogPopup = ({
 
     const savedCount = bundle?.logs.length ?? 0;
     const several = tabs.length > 1;
-
-    // Opened near the foot of the form, a section is brought up into it.
-    useEffect(() => {
-        if (reviewOpen) {
-            reviewRef.current?.scrollIntoView?.({ block: "nearest" });
-        }
-    }, [reviewOpen]);
-    useEffect(() => {
-        if (detailsOpen) {
-            detailsRef.current?.scrollIntoView?.({ block: "nearest" });
-        }
-    }, [detailsOpen]);
 
     // Only once hydrated: before that the form's height isn't final.
     useEffect(() => {
@@ -144,7 +136,8 @@ const CreateOrEditGameLogPopup = ({
         setConsoleError(null);
     };
     // It takes the focus as it opens, which a change of tab shouldn't.
-    const closeReview = () => setReviewOpen(false);
+    const closeReview = () =>
+        setOpened((was) => (was === "review" ? null : was));
     // Only a press on a tab clears what's wrong: Save moves to the tab with
     // the problem, and says it there.
     const pickTab = (key: string) => {
@@ -196,8 +189,7 @@ const CreateOrEditGameLogPopup = ({
         nameOf,
         onProblem: ({ about, message }) => {
             // Where it can be put right, not just said.
-            if (about === "review") setReviewOpen(true);
-            else setDetailsOpen(true);
+            setOpened(about === "review" ? "review" : "details");
             if (about === "console") setConsoleError(message);
             else setError(message);
         },
@@ -234,7 +226,6 @@ const CreateOrEditGameLogPopup = ({
     const review = reviewLine(draft);
     const details = detailsLine(draft, consoleName);
     const sections = fields.has("review") || focusReview;
-    const bothClosed = !reviewOpen && !detailsOpen;
     const deleteLabel =
         several && consoleName
             ? `Delete ${consoleName} log`
@@ -299,10 +290,19 @@ const CreateOrEditGameLogPopup = ({
                             </button>
                         )}
                         <Button
+                            variant="secondary"
+                            size="lg"
+                            onClick={leave}
+                            disabled={busy}
+                            className="sm:ml-auto sm:w-32"
+                        >
+                            Cancel
+                        </Button>
+                        <Button
                             size="lg"
                             onClick={() => void save()}
                             disabled={busy || !hydrated}
-                            className="flex-1 sm:ml-auto sm:w-52 sm:flex-none"
+                            className="flex-1 sm:w-52 sm:flex-none"
                         >
                             {busy
                                 ? "Saving…"
@@ -349,71 +349,80 @@ const CreateOrEditGameLogPopup = ({
                 )}
 
                 {sections && (
-                    <div
-                        className={cn(
-                            "grid gap-3",
-                            bothClosed &&
-                                hasDetails(draft.status) &&
-                                "sm:grid-cols-2"
-                        )}
-                    >
-                        <LogSection
-                            ref={reviewRef}
-                            id="log-review"
-                            icon={MessageSquareQuote}
-                            title={review ? "Your review" : "Write a review"}
-                            summary={review ?? "What did you think of it?"}
-                            filled={!!review}
-                            open={reviewOpen}
-                            onToggle={() => setReviewOpen((open) => !open)}
+                    <div ref={reviewRef}>
+                        <div
+                            className={cn(
+                                "grid gap-2 sm:gap-3",
+                                hasDetails(draft.status) && "grid-cols-2"
+                            )}
                         >
-                            <div className="mb-3 flex items-center gap-x-3.5">
-                                <div className="flex flex-1 flex-wrap items-center gap-x-4 gap-y-2">
-                                    {reviewControls}
-                                </div>
-                                <button
-                                    type="button"
-                                    onClick={() => setReviewExpanded(true)}
-                                    aria-label="Expand review"
-                                    title="Expand review"
-                                    className="relative flex size-6 shrink-0 cursor-pointer items-center justify-center rounded-sm text-content-muted lift before:absolute before:-inset-2.5 before:content-[''] hover:bg-surface-hover hover:text-content"
-                                >
-                                    <Maximize2 size={14} aria-hidden />
-                                </button>
-                            </div>
-                            <ReviewEditor
-                                key={`${hydrated}:${active}:${reviewVersion}`}
-                                label="Review"
-                                initial={draft.reviewDoc}
-                                onChange={setReviewDoc}
-                                placeholder={reviewPlaceholder}
-                                autoFocus={hydrated && error === null}
-                            />
-                            <ReviewCount draft={draft} />
-                        </LogSection>
-
-                        {hasDetails(draft.status) && (
                             <LogSection
-                                ref={detailsRef}
-                                id="log-details"
-                                icon={SlidersHorizontal}
-                                title="Details"
-                                summary={
-                                    details ??
-                                    (platform
-                                        ? "Hours, dates, platform"
-                                        : "Hours, dates, achievements")
-                                }
-                                filled={!!details}
-                                open={detailsOpen}
-                                onToggle={() => setDetailsOpen((open) => !open)}
-                            >
-                                <LogDetails
-                                    draft={draft}
-                                    dispatch={dispatch}
-                                    platform={platform}
+                                controls="log-review"
+                                icon={MessageSquareQuote}
+                                title={review ? "Your review" : "Review"}
+                                summary={review ?? "What did you think of it?"}
+                                filled={!!review}
+                                open={opened === "review"}
+                                onToggle={() => toggle("review")}
+                            />
+                            {hasDetails(draft.status) && (
+                                <LogSection
+                                    controls="log-details"
+                                    icon={SlidersHorizontal}
+                                    title="Details"
+                                    summary={
+                                        details ??
+                                        (platform
+                                            ? "Hours, dates, platform"
+                                            : "Hours, dates, achievements")
+                                    }
+                                    filled={!!details}
+                                    open={opened === "details"}
+                                    onToggle={() => toggle("details")}
                                 />
-                            </LogSection>
+                            )}
+                        </div>
+                        <Reveal id="log-review" open={opened === "review"} seek>
+                            <div className="pt-4">
+                                <div className="mb-3 flex items-center gap-x-3.5">
+                                    <div className="flex flex-1 flex-wrap items-center gap-x-4 gap-y-2">
+                                        {reviewControls}
+                                    </div>
+                                    <button
+                                        type="button"
+                                        onClick={() => setReviewExpanded(true)}
+                                        aria-label="Expand review"
+                                        title="Expand review"
+                                        className="relative flex size-6 shrink-0 cursor-pointer items-center justify-center rounded-sm text-content-muted lift before:absolute before:-inset-2.5 before:content-[''] hover:bg-surface-hover hover:text-content"
+                                    >
+                                        <Maximize2 size={14} aria-hidden />
+                                    </button>
+                                </div>
+                                <ReviewEditor
+                                    key={`${hydrated}:${active}:${reviewVersion}`}
+                                    label="Review"
+                                    initial={draft.reviewDoc}
+                                    onChange={setReviewDoc}
+                                    placeholder={reviewPlaceholder}
+                                    autoFocus={hydrated && error === null}
+                                />
+                                <ReviewCount draft={draft} />
+                            </div>
+                        </Reveal>
+                        {hasDetails(draft.status) && (
+                            <Reveal
+                                id="log-details"
+                                open={opened === "details"}
+                                seek
+                            >
+                                <div className="pt-4">
+                                    <LogDetails
+                                        draft={draft}
+                                        dispatch={dispatch}
+                                        platform={platform}
+                                    />
+                                </div>
+                            </Reveal>
                         )}
                     </div>
                 )}

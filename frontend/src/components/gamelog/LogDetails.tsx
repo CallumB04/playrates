@@ -4,7 +4,6 @@ import { completionTone } from "../../lib/completionTone";
 import { formatPercent } from "../../lib/format";
 import Field from "../ui/Field";
 import { Input, NumberInput } from "../ui/Input";
-import Progress from "../ui/Progress";
 import {
     achievementFraction,
     fieldsFor,
@@ -155,23 +154,9 @@ const LogDetails = ({ draft, dispatch, platform }: LogDetailsProps) => {
 
                 {fields.has("achievements") && (
                     <div>
-                        <div className="mb-2 flex items-baseline justify-between gap-3">
-                            <span className="text-label text-content-muted">
-                                Achievements
-                            </span>
-                            {progress !== null && (
-                                <span
-                                    className={cn(
-                                        "text-label-sm",
-                                        completionTone(progress).text
-                                    )}
-                                >
-                                    {formatPercent(progress)} ·{" "}
-                                    {draft.achievementsCompleted} of{" "}
-                                    {draft.achievementsTotal}
-                                </span>
-                            )}
-                        </div>
+                        <span className="mb-2 block text-label text-content-muted">
+                            Achievements
+                        </span>
                         <div className="flex items-center gap-2.5">
                             <NumberInput
                                 min={0}
@@ -204,12 +189,16 @@ const LogDetails = ({ draft, dispatch, platform }: LogDetailsProps) => {
                                 }
                                 className="w-22! shrink-0"
                             />
-                            <Progress
-                                size="lg"
-                                value={progress ?? 0}
-                                label="Achievements earned"
-                                className="flex-1"
-                            />
+                            {progress !== null && (
+                                <span
+                                    className={cn(
+                                        "ml-1.5 font-mono text-heading font-semibold tabular-nums",
+                                        completionTone(progress).text
+                                    )}
+                                >
+                                    {formatPercent(progress)}
+                                </span>
+                            )}
                         </div>
                     </div>
                 )}

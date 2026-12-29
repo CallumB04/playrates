@@ -109,7 +109,7 @@ describe("CreateOrEditGameLogPopup", () => {
         );
         const onClose = open();
         await waitFor(() => expect(save()).toBeEnabled());
-        await section(/^Write a review/);
+        await section(/^Review/);
         await userEvent.type(screen.getByLabelText("Review"), "Loved it");
         await userEvent.click(save());
 
