@@ -37,19 +37,31 @@ const EDGE_PX = 24;
 const Hero = ({
     game,
     next,
+    quiet = false,
     children,
     ...props
 }: {
     game: HeroGame | undefined;
     next?: HeroGame;
+    /** No game to show, so nothing to hold the room for one: the words
+     *  start higher on a phone. */
+    quiet?: boolean;
     children: ReactNode;
 } & React.ComponentProps<"section">) => (
     <section
         aria-labelledby="home-hero"
-        className={cn(HERO, toneFor(game) === "dark" && "dark")}
+        className={cn(
+            HERO,
+            quiet && "max-lg:tall:min-h-[248px]",
+            toneFor(game) === "dark" && "dark"
+        )}
         {...props}
     >
-        <HeroArt game={game} next={next} className="h-[650px] lg:h-[620px]" />
+        <HeroArt
+            game={game}
+            next={next}
+            className={cn(quiet ? "h-[474px]" : "h-[650px]", "lg:h-[620px]")}
+        />
         {children}
     </section>
 );
@@ -303,7 +315,7 @@ const Nothing = ({
     note?: string;
     action: ReactNode;
 }) => (
-    <Hero game={game}>
+    <Hero game={game} quiet>
         <h2
             id="home-hero"
             className={cn(
