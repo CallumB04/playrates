@@ -294,7 +294,7 @@ describe("LibraryPage browsing", () => {
         ).toBeInTheDocument();
         expect(screen.queryByText("Worlds to get lost in")).toBeNull();
         expect(
-            screen.getByRole("heading", { name: "Every game" })
+            screen.getByRole("heading", { name: "Explore" })
         ).toBeInTheDocument();
         expect(screen.getByRole("link", { name: "Racing" })).toHaveAttribute(
             "href",

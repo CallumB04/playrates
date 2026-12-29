@@ -1,8 +1,9 @@
 import { Link } from "react-router-dom";
 import type { Game, GameShelfKey } from "@playrates/shared";
-import GameRail from "../../../components/game/GameRail";
+import GameRail, { RailFrame } from "../../../components/game/GameRail";
 import { useTileActions } from "../../../components/game/useTileActions";
 import { useGameShelves } from "../../../hooks/queries/useGames";
+import { LIBRARY_SHELF } from "../lib/gamesPerPage";
 import { formatHours, releaseYear } from "../../../lib/format";
 
 /* Each genre's picture, chosen by hand from a game rated for teenagers or
@@ -34,15 +35,18 @@ const artUrl = (size: string, id: string) =>
     `https://images.igdb.com/igdb/image/upload/t_${size}/${id}.jpg`;
 
 const Genres = () => (
-    <nav
-        aria-label="Genres"
-        className="-mx-5 flex snap-x scroll-px-5 [scrollbar-width:none] gap-3 overflow-x-auto px-5 [contain:layout] sm:-mx-8 sm:scroll-px-8 sm:px-8 lg:mx-0 lg:grid lg:grid-cols-4 lg:gap-5 lg:overflow-visible lg:px-0 [&::-webkit-scrollbar]:hidden"
+    <RailFrame
+        title="Genres"
+        count={GENRES.length}
+        arrowsClassName="lg:hidden"
+        // Two to a phone's width, on the edges the covers below keep.
+        className="-mr-2 grid auto-cols-[calc((100%-0.75rem)/2)] grid-flow-col gap-3 sm:auto-cols-[calc((100%-2.5rem)/3)] sm:gap-5 lg:grid-flow-row lg:grid-cols-4"
     >
         {GENRES.map(({ slug, name, art }, i) => (
             <Link
                 key={slug}
                 to={`/library?genre=${slug}`}
-                className="group relative isolate block aspect-[16/9] w-[212px] shrink-0 snap-start overflow-hidden rounded-md bg-surface-media shadow-cover lift hover:-translate-y-0.5 hover:shadow-cover-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand lg:w-auto"
+                className="group relative isolate block aspect-[16/10] snap-start overflow-hidden rounded-md bg-surface-media shadow-cover lift hover:-translate-y-0.5 hover:shadow-cover-hover focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand lg:aspect-[16/9] lg:focus-visible:outline-offset-2"
             >
                 <img
                     src={artUrl("screenshot_med", art)}
@@ -55,12 +59,12 @@ const Genres = () => (
                     className="size-full object-cover transition-transform duration-700 ease-out group-hover:scale-105 motion-reduce:transition-none"
                 />
                 <span className="absolute inset-0 bg-linear-to-t from-black/85 via-black/20 to-transparent" />
-                <span className="absolute inset-x-4 bottom-3 font-display text-heading text-content-on-media">
+                <span className="absolute inset-x-3 bottom-2.5 font-display text-name text-content-on-media sm:inset-x-4 sm:bottom-3 sm:text-heading">
                     {name}
                 </span>
             </Link>
         ))}
-    </nav>
+    </RailFrame>
 );
 
 const hours = (game: Game) => formatHours(game.timeToBeat?.normally);
@@ -91,6 +95,7 @@ const LibraryBrowse = () => {
                     games={[]}
                     platforms={[]}
                     isLoading
+                    columns={LIBRARY_SHELF}
                 />
             ) : (
                 shelves?.map(({ key, games }) => (
@@ -103,6 +108,7 @@ const LibraryBrowse = () => {
                         footValueFor={SHELVES[key].foot}
                         actionsFor={actionsFor}
                         statusFor={statusFor}
+                        columns={LIBRARY_SHELF}
                     />
                 ))
             )}

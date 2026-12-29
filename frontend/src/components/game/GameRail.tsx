@@ -1,5 +1,11 @@
 import { Link } from "react-router-dom";
-import { useCallback, useEffect, useRef, useState } from "react";
+import {
+    useCallback,
+    useEffect,
+    useRef,
+    useState,
+    type ReactNode,
+} from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import type { Game, Platform } from "@playrates/shared";
 import type { DisplayStatus } from "../../constants/gameStatus";
@@ -13,7 +19,6 @@ interface RailProps {
     /** Where the title leads, when the rail is a taste of a page. */
     titleTo?: string;
     /** Only when it says something the title doesn't. */
-    note?: string;
     games: Game[];
     platforms: Platform[];
     isLoading: boolean;
@@ -28,6 +33,9 @@ interface RailProps {
     ratingFor?: (game: Game) => number | undefined;
     /** What ratingFor gives is the community average. */
     ratingsAreAverages?: boolean;
+    /** The width of each, where they stand over a grid of covers whose
+     *  columns they should share: whole class names for the track. */
+    columns?: string;
 }
 
 const ARROW =
@@ -37,20 +45,27 @@ const ARROW =
     "disabled:cursor-default disabled:opacity-30 disabled:hover:translate-y-0 disabled:hover:border-subtle " +
     "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand";
 
-/** One shelf of covers. A real overflow row, not a grid that wraps. */
-const Rail = ({
+interface RailFrameProps {
+    title: string;
+    titleTo?: string;
+    /** How many are in it, so the arrows are measured again when it fills. */
+    count: number;
+    /** For the arrows, where at some width there's nothing to scroll. */
+    arrowsClassName?: string;
+    className?: string;
+    children: ReactNode;
+}
+
+/** A title and its arrows over a row that scrolls. A real overflow row, not
+ *  a grid that wraps. */
+export const RailFrame = ({
     title,
     titleTo,
-    note,
-    games,
-    platforms,
-    isLoading,
-    actionsFor,
-    statusFor,
-    footValueFor,
-    ratingFor,
-    ratingsAreAverages = false,
-}: RailProps) => {
+    count,
+    arrowsClassName,
+    className,
+    children,
+}: RailFrameProps) => {
     const trackRef = useRef<HTMLDivElement>(null);
     const [edges, setEdges] = useState({ start: true, end: false });
 
@@ -72,7 +87,7 @@ const Rail = ({
         const observer = new ResizeObserver(measure);
         observer.observe(el);
         return () => observer.disconnect();
-    }, [measure, games.length]);
+    }, [measure, count]);
 
     /* A page is whatever is currently on screen, less one tile of context. */
     const nudge = (direction: 1 | -1) => {
@@ -100,13 +115,8 @@ const Rail = ({
                             title
                         )}
                     </h2>
-                    {note && (
-                        <span className="hidden text-label text-content-muted sm:inline">
-                            {note}
-                        </span>
-                    )}
                 </div>
-                <div className="flex items-center gap-2">
+                <div className={cn("flex items-center gap-2", arrowsClassName)}>
                     <button
                         type="button"
                         aria-label={`Scroll ${title} back`}
@@ -136,48 +146,79 @@ const Rail = ({
                     // layout viewport itself, letting the whole page pan
                     // sideways on a phone. Clipping an ancestor does not fix
                     // it; only containment here does.
-                    // A wider gap on a phone, where a tile's figure ran
-                    // into the next tile's platforms.
-                    "flex snap-x snap-mandatory gap-4 overflow-x-auto pb-2 [contain:layout] sm:gap-3.5",
+                    "snap-x snap-mandatory overflow-x-auto pb-2 [contain:layout]",
                     // Room for the marks hung on each cover's corner.
                     "-mt-3 pt-3 pr-2",
                     "[scrollbar-width:none] [&::-webkit-scrollbar]:hidden",
-                    // In one after another once the real tiles land.
-                    !isLoading && "stagger"
+                    className
                 )}
             >
-                {(isLoading
-                    ? Array.from({ length: 7 }, (_, i) => ({ id: -i - 1 }))
-                    : games
-                ).map((game) => (
-                    <div
-                        key={game.id}
-                        className="w-[136px] shrink-0 snap-start sm:w-[150px] lg:w-[164px]"
-                    >
-                        {isLoading ? (
-                            <TileSkeleton />
-                        ) : (
-                            <GameTile
-                                gameId={(game as Game).id}
-                                title={(game as Game).title}
-                                coverUrl={(game as Game).coverUrl}
-                                platformSlugs={(game as Game).platforms}
-                                platforms={platforms}
-                                footValue={
-                                    footValueFor?.(game as Game) ??
-                                    releaseYear((game as Game).releaseDate)
-                                }
-                                rating={ratingFor?.(game as Game)}
-                                ratingIsAverage={ratingsAreAverages}
-                                status={statusFor?.(game as Game)}
-                                actions={actionsFor?.(game as Game)}
-                            />
-                        )}
-                    </div>
-                ))}
+                {children}
             </div>
         </section>
     );
 };
+
+/** One shelf of covers. */
+const Rail = ({
+    title,
+    titleTo,
+    games,
+    platforms,
+    isLoading,
+    actionsFor,
+    statusFor,
+    footValueFor,
+    ratingFor,
+    ratingsAreAverages = false,
+    columns,
+}: RailProps) => (
+    <RailFrame
+        title={title}
+        titleTo={titleTo}
+        count={games.length}
+        className={cn(
+            // In one after another once the real tiles land.
+            !isLoading && "stagger",
+            // A wider gap on a phone, where a tile's figure ran into the
+            // next tile's platforms.
+            columns ?? "flex gap-4 sm:gap-3.5"
+        )}
+    >
+        {(isLoading
+            ? Array.from({ length: 7 }, (_, i) => ({ id: -i - 1 }))
+            : games
+        ).map((game) => (
+            <div
+                key={game.id}
+                className={cn(
+                    "snap-start",
+                    !columns && "w-[136px] shrink-0 sm:w-[150px] lg:w-[164px]"
+                )}
+            >
+                {isLoading ? (
+                    <TileSkeleton />
+                ) : (
+                    <GameTile
+                        gameId={(game as Game).id}
+                        title={(game as Game).title}
+                        coverUrl={(game as Game).coverUrl}
+                        platformSlugs={(game as Game).platforms}
+                        platforms={platforms}
+                        footValue={
+                            footValueFor?.(game as Game) ??
+                            releaseYear((game as Game).releaseDate)
+                        }
+                        rating={ratingFor?.(game as Game)}
+                        ratingIsAverage={ratingsAreAverages}
+                        status={statusFor?.(game as Game)}
+                        actions={actionsFor?.(game as Game)}
+                        narrowFoot={!!columns}
+                    />
+                )}
+            </div>
+        ))}
+    </RailFrame>
+);
 
 export default Rail;

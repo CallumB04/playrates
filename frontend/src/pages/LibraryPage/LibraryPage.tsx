@@ -1,6 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useNavigationType } from "react-router-dom";
-import { X } from "lucide-react";
 import { GAME_PAGE_MAX, FIXED_PAGES } from "@playrates/shared";
 import { useAuth } from "../../contexts/AuthContext";
 import {
@@ -171,7 +170,7 @@ const LibraryPage = () => {
         query.genre.length > 0 ||
         query.excludeLogged;
     const heading = !narrowed
-        ? "Every game"
+        ? "Explore"
         : // A genre card was pressed, so the list is called what it said.
           (query.genre.length === 1 &&
               !searchTerm &&
@@ -206,45 +205,30 @@ const LibraryPage = () => {
                 )}
             >
                 {!failed && !settledEmpty && (
-                    <div className="flex min-h-11 items-center justify-between gap-3">
-                        <div className="flex min-w-0 items-center gap-1">
-                            <h2 className="truncate font-display text-section text-content">
-                                {browsing || page ? (
-                                    heading
-                                ) : (
-                                    <Skeleton className="h-5 w-28" />
-                                )}
-                            </h2>
-                            {!browsing && (
-                                <Button
-                                    variant="ghost"
-                                    size="touch"
-                                    aria-label="Clear"
-                                    onClick={clear}
-                                    className={cn(
-                                        "px-3! max-sm:-ml-2",
-                                        // On a phone the order beside it
-                                        // is its own way back.
-                                        !narrowed && "max-sm:hidden"
-                                    )}
-                                >
-                                    <X
-                                        size={18}
-                                        aria-hidden
-                                        className="sm:hidden"
-                                    />
-                                    <span className="max-sm:hidden">Clear</span>
-                                </Button>
+                    <div className="flex min-h-8 items-center justify-between gap-4 lg:min-h-11">
+                        <h2 className="min-w-0 truncate font-display text-section text-content">
+                            {browsing || page ? (
+                                heading
+                            ) : (
+                                <Skeleton className="h-5 w-28" />
                             )}
-                        </div>
-                        <div className="flex shrink-0 items-center gap-6">
+                        </h2>
+                        {!browsing && (
+                            <Button
+                                variant="ghost"
+                                size="touch"
+                                onClick={clear}
+                                // Its words on the page's edge on a phone,
+                                // beside what it clears from lg.
+                                className="-my-2 px-3! max-lg:-mr-3 lg:mr-auto lg:-ml-2"
+                            >
+                                Clear
+                            </Button>
+                        )}
+                        {/* With the filters on a phone, behind their button. */}
+                        <div className="flex shrink-0 items-center gap-6 max-lg:hidden">
                             {user && (
-                                <div className="max-lg:hidden">
-                                    <HideLogged
-                                        query={query}
-                                        setQuery={setQuery}
-                                    />
-                                </div>
+                                <HideLogged query={query} setQuery={setQuery} />
                             )}
                             <LibrarySort query={query} setQuery={setQuery} />
                         </div>

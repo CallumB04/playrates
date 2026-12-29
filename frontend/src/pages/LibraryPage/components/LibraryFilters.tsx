@@ -40,16 +40,21 @@ const SORT_OPTIONS = [
     { value: "title", label: "A to Z" },
 ];
 
-/** Beside the list it orders, at every width. */
+/** Beside the list it orders, or among the filters on a phone. */
 export const LibrarySort = ({
     query,
     setQuery,
+    id,
+    className = "w-48 shrink-0",
 }: {
     query: LibraryQuery;
     setQuery: SetQuery;
+    id?: string;
+    className?: string;
 }) => (
     <Dropdown
-        className="w-41 shrink-0 sm:w-48"
+        id={id}
+        className={className}
         aria-label="Sort the library"
         options={SORT_OPTIONS}
         value={query.sort}
@@ -130,6 +135,7 @@ const LibraryFilters = ({
         query.genre.length +
         query.system.length +
         Number(!!query.platform) +
+        Number(query.sort !== "logged") +
         Number(query.excludeLogged && isSignedIn);
 
     return (
@@ -163,7 +169,9 @@ const LibraryFilters = ({
 
                 <Button
                     variant="secondary"
-                    aria-label={on > 0 ? `Filters, ${on} on` : "Filters"}
+                    aria-label={
+                        on > 0 ? `Sort and filter, ${on} on` : "Sort and filter"
+                    }
                     onClick={() => setSheetOpen(true)}
                     className="relative w-12 shrink-0 px-0! lg:hidden"
                 >
@@ -184,7 +192,7 @@ const LibraryFilters = ({
                     onClose={() => setSheetOpen(false)}
                     titleId="library-filters-title"
                     width="w-full sm:max-w-md"
-                    title="Filters"
+                    title="Sort and filter"
                     footer={
                         <Button
                             onClick={() => setSheetOpen(false)}
@@ -196,6 +204,16 @@ const LibraryFilters = ({
                     }
                 >
                     <div className="flex flex-col gap-4">
+                        <Field label="Sort by">
+                            {({ id }) => (
+                                <LibrarySort
+                                    id={id}
+                                    query={query}
+                                    setQuery={setQuery}
+                                    className="w-full"
+                                />
+                            )}
+                        </Field>
                         {selects.map(({ label, ariaLabel, ...select }) => (
                             <Field key={label} label={label}>
                                 {({ id }) => (
