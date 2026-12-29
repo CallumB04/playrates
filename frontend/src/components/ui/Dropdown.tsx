@@ -32,6 +32,9 @@ export interface DropdownOption {
      *  control is drawn open-sided rather than greyed, which would read as
      *  disabled, so what's left out stands apart from what's in. */
     off?: boolean;
+    /** Its own solid background once chosen, for a choice with a colour to
+     *  it. Its words and marks turn white, so it has to be deep enough. */
+    chosenClass?: string;
 }
 
 interface DropdownProps {
@@ -490,6 +493,7 @@ const Dropdown = ({
                             const on = isSelected(option);
                             const isActive = index === active;
                             const tickable = multi && option.value !== "";
+                            const filled = on && option.chosenClass;
 
                             return (
                                 <li key={option.value} role="none">
@@ -503,10 +507,12 @@ const Dropdown = ({
                                         onPointerEnter={() => setActive(index)}
                                         className={cn(
                                             "flex min-h-11 w-full cursor-pointer items-center gap-2.5 rounded-sm px-2.5 py-2 text-left text-body-sm transition-colors sm:min-h-0",
-                                            isActive
-                                                ? "bg-surface-hover text-content"
-                                                : "text-content-secondary",
-                                            on && "text-content"
+                                            filled
+                                                ? cn(filled, "text-white")
+                                                : isActive
+                                                  ? "bg-surface-hover text-content"
+                                                  : "text-content-secondary",
+                                            on && !filled && "text-content"
                                         )}
                                     >
                                         {tickable && (
@@ -531,7 +537,10 @@ const Dropdown = ({
                                             <Icon
                                                 size={15}
                                                 aria-hidden
-                                                className="shrink-0"
+                                                className={cn(
+                                                    "shrink-0",
+                                                    filled && "text-white"
+                                                )}
                                             />
                                         )}
                                         <span className="min-w-0 flex-1">
@@ -539,7 +548,14 @@ const Dropdown = ({
                                                 {option.label}
                                             </span>
                                             {option.hint && (
-                                                <span className="block truncate text-label-sm text-content-muted">
+                                                <span
+                                                    className={cn(
+                                                        "block truncate text-label-sm",
+                                                        filled
+                                                            ? "text-white/85"
+                                                            : "text-content-muted"
+                                                    )}
+                                                >
                                                     {option.hint}
                                                 </span>
                                             )}
@@ -564,7 +580,12 @@ const Dropdown = ({
                                             <Check
                                                 size={15}
                                                 aria-hidden
-                                                className="shrink-0 text-brand-text"
+                                                className={cn(
+                                                    "shrink-0",
+                                                    filled
+                                                        ? "text-white"
+                                                        : "text-brand-text"
+                                                )}
                                             />
                                         )}
                                     </button>
