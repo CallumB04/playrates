@@ -222,6 +222,8 @@
     --status-mastered-quiet: color-mix(in srgb, #e0b400 18%, transparent);
     /* The bright end of the gold, for the sweep on the completion ring. */
     --status-mastered-sheen: #e8bf1f;
+    /* The solid gold, the same in both themes, dark enough for white. */
+    --status-mastered-fill: linear-gradient(120deg, #d6a312, #a87900);
     /* Completion on the way to the gold of a full set: red, orange, green.
        A fill for bars and the ring, and a text colour deep enough to read
        small on white (4.5:1 and up). */

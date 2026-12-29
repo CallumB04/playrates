@@ -47,8 +47,8 @@ export interface StatusPresentation {
     /** The icon's own tone, which differs from the label's. */
     markTone: string;
     /** Its own colour through and through, for the one chosen, with the ink
-     *  that reads on it: deep enough for white in both themes, but for
-     *  gold, which only looks gold when it's bright. */
+     *  that reads on it: deep enough for white in both themes. Gold only
+     *  looks gold when it's bright, so its words carry a shadow too. */
     fill: string;
     /** The solid hue, for bars, tab edges and dots. */
     accent: string;
@@ -116,9 +116,9 @@ export const STATUS_PRESENTATION: Record<DisplayStatus, StatusPresentation> = {
         hint: "100% done",
         chip: "border-status-mastered bg-status-mastered-quiet text-content",
         markTone: "text-status-mastered",
-        fill: "bg-[linear-gradient(120deg,#ffe06b,#f2bf1d)] text-(--ink-950)",
-        accent: "bg-status-mastered",
-        onMediaTone: "text-[#f2d98a]",
+        fill: "bg-(image:--status-mastered-fill) text-white text-shadow-[0_1px_2px_rgb(70_45_0/0.55)]",
+        accent: "bg-status-mastered bg-(image:--status-mastered-fill)",
+        onMediaTone: "text-[#ffdf5e]",
     },
     shelved: {
         label: "Shelved",
