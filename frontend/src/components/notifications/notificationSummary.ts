@@ -1,9 +1,12 @@
 import {
     badgeDef,
+    giveawayReminderTitle,
+    pounds,
     METAL_NAMES,
     type AppNotification,
     type BadgeEarnedNotification,
     type CommunityReplyNotification,
+    type GiveawayReminder,
     type Metal,
     type ReplyReason,
 } from "@playrates/shared";
@@ -98,6 +101,16 @@ const one = (n: AppNotification): string => {
             return n.title;
         case "wrapped_ready":
             return `PlayRates Wrapped ${n.year} is ready`;
+        case "giveaway_started":
+            return `You have a free ticket in our ${n.name}`;
+        case "giveaway_friends":
+            return `+${formatCount(n.count)} giveaway ${plural(n.count, "ticket")}`;
+        case "giveaway_ending":
+            return giveawayReminderTitle(n.days as GiveawayReminder);
+        case "giveaway_results":
+            return "The giveaway winners are in";
+        case "giveaway_won":
+            return `You won a ${pounds(n.prize === "draw" ? n.drawPrize : n.invitePrize)} Steam gift card`;
         case "unknown":
             return "New notification";
     }

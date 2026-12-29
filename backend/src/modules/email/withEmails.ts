@@ -1,4 +1,4 @@
-import { EMAIL_CATEGORY_OF } from "@playrates/shared";
+import { EMAIL_CATEGORY_OF, isGiveawayMilestone } from "@playrates/shared";
 import type {
   NotificationDraft,
   NotificationsRepository,
@@ -50,6 +50,25 @@ export const withEmails = (
         actorId,
         data: { ...data, reason: "following" },
         dedupeKey: `${dedupeKey}:${String(data.messageId)}`,
+      });
+    }
+    return count;
+  },
+  /* The bell counts every friend; an email only at 3, 5, 10 and 25. */
+  async bumpGiveawayFriends(userId, eventId, username, data) {
+    const count = await notifications.bumpGiveawayFriends(
+      userId,
+      eventId,
+      username,
+      data,
+    );
+    const tickets = Number(data.tickets);
+    if (isGiveawayMilestone(tickets)) {
+      afterRaise({
+        userId,
+        kind: "giveaway_friends",
+        data,
+        dedupeKey: `giveaway:${eventId}:tickets:${tickets}`,
       });
     }
     return count;

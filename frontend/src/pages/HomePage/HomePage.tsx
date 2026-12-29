@@ -1,4 +1,4 @@
-import { useMemo } from "react";
+import { lazy, Suspense, useMemo } from "react";
 import {
     formatLogCount,
     formatReleaseShort,
@@ -32,6 +32,8 @@ import FriendFeed from "./components/FriendFeed";
 import ReviewFeed from "./components/ReviewFeed";
 import CommunityTrending from "./components/CommunityTrending";
 import { useTrendingThreads } from "../../hooks/queries/useCommunity";
+
+const GiveawayCard = lazy(() => import("./components/GiveawayCard"));
 
 const RAIL_SIZE = 24;
 
@@ -140,6 +142,9 @@ const HomePage = () => {
                     />
                     {/* Only while there's one on: each is gone with its
                         season. */}
+                    <Suspense fallback={null}>
+                        <GiveawayCard />
+                    </Suspense>
                     <WrappedCard username={user.username} isOwner band />
                     <EventCard />
                 </div>
@@ -159,6 +164,9 @@ const HomePage = () => {
                         }
                         onStart={openSignup}
                     />
+                    <Suspense fallback={null}>
+                        <GiveawayCard />
+                    </Suspense>
                     <EventCard />
                 </div>
             )}

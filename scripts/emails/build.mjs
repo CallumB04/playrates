@@ -138,11 +138,30 @@ const pattern = (
   return out;
 };
 
+/** A giveaway's: one gold ticket where the lit mark would be, the pattern
+ *  going on behind it. */
+const ticket = ({ width, height }) => {
+  const h = height * 0.66;
+  const w = h * 2.3;
+  const x = width - w - height * 0.32;
+  const y = (height - h) / 2;
+  const r = h * 0.12;
+  const tear = x + w * 0.74;
+  const bite = h * 0.1;
+  const edge = `M${x + r} ${y}H${tear - bite}A${bite} ${bite} 0 0 0 ${tear + bite} ${y}H${x + w - r}Q${x + w} ${y} ${x + w} ${y + r}V${y + h - r}Q${x + w} ${y + h} ${x + w - r} ${y + h}H${tear + bite}A${bite} ${bite} 0 0 0 ${tear - bite} ${y + h}H${x + r}Q${x} ${y + h} ${x} ${y + h - r}V${y + r}Q${x} ${y} ${x + r} ${y}Z`;
+  return `<path fill="${GOLD}" d="${edge}"/>${ring(x + w * 0.37, y + h * 0.47, h * 0.24, INK, WHITE)}<path d="M${tear} ${y + bite * 1.7}V${y + h - bite * 1.7}" stroke="${INK}" stroke-opacity="0.4" stroke-width="${h * 0.03}" stroke-dasharray="${h * 0.07} ${h * 0.055}"/>`;
+};
+
 // The pattern's shades are the brand's own (marketing/brand/README.md). The
 // one lit mark is the logo's own colours.
 const HEROES = {
   purple: { shades: ["#5a35dc", "#8465f7"], mark: [WHITE, GOLD] },
   gold: { shades: ["#f0b400", "#ffd866"], mark: [INK, WHITE] },
+  giveaway: {
+    shades: ["#5a35dc", "#8465f7"],
+    mark: [WHITE, GOLD],
+    over: ticket,
+  },
   ink: { shades: ["#2b2250", "#372c66"], mark: [WHITE, GOLD] },
 };
 for (const [hero, { ground }] of Object.entries(EMAIL_HEROES))
@@ -150,9 +169,9 @@ for (const [hero, { ground }] of Object.entries(EMAIL_HEROES))
     ["", WIDE],
     ["-phone", PHONE],
   ]) {
-    const { shades, mark } = HEROES[hero];
+    const { shades, mark, over } = HEROES[hero];
     const { width, height, left, logo } = box;
-    const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${width} ${height}"><rect width="${width}" height="${height}" fill="${ground}"/>${pattern(box, shades, mark)}${name(left, (height - logo) / 2, logo, ...mark)}</svg>`;
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${width} ${height}"><rect width="${width}" height="${height}" fill="${ground}"/>${pattern(over ? { ...box, lit: -1 } : box, shades, mark)}${over?.(box) ?? ""}${name(left, (height - logo) / 2, logo, ...mark)}</svg>`;
     writeFileSync(
       resolve(iconsOut, `hero-${hero}${suffix}.png`),
       // Three to a point on a phone, two on a laptop.

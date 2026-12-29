@@ -41,6 +41,7 @@ import {
   type EmailLinks,
   type RenderedEmail,
 } from "./email.templates.js";
+import { giveawayNewsEmail, type GiveawayNews } from "./giveaway.templates.js";
 import { readUnsubscribeToken, signUnsubscribeToken } from "./email.tokens.js";
 import {
   deliveryOf,
@@ -78,7 +79,8 @@ export type NewsContent =
       note?: Parameters<typeof patchNotesEmail>[0]["note"];
       link: string;
     }
-  | { kind: "wrapped"; year: number; site: SiteWrapped };
+  | { kind: "wrapped"; year: number; site: SiteWrapped }
+  | GiveawayNews;
 
 export interface EmailServiceDeps {
   repo: EmailRepository;
@@ -129,7 +131,9 @@ const renderNews = (content: NewsContent, links: EmailLinks): RenderedEmail =>
     ? announcementEmail(content, links)
     : content.kind === "wrapped"
       ? wrappedNewsEmail(content, links)
-      : patchNotesEmail(content, links);
+      : content.kind === "giveaway"
+        ? giveawayNewsEmail(content, links)
+        : patchNotesEmail(content, links);
 
 export const createEmailService = ({
   repo,
@@ -376,7 +380,11 @@ export const createEmailService = ({
       if (!category) return false;
       const [member] = await repo.memberEmails([draft.userId]);
       if (!member) return false;
-      if (!emailAllowed(resolveEmailPrefs(member.email_prefs), category)) {
+      // A winner is told whatever their switches say: it's how they claim it.
+      if (
+        draft.kind !== "giveaway_won" &&
+        !emailAllowed(resolveEmailPrefs(member.email_prefs), category)
+      ) {
         return false;
       }
       const target = addressed(draft.userId, category);
@@ -411,7 +419,10 @@ export const createEmailService = ({
       const ref = draft.dedupeKey ?? `${draft.kind}:${Date.now()}`;
       // A milestone is reached once; taking a vote back and giving it again
       // shouldn't send it twice, however far apart.
-      const window = category === "milestones" ? null : EVENT_WINDOW_MS;
+      const window =
+        category === "milestones" || draft.kind.startsWith("giveaway_")
+          ? null
+          : EVENT_WINDOW_MS;
       if (!(await repo.claim(draft.userId, draft.kind, ref, window))) {
         return false;
       }

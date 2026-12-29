@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
-import { ArrowRight } from "lucide-react";
+import { ArrowRight, Ticket } from "lucide-react";
 import { useQueryClient } from "@tanstack/react-query";
 import { igdbSized, levelFor } from "@playrates/shared";
 import GameCover from "../../../components/game/GameCover";
@@ -9,6 +9,7 @@ import { keepOnboarded } from "../../../components/onboarding/onboardedLocally";
 import BrandPattern from "../../../components/ui/BrandPattern";
 import Wordmark from "../../../components/ui/Wordmark";
 import { queryKeys } from "../../../api";
+import { useLiveGiveaway } from "../../../hooks/queries/useGiveaway";
 import { useGame } from "../../../hooks/queries/useGames";
 import { useMarkOnboarded } from "../../../hooks/queries/useProfiles";
 import {
@@ -107,6 +108,7 @@ const FinishStep = () => {
     const earned = useEarned();
     const on = useWayOn();
     useFinish();
+    const giveaway = useLiveGiveaway();
 
     // Read once: what's kept here goes as soon as it's saved.
     const [name] = useState(
@@ -236,6 +238,19 @@ const FinishStep = () => {
                         </>
                     )}
                 </div>
+                {giveaway && (
+                    <p
+                        className="wlc-rise mt-5 flex items-center gap-2.5 text-center text-body font-medium"
+                        style={order(9)}
+                    >
+                        <Ticket
+                            size={20}
+                            aria-hidden
+                            className="shrink-0 text-(--gold-400)"
+                        />
+                        You have a free giveaway ticket
+                    </p>
+                )}
             </div>
             <div className="w-full max-w-[760px] shrink-0 px-4 pb-[max(--spacing(6),env(safe-area-inset-bottom))] lg:pb-12">
                 <ul className="grid grid-cols-3 gap-3 lg:gap-5">

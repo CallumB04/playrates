@@ -5,6 +5,7 @@ import { useNow } from "../../../components/events/useNow";
 import { eventAction, howSoon } from "../../../lib/events";
 import Countdown from "../../../components/events/Countdown";
 import EventDate from "../../../components/events/EventDate";
+import GiveawayArt from "../../../components/giveaway/GiveawayArt";
 import EventArt from "./EventArt";
 import PosterLogo from "./PosterLogo";
 
@@ -18,7 +19,11 @@ const EventTile = ({ event }: { event: EventSummary }) => {
                 to={eventPath(event.slug)}
                 className="dark group relative isolate flex h-full min-h-64 flex-col justify-end overflow-hidden rounded-lg bg-surface-media shadow-plate focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
             >
-                <EventArt url={event.artworkUrl} size="screenshot_big" />
+                {event.giveaway ? (
+                    <GiveawayArt small />
+                ) : (
+                    <EventArt url={event.artworkUrl} size="screenshot_big" />
+                )}
                 <PosterLogo logo={event.logo} className="top-5 left-5 h-9" />
                 <span className="flex flex-col gap-4 p-5">
                     <span className="flex min-w-0 flex-col gap-3">

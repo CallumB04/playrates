@@ -18,6 +18,7 @@ import {
   type ReleasedGame,
   type RenderedEmail,
 } from "./email.templates.js";
+import { giveawayTicketsEmail, giveawayWonEmail } from "./giveaway.templates.js";
 import type { AudienceContact } from "./email.audience.js";
 import type {
   MemberEmailRow,
@@ -123,9 +124,36 @@ export const eventEmail = (
       return milestoneEmail({ milestone, subject }, links);
     }
 
+    case "giveaway_friends":
+    case "giveaway_won": {
+      const about = giveawayAbout(data);
+      if (!about) return null;
+      if (kind === "giveaway_won") {
+        const prize = data.prize === "invites" ? "invites" : "draw";
+        return giveawayWonEmail({ ...about, prize }, links);
+      }
+      const tickets = num(data.tickets);
+      const endsAt = str(data.endsAt);
+      if (tickets === null || !endsAt) return null;
+      return giveawayTicketsEmail(
+        { ...about, tickets, rank: num(data.rank), endsAt },
+        links,
+      );
+    }
+
     default:
       return null;
   }
+};
+
+const giveawayAbout = (data: Record<string, unknown>) => {
+  const slug = str(data.slug);
+  const name = str(data.name);
+  const drawPrize = num(data.drawPrize);
+  const invitePrize = num(data.invitePrize);
+  return !slug || !name || drawPrize === null || invitePrize === null
+    ? null
+    : { slug, name, drawPrize, invitePrize };
 };
 
 /** What a milestone notification's data says it was for, or null where

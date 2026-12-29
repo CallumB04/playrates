@@ -143,6 +143,10 @@ import { createEmailService } from "./modules/email/email.service.js";
 import { createEmailRouter } from "./modules/email/email.routes.js";
 import { withEmails } from "./modules/email/withEmails.js";
 import { withBlocks } from "./modules/friends/withBlocks.js";
+import {
+  createAdminGiveawayRouter,
+  createMyGiveawayRouter,
+} from "./modules/events/giveaway/giveaway.routes.js";
 import { buildEvents } from "./modules/events/buildEvents.js";
 import {
   createAdminEventsRouter,
@@ -302,6 +306,12 @@ export const buildRoutes = ({
     backdrops,
     async (id) => (await repos.reviews.findById(id))?.user_id ?? null,
     repos.blocks,
+    // Joining never fails over a giveaway: the usual word goes instead.
+    (referrerId, username) =>
+      giveaway.friendJoined(referrerId, username).catch((error: unknown) => {
+        logger.error({ err: error }, "giveaway: a ticket went unsaid");
+        return false;
+      }),
   );
   const canSeeExplicit = async (viewerId?: string) =>
     viewerId
@@ -454,7 +464,11 @@ export const buildRoutes = ({
     logger,
   });
 
-  const { events, awards, showcase } = buildEvents(repos, eventImages);
+  const { events, awards, showcase, giveaway } = buildEvents(
+    repos,
+    eventImages,
+    emails,
+  );
   const gameRequests = createGameRequestsService(repos.gameRequests);
 
   // Under /api so the host's rewrites reach it; the root one does not.
@@ -491,6 +505,7 @@ export const buildRoutes = ({
       createAdminEventsRouter({ service: events }),
       createAdminAwardsRouter({ awards, events }),
       createAdminShowcaseRouter({ showcase, events }),
+      createAdminGiveawayRouter({ giveaway }),
     ),
     Router().use("/wrapped", createAdminWrappedRouter({ ready: wrappedReady })),
     createAdminRouter({ service: admin }),
@@ -668,6 +683,7 @@ export const buildRoutes = ({
     "/me/events",
     createMyAwardsRouter({ awards, requireAuth }),
     createMyShowcaseRouter({ showcase, requireAuth }),
+    createMyGiveawayRouter({ giveaway, requireAuth }),
   );
   router.use(
     "/me/notifications",
@@ -808,6 +824,7 @@ export const buildRoutes = ({
       onboarding,
       firstSteps: createFirstSteps(repos.onboarding, repos.notifications),
       emails,
+      giveaway,
       admin: repos.admin,
       alerts,
       secret: env().CRON_SECRET,

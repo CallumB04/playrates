@@ -385,6 +385,54 @@ export const toNotification = (
       return { ...base, kind: "wrapped_ready", year };
     }
 
+    case "giveaway_started":
+    case "giveaway_friends":
+    case "giveaway_ending":
+    case "giveaway_results":
+    case "giveaway_won": {
+      const slug = str(row.data.slug);
+      const name = str(row.data.name);
+      const drawPrize = num(row.data.drawPrize);
+      const invitePrize = num(row.data.invitePrize);
+      if (!slug || !name || drawPrize === null || invitePrize === null) {
+        return { ...base, kind: "unknown" };
+      }
+      const about = { ...base, slug, name, drawPrize, invitePrize };
+      switch (row.kind) {
+        case "giveaway_friends": {
+          const count = num(row.data.count);
+          const tickets = num(row.data.tickets);
+          if (count === null || tickets === null) {
+            return { ...base, kind: "unknown" };
+          }
+          const names = Array.isArray(row.data.names) ? row.data.names : [];
+          return {
+            ...about,
+            kind: "giveaway_friends",
+            count,
+            tickets,
+            names: names.flatMap((n) => str(n) ?? []),
+          };
+        }
+        case "giveaway_ending": {
+          const days = num(row.data.days);
+          const endsAt = str(row.data.endsAt);
+          if (days === null || !endsAt) return { ...base, kind: "unknown" };
+          return { ...about, kind: "giveaway_ending", days, endsAt };
+        }
+        case "giveaway_won":
+          return {
+            ...about,
+            kind: "giveaway_won",
+            prize: row.data.prize === "invites" ? "invites" : "draw",
+          };
+        case "giveaway_results":
+          return { ...about, kind: "giveaway_results" };
+        default:
+          return { ...about, kind: "giveaway_started" };
+      }
+    }
+
     case "announcement": {
       const title = str(row.data.title);
       const body = str(row.data.body);

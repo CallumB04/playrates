@@ -2,6 +2,7 @@ import { useId } from "react";
 import { REFERRAL } from "@playrates/shared";
 import Popup from "../ui/Popup";
 import { CopyLink, ShareTargets } from "../share/ShareParts";
+import TicketNote from "../giveaway/TicketNote";
 import { TokenCoin } from "./TokenAmount";
 import { cn } from "../../lib/cn";
 import { inviteUrl } from "./inviteUrl";
@@ -76,6 +77,7 @@ const InviteSheet = ({
                     tokens={REFERRAL.welcomeTokens}
                 />
             </div>
+            <TicketNote className="mt-2" onClick={onClose} />
             <p className="mt-5 mb-1.5 text-label text-content-muted">
                 Your link
             </p>

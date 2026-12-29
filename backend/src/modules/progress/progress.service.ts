@@ -168,6 +168,12 @@ export const createProgressService = (
   /** Who wrote a review, for pinning only your own. */
   reviewAuthor: (reviewId: number) => Promise<string | null>,
   blocks: Pick<BlocksRepository, "between" | "hiddenFrom">,
+  /** Who invited someone, told in a giveaway's own way while one's on.
+   *  False when none is, and the usual word goes instead. */
+  friendJoined: (
+    referrerId: string,
+    username: string,
+  ) => Promise<boolean> = async () => false,
 ) => {
   const gate = createProfileGate(profiles, friends, blocks);
 
@@ -1304,13 +1310,15 @@ export const createProgressService = (
       }
       await repo.updateProfile(userId, { referred_by: referrer.id });
       await payReferral(referrer.id, userId);
-      await notifications.raise({
-        userId: referrer.id,
-        kind: "referral_joined",
-        actorId: userId,
-        data: { username: me.username },
-        dedupeKey: `referral:${userId}`,
-      });
+      if (!(await friendJoined(referrer.id, me.username))) {
+        await notifications.raise({
+          userId: referrer.id,
+          kind: "referral_joined",
+          actorId: userId,
+          data: { username: me.username },
+          dedupeKey: `referral:${userId}`,
+        });
+      }
       /* The two know each other, so the one who invited asks: the new
          member gets a request to accept, not one to remember to send. */
       if (

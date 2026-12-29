@@ -6,6 +6,7 @@ import {
 } from "./common.js";
 import type { FriendRelation, FriendUser } from "./friend.js";
 import type { AnnouncementTone } from "./admin.js";
+import type { GiveawayPrize } from "./giveaway.js";
 
 /** Every kind the API will hand out. A client that doesn't know one renders
  *  its fallback rather than breaking, so this can grow ahead of the UI. */
@@ -32,6 +33,11 @@ export const NOTIFICATION_KINDS = [
   "badge_earned",
   "announcement",
   "wrapped_ready",
+  "giveaway_started",
+  "giveaway_friends",
+  "giveaway_ending",
+  "giveaway_results",
+  "giveaway_won",
 ] as const;
 
 /** The upvote counts that are worth telling someone about. */
@@ -70,6 +76,44 @@ export interface FriendRequestNotification extends NotificationBase {
 export interface FriendAcceptedNotification extends NotificationBase {
   kind: "friend_accepted";
   actor: FriendUser;
+}
+
+/** What every word from a giveaway carries: which one, and its prizes. */
+interface GiveawayNotificationBase extends NotificationBase {
+  slug: string;
+  name: string;
+  drawPrize: number;
+  invitePrize: number;
+}
+
+/** You have a ticket: when it starts, or when you join. */
+export interface GiveawayStartedNotification extends GiveawayNotificationBase {
+  kind: "giveaway_started";
+}
+
+/** Friends joined with your link: one row, counting up while unread. */
+export interface GiveawayFriendsNotification extends GiveawayNotificationBase {
+  kind: "giveaway_friends";
+  count: number;
+  /** The newest few, by name. */
+  names: string[];
+  /** How many they had once the last of them joined. */
+  tickets: number;
+}
+
+export interface GiveawayEndingNotification extends GiveawayNotificationBase {
+  kind: "giveaway_ending";
+  days: number;
+  endsAt: string;
+}
+
+export interface GiveawayResultsNotification extends GiveawayNotificationBase {
+  kind: "giveaway_results";
+}
+
+export interface GiveawayWonNotification extends GiveawayNotificationBase {
+  kind: "giveaway_won";
+  prize: GiveawayPrize;
 }
 
 /** Why a reply reached you: it answered you, it's in your thread, or it's
@@ -346,6 +390,11 @@ export type AppNotification =
   | BadgeEarnedNotification
   | AnnouncementNotification
   | WrappedReadyNotification
+  | GiveawayStartedNotification
+  | GiveawayFriendsNotification
+  | GiveawayEndingNotification
+  | GiveawayResultsNotification
+  | GiveawayWonNotification
   | UnknownNotification;
 
 export const NotificationQuerySchema = PaginationSchema.extend({

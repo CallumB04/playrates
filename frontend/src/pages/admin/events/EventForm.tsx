@@ -81,6 +81,13 @@ const EventForm = ({
         event?.awards ? toZonedInput(event.awards.picksCloseAt, mine) : ""
     );
 
+    const prizes = event?.giveaway;
+    const [drawPrize, setDrawPrize] = useState(String(prizes?.drawPrize ?? 25));
+    const [invitePrize, setInvitePrize] = useState(
+        String(prizes?.invitePrize ?? 20)
+    );
+    const [goal, setGoal] = useState(String(prizes?.goal ?? 250));
+
     const start = fromZonedInput(startsAt, zone);
     const parsed = AdminEventInputSchema.safeParse({
         kind,
@@ -97,6 +104,14 @@ const EventForm = ({
         awards:
             kind === "awards"
                 ? { picksCloseAt: fromZonedInput(closeAt, zone) ?? start }
+                : null,
+        giveaway:
+            kind === "giveaway"
+                ? {
+                      drawPrize: Number(drawPrize),
+                      invitePrize: Number(invitePrize),
+                      goal: Number(goal),
+                  }
                 : null,
     });
 
@@ -119,16 +134,18 @@ const EventForm = ({
                         />
                     )}
                 </Field>
-                <Field label="Logo" help="Only logos the site carries.">
-                    {(a11y) => (
-                        <Dropdown
-                            id={a11y.id}
-                            options={LOGO_OPTIONS}
-                            value={logo}
-                            onChange={setLogo}
-                        />
-                    )}
-                </Field>
+                {kind !== "giveaway" && (
+                    <Field label="Logo" help="Only logos the site carries.">
+                        {(a11y) => (
+                            <Dropdown
+                                id={a11y.id}
+                                options={LOGO_OPTIONS}
+                                value={logo}
+                                onChange={setLogo}
+                            />
+                        )}
+                    </Field>
+                )}
                 <Field label="Name">
                     {(a11y) => (
                         <Input
@@ -205,7 +222,11 @@ const EventForm = ({
                 </Field>
                 <Field
                     label="Ends"
-                    help="Leave empty for a show over in an evening."
+                    help={
+                        kind === "giveaway"
+                            ? undefined
+                            : "Leave empty for a show over in an evening."
+                    }
                 >
                     {(a11y) => (
                         <Input
@@ -231,41 +252,92 @@ const EventForm = ({
                         )}
                     </Field>
                 )}
-                <Field label="Run by">
-                    {(a11y) => (
-                        <Input
-                            {...a11y}
-                            value={organiser}
-                            onChange={(e) => setOrganiser(e.target.value)}
-                            placeholder="The Game Awards"
-                            maxLength={120}
-                        />
-                    )}
-                </Field>
-                <Field label="Their site">
-                    {(a11y) => (
-                        <Input
-                            {...a11y}
-                            type="url"
-                            value={organiserUrl}
-                            onChange={(e) => setOrganiserUrl(e.target.value)}
-                            placeholder="https://thegameawards.com"
-                            maxLength={300}
-                        />
-                    )}
-                </Field>
-                <Field label="Where to watch">
-                    {(a11y) => (
-                        <Input
-                            {...a11y}
-                            type="url"
-                            value={watchUrl}
-                            onChange={(e) => setWatchUrl(e.target.value)}
-                            placeholder="https://thegameawards.com"
-                            maxLength={300}
-                        />
-                    )}
-                </Field>
+                {kind === "giveaway" && (
+                    <>
+                        <Field label="Random draw, £">
+                            {(a11y) => (
+                                <Input
+                                    {...a11y}
+                                    type="number"
+                                    min={1}
+                                    value={drawPrize}
+                                    onChange={(e) =>
+                                        setDrawPrize(e.target.value)
+                                    }
+                                />
+                            )}
+                        </Field>
+                        <Field label="Most friends invited, £">
+                            {(a11y) => (
+                                <Input
+                                    {...a11y}
+                                    type="number"
+                                    min={1}
+                                    value={invitePrize}
+                                    onChange={(e) =>
+                                        setInvitePrize(e.target.value)
+                                    }
+                                />
+                            )}
+                        </Field>
+                        <Field label="Members for the surprise">
+                            {(a11y) => (
+                                <Input
+                                    {...a11y}
+                                    type="number"
+                                    min={1}
+                                    value={goal}
+                                    onChange={(e) => setGoal(e.target.value)}
+                                />
+                            )}
+                        </Field>
+                    </>
+                )}
+                {kind !== "giveaway" && (
+                    <>
+                        <Field label="Run by">
+                            {(a11y) => (
+                                <Input
+                                    {...a11y}
+                                    value={organiser}
+                                    onChange={(e) =>
+                                        setOrganiser(e.target.value)
+                                    }
+                                    placeholder="The Game Awards"
+                                    maxLength={120}
+                                />
+                            )}
+                        </Field>
+                        <Field label="Their site">
+                            {(a11y) => (
+                                <Input
+                                    {...a11y}
+                                    type="url"
+                                    value={organiserUrl}
+                                    onChange={(e) =>
+                                        setOrganiserUrl(e.target.value)
+                                    }
+                                    placeholder="https://thegameawards.com"
+                                    maxLength={300}
+                                />
+                            )}
+                        </Field>
+                        <Field label="Where to watch">
+                            {(a11y) => (
+                                <Input
+                                    {...a11y}
+                                    type="url"
+                                    value={watchUrl}
+                                    onChange={(e) =>
+                                        setWatchUrl(e.target.value)
+                                    }
+                                    placeholder="https://thegameawards.com"
+                                    maxLength={300}
+                                />
+                            )}
+                        </Field>
+                    </>
+                )}
             </div>
             <Button
                 type="submit"

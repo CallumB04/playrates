@@ -141,6 +141,8 @@ export const queryKeys = {
         all: ["events"] as const,
         list: ["events", "list"] as const,
         current: ["events", "current"] as const,
+        giveaway: ["events", "giveaway"] as const,
+        tickets: (slug: string) => ["events", "tickets", slug] as const,
         bySlug: (slug: string) => ["events", "event", slug] as const,
         picks: (slug: string) => ["events", "picks", slug] as const,
         forGame: (gameId: number) => ["events", "game", gameId] as const,
@@ -217,6 +219,7 @@ export const queryKeys = {
         announcements: ["admin", "announcements"] as const,
         events: ["admin", "events"] as const,
         event: (id: number) => ["admin", "events", id] as const,
+        giveaway: (id: number) => ["admin", "events", id, "giveaway"] as const,
         /* Under announcements, so anything that refreshes the history —
            taking one back above all — refreshes which entries went out. */
         patchNotes: ["admin", "announcements", "patch-notes"] as const,

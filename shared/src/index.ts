@@ -37,6 +37,7 @@ export * from "./schemas/chest.js";
 export * from "./schemas/wrapped.js";
 export * from "./schemas/gaming25.js";
 export * from "./schemas/gaming25Input.js";
+export * from "./schemas/giveaway.js";
 export * from "./schemas/event.js";
 export * from "./schemas/eventInput.js";
 export * from "./schemas/progress.js";

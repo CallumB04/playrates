@@ -103,12 +103,22 @@ export const createEventsService = ({
       return summaries(await repo.list(true));
     },
 
+    /** The giveaway on now, or just over: it has a place of its own, so
+     *  the shows it runs alongside keep theirs. */
+    async giveaway(): Promise<EventSummary | null> {
+      const at = now();
+      const row = (await repo.list(true)).find(
+        (e) => e.kind === "giveaway" && isCurrentEvent(times(e), at),
+      );
+      return row ? ((await summaries([row]))[0] ?? null) : null;
+    },
+
     /** The event home leads with: one on now, else the soonest to come,
-     *  else the one just gone. */
+     *  else the one just gone. Never a giveaway. */
     async current(): Promise<EventSummary | null> {
       const at = now();
-      const current = (await repo.list(true)).filter((row) =>
-        isCurrentEvent(times(row), at),
+      const current = (await repo.list(true)).filter(
+        (row) => row.kind !== "giveaway" && isCurrentEvent(times(row), at),
       );
       const when = (row: EventRow) =>
         eventTiming({ startsAt: row.starts_at, endsAt: row.ends_at }, at);

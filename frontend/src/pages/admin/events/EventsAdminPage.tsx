@@ -28,6 +28,7 @@ import { formatDate } from "../../../lib/format";
 import AdminPageHeader from "../components/AdminPageHeader";
 import EventForm from "./EventForm";
 import CategoryPanel from "./CategoryPanel";
+import GiveawayPanel from "./GiveawayPanel";
 import RevealsPanel from "./RevealsPanel";
 import { announceHref, moved, slugify, statusLabel } from "./lib/eventAdmin";
 
@@ -163,17 +164,20 @@ const Editor = ({ id }: { id: number }) => {
                                     View
                                     <ExternalLink size={14} aria-hidden />
                                 </Link>
-                                <Link
-                                    to={announceHref(event)}
-                                    className={buttonClass(
-                                        "primary",
-                                        "w-full sm:w-auto",
-                                        "sm"
-                                    )}
-                                >
-                                    <Megaphone size={14} aria-hidden />
-                                    Announce
-                                </Link>
+                                {/* A giveaway has its own, with its emails. */}
+                                {!event.giveaway && (
+                                    <Link
+                                        to={announceHref(event)}
+                                        className={buttonClass(
+                                            "primary",
+                                            "w-full sm:w-auto",
+                                            "sm"
+                                        )}
+                                    >
+                                        <Megaphone size={14} aria-hidden />
+                                        Announce
+                                    </Link>
+                                )}
                             </>
                         )}
                     </div>
@@ -210,6 +214,9 @@ const Editor = ({ id }: { id: number }) => {
                 />
             ))}
             {event.awards && <AddCategory event={event} />}
+            {event.giveaway && (
+                <GiveawayPanel event={event} giveaway={event.giveaway} />
+            )}
             {event.showcase && (
                 <RevealsPanel event={event} showcase={event.showcase} />
             )}

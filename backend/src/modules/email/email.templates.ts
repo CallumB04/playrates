@@ -73,7 +73,8 @@ export const EMAIL_REASONS: Record<EmailScope, string> = {
   replies: "You’re getting this because you have reply emails on.",
   milestones:
     "You’re getting this because you have reaction and love emails on.",
-  gifts_invites: "You’re getting this because you have gift emails on.",
+  gifts_invites:
+    "You’re getting this because you have gift and giveaway emails on.",
   wishlist_releases:
     "You’re getting this because you have wishlist release emails on.",
   news: "You’re getting this because you have news emails on.",
@@ -93,7 +94,7 @@ const footerLinks = (scope: EmailScope, links: EmailLinks) => [
 const clip = (text: string, max: number) =>
   text.length > max ? `${text.slice(0, max - 1).trimEnd()}…` : text;
 
-const build = ({
+export const build = ({
   scope,
   links,
   subject,

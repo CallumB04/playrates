@@ -5,6 +5,7 @@ import type { GamesProvider } from "../../providers/games/GamesProvider.js";
 import type { AdminRepository } from "../admin/admin.repository.js";
 import type { Alerts, JobFailure, JobName } from "../admin/alerts.js";
 import type { EmailService } from "../email/email.service.js";
+import type { GiveawayService } from "../events/giveaway/giveaway.service.js";
 import type { FeedbackService } from "../feedback/feedback.service.js";
 import type { FollowUpsService } from "../followUps/followUps.service.js";
 import type { FirstSteps } from "../onboarding/onboarding.firstSteps.js";
@@ -24,6 +25,7 @@ interface Deps {
   onboarding: Pick<OnboardingService, "refreshGames">;
   firstSteps: FirstSteps;
   emails: Pick<EmailService, "sendWishlistReleases" | "reconcileAudience">;
+  giveaway: Pick<GiveawayService, "run">;
   admin: Pick<AdminRepository, "pruneOldRows" | "recordDatabaseSize">;
   alerts: Pick<Alerts, "jobFailed">;
   /** Vercel sends it as a bearer token on each scheduled call. Without
@@ -49,6 +51,7 @@ export const createCronRouter = ({
   onboarding,
   firstSteps,
   emails,
+  giveaway,
   admin,
   alerts,
   secret,
@@ -159,11 +162,19 @@ export const createCronRouter = ({
     });
   });
 
+  // Hourly, so a draw at eight is told at eight. Nothing to do, and nearly
+  // free, while there's no giveaway.
+  router.get("/giveaway", async (req, res) => {
+    const { part, finish } = jobOf(req, res, "giveaway");
+    const said = await part("The giveaway", giveaway.run());
+    await finish({ ...said });
+  });
+
   router.get("/tidy", async (req, res) => {
     const { part, finish } = jobOf(req, res, "tidy");
     const pruned = await part("Tidying old logs", admin.pruneOldRows());
-    // After the tidying, so what's kept is the size it left.
     const totals = await part("Catalogue totals", repo.refreshTotals());
+    // After the tidying, so what's kept is the size it left.
     const databaseBytes = await part(
       "Database size",
       admin.recordDatabaseSize(),

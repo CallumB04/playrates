@@ -14,6 +14,8 @@ import {
     MessagesSquare,
     PartyPopper,
     Sparkles,
+    Ticket,
+    Trophy,
     UserCheck,
     UserPlus,
     type LucideIcon,
@@ -55,6 +57,7 @@ import {
     WelcomeContent,
     WrappedReadyContent,
 } from "./NotificationContents";
+import { GiveawayContent } from "./GiveawayContents";
 
 export interface ContentProps<T extends AppNotification> {
     notification: T;
@@ -202,6 +205,31 @@ export const NOTIFICATION_RENDERERS: {
         icon: Sparkles,
         tone: "gold",
         Content: WrappedReadyContent,
+    },
+    giveaway_started: {
+        icon: Ticket,
+        tone: "gold",
+        Content: GiveawayContent,
+    },
+    giveaway_friends: {
+        icon: Ticket,
+        tone: "gold",
+        Content: GiveawayContent,
+    },
+    giveaway_ending: {
+        icon: Ticket,
+        tone: "gold",
+        Content: GiveawayContent,
+    },
+    giveaway_results: {
+        icon: Trophy,
+        tone: "gold",
+        Content: GiveawayContent,
+    },
+    giveaway_won: {
+        icon: Trophy,
+        tone: "gold",
+        Content: GiveawayContent,
     },
     unknown: {
         icon: Bell,

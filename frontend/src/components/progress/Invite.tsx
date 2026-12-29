@@ -3,6 +3,7 @@ import { Gift, Share2, UserPlus } from "lucide-react";
 import { REFERRAL } from "@playrates/shared";
 import AsideCard from "../ui/AsideCard";
 import Button from "../ui/Button";
+import TicketNote from "../giveaway/TicketNote";
 import { TokenCoin } from "./TokenAmount";
 import { useAuth } from "../../contexts/AuthContext";
 import { cn } from "../../lib/cn";
@@ -37,6 +38,7 @@ export const InviteCard = ({ className }: { className?: string }) => {
                     <TokenCoin className="size-4" />
                 </Reward>
             </div>
+            <TicketNote className="mt-2" />
             <p className="mt-2 inline-flex items-center gap-1.5 text-label-sm text-content-muted">
                 <Gift size={13} aria-hidden />
                 They get +{REFERRAL.welcomeXp} XP and +{REFERRAL.welcomeTokens}

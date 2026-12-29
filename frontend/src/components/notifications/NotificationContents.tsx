@@ -21,7 +21,6 @@ import {
 } from "lucide-react";
 import type {
     AnnouncementNotification,
-    AppNotification,
     CommunityReplyNotification,
     CommunityThreadActivityNotification,
     CommunityUpvoteMilestoneNotification,
@@ -58,13 +57,13 @@ import {
     DISCORD_INVITE_URL,
 } from "../../constants/brand";
 import ProfilePicture from "../ProfilePicture";
+import { BODY, TITLE, useOpen } from "./contentParts";
 import { useAuth } from "../../contexts/AuthContext";
 import { giftPath, itemName } from "../shop/shopItems";
 import BadgeMedal from "../progress/BadgeMedal";
 import { TokenCoin } from "../progress/TokenAmount";
 import { openFeedback } from "../../lib/feedbackBox";
 import { questPath } from "../../lib/questPath";
-import { usePatchNotification } from "../../hooks/queries/useNotificationActions";
 import { LogFlowContext } from "../gamelog/useLogFlow";
 import GameCover from "../game/GameCover";
 import { HiddenCover } from "../game/HiddenGame";
@@ -95,8 +94,6 @@ import {
     tasksEndingLine,
 } from "./notificationSummary";
 
-const TITLE = "text-body-sm font-medium text-content";
-const BODY = "mt-0.5 text-body-sm text-content-secondary";
 /** What to do about it, as words: a real button is only for an answer. */
 const NEXT =
     "relative mt-1 inline-flex cursor-pointer items-center gap-0.5 rounded-xs text-body-sm font-semibold text-brand-text before:absolute before:-inset-x-1 before:-inset-y-2 before:content-[''] hover:underline focus-visible:outline-2 focus-visible:outline-brand";
@@ -288,16 +285,6 @@ export const GiftFace = ({
     );
 
 /** Opening a community notification is reading it. */
-const useOpen = (notification: AppNotification, onNavigate: () => void) => {
-    const patch = usePatchNotification();
-    return () => {
-        if (notification.readAt === null) {
-            patch.mutate({ id: notification.id, patch: { read: true } });
-        }
-        onNavigate();
-    };
-};
-
 export const CommunityReplyContent = ({
     notification,
     onNavigate,

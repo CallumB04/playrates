@@ -43,6 +43,8 @@ import {
   eventTrail,
   eventLead,
   eventWords,
+  giveawayEnds,
+  pounds,
   REVEAL_TAG_LABELS,
   isWrappedYear,
   wrappedPath,
@@ -99,6 +101,8 @@ type Repos = Pick<
   | "events"
   | "awards"
   | "showcase"
+  | "giveaway"
+  | "notifications"
   | "progress"
   | "friends"
   | "blocks"
@@ -1530,7 +1534,22 @@ export const createPagesService = (
         body: {
           heading: event.name,
           lead: words.description,
-          facts: [{ label: "When", value: formatDay(event.startsAt) }],
+          facts: [
+            { label: "When", value: formatDay(event.startsAt) },
+            ...(event.giveaway && event.endsAt
+              ? [
+                  { label: "Ends", value: giveawayEnds(event.endsAt) },
+                  {
+                    label: "Picked at random",
+                    value: `${pounds(event.giveaway.drawPrize)} Steam gift card`,
+                  },
+                  {
+                    label: "Most friends invited",
+                    value: `${pounds(event.giveaway.invitePrize)} Steam gift card`,
+                  },
+                ]
+              : []),
+          ],
           text: event.about ? toParagraphs(event.about) : undefined,
           sections: [
             ...(event.showcase && event.showcase.reveals.length > 0

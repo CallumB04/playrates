@@ -103,6 +103,8 @@ import {
 import {
   createInMemoryAwards,
   createInMemoryEvents,
+  createInMemoryGiveaway,
+  type GiveawayState,
   createInMemoryShowcase,
   type AwardPickState,
 } from "./inMemoryEvents.js";
@@ -176,6 +178,7 @@ export interface SeedData {
   showcaseEvents?: number[];
   showcaseReveals?: RevealRow[];
   showcaseHype?: { user_id: string; reveal_id: number }[];
+  giveaway?: Partial<GiveawayState>;
   /** Admin settings, by key: a published Wrapped, say. */
   settings?: Record<string, unknown>;
 }
@@ -277,6 +280,7 @@ export interface InMemoryState {
   showcaseEvents: number[];
   showcaseReveals: RevealRow[];
   showcaseHype: { user_id: string; reveal_id: number }[];
+  giveaway: GiveawayState;
   settings: Map<string, unknown>;
   xpEvents: XpEventState[];
   tokenEvents: TokenEventState[];
@@ -420,6 +424,12 @@ export const createInMemoryRepos = (
     showcaseEvents: [...(seed.showcaseEvents ?? [])],
     showcaseReveals: (seed.showcaseReveals ?? []).map((r) => ({ ...r })),
     showcaseHype: [...(seed.showcaseHype ?? [])],
+    giveaway: {
+      giveaways: [...(seed.giveaway?.giveaways ?? [])],
+      exclusions: [...(seed.giveaway?.exclusions ?? [])],
+      winners: (seed.giveaway?.winners ?? []).map((w) => ({ ...w })),
+      sends: [...(seed.giveaway?.sends ?? [])],
+    },
     settings: new Map(Object.entries(seed.settings ?? {})),
     xpEvents: [...(seed.xpEvents ?? [])],
     tokenEvents: [],
@@ -898,7 +908,9 @@ export const createInMemoryRepos = (
     onboarding: {
       async find(userId) {
         const row = state.onboardings.find((o) => o.user_id === userId);
-        return row ? { aim: row.aim, step: row.step, genres: row.genres } : null;
+        return row
+          ? { aim: row.aim, step: row.step, genres: row.genres }
+          : null;
       },
       async save(userId, { aim, step, genres }) {
         let row = state.onboardings.find((o) => o.user_id === userId);
@@ -1170,6 +1182,12 @@ export const createInMemoryRepos = (
           ),
           awardPicks: state.awardPicks.filter((p) => p.user_id === userId),
           showcaseHype: state.showcaseHype.filter((h) => h.user_id === userId),
+          giveawayExclusions: state.giveaway.exclusions.filter(
+            (x) => x.user_id === userId,
+          ),
+          giveawayWins: state.giveaway.winners.filter(
+            (w) => w.user_id === userId,
+          ),
           xpEvents: state.xpEvents.filter((e) => e.user_id === userId),
           tokenEvents: state.tokenEvents.filter((e) => e.user_id === userId),
           dailyChests: state.dailyChests.filter((c) => c.user_id === userId),
@@ -2857,6 +2875,37 @@ export const createInMemoryRepos = (
         });
         return Number(existing.data.count);
       },
+      async bumpGiveawayFriends(userId, eventId, username, data) {
+        const unread = state.notifications.find(
+          (n) =>
+            n.user_id === userId &&
+            n.kind === "giveaway_friends" &&
+            n.data.eventId === eventId &&
+            !n.read_at &&
+            !n.archived_at,
+        );
+        const count = Number(unread?.data.count ?? 0) + 1;
+        const names = [
+          username,
+          ...((unread?.data.names as string[] | undefined) ?? []),
+        ].slice(0, 3);
+        const next = { ...data, eventId, count, names };
+        if (unread) unread.data = next;
+        else {
+          state.notifications.push({
+            id: nextNotificationId++,
+            user_id: userId,
+            kind: "giveaway_friends",
+            actor_id: null,
+            data: next,
+            dedupe_key: null,
+            read_at: null,
+            archived_at: null,
+            created_at: new Date().toISOString(),
+          });
+        }
+        return count;
+      },
       async raiseMilestone(userId, kind, dedupeKey, milestone, data) {
         const existing = state.notifications.find(
           (n) => n.user_id === userId && n.dedupe_key === dedupeKey,
@@ -2995,6 +3044,7 @@ export const createInMemoryRepos = (
     events: createInMemoryEvents(state),
     awards: createInMemoryAwards(state),
     showcase: createInMemoryShowcase(state),
+    giveaway: createInMemoryGiveaway(state),
     progress: createInMemoryProgress(state),
     email: createInMemoryEmailRepo(state),
     push: {
@@ -3113,6 +3163,13 @@ export const createInMemoryRepos = (
       state.showcaseHype = state.showcaseHype.filter(
         (h) => h.user_id !== userId,
       );
+      // What they won stays, without who won it.
+      state.giveaway.exclusions = state.giveaway.exclusions.filter(
+        (x) => x.user_id !== userId,
+      );
+      for (const w of state.giveaway.winners) {
+        if (w.user_id === userId) w.user_id = null;
+      }
       // Their ledgers, badges and what they bought go with them.
       state.xpEvents = state.xpEvents.filter((e) => e.user_id !== userId);
       state.tokenEvents = state.tokenEvents.filter((e) => e.user_id !== userId);

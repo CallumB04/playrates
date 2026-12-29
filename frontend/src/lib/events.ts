@@ -20,7 +20,11 @@ export const awaitingNominees = (awards: {
 export const eventAction = (event: {
     awards: { phase: AwardsPhase; nomineeCount?: number } | null;
     showcase?: unknown;
+    giveaway?: { drawnAt: string | null } | null;
 }): string => {
+    if (event.giveaway) {
+        return event.giveaway.drawnAt ? "See who won" : "See the giveaway";
+    }
     if (event.showcase) return "See every reveal";
     if (event.awards && awaitingNominees(event.awards)) {
         return "See the categories";

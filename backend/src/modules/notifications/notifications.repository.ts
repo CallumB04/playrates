@@ -99,6 +99,14 @@ export interface NotificationsRepository {
   archiveAllRead(userId: string, keepRequestsFrom: string[]): Promise<void>;
   /** No-op when the user has no notification under that key. */
   markReadByKey(userId: string, dedupeKey: string): Promise<void>;
+  /** A friend joined during a giveaway: one row that counts up while
+   *  unread, and a new one after. Returns the count. */
+  bumpGiveawayFriends(
+    userId: string,
+    eventId: number,
+    username: string,
+    data: Record<string, unknown>,
+  ): Promise<number>;
   /** A followed thread's row: counts up while unread, or starts again at
    *  one. Returns the count, so the first of a batch can email. `actorId`
    *  is who posted, for the blocks around it; the row keeps no actor. */
@@ -402,6 +410,17 @@ export const createNotificationsRepository = (
     const { data: count, error } = await db.rpc("bump_followed_thread", {
       p_user_id: userId,
       p_dedupe_key: dedupeKey,
+      p_data: data,
+    });
+    if (error) throw error;
+    return Number(count ?? 1);
+  },
+
+  async bumpGiveawayFriends(userId, eventId, username, data) {
+    const { data: count, error } = await db.rpc("bump_giveaway_friends", {
+      p_user: userId,
+      p_event: eventId,
+      p_username: username,
       p_data: data,
     });
     if (error) throw error;

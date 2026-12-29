@@ -1,4 +1,5 @@
 import type { Game } from "./game.js";
+import type { GiveawayDetail, GiveawaySummary } from "./giveaway.js";
 
 /**
  * Events: what's on in gaming. Every event has the same frame (a name, when
@@ -9,12 +10,13 @@ import type { Game } from "./game.js";
  * its own: badges are the site's, not an event's.
  */
 
-export const EVENT_KINDS = ["awards", "showcase"] as const;
+export const EVENT_KINDS = ["awards", "showcase", "giveaway"] as const;
 export type EventKind = (typeof EVENT_KINDS)[number];
 
 export const EVENT_KIND_LABELS: Record<EventKind, string> = {
   awards: "Awards",
   showcase: "Showcase",
+  giveaway: "Giveaway",
 };
 
 /**
@@ -252,13 +254,18 @@ export interface EventSummary {
   /** Each kind's own summary: set for its kind, null for any other. */
   awards: AwardsSummary | null;
   showcase: ShowcaseSummary | null;
+  giveaway: GiveawaySummary | null;
 }
 
-export interface EventDetail extends Omit<EventSummary, "awards" | "showcase"> {
+export interface EventDetail extends Omit<
+  EventSummary,
+  "awards" | "showcase" | "giveaway"
+> {
   /** A few paragraphs about it, plain text. */
   about: string;
   awards: AwardsDetail | null;
   showcase: ShowcaseDetail | null;
+  giveaway: GiveawayDetail | null;
 }
 
 /** What a game did at an event, for the game's own page: nominated or won

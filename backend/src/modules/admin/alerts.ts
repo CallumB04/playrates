@@ -40,6 +40,7 @@ export const JOB_NAMES = {
   audience: "The news audience job",
   nudges: "The reminders job",
   tidy: "The tidy-up job",
+  giveaway: "The giveaway job",
 } as const;
 
 export type JobName = keyof typeof JOB_NAMES;

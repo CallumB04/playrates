@@ -29,8 +29,9 @@ export const EMAIL_CATEGORIES = [
   },
   {
     key: "gifts_invites",
-    label: "Gifts",
-    description: "When a friend sends you a gift.",
+    label: "Gifts and giveaways",
+    description:
+      "When a friend sends you a gift, and how your giveaway tickets are doing.",
     defaultOn: true,
   },
   {
@@ -124,6 +125,8 @@ export const EMAIL_CATEGORY_OF: Partial<
   gaming_25_love_milestone: "milestones",
   gift_received: "gifts_invites",
   referral_active: "gifts_invites",
+  giveaway_friends: "gifts_invites",
+  giveaway_won: "gifts_invites",
 };
 
 export const EmailPrefsPatchSchema = z

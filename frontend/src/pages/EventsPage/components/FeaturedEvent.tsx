@@ -6,6 +6,7 @@ import EventDate from "../../../components/events/EventDate";
 import { buttonClass } from "../../../components/ui/buttonClass";
 import { eventAction } from "../../../lib/events";
 import { cn } from "../../../lib/cn";
+import GiveawayArt from "../../../components/giveaway/GiveawayArt";
 import EventArt from "./EventArt";
 import PosterLogo from "./PosterLogo";
 
@@ -22,10 +23,16 @@ const FeaturedEvent = ({ event }: { event: EventSummary }) => {
             aria-labelledby="featured-event"
             className={cn(
                 "dark group relative isolate flex min-h-[26rem] flex-col justify-end overflow-hidden rounded-lg bg-surface-media shadow-lifted sm:min-h-[28rem]",
-                live && "ring-2 ring-accent"
+                live && "ring-2 ring-accent",
+                // On purple rather than a picture, the greys go.
+                event.giveaway && "[--content-secondary:#fff]"
             )}
         >
-            <EventArt url={event.artworkUrl} size="1080p" />
+            {event.giveaway ? (
+                <GiveawayArt />
+            ) : (
+                <EventArt url={event.artworkUrl} size="1080p" />
+            )}
             <PosterLogo
                 logo={event.logo}
                 className="top-5 left-5 h-9 sm:top-8 sm:left-8 sm:h-14"
@@ -51,7 +58,10 @@ const FeaturedEvent = ({ event }: { event: EventSummary }) => {
                     {/* The status drops under the date whole, rather than
                         its end time breaking into a column beside it. */}
                     <div className="flex flex-wrap items-center gap-x-4 gap-y-3 sm:gap-6">
-                        <EventDate iso={event.startsAt} />
+                        {/* When it ends is what counts. */}
+                        {!(event.giveaway && live) && (
+                            <EventDate iso={event.startsAt} />
+                        )}
                         <Countdown event={event} />
                     </div>
                 </div>
@@ -73,8 +83,16 @@ const FeaturedEvent = ({ event }: { event: EventSummary }) => {
                     <Link
                         to={eventPath(event.slug)}
                         className={buttonClass(
-                            watchFirst ? "secondary" : "primary",
-                            "relative z-10 w-full sm:w-auto"
+                            watchFirst
+                                ? "secondary"
+                                : event.giveaway
+                                  ? "bare"
+                                  : "primary",
+                            cn(
+                                "relative z-10 w-full sm:w-auto",
+                                event.giveaway &&
+                                    "border-white bg-white font-semibold text-(--ink-950) hover:bg-white/90"
+                            )
                         )}
                     >
                         {eventAction(event)}

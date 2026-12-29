@@ -1,0 +1,135 @@
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { fireEvent, screen, waitFor } from "@testing-library/react";
+import type {
+    AdminGiveaway,
+    EventDetail,
+    GiveawaySummary,
+} from "@playrates/shared";
+import * as api from "../../../api";
+import { renderWithProviders } from "../../../test/renderWithProviders";
+import GiveawayPanel from "./GiveawayPanel";
+
+vi.mock("../../../api", async (original) => ({
+    ...(await original<typeof api>()),
+    fetchAdminGiveaway: vi.fn(),
+    announceGiveaway: vi.fn(),
+    redrawGiveaway: vi.fn(),
+    setGiveawayExcluded: vi.fn(),
+    setGiveawayNamed: vi.fn(),
+}));
+
+const DAY = 86_400_000;
+const iso = (days: number) => new Date(Date.now() + days * DAY).toISOString();
+
+const data = (extra: Partial<AdminGiveaway> = {}): AdminGiveaway => ({
+    excluded: ["calbgyn"],
+    winners: [],
+    announcedAt: null,
+    newsSubscribers: 45,
+    ...extra,
+});
+const winner = (redrawFrom: string) => ({
+    prize: "draw" as const,
+    username: "bo",
+    tickets: 3,
+    friends: 2,
+    named: true,
+    drawnAt: iso(-3),
+    replacedAt: null,
+    redrawFrom,
+});
+
+const show = (view: AdminGiveaway, drawnAt: string | null = null) => {
+    vi.mocked(api.fetchAdminGiveaway).mockResolvedValue(view);
+    return renderWithProviders(
+        <GiveawayPanel
+            event={
+                {
+                    id: 5,
+                    publishedAt: iso(-1),
+                    timing: drawnAt ? "past" : "live",
+                } as EventDetail
+            }
+            giveaway={
+                {
+                    drawPrize: 25,
+                    invitePrize: 20,
+                    entrants: 140,
+                    tickets: 171,
+                    members: 142,
+                    drawnAt,
+                } as GiveawaySummary
+            }
+        />
+    );
+};
+
+beforeEach(() => vi.clearAllMocks());
+
+describe("GiveawayPanel", () => {
+    it("asks before telling everyone, saying how many get the email", async () => {
+        vi.mocked(api.announceGiveaway).mockResolvedValue(
+            data({ announcedAt: iso(0) })
+        );
+        show(data());
+
+        fireEvent.click(
+            await screen.findByRole("button", { name: "Tell everyone" })
+        );
+        expect(api.announceGiveaway).not.toHaveBeenCalled();
+        const popup = screen.getByRole("dialog");
+        expect(popup).toHaveTextContent("the 45 who have news emails on");
+        fireEvent.click(
+            screen.getAllByRole("button", { name: "Tell everyone" }).at(-1)!
+        );
+        await waitFor(() =>
+            expect(api.announceGiveaway).toHaveBeenCalledWith(5)
+        );
+        expect(await screen.findByText(/^Announced/)).toBeInTheDocument();
+    });
+
+    it("leaves an account out by username, and lets one back in", async () => {
+        vi.mocked(api.setGiveawayExcluded).mockResolvedValue(
+            data({ excluded: ["calbgyn", "bo"] })
+        );
+        show(data());
+
+        fireEvent.change(await screen.findByLabelText("Username"), {
+            target: { value: " bo " },
+        });
+        fireEvent.click(screen.getByRole("button", { name: "Add" }));
+        fireEvent.click(
+            await screen.findByRole("button", { name: "Let bo win" })
+        );
+
+        await waitFor(() =>
+            expect(vi.mocked(api.setGiveawayExcluded).mock.calls).toEqual([
+                [5, "bo", true],
+                [5, "bo", false],
+            ])
+        );
+    });
+
+    it("holds back picking again until the winner has had their week", async () => {
+        show(data({ winners: [winner(iso(4))] }), iso(-3));
+        expect(
+            await screen.findByRole("button", { name: /^Pick again from/ })
+        ).toBeDisabled();
+    });
+
+    it("picks again after asking", async () => {
+        vi.mocked(api.redrawGiveaway).mockResolvedValue(data());
+        show(data({ winners: [winner(iso(-1))] }), iso(-8));
+
+        fireEvent.click(
+            await screen.findByRole("button", { name: "Pick again" })
+        );
+        expect(api.redrawGiveaway).not.toHaveBeenCalled();
+        fireEvent.click(
+            screen.getAllByRole("button", { name: "Pick again" }).at(-1)!
+        );
+        await waitFor(() =>
+            expect(api.redrawGiveaway).toHaveBeenCalledWith(5, "draw")
+        );
+    });
+});
