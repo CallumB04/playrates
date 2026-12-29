@@ -69,6 +69,9 @@ node S/shoot.mjs R/phase-1 after            # --only=menu,tasks to redo some
 - Only reads reach the API unless a shot says `"write": true`. Tasks, levels
   and the account menu need it: they load through a write.
 
+For something that moves, put an animated `shots/<id>-after-<d|m>.webp` there
+yourself: it's used in place of the picture.
+
 **Look at every picture, full size.** The change shows in two seconds, both
 sides have the same person and data, nothing is empty, loading or cut off. If
 the after looks wrong, fix the app, not the picture.

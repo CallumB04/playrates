@@ -25,8 +25,14 @@ const RESERVED = new Set(["top", "words", "questions", "todo", "untested"]);
 
 const picture = async (n, id, when, size) => {
   const source = `${root}/phase-${n}/shots/${id}-${when}-${size}.png`;
-  if (!existsSync(source)) return null;
   const src = `img/p${n}-${id}-${when}-${size}.webp`;
+  // Something that moves is a clip, taken as it is.
+  const clip = source.replace(/png$/, "webp");
+  if (existsSync(clip)) {
+    const { width, pageHeight, height } = await sharp(clip).metadata();
+    return { src, w: width, h: pageHeight ?? height, data: await readFile(clip) };
+  }
+  if (!existsSync(source)) return null;
   const { data, info } = await sharp(source)
     .resize({ width: size === "m" ? 640 : 1440, withoutEnlargement: true })
     .webp({ quality: 84 })
