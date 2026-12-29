@@ -53,8 +53,8 @@ const Cover = ({ cell, onPick }: { cell: Cell; onPick: boolean }) => {
 /**
  * All 25, the favourite first and four times the size: seven to a row on a
  * wide screen and four on a tablet, both of which it leaves with no gaps.
- * On a phone it has two beside it and the rest go three to a row, but for
- * the last four, which share one so that none is left on its own.
+ * On a phone it has a row to itself, with its name beside it, over the
+ * others three to a row.
  */
 const Gaming25Grid = ({ picks, onPick, className }: Gaming25GridProps) => {
     const all = gridCells(picks);
@@ -67,7 +67,7 @@ const Gaming25Grid = ({ picks, onPick, className }: Gaming25GridProps) => {
         <ol
             aria-label="Gaming 25"
             className={cn(
-                "grid grid-cols-12 gap-x-2.5 gap-y-4 sm:grid-cols-4 sm:gap-x-4 sm:gap-y-5 lg:grid-cols-7",
+                "grid grid-cols-3 gap-x-2.5 gap-y-4 sm:grid-cols-4 sm:gap-x-4 sm:gap-y-5 lg:grid-cols-7",
                 className
             )}
         >
@@ -77,7 +77,12 @@ const Gaming25Grid = ({ picks, onPick, className }: Gaming25GridProps) => {
                     : `${cell.label}: ${onPick ? "choose a game" : "not picked"}`;
                 const body = (
                     <>
-                        <span className="relative block w-full">
+                        <span
+                            className={cn(
+                                "relative block w-full",
+                                cell.centre && "max-sm:w-[46%] max-sm:shrink-0"
+                            )}
+                        >
                             <Cover cell={cell} onPick={!!onPick} />
                             {cell.centre && (
                                 <span
@@ -92,7 +97,7 @@ const Gaming25Grid = ({ picks, onPick, className }: Gaming25GridProps) => {
                             className={cn(
                                 "min-w-0",
                                 cell.centre
-                                    ? "flex flex-col gap-1 pt-3"
+                                    ? "flex flex-col gap-1 sm:pt-3"
                                     : "line-clamp-2 pt-2 text-label-sm hyphens-auto text-content-secondary sm:text-label"
                             )}
                         >
@@ -101,7 +106,7 @@ const Gaming25Grid = ({ picks, onPick, className }: Gaming25GridProps) => {
                                     <span className="text-label text-accent-content">
                                         {cell.label}
                                     </span>
-                                    <span className="line-clamp-1 font-display text-section text-content">
+                                    <span className="line-clamp-3 font-display text-section text-content sm:line-clamp-1">
                                         {cell.game?.title ??
                                             (onPick
                                                 ? "Choose a game"
@@ -115,7 +120,10 @@ const Gaming25Grid = ({ picks, onPick, className }: Gaming25GridProps) => {
                     </>
                 );
                 const cellClass = cn(
-                    "group/cell flex h-full w-full flex-col rounded-sm text-left",
+                    "group/cell flex h-full w-full rounded-sm text-left",
+                    cell.centre
+                        ? "items-center gap-4 max-sm:mb-1 sm:flex-col sm:items-stretch sm:gap-0"
+                        : "flex-col",
                     FOCUS
                 );
                 const press = "lift hover:-translate-y-0.5";
@@ -126,8 +134,8 @@ const Gaming25Grid = ({ picks, onPick, className }: Gaming25GridProps) => {
                         data-centre={cell.centre || undefined}
                         className={
                             cell.centre
-                                ? "col-span-8 row-span-2 sm:col-span-2"
-                                : "col-span-4 nth-last-[-n+4]:col-span-3 sm:col-span-1!"
+                                ? "col-span-3 sm:col-span-2 sm:row-span-2"
+                                : undefined
                         }
                     >
                         {onPick ? (
