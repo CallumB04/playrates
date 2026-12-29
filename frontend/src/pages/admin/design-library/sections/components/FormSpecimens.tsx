@@ -137,8 +137,8 @@ const FormSpecimens = () => {
             <Specimen
                 title="Status plates"
                 stack
-                notes="Segmented. The selected plate lifts and lights, with a status-hue top edge; the rest sit flat. Played is always a menu, chevron showing, because its endings refine it rather than standing beside it; as a plain plate until chosen, testers never found them. One press chooses Played and opens the menu with Played ticked: a full answer, saved as no substatus. Chosen, the plate wears its ending. Choosing a status that cannot carry one clears it rather than dropping it silently at save."
-                meta="StatusPlates · aria-pressed per plate, listbox on the played plate · Dropdown onOpen"
+                notes="The chosen plate is filled in its status's colour; the rest sit flat. Played shows how it ended in a row of its own underneath, because in a menu testers never found it. Pressing an ending again goes back to plain Played, a full answer of its own. A status that can't carry an ending clears it rather than dropping it silently at save."
+                meta="StatusPlates · aria-pressed per plate · Reveal for the endings"
             >
                 <StatusPlates
                     value={status}

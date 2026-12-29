@@ -7,6 +7,7 @@ import { useWrapped } from "../../hooks/queries/useWrapped";
 import { useCycle } from "../../hooks/useCycle";
 import ArtBackdrop from "../game/ArtBackdrop";
 import Wordmark from "../ui/Wordmark";
+import { cn } from "../../lib/cn";
 
 interface WrappedCardProps {
     username: string;
@@ -54,7 +55,16 @@ const WrappedCard = ({
                 it's a full row on home and a side column on a profile. */}
             <span className="@container min-w-0 flex-1">
                 {isOwner ? (
-                    <span className="flex items-center gap-2 font-display text-[clamp(1rem,7.4cqw,1.5rem)] leading-none font-semibold tracking-[-0.02em] whitespace-nowrap text-content">
+                    <span
+                        className={cn(
+                            "flex font-display leading-none font-semibold tracking-[-0.02em] whitespace-nowrap text-content",
+                            // Two lines on a phone, where the button takes
+                            // half of one.
+                            feature
+                                ? "flex-col items-start gap-1.5 text-[1.375rem] sm:flex-row sm:items-center sm:gap-2 sm:text-2xl"
+                                : "items-center gap-2 text-[clamp(1rem,7.4cqw,1.5rem)]"
+                        )}
+                    >
                         {/* Its letters the size of the words, on their
                             baseline. */}
                         <Wordmark className="h-[1.1em] translate-y-[0.07em]" />

@@ -166,7 +166,7 @@ const GameCoverPlate = ({
             {isSignedIn && !log && !logLoading && (
                 <div className="flex gap-2">
                     {QUICK.map((status) => {
-                        const { label, icon: Icon } =
+                        const { label, mark: Icon } =
                             STATUS_PRESENTATION[status];
                         return (
                             <button

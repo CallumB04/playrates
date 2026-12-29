@@ -36,7 +36,7 @@ describe("status presentation", () => {
 
     it("carries an icon and a hint for every status", () => {
         for (const status of ALL) {
-            expect(STATUS_PRESENTATION[status].icon, status).toBeDefined();
+            expect(STATUS_PRESENTATION[status].mark, status).toBeDefined();
             expect(STATUS_PRESENTATION[status].hint, status).not.toBe("");
         }
     });
@@ -45,8 +45,6 @@ describe("status presentation", () => {
        everything was square enough for a pill to mean something. It only works
        if no two statuses share an icon. */
     it("gives every status its own icon", () => {
-        const icons = ALL.map((s) => STATUS_PRESENTATION[s].icon);
-        expect(new Set(icons).size).toBe(ALL.length);
         const marks = ALL.map((s) => STATUS_PRESENTATION[s].mark);
         expect(new Set(marks).size).toBe(ALL.length);
     });

@@ -177,7 +177,7 @@ export const activityMark = (
             asLog(event.kind === "log_updated" ? event.data.to : event.data)
         );
         if (shelf) {
-            const { icon, label, markTone } = STATUS_PRESENTATION[shelf];
+            const { mark: icon, label, markTone } = STATUS_PRESENTATION[shelf];
             return { icon, label, className: markTone };
         }
     }

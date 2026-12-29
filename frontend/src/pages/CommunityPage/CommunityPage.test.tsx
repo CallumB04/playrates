@@ -149,7 +149,7 @@ describe("CommunityPage", () => {
             within(top).getByRole("link", { name: "Oldest boss?" })
         ).toBeInTheDocument();
         expect(
-            within(top).getByRole("link", { name: "Join in" })
+            within(top).getByRole("link", { name: "View thread" })
         ).toHaveAttribute("href", "/community/thread/11");
     });
 

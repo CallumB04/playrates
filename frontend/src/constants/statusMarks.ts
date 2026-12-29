@@ -1,9 +1,8 @@
 import { createLucideIcon } from "lucide-react";
 
 /**
- * The status icons drawn solid, for saying what a game's status is: over box
- * art an outline is lost, where a solid shape reads at 14px. The outlined
- * ones, in gameStatus.ts, are for controls that set or filter by a status.
+ * The status icons, drawn solid: an outline is lost over box art, where a
+ * solid shape reads at 14px.
  * Each has a silhouette of its own, so none leans on its colour.
  */
 const solid = { fill: "currentColor" };

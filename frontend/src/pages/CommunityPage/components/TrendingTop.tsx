@@ -21,6 +21,11 @@ const FRAME =
 const COVER =
     "aspect-3/4 w-[112px] shrink-0 rounded-md lg:w-[200px] lg:rounded-lg";
 const ART = "h-[620px]";
+const METAL: Record<number, string> = {
+    1: "text-medal-gold",
+    2: "text-medal-silver",
+    3: "text-medal-bronze",
+};
 
 /** The fortnight's busiest threads across the top, one at a time on its
  *  game's art, each marked with its place. */
@@ -84,7 +89,7 @@ const TrendingTop = ({ threads }: { threads: TrendingThread[] }) => {
                             "lg"
                         )}
                     >
-                        Join in
+                        View thread
                     </Link>
                 </div>
                 {threads.length > 1 && (
@@ -112,18 +117,16 @@ const TrendingTop = ({ threads }: { threads: TrendingThread[] }) => {
                                                 : "opacity-75 group-hover:opacity-100"
                                         )}
                                     />
+                                    {/* The top three in the medals'
+                                        metals. */}
                                     <span
                                         className={cn(
-                                            "min-w-0 text-label leading-tight lg:text-body-sm",
-                                            i === at
-                                                ? "font-semibold text-content"
-                                                : "text-content-secondary group-hover:text-content"
+                                            "font-display text-heading leading-none lg:text-section",
+                                            METAL[thread.rank] ??
+                                                "text-content-secondary"
                                         )}
                                     >
-                                        <span className="max-lg:block">
-                                            #{thread.rank}
-                                        </span>{" "}
-                                        trending
+                                        {thread.rank}
                                     </span>
                                 </button>
                             </li>

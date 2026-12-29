@@ -65,6 +65,7 @@ const FittingRoom = ({
     tokens,
     art,
     outfit,
+    tryingTheme,
     item,
     hint,
     onBuy,
@@ -76,6 +77,8 @@ const FittingRoom = ({
     /** The picture behind, or "waiting" until it's known. */
     art: HeroGame | "waiting";
     outfit: Outfit;
+    /** A card theme is among what they're trying. */
+    tryingTheme: boolean;
     /** The one tapped last. */
     item: ShopEntry | null;
     /** In the button's place until something's tapped. */
@@ -134,7 +137,12 @@ const FittingRoom = ({
                     </p>
                 </div>
 
-                <div className="mt-auto grid grid-cols-[minmax(0,1fr)_auto] items-end gap-x-5 gap-y-5 pt-9 lg:grid-cols-[auto_minmax(0,1fr)_auto] lg:gap-x-9 lg:pt-8">
+                <div
+                    className={cn(
+                        "mt-auto grid min-h-[220px] items-end gap-x-5 gap-y-5 pt-9 lg:min-h-0 lg:grid-cols-[auto_minmax(0,1fr)_auto] lg:gap-x-9 lg:pt-8",
+                        tryingTheme && "grid-cols-[minmax(0,1fr)_auto]"
+                    )}
+                >
                     <div className="flex min-w-0 flex-col items-center gap-4 pb-2 lg:pb-0">
                         <span className="max-sm:[zoom:1.3]">
                             <Avatar user={user} frame={outfit.frame} />
@@ -148,7 +156,7 @@ const FittingRoom = ({
                             {name}
                         </span>
                     </div>
-                    <div className="order-1 col-span-2 min-w-0 lg:order-none lg:col-span-1">
+                    <div className="order-1 col-span-full min-w-0 lg:order-none lg:col-span-1">
                         <p
                             className={cn(
                                 "hidden font-display leading-[1.1] font-semibold break-words lg:block",
@@ -175,13 +183,17 @@ const FittingRoom = ({
                             )}
                         </div>
                     </div>
-                    <PlayerCardMock
-                        theme={outfit.theme}
-                        username={user.username}
-                        avatarUrl={user.avatarUrl}
-                        level={level}
-                        className="w-[240px] shadow-lifted max-lg:[zoom:0.62]"
-                    />
+                    {/* Only while a theme is on: it's a picture they share,
+                        not something they're wearing. */}
+                    {tryingTheme && (
+                        <PlayerCardMock
+                            theme={outfit.theme}
+                            username={user.username}
+                            avatarUrl={user.avatarUrl}
+                            level={level}
+                            className="w-[168px] rounded-lg shadow-lifted transition-[opacity,translate] duration-240 motion-reduce:transition-none lg:w-[264px] starting:translate-y-3 starting:opacity-0"
+                        />
+                    )}
                 </div>
             </section>
 

@@ -1,5 +1,15 @@
 import type { CardThemeKey } from "@playrates/shared";
+import { igdbSized } from "@playrates/shared";
+import { useAuth } from "../../contexts/AuthContext";
+import { useUserShelf } from "../../hooks/queries/useGameLogs";
+import { usePlayerBadges } from "../../hooks/queries/useProgress";
 import { cn } from "../../lib/cn";
+import { formatCount, plural } from "../../lib/format";
+import Wordmark from "../ui/Wordmark";
+
+const WALL = 25;
+/** Fewer is a few stray covers rather than a shelf, as on the real one. */
+const WALL_MIN = 5;
 
 interface PlayerCardMockProps {
     theme: CardThemeKey;
@@ -12,9 +22,74 @@ interface PlayerCardMockProps {
     className?: string;
 }
 
+/** Their covers, straight, each row starting further along. */
+const Wall = () => {
+    const { user } = useAuth();
+    const { data } = useUserShelf(
+        user?.username ?? "",
+        undefined,
+        { limit: 24 },
+        !!user
+    );
+    const covers = (data?.data ?? []).flatMap((e) => e.game?.coverUrl ?? []);
+    if (covers.length < WALL_MIN) return null;
+    return (
+        <span className="absolute inset-x-[-4%] top-[-7%] grid grid-cols-5 gap-[1.6cqw]">
+            {Array.from({ length: WALL }, (_, i) => (
+                <img
+                    key={i}
+                    src={igdbSized(
+                        covers[(i + Math.floor(i / 5) * 2) % covers.length]!,
+                        "cover_small"
+                    )}
+                    alt=""
+                    loading="lazy"
+                    decoding="async"
+                    className="aspect-3/4 w-full rounded-[0.6cqw] object-cover"
+                />
+            ))}
+        </span>
+    );
+};
+
+/** What the real one counts, from the badges' own figures. */
+const Figures = ({ username }: { username: string }) => {
+    const { data } = usePlayerBadges(username);
+    const of = (badge: string) =>
+        Math.round(data?.progress?.find((p) => p.badge === badge)?.value ?? 0);
+    const [games, finished, reviews, hours] = [
+        of("collector"),
+        of("finisher"),
+        of("critic"),
+        of("marathoner"),
+    ];
+    return (
+        <span className="absolute inset-x-[7.4%] top-[62%] flex justify-between rounded-[2cqw] border border-white/8 bg-(--ink-900)/60 px-[4.4cqw] py-[3.4cqw]">
+            {(
+                [
+                    [games, plural(games, "game")],
+                    [finished, "finished"],
+                    [reviews, plural(reviews, "review")],
+                    [hours, plural(hours, "hour")],
+                ] as const
+            ).map(([count, word]) => (
+                <span key={word} className="flex flex-col">
+                    <span className="text-[5.9cqw] leading-none font-bold">
+                        {formatCount(count)}
+                    </span>
+                    <span className="mt-[1.2cqw] text-[2.8cqw] leading-none text-white/60">
+                        {word}
+                    </span>
+                </span>
+            ))}
+        </span>
+    );
+};
+
 /**
  * The shared Player card drawn in the page, so a theme can be seen before
- * it's owned: the server only renders the themes you have.
+ * it's owned: the server only renders the themes you have. The same design,
+ * sized by its own width; renderPlayerCard draws the real one.
  */
 const PlayerCardMock = ({
     theme,
@@ -26,89 +101,70 @@ const PlayerCardMock = ({
 }: PlayerCardMockProps) => {
     const thumb = size === "thumb";
     return (
-        // The width goes on a box of its own: the card's spacing is in percent,
-        // which is of its parent, so a wide tile pushed the picture off the end.
-        <span aria-hidden className={cn("block rounded-md", className)}>
+        // The width goes on a box of its own: what's inside is sized by it.
+        <span aria-hidden className={cn("@container block", className)}>
             <span
                 className={cn(
                     `card-theme-${theme}`,
-                    "relative flex aspect-[4/5] w-full flex-col items-center overflow-hidden rounded-md text-[#f4f2f8] ring-1 ring-white/10",
-                    thumb ? "pt-[18%]" : "pt-[16%]"
+                    "relative isolate flex aspect-[4/5] w-full flex-col items-center overflow-hidden rounded-[max(4px,3cqw)] bg-(--ink-900) text-white ring-1 ring-white/10",
+                    thumb ? "pt-[14%]" : "pt-[8%]"
                 )}
-                style={{
-                    background:
-                        "radial-gradient(ellipse at 50% 30%, var(--theme-glow), transparent 62%), var(--theme-ground)",
-                }}
             >
-                {!thumb && (
-                    <span className="absolute top-[4%] left-[6%] font-mono text-[8px] font-bold tracking-[0.25em] text-[#b9b3c7]">
-                        PLAYER CARD
-                    </span>
-                )}
+                <span className="absolute inset-0 -z-10">
+                    <Wall />
+                    <span className="absolute inset-0 bg-linear-to-b from-(--ink-900)/70 via-(--ink-900)/82 via-40% to-(--ink-900)/97" />
+                    <span
+                        className="absolute inset-0"
+                        style={{
+                            background:
+                                "radial-gradient(ellipse at 50% 24%, var(--theme-tint, transparent), transparent 75%)",
+                        }}
+                    />
+                </span>
                 <span
-                    className="relative grid aspect-square w-[42%] place-items-center rounded-full p-[5%]"
-                    style={{ boxShadow: "inset 0 0 0 2px var(--theme-accent)" }}
+                    className={cn(
+                        "grid aspect-square place-items-center overflow-hidden rounded-full border-(--theme-accent) bg-(--ink-800) font-display font-bold",
+                        thumb
+                            ? "w-[46%] border-2 text-[24cqw]"
+                            : "w-[28%] border-[max(1.5px,0.8cqw)] text-[13cqw]"
+                    )}
                 >
                     {avatarUrl ? (
                         <img
                             src={avatarUrl}
                             alt=""
-                            className="size-full rounded-full object-cover"
+                            className="size-full object-cover"
                         />
                     ) : (
-                        <span
-                            className={cn(
-                                "grid size-full place-items-center rounded-full font-display font-extrabold",
-                                thumb ? "text-[11px]" : "text-[40px]"
-                            )}
-                            style={{ background: "var(--theme-glow)" }}
-                        >
-                            {username.slice(0, 1).toUpperCase()}
-                        </span>
+                        username.slice(0, 1).toUpperCase()
                     )}
-                    <span
-                        className={cn(
-                            "absolute -bottom-[8%] rounded-full font-mono font-extrabold whitespace-nowrap",
-                            thumb
-                                ? "px-1 text-[7px]"
-                                : "px-2 py-0.5 text-[10px]"
-                        )}
-                        style={{
-                            background: "var(--theme-ground)",
-                            boxShadow:
-                                "inset 0 0 0 1.5px var(--theme-level, var(--theme-accent))",
-                        }}
-                    >
-                        {thumb ? level : `LEVEL ${level}`}
-                    </span>
                 </span>
                 {thumb ? (
-                    <span className="mt-[16%] h-1 w-1/2 rounded-full bg-white/70" />
+                    <span className="mt-[12%] h-[7%] w-[38%] rounded-[2px] bg-(--theme-level,var(--theme-accent))" />
                 ) : (
                     <>
-                        <span className="mt-[9%] max-w-[90%] truncate font-display text-[17px] font-extrabold tracking-tight">
+                        <span
+                            className={cn(
+                                "mt-[4%] max-w-[90%] truncate font-display leading-[1.15] font-semibold tracking-tight",
+                                username.length > 14
+                                    ? "text-[7.4cqw]"
+                                    : "text-[9.6cqw]"
+                            )}
+                        >
                             {username}
                         </span>
-                        <span className="mt-[8%] grid w-[84%] grid-cols-4 gap-1 rounded-sm bg-white/5 p-1.5 ring-1 ring-white/10">
-                            {[0, 1, 2, 3].map((i) => (
-                                <span
-                                    key={i}
-                                    className="flex flex-col items-center gap-1"
-                                >
-                                    <span className="h-1.5 w-3/5 rounded-full bg-white/70" />
-                                    <span className="h-1 w-4/5 rounded-full bg-white/25" />
-                                </span>
-                            ))}
+                        <span className="mt-[2%] rounded-[1cqw] bg-(--theme-level,var(--theme-accent)) px-[1.6cqw] py-[1cqw] text-[3.2cqw] leading-none font-bold text-(--ink-950)">
+                            Level {level}
+                        </span>
+                        <Figures username={username} />
+                        <span className="absolute inset-x-[7.4%] bottom-[6%] flex items-center justify-between">
+                            <Wordmark onMedia className="h-[4.4cqw]" />
+                            <span className="max-w-[60%] truncate text-[2.6cqw] text-white/55">
+                                playrates.app/user/{username}
+                            </span>
                         </span>
                     </>
                 )}
-                <span
-                    className={cn(
-                        "mt-auto mb-[6%] h-[3px] rounded-full",
-                        thumb ? "w-1/4" : "w-1/3"
-                    )}
-                    style={{ background: "var(--theme-accent)" }}
-                />
             </span>
         </span>
     );

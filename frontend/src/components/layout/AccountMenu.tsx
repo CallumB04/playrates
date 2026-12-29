@@ -171,7 +171,7 @@ const AccountMenu = ({
                         {GAME_STATUSES.map((status) => {
                             const {
                                 label,
-                                icon: Icon,
+                                mark: Icon,
                                 markTone,
                             } = STATUS_PRESENTATION[status];
                             return (

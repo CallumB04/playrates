@@ -1087,6 +1087,47 @@
     );
 }
 
+/* By day dark art stops at a clean edge instead: that fade from dark to a pale
+   page read as smoke. The art shows all the way down to it, held back evenly
+   behind the words. */
+@utility hero-flat {
+    :root:not(.dark) & {
+        clip-path: inset(0 0 10% 0);
+
+        .hero-ground {
+            mask-image: none;
+        }
+
+        .hero-art,
+        .hero-art-soft {
+            mask-image: linear-gradient(
+                to bottom,
+                rgb(0 0 0 / 0.36) 0,
+                rgb(0 0 0 / 0.7) 20%,
+                rgb(0 0 0 / 0.7) 28%,
+                rgb(0 0 0 / 0.45) 48%,
+                rgb(0 0 0 / 0.45) 100%
+            );
+        }
+    }
+}
+
+/* Behind white words on a picture. By night it deepens into the dark popup
+   under it; by day that was a shadow over the picture's flat edge, so it's
+   one even tint. */
+@utility art-shade {
+    background: rgb(from var(--ink-900) r g b / 0.58);
+
+    :root.dark & {
+        background: linear-gradient(
+            to top,
+            var(--ink-900),
+            rgb(from var(--ink-900) r g b / 0.72) 50%,
+            rgb(from var(--ink-900) r g b / 0.15)
+        );
+    }
+}
+
 /* Strongest in the corner, nearly gone where the title starts. */
 @utility popup-pattern {
     mask-image:
@@ -1986,33 +2027,38 @@
     .card-theme-default {
         --theme-ground: #0f0e12;
         --theme-glow: rgba(106, 68, 240, 0.55);
-        --theme-accent: #8f74ff;
+        --theme-accent: #a08bff;
         --theme-level: var(--gold-500);
     }
     .card-theme-gold {
         --theme-ground: #15110a;
         --theme-glow: rgba(242, 201, 76, 0.5);
         --theme-accent: #f2c94c;
+        --theme-tint: rgb(242 201 76 / 0.34);
     }
     .card-theme-holo {
         --theme-ground: #0b0f1c;
         --theme-glow: rgba(120, 220, 255, 0.5);
         --theme-accent: #9fe8ff;
+        --theme-tint: rgb(120 220 255 / 0.34);
     }
     .card-theme-retro {
         --theme-ground: #1b120c;
         --theme-glow: rgba(255, 132, 56, 0.5);
         --theme-accent: #ff8438;
+        --theme-tint: rgb(255 132 56 / 0.34);
     }
     .card-theme-night {
         --theme-ground: #060a16;
         --theme-glow: rgba(70, 120, 255, 0.5);
         --theme-accent: #7fa8ff;
+        --theme-tint: rgb(70 120 255 / 0.34);
     }
     .card-theme-synthwave {
         --theme-ground: #13081f;
         --theme-glow: rgba(255, 70, 200, 0.5);
         --theme-accent: #ff5fd9;
+        --theme-tint: rgb(255 70 200 / 0.34);
     }
 
     /* A member's name, as they set it. The display fonts run large for

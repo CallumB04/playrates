@@ -155,6 +155,7 @@ const ShopPage = () => {
                     tokens={shop.tokens}
                     art={art}
                     outfit={outfit}
+                    tryingTheme={theme?.kind === "theme"}
                     item={last}
                     hint={
                         tab === "looks"
@@ -221,7 +222,6 @@ const ShopSkeleton = () => (
     <div aria-busy className="flex flex-col gap-10">
         <div className="flex min-h-[380px] items-end justify-between gap-6 lg:min-h-[448px]">
             <Skeleton className="size-26 rounded-full! lg:size-40" />
-            <Skeleton className="aspect-4/5 w-36 rounded-md! lg:w-60" />
         </div>
         <Skeleton className="h-64 rounded-lg" />
     </div>

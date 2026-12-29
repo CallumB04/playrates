@@ -1,14 +1,4 @@
-import {
-    Bookmark,
-    Check,
-    Flag,
-    Heart,
-    Pause,
-    Play,
-    Square,
-    Trophy,
-    type LucideIcon,
-} from "lucide-react";
+import type { LucideIcon } from "lucide-react";
 import {
     BookmarkMark,
     CheckMark,
@@ -48,10 +38,7 @@ export type DisplayStatus = GameStatus | PlayedStatus;
 export interface StatusPresentation {
     /** Always rendered as real text. Hue is never the only channel. */
     label: string;
-    /** The non-colour channel. No two statuses share one. Outlined, for a
-     *  control that sets or filters by the status. */
-    icon: LucideIcon;
-    /** The same shape drawn solid, for saying what a game's status is. */
+    /** The non-colour channel, drawn solid. No two statuses share one. */
     mark: LucideIcon;
     /** One line on what the state means, for pickers that have room. */
     hint: string;
@@ -71,7 +58,6 @@ export interface StatusPresentation {
 export const STATUS_PRESENTATION: Record<DisplayStatus, StatusPresentation> = {
     played: {
         label: "Played",
-        icon: Check,
         mark: CheckMark,
         hint: "Played",
         chip: "border-status-played bg-status-played-quiet text-content",
@@ -81,7 +67,6 @@ export const STATUS_PRESENTATION: Record<DisplayStatus, StatusPresentation> = {
     },
     playing: {
         label: "Playing",
-        icon: Play,
         mark: PlayMark,
         hint: "Playing now",
         chip: "border-status-playing bg-status-playing-quiet text-content",
@@ -91,7 +76,6 @@ export const STATUS_PRESENTATION: Record<DisplayStatus, StatusPresentation> = {
     },
     backlog: {
         label: "Backlog",
-        icon: Bookmark,
         mark: BookmarkMark,
         hint: "Not started",
         chip: "border-status-backlog bg-status-backlog-quiet text-content",
@@ -101,7 +85,6 @@ export const STATUS_PRESENTATION: Record<DisplayStatus, StatusPresentation> = {
     },
     wishlist: {
         label: "Wishlist",
-        icon: Heart,
         mark: HeartMark,
         hint: "Want to play",
         chip: "border-status-wishlist bg-status-wishlist-quiet text-content",
@@ -111,7 +94,6 @@ export const STATUS_PRESENTATION: Record<DisplayStatus, StatusPresentation> = {
     },
     finished: {
         label: "Finished",
-        icon: Flag,
         mark: FlagMark,
         hint: "Reached the end",
         chip: "border-status-finished bg-status-finished-quiet text-content",
@@ -121,7 +103,6 @@ export const STATUS_PRESENTATION: Record<DisplayStatus, StatusPresentation> = {
     },
     mastered: {
         label: "Mastered",
-        icon: Trophy,
         mark: TrophyMark,
         hint: "100% done",
         chip: "border-status-mastered bg-status-mastered-quiet text-content",
@@ -131,7 +112,6 @@ export const STATUS_PRESENTATION: Record<DisplayStatus, StatusPresentation> = {
     },
     shelved: {
         label: "Shelved",
-        icon: Pause,
         mark: PauseMark,
         hint: "Might go back",
         chip: "border-status-shelved bg-status-shelved-quiet text-content",
@@ -141,7 +121,6 @@ export const STATUS_PRESENTATION: Record<DisplayStatus, StatusPresentation> = {
     },
     retired: {
         label: "Retired",
-        icon: Square,
         mark: StopMark,
         hint: "Done with it",
         chip: "border-status-retired bg-status-retired-quiet text-content",

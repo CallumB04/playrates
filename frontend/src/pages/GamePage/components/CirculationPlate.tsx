@@ -48,7 +48,7 @@ const Shelf = ({
     /** There's more to see by pressing it. */
     opens?: boolean;
 }) => {
-    const { label, icon: Mark, markTone } = STATUS_PRESENTATION[status];
+    const { label, mark: Mark, markTone } = STATUS_PRESENTATION[status];
     return (
         <span
             className={cn(
@@ -230,7 +230,7 @@ const CirculationPlate = ({
                                     {/* Shares of the plays, not of every
                                         log. */}
                                     {endings.map((ending) => {
-                                        const { icon: Mark, markTone } =
+                                        const { mark: Mark, markTone } =
                                             STATUS_PRESENTATION[ending.status];
                                         return (
                                             <li
