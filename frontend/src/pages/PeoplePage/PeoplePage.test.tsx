@@ -144,7 +144,9 @@ describe("PeoplePage", () => {
         });
         renderWithProviders(<PeoplePage />, { route: "/people" });
         const active = (
-            await screen.findByRole("heading", { name: "Most active" })
+            await screen.findByRole("heading", {
+                name: "Most active on PlayRates",
+            })
         ).closest("section")!;
         expect(
             within(active).getByRole("link", { name: /busy/ })
@@ -202,13 +204,18 @@ describe("PeoplePage", () => {
         renderWithProviders(<PeoplePage />, { route: "/people" });
         await screen.findByRole("region", { name: "ana" });
         const box = screen.getByRole("searchbox");
+        // Under the closest match, which stays while the search goes on.
+        expect(
+            screen
+                .getByRole("region", { name: "ana" })
+                .compareDocumentPosition(box) & Node.DOCUMENT_POSITION_FOLLOWING
+        ).toBeTruthy();
         await userEvent.type(box, "c");
         expect(box).toHaveAccessibleDescription(
             "Type two letters or more to search."
         );
         await userEvent.type(box, "y");
         expect(await screen.findByText("cyrus")).toBeInTheDocument();
-        expect(screen.queryByText("ana")).toBeNull();
         expect(box).toHaveFocus();
         expect(box).toHaveValue("cy");
     });

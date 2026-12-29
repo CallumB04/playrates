@@ -139,6 +139,10 @@ describe("CommunityPage", () => {
         expect(
             within(top).getByRole("button", { name: /#1 trending/ })
         ).toHaveAttribute("aria-pressed", "true");
+        expect(
+            within(top).getByRole("heading", { name: "Trending posts" })
+        ).toBeInTheDocument();
+        expect(within(top).getByText("#2")).toBeInTheDocument();
 
         await user.click(
             within(top).getByRole("button", {

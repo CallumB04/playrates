@@ -117,7 +117,7 @@ export const MostActive = ({ members }: { members: ActiveMember[] }) =>
     members.length > 0 && (
         <section className="flex flex-col gap-5">
             <h2 className="font-display text-section text-content">
-                Most active
+                Most active on PlayRates
             </h2>
             <ul className={ROWS}>
                 {members.map(({ user, level, games }) => (

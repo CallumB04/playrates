@@ -93,45 +93,50 @@ const TrendingTop = ({ threads }: { threads: TrendingThread[] }) => {
                     </Link>
                 </div>
                 {threads.length > 1 && (
-                    <ul className="flex gap-1 lg:gap-4">
-                        {threads.map((thread, i) => (
-                            <li key={thread.id} className="min-w-0 flex-1">
-                                <button
-                                    type="button"
-                                    aria-label={`#${thread.rank} trending: ${thread.title}`}
-                                    aria-pressed={i === at}
-                                    onClick={() => setAt(i)}
-                                    className={cn(
-                                        "group flex w-full cursor-pointer items-center gap-1.5 rounded-md p-1.5 text-left focus-visible:outline-2 focus-visible:outline-brand lg:w-[104px] lg:flex-col lg:gap-2.5 lg:p-0 lg:focus-visible:outline-offset-4",
-                                        i === at && "max-lg:bg-content/12"
-                                    )}
-                                >
-                                    <GameCover
-                                        coverUrl={trendingArt(thread).cover}
-                                        title=""
-                                        sizes="104px"
+                    <div className="flex flex-col gap-2 lg:gap-3">
+                        <h3 className="font-display text-name lg:text-heading">
+                            Trending posts
+                        </h3>
+                        <ul className="flex gap-1 lg:gap-4">
+                            {threads.map((thread, i) => (
+                                <li key={thread.id} className="min-w-0 flex-1">
+                                    <button
+                                        type="button"
+                                        aria-label={`#${thread.rank} trending: ${thread.title}`}
+                                        aria-pressed={i === at}
+                                        onClick={() => setAt(i)}
                                         className={cn(
-                                            "aspect-3/4 w-8 shrink-0 rounded-xs transition-opacity lg:w-full lg:rounded-md",
-                                            i === at
-                                                ? "lg:ring-3 lg:ring-brand"
-                                                : "opacity-75 group-hover:opacity-100"
-                                        )}
-                                    />
-                                    {/* The top three in the medals'
-                                        metals. */}
-                                    <span
-                                        className={cn(
-                                            "font-display text-heading leading-none lg:text-section",
-                                            METAL[thread.rank] ??
-                                                "text-content-secondary"
+                                            "group flex w-full cursor-pointer items-center gap-1.5 rounded-md p-1.5 text-left focus-visible:outline-2 focus-visible:outline-brand lg:w-[104px] lg:flex-col lg:gap-2.5 lg:p-0 lg:focus-visible:outline-offset-4",
+                                            i === at && "max-lg:bg-content/12"
                                         )}
                                     >
-                                        {thread.rank}
-                                    </span>
-                                </button>
-                            </li>
-                        ))}
-                    </ul>
+                                        <GameCover
+                                            coverUrl={trendingArt(thread).cover}
+                                            title=""
+                                            sizes="104px"
+                                            className={cn(
+                                                "aspect-3/4 w-8 shrink-0 rounded-xs transition-opacity lg:w-full lg:rounded-md",
+                                                i === at
+                                                    ? "lg:ring-3 lg:ring-brand"
+                                                    : "opacity-75 group-hover:opacity-100"
+                                            )}
+                                        />
+                                        {/* The top three in the medals'
+                                            metals. */}
+                                        <span
+                                            className={cn(
+                                                "font-display text-heading leading-none lg:text-section",
+                                                METAL[thread.rank] ??
+                                                    "text-content-secondary"
+                                            )}
+                                        >
+                                            #{thread.rank}
+                                        </span>
+                                    </button>
+                                </li>
+                            ))}
+                        </ul>
+                    </div>
                 )}
             </div>
         </section>

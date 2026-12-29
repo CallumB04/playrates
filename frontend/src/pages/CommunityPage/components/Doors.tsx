@@ -8,10 +8,8 @@ import { cardClass } from "../../../components/ui/cardClass";
 import { DISCORD_INVITE_URL } from "../../../constants/brand";
 import { cn } from "../../../lib/cn";
 
-/* Three across a phone, each its mark over its words, and a row each from
-   lg, beside the threads. */
 const DOOR =
-    "group/door flex min-h-19 min-w-0 flex-1 flex-col items-center justify-center gap-1.5 rounded-sm px-0 text-center text-label text-content lift hover:bg-surface-hover focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand sm:text-body-sm lg:min-h-12 lg:flex-none lg:flex-row lg:justify-start lg:gap-3 lg:px-3 lg:text-left lg:font-medium";
+    "group/door flex min-h-12 min-w-0 items-center gap-3 rounded-sm px-3 text-body-sm font-medium text-content lift hover:bg-surface-hover focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand";
 
 const Mark = ({
     icon: Icon,
@@ -23,11 +21,11 @@ const Mark = ({
 
 const Words = ({ children }: { children: ReactNode }) => (
     <>
-        <span className="lg:flex-1">{children}</span>
+        <span className="flex-1">{children}</span>
         <ChevronRight
             size={16}
             aria-hidden
-            className="shrink-0 text-content-muted max-lg:hidden"
+            className="shrink-0 text-content-muted"
         />
     </>
 );
@@ -42,7 +40,9 @@ const Doors = ({
 }) => (
     <nav
         aria-label="More of the community"
-        className={cardClass(cn("p-1.5", className), { padding: "none" })}
+        className={cardClass(cn("flex-col p-1.5", className), {
+            padding: "none",
+        })}
     >
         <Link
             // The patch notes are the first thread there is, so there's
@@ -51,9 +51,9 @@ const Doors = ({
             className={DOOR}
         >
             <Mark icon={Megaphone} className="text-accent-content" />
-            <span className="lg:flex-1">Patch notes</span>
+            <span className="flex-1">Patch notes</span>
             {notes?.latest?.title && (
-                <span className="max-w-24 truncate font-mono text-label text-accent-content max-lg:hidden">
+                <span className="max-w-24 truncate font-mono text-label text-accent-content">
                     {notes.latest.title}
                 </span>
             )}

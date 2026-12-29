@@ -383,10 +383,7 @@ const CommunityPage = () => {
 
                 {/* Beside the list from lg; on a phone, after it. */}
                 <aside className="flex min-w-0 flex-col gap-4">
-                    <Doors
-                        notes={patchNotes}
-                        className="hidden flex-col lg:flex"
-                    />
+                    <Doors notes={patchNotes} className="hidden lg:flex" />
                     <SiteLeaderboard />
                     <CommunityPulse
                         games={talkedAbout ?? []}

@@ -19,7 +19,7 @@ const TONE: Record<OnboardingList, { ring: string; mark: string }> = {
     },
     wishlist: {
         ring: "ring-status-wishlist",
-        mark: "bg-status-wishlist text-white dark:text-(--ink-950)",
+        mark: "bg-status-wishlist text-white",
     },
 };
 
