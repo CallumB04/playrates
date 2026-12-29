@@ -101,7 +101,21 @@ const ProfilePreview = ({
                             {user.username}
                         </p>
                     </div>
-                    {games.length > 0 && (
+                    {games.length === 0 ? (
+                        <>
+                            <p className="mt-7 mb-3 text-name font-semibold">
+                                Your games will go here
+                            </p>
+                            <ul className="grid grid-cols-4 gap-3 lg:gap-4">
+                                {[0, 1, 2, 3].map((i) => (
+                                    <li
+                                        key={i}
+                                        className="aspect-3/4 rounded-sm border border-dashed border-strong lg:rounded-md"
+                                    />
+                                ))}
+                            </ul>
+                        </>
+                    ) : (
                         <>
                             <p className="mt-7 mb-3 text-name font-semibold">
                                 {title}

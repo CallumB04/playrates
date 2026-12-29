@@ -184,7 +184,14 @@ const FinishStep = () => {
                     className="wlc-rise @container mt-10 w-full max-w-[1100px] text-center font-display text-[2.25rem] leading-[1.05] font-semibold tracking-tight text-balance outline-none lg:mt-12 lg:text-[3.5rem]"
                     style={order(6)}
                 >
-                    Welcome to PlayRates,{" "}
+                    Welcome to {/* A phone has no logo in its corner. */}
+                    <span className="whitespace-nowrap lg:hidden">
+                        <span className="relative top-[0.23em] inline-flex">
+                            <Wordmark onMedia className="h-[1.1em]" />
+                        </span>
+                        ,
+                    </span>
+                    <span className="max-lg:hidden">PlayRates,</span>{" "}
                     <span
                         className="inline-block max-w-full wrap-anywhere"
                         style={{ fontSize: fitted(name) }}
@@ -248,7 +255,7 @@ const FinishStep = () => {
                                     className="absolute inset-0 -z-10 size-full object-cover transition-transform duration-500 ease-out-strong group-hover:scale-108"
                                 />
                                 <span className="absolute inset-0 -z-10 bg-linear-to-t from-black/90 via-black/45 to-transparent" />
-                                <span className="flex w-full flex-col gap-1 lg:flex-row lg:items-end">
+                                <span className="flex w-full items-end gap-1">
                                     <span className="flex-1 text-body-sm leading-snug font-semibold text-balance lg:text-name lg:whitespace-nowrap">
                                         {title}
                                     </span>
@@ -256,7 +263,7 @@ const FinishStep = () => {
                                         size={17}
                                         strokeWidth={2.5}
                                         aria-hidden
-                                        className="shrink-0 self-end transition-transform duration-200 group-hover:translate-x-1 lg:mb-0.5"
+                                        className="mb-0.5 shrink-0 transition-transform duration-200 group-hover:translate-x-1 max-lg:hidden"
                                     />
                                 </span>
                             </Link>

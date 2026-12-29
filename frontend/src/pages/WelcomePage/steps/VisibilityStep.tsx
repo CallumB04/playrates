@@ -1,7 +1,6 @@
 import { useState } from "react";
 import { Check, Globe, Lock, Users } from "lucide-react";
 import {
-    ageOn,
     type ProfileVisibility,
     type UpdateProfileInput,
 } from "@playrates/shared";
@@ -9,7 +8,6 @@ import Field from "../../../components/ui/Field";
 import { Input } from "../../../components/ui/Input";
 import Toggle from "../../../components/ui/Toggle";
 import { cn } from "../../../lib/cn";
-import { todayIsoDate } from "../../../lib/format";
 import { keepChoices, readChoices } from "../../../lib/welcomeChoices";
 import ProfilePreview from "../components/ProfilePreview";
 import { Go, Split, Step, Title } from "../components/Step";
@@ -19,39 +17,32 @@ const WHO = [
     {
         value: "everyone",
         name: "Everyone",
-        line: "Anyone can see your profile and games, on PlayRates and in search engines.",
+        line: "Anyone online can see your games",
         Icon: Globe,
     },
     {
         value: "friends",
         name: "Friends",
-        line: "People can find you, but only your friends can see your games.",
+        line: "Only friends can see your games",
         Icon: Users,
     },
     {
         value: "private",
         name: "Only me",
-        line: "People can find you, but nobody else can see your games.",
+        line: "Nobody else can see your games",
         Icon: Lock,
     },
 ] as const satisfies { value: ProfileVisibility; [key: string]: unknown }[];
 
-const ADULT = 18;
-
 /**
- * Who sees their profile. Everyone is chosen already for somebody we know is
- * an adult. A member can be 13, so for anybody else nothing is, and they
- * can't finish without choosing. Kept on the device as they leave; the finish sends it.
+ * Who sees their profile. Nothing is chosen for them, and they can't finish
+ * without choosing. Kept on the device as they leave; the finish sends it.
  */
 const VisibilityStep = () => {
     const { user, preview, next } = useJourney();
     const kept = readChoices(user.id);
     const [who, setWho] = useState<ProfileVisibility | null>(
-        () =>
-            kept.profile?.profileVisibility ??
-            (user.birthDate && ageOn(user.birthDate, todayIsoDate()) >= ADULT
-                ? "everyone"
-                : null)
+        kept.profile?.profileVisibility ?? null
     );
     const [firstName, setFirstName] = useState(
         kept.profile?.firstName ?? user.firstName ?? ""

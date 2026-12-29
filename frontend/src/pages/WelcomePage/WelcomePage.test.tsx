@@ -225,7 +225,7 @@ describe("the welcome", () => {
 
         await waitFor(() => expect(writes).toContain("onboarded"));
         // Still there once what was typed has been saved and let go of.
-        await heading("Welcome to PlayRates, Sam");
+        await heading(/^Welcome to PlayRates,.* Sam$/);
         expect(writes).toContain("add 1 played");
         expect(writes).toContain("add 2 played");
         expect(writes.some((w) => /^log \d+ {"rating":10}$/.test(w))).toBe(
@@ -323,7 +323,7 @@ describe("the welcome", () => {
         await press(user, "Skip");
         await heading("Who can see your profile?");
         await press(user, "Skip");
-        await heading("Welcome to PlayRates, newplayer");
+        await heading(/^Welcome to PlayRates,.* newplayer$/);
         await waitFor(() => expect(writes).toEqual(["onboarded"]));
     }, 15_000);
 
@@ -335,23 +335,17 @@ describe("the welcome", () => {
         await heading("What brings you here?");
     });
 
-    it("has Everyone chosen only for somebody known to be 18 or over", async () => {
+    it("has nobody chosen for them, however old they are", async () => {
         saved = { aim: "new", step: "visibility", genres: [] };
-        const chosen = async (birthDate: string | null) => {
-            auth.user = buildProfile({ onboardedAt: null, birthDate });
-            const { unmount } = land();
-            await heading("Who can see your profile?");
-            const on = screen
-                .getAllByRole<HTMLInputElement>("radio")
-                .filter((radio) => radio.checked)
-                .map((radio) => radio.value);
-            unmount();
-            return on;
-        };
-        const year = new Date().getFullYear();
-        expect(await chosen(null)).toEqual([]);
-        expect(await chosen(`${year - 15}-01-01`)).toEqual([]);
-        expect(await chosen(`${year - 30}-01-01`)).toEqual(["everyone"]);
+        auth.user = buildProfile({
+            onboardedAt: null,
+            birthDate: "1990-01-01",
+        });
+        land();
+        await heading("Who can see your profile?");
+        for (const radio of screen.getAllByRole("radio")) {
+            expect(radio).not.toBeChecked();
+        }
     });
 
     it("goes back to a step as it was left, where a game can come off again", async () => {

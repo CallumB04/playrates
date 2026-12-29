@@ -12,9 +12,15 @@ export interface CoverGame {
 }
 
 const TONE: Record<OnboardingList, { ring: string; mark: string }> = {
-    played: { ring: "ring-brand", mark: "bg-brand" },
-    backlog: { ring: "ring-status-backlog", mark: "bg-status-backlog" },
-    wishlist: { ring: "ring-status-wishlist", mark: "bg-status-wishlist" },
+    played: { ring: "ring-brand", mark: "bg-action text-white" },
+    backlog: {
+        ring: "ring-status-backlog",
+        mark: "bg-status-backlog text-white dark:text-(--ink-950)",
+    },
+    wishlist: {
+        ring: "ring-status-wishlist",
+        mark: "bg-status-wishlist text-white dark:text-(--ink-950)",
+    },
 };
 
 /** A cover to tap, that says so once it's picked. */
@@ -69,11 +75,9 @@ const CoverTap = ({
                 </span>
             )}
             {picked && (
-                // The day's deeper colours in both themes: white is lost on
-                // the night's.
                 <span
                     className={cn(
-                        "light wlc-pop absolute top-1.5 right-1.5 grid size-7 place-items-center rounded-full text-white shadow-cover",
+                        "wlc-pop absolute top-1.5 right-1.5 grid size-7 place-items-center rounded-full shadow-cover",
                         TONE[list].mark
                     )}
                 >
