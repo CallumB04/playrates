@@ -77,8 +77,9 @@ export const DEFAULT_ABOUT_VISIBILITY = Object.fromEntries(
 ) as AboutVisibility;
 
 /** Where a field starts before its owner says otherwise. The fields added
- *  after the launch rehearsal start no wider than the profile itself:
- *  gamer IDs at friends at most, channels at the profile's own setting. */
+ *  after the launch rehearsal start no wider than the profile itself, and
+ *  nor does a first name: gamer IDs at friends at most, the rest at the
+ *  profile's own setting. */
 export const aboutDefaultFor = (
   key: AboutKey,
   profile: ProfileVisibility,
@@ -87,7 +88,7 @@ export const aboutDefaultFor = (
     ? profile === "private"
       ? profile
       : "friends"
-    : (CHANNEL_FIELDS as readonly string[]).includes(key)
+    : key === "firstName" || (CHANNEL_FIELDS as readonly string[]).includes(key)
       ? profile
       : DEFAULT_ABOUT_VISIBILITY[key];
 
