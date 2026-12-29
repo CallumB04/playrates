@@ -85,11 +85,13 @@ the after looks wrong, fix the app, not the picture.
     "line": "What’s different now, in one or two plain sentences.",
     "points": ["Only what the pictures can’t show."],
     "table": { "head": ["Before", "Now"], "rows": [["Rate 3 games", "Rate a game"]] },
+    "questions": [{ "q": "Keep the XP the same?", "why": "What it changes.", "pick": "Keep it" }],
     "shots": [{ "id": "tasks", "label": "On a laptop", "size": "d" }],
     "status": "done"
   }],
   "words": ["Only a line that matters and no picture shows."],
-  "questions": [{ "id": "xp", "q": "Keep the XP the same?", "why": "What it changes.", "pick": "Keep it" }],
+  "questions": [{ "q": "Only one that belongs to no section.", "pick": "What you’d do" }],
+  "todo": ["Something Callum has to go and do after the review."],
   "untested": ["What you couldn’t check, and why."]
 }
 ```
@@ -108,8 +110,14 @@ the after looks wrong, fix the app, not the picture.
 - `words` is left out by default. Use it only for something important that no
   picture shows, such as a legal promise or an email's subject.
 - Every section is numbered (`1.1`, `1.2`…), wording and questions too, as
-  that is how Callum refers to them. **Questions go last**, each answerable in
-  a few words. `pick` is what you built or would do. Don't ask what you can decide.
+  that is how Callum refers to them.
+- **A question goes in the section it's about**, in the item's `questions`,
+  where the page shows it in gold above the pictures. Callum answers as they
+  go, so one saved for the end has been answered by then. The `questions` and
+  `todo` at the end are for what fits no section, and what Callum has to go
+  and do. Never ask the same thing twice.
+- Each question is answerable in a few words, and `pick` is what you built or
+  would do. Don't ask what you can decide.
 
 ## 5. Build and share
 

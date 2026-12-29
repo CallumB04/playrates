@@ -21,7 +21,7 @@ await mkdir(`${page}/img`, { recursive: true });
 
 const errors = [];
 const LIMITS = { tab: 22, title: 70, line: 240, said: 260 };
-const RESERVED = new Set(["top", "words", "questions", "untested"]);
+const RESERVED = new Set(["top", "words", "questions", "todo", "untested"]);
 
 const picture = async (n, id, when, size) => {
   const source = `${root}/phase-${n}/shots/${id}-${when}-${size}.png`;

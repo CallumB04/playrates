@@ -63,6 +63,7 @@ figcaption{margin-bottom:10px;color:var(--soft)}.after figcaption{color:var(--in
 .q{padding:30px 0;border-top:1px solid var(--line)}.q:first-of-type{border-top:0}
 .q h3{font-size:clamp(19px,1.6vw,24px);line-height:1.3;display:flex;gap:.6em}.q h3 span{color:var(--iris);flex:none}
 .q p{margin-top:8px;color:var(--soft);max-width:72ch}.q .pick{color:var(--ink);font-weight:500}
+.ask{margin-top:28px;max-width:84ch;padding:18px 24px 20px;border-radius:14px;background:var(--gold);color:#241c00}.ask b{display:block;font-size:15px}.ask h3{margin-top:4px;font-size:clamp(19px,1.6vw,24px);line-height:1.3}.ask p{margin-top:6px}.ask .pick{font-weight:600}.ask h3~h3{margin-top:18px;padding-top:16px;border-top:1px solid #0003}
 .copylist{margin-top:22px;columns:2;column-gap:56px;max-width:1180px}.copylist li{break-inside:avoid;padding:9px 0;border-bottom:1px solid var(--line)}
 main>.end{height:14vh}
 
@@ -137,11 +138,11 @@ const open = (n, to) => {
   $("phases").innerHTML = D.phases.map((p) => `<option value="${p.n}"${p === P ? " selected" : ""}>Phase ${p.n}${p === P ? "" : `: ${esc(p.date)}`}</option>`).join("");
   $("prev").disabled = P === D.phases[0]; $("next").disabled = P === D.phases.at(-1);
   $("title").textContent = P.title; $("intro").textContent = P.intro;
-  const words = P.words ?? [], questions = P.questions ?? [], untested = P.untested ?? [];
+  const todo = P.todo ?? [], words = P.words ?? [], questions = P.questions ?? [], untested = P.untested ?? [];
   let last = P.items.length;
   const number = (on) => (on ? `${P.n}.${++last}` : "");
-  const wordsAt = number(words.length), questionsAt = number(questions.length);
-  const ends = [words.length && ["words", "Wording", wordsAt], questions.length && ["questions", "Questions", questionsAt], untested.length && ["untested", "Not tested", ""]].filter(Boolean);
+  const wordsAt = number(words.length), questionsAt = number(questions.length), todoAt = number(todo.length);
+  const ends = [words.length && ["words", "Wording", wordsAt], questions.length && ["questions", "Questions", questionsAt], todo.length && ["todo", "For you to do", todoAt], untested.length && ["untested", "Not tested", ""]].filter(Boolean);
   $("list").innerHTML = P.items.map((x, i) => `<li><a href="#${esc(x.id)}"><b>${P.n}.${i + 1}</b>${esc(x.tab)}</a></li>`).join("") +
     ends.map(([id, label, at]) => `<li><a href="#${id}">${at ? `<b>${at}</b>` : ""}${label}</a></li>`).join("");
   $("body").innerHTML = P.items.map((x, i) => `<section id="${esc(x.id)}"${x.pack ? ` data-pack="${esc(x.pack)}"` : ""}><div class="wrap"><h2><span>${P.n}.${i + 1}</span>${esc(x.title)}</h2>${
@@ -149,9 +150,11 @@ const open = (n, to) => {
       x.status && x.status !== "done" ? `<p class="flag">${{ part: "Partly done", idea: "Not built yet" }[x.status] ?? "Not done"}</p>` : ""}${
       x.points?.length ? `<ul class="points">${x.points.map((t) => `<li>${esc(t)}</li>`).join("")}</ul>` : ""}${
       x.table ? `<table><thead><tr>${x.table.head.map((t) => `<th>${esc(t)}</th>`).join("")}</tr></thead><tbody>${x.table.rows.map((r) => `<tr>${r.map((t) => `<td>${esc(t)}</td>`).join("")}</tr>`).join("")}</tbody></table>` : ""}${
+      x.questions?.length ? `<div class="ask"><b>${x.questions.length > 1 ? "Questions" : "Question"} for you</b>${x.questions.map((a) => `<h3>${esc(a.q)}</h3>${a.why ? `<p>${esc(a.why)}</p>` : ""}${a.pick ? `<p class="pick">My pick: ${esc(a.pick)}</p>` : ""}`).join("")}</div>` : ""}${
       pictures(x, i)}</div></section>`).join("") +
     (words.length ? `<section id="words"><div class="wrap"><h2><span>${wordsAt}</span>New wording</h2><ul class="copylist">${words.map((t) => `<li>${esc(t)}</li>`).join("")}</ul></div></section>` : "") +
     (questions.length ? `<section id="questions"><div class="wrap"><h2><span>${questionsAt}</span>Questions for you</h2>${questions.map((x, i) => `<div class="q"><h3><span>${i + 1}</span>${esc(x.q)}</h3>${x.why ? `<p>${esc(x.why)}</p>` : ""}${x.pick ? `<p class="pick">My pick: ${esc(x.pick)}</p>` : ""}</div>`).join("")}</div></section>` : "") +
+    (todo.length ? `<section id="todo"><div class="wrap"><h2><span>${todoAt}</span>For you to do</h2><ul class="points">${todo.map((t) => `<li>${esc(t)}</li>`).join("")}</ul></div></section>` : "") +
     (untested.length ? `<section id="untested"><div class="wrap"><h2>Not tested</h2><ul class="points">${untested.map((t) => `<li>${esc(t)}</li>`).join("")}</ul></div></section>` : "");
   document.querySelectorAll(".shot img").forEach(place);
   near.disconnect();
