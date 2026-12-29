@@ -18,7 +18,6 @@ interface RailProps {
     title: string;
     /** Where the title leads, when the rail is a taste of a page. */
     titleTo?: string;
-    /** Only when it says something the title doesn't. */
     games: Game[];
     platforms: Platform[];
     isLoading: boolean;
@@ -33,9 +32,6 @@ interface RailProps {
     ratingFor?: (game: Game) => number | undefined;
     /** What ratingFor gives is the community average. */
     ratingsAreAverages?: boolean;
-    /** The width of each, where they stand over a grid of covers whose
-     *  columns they should share: whole class names for the track. */
-    columns?: string;
 }
 
 const ARROW =
@@ -171,7 +167,6 @@ const Rail = ({
     footValueFor,
     ratingFor,
     ratingsAreAverages = false,
-    columns,
 }: RailProps) => (
     <RailFrame
         title={title}
@@ -182,7 +177,7 @@ const Rail = ({
             !isLoading && "stagger",
             // A wider gap on a phone, where a tile's figure ran into the
             // next tile's platforms.
-            columns ?? "flex gap-4 sm:gap-3.5"
+            "flex gap-4 sm:gap-3.5"
         )}
     >
         {(isLoading
@@ -191,10 +186,7 @@ const Rail = ({
         ).map((game) => (
             <div
                 key={game.id}
-                className={cn(
-                    "snap-start",
-                    !columns && "w-[136px] shrink-0 sm:w-[150px] lg:w-[164px]"
-                )}
+                className="w-[136px] shrink-0 snap-start sm:w-[150px] lg:w-[164px]"
             >
                 {isLoading ? (
                     <TileSkeleton />
@@ -213,7 +205,6 @@ const Rail = ({
                         ratingIsAverage={ratingsAreAverages}
                         status={statusFor?.(game as Game)}
                         actions={actionsFor?.(game as Game)}
-                        narrowFoot={!!columns}
                     />
                 )}
             </div>

@@ -298,26 +298,46 @@ describe("LibraryPage browsing", () => {
         ).toBeInTheDocument();
         expect(screen.getByRole("link", { name: "Racing" })).toHaveAttribute(
             "href",
-            "/library?genre=racing"
+            "/games/genre/racing"
         );
+        expect(
+            screen.queryByRole("combobox", { name: "Filter by genre" })
+        ).toBeNull();
     });
 
-    it("gives way to a genre's games, and comes back when cleared", async () => {
-        open("/library");
-        await screen.findByText("Done in a weekend");
-        await userEvent.click(screen.getByRole("link", { name: "Racing" }));
-
-        expect(
-            await screen.findByRole("heading", { name: "Racing" })
-        ).toBeInTheDocument();
+    it("gives way to an answer, and comes back when cleared", async () => {
+        open("/library?sort=title");
+        await screen.findByText("Hollow Knight: Silksong");
         expect(screen.queryByText("Done in a weekend")).toBeNull();
-        expect(screen.queryByRole("link", { name: "Racing" })).toBeNull();
 
         await userEvent.click(screen.getByRole("button", { name: "Clear" }));
         expect(location).toBe("/library");
         expect(
             await screen.findByText("Done in a weekend")
         ).toBeInTheDocument();
+    });
+
+    it("sends an old link to a genre on to its page, filters and all", async () => {
+        open("/library?genre=racing&platform=xbox&sort=title");
+        await vi.waitFor(() =>
+            expect(location).toBe(
+                "/games/genre/racing?platform=xbox&sort=title"
+            )
+        );
+    });
+
+    it("still answers an old link to several genres", async () => {
+        const asked = vi.fn();
+        server.use(
+            http.get(`${API}/games`, ({ request }) => {
+                asked(new URL(request.url).searchParams.get("genre"));
+                return HttpResponse.json(page([silksong]));
+            })
+        );
+        open("/library?genre=racing,puzzle");
+        await screen.findByText("Hollow Knight: Silksong");
+        expect(location).toBe("/library?genre=racing,puzzle");
+        expect(asked).toHaveBeenCalledWith("racing,puzzle");
     });
 
     it.each([
@@ -329,7 +349,7 @@ describe("LibraryPage browsing", () => {
     ])("shows only the answer for %s", async (search) => {
         open(`/library${search}`);
         await screen.findByText("Hollow Knight: Silksong");
-        expect(screen.queryByRole("navigation", { name: "Genres" })).toBeNull();
+        expect(screen.queryByRole("heading", { name: "Genres" })).toBeNull();
     });
 
     it("still lists every game when the shelves don't load", async () => {

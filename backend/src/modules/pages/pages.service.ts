@@ -6,6 +6,7 @@ import {
   GAMING_25_CENTRE,
   GAMING_25_SIZE,
   gameDescription,
+  genreLabel,
   gaming25ImageQueryVersion,
   gaming25Label,
   gamePageName,
@@ -292,7 +293,7 @@ export const createPagesService = (
       { href: "/games/upcoming", label: "Upcoming games" },
       ...genres.map((g) => ({
         href: hubPath({ kind: "genre", slug: g.slug, name: g.name }),
-        label: `${g.name} games`,
+        label: `${genreLabel(g.slug, g.name)} games`,
       })),
       ...platforms
         .filter((p) => isBrowsable(p.slug))
@@ -378,7 +379,7 @@ export const createPagesService = (
       links: [
         ...(row.game_genres ?? []).map(({ genre_slug }, i) => ({
           href: hubPath({ kind: "genre", slug: genre_slug, name: "" }),
-          label: `${genreNames[i]} games`,
+          label: `${genreLabel(genre_slug, genreNames[i]!)} games`,
         })),
         ...(row.game_platforms ?? []).map(({ platform_slug }, i) => ({
           href: hubPath({ kind: "platform", slug: platform_slug, name: "" }),
@@ -534,7 +535,9 @@ export const createPagesService = (
       } else {
         const known =
           asked.kind === "genre"
-            ? (await genreList()).find((g) => g.slug === asked.slug)?.name
+            ? (await genreList())
+                .filter((g) => g.slug === asked.slug)
+                .map((g) => genreLabel(g.slug, g.name))[0]
             : (await platformList()).find(
                 (p) => p.slug === asked.slug && isBrowsable(p.slug),
               )?.display_name;

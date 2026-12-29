@@ -4,12 +4,11 @@ import Button from "../../../components/ui/Button";
 import Popup from "../../../components/ui/Popup";
 import {
     isBrowsable,
-    type Genre,
     type Platform,
     type PlatformSystem,
 } from "@playrates/shared";
 import { SearchInput } from "../../../components/ui/Input";
-import Dropdown, { type DropdownOption } from "../../../components/ui/Dropdown";
+import Dropdown from "../../../components/ui/Dropdown";
 import Field from "../../../components/ui/Field";
 import { platformOptions, systemOptions } from "../../../lib/platformIcons";
 import Toggle from "../../../components/ui/Toggle";
@@ -26,7 +25,6 @@ interface LibraryFiltersProps {
     onSearchDraft: (value: string) => void;
     platforms: Platform[];
     systems: PlatformSystem[];
-    genres: Genre[];
     isSignedIn: boolean;
 }
 
@@ -86,26 +84,13 @@ const LibraryFilters = ({
     onSearchDraft,
     platforms,
     systems,
-    genres,
     isSignedIn,
 }: LibraryFiltersProps) => {
     const [sheetOpen, setSheetOpen] = useState(false);
 
-    const genreOptions: DropdownOption[] = [
-        { value: "", label: "All" },
-        ...genres.map((genre) => ({ value: genre.slug, label: genre.name })),
-    ];
-
     const consoles = consolesIn(systems, query.platform);
 
     const selects = [
-        {
-            label: "Genre",
-            ariaLabel: "Filter by genre",
-            options: genreOptions,
-            values: query.genre,
-            onValuesChange: (genre: string[]) => setQuery({ genre }),
-        },
         {
             label: "Platform",
             ariaLabel: "Filter by platform",
@@ -132,7 +117,6 @@ const LibraryFilters = ({
     ];
 
     const on =
-        query.genre.length +
         query.system.length +
         Number(!!query.platform) +
         Number(query.sort !== "logged") +

@@ -39,7 +39,7 @@ const GenreGrid = ({ genres }: { genres: Genre[] | undefined }) => {
                     return (
                         <Link
                             key={genre.slug}
-                            to={`/library?genre=${genre.slug}`}
+                            to={`/games/genre/${genre.slug}`}
                             className={cn(
                                 "group/genre flex items-center gap-2 rounded-md border border-subtle bg-surface-raised px-3 py-3 transition-colors duration-300 sm:gap-2.5 sm:px-3.5",
                                 "hover:border-strong hover:bg-surface-hover",

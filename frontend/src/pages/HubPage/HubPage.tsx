@@ -13,7 +13,6 @@ import {
     useGame,
     useGameRelated,
     useGames,
-    useGenres,
     usePlatforms,
 } from "../../hooks/queries/useGames";
 import { isNotFound } from "../../api";
@@ -33,9 +32,11 @@ import { popularOfYear } from "../../lib/popularOfYear";
 import { cn } from "../../lib/cn";
 import HubGrid, { HubGridSkeleton } from "./components/HubGrid";
 import ReleaseTimeline from "./components/ReleaseTimeline";
+import SliceMeta from "./components/SliceMeta";
 import { getLibraryGamesPerPage } from "../LibraryPage/lib/gamesPerPage";
 
-type Kind = Hub["kind"];
+/** A genre has the library's own page instead. */
+type Kind = Exclude<Hub["kind"], "genre">;
 
 type Failed = { kind: "failed"; retry: () => unknown };
 
@@ -52,8 +53,6 @@ const waitingOn = (query: {
  */
 const useHub = (kind: Kind): Hub | Failed | null | undefined => {
     const params = useParams();
-    const genreList = useGenres();
-    const genres = genreList.data;
     const platformList = usePlatforms();
     const platforms = platformList.data;
     const gameId = Number(params.gameID);
@@ -72,11 +71,6 @@ const useHub = (kind: Kind): Hub | Failed | null | undefined => {
         }
         case "upcoming":
             return { kind };
-        case "genre": {
-            if (!genres) return waitingOn(genreList);
-            const genre = genres.find((g) => g.slug === params.slug);
-            return genre ? { kind, slug: genre.slug, name: genre.name } : null;
-        }
         case "platform": {
             if (!platforms) return waitingOn(platformList);
             const platform = platforms.find(
@@ -206,18 +200,6 @@ const MostPlayed = ({ year }: { year: number }) => {
             <HubGrid games={data.data} sort="logged" />
         </section>
     );
-};
-
-/** The head for a slice of the library, naming the first games it lists
- *  as the server's does. */
-const SliceMeta = ({ hub }: { hub: Exclude<Hub, { kind: "similar" }> }) => {
-    const { data } = useGames({ ...hubFilters(hub), page: 1, limit: 3 });
-    const words = hubWords(
-        hub,
-        data?.data.map((game) => game.title)
-    );
-    usePageMeta({ title: words.title, description: words.description });
-    return null;
 };
 
 const PlainMeta = ({ hub }: { hub: Hub | undefined }) => {

@@ -15,6 +15,13 @@ describe("isCurrent", () => {
         expect(isCurrent("/community", false, "/communityx", "")).toBe(false);
     });
 
+    it("counts a genre's page as the library", () => {
+        expect(isCurrent("/library", false, "/games/genre/racing", "")).toBe(
+            true
+        );
+        expect(isCurrent("/library", false, "/games/upcoming", "")).toBe(false);
+    });
+
     it("needs the link's query to match where it has one", () => {
         expect(
             isCurrent("/user/a?type=backlog", true, "/user/a", "?type=backlog")

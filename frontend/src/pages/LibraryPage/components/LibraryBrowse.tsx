@@ -1,9 +1,8 @@
 import { Link } from "react-router-dom";
-import type { Game, GameShelfKey } from "@playrates/shared";
+import { hubPath, type Game, type GameShelfKey } from "@playrates/shared";
 import GameRail, { RailFrame } from "../../../components/game/GameRail";
 import { useTileActions } from "../../../components/game/useTileActions";
 import { useGameShelves } from "../../../hooks/queries/useGames";
-import { LIBRARY_SHELF } from "../lib/gamesPerPage";
 import { formatHours, releaseYear } from "../../../lib/format";
 
 /* Each genre's picture, chosen by hand from a game rated for teenagers or
@@ -38,28 +37,29 @@ const Genres = () => (
     <RailFrame
         title="Genres"
         count={GENRES.length}
-        arrowsClassName="lg:hidden"
-        // Two to a phone's width, on the edges the covers below keep.
-        className="-mr-2 grid auto-cols-[calc((100%-0.75rem)/2)] grid-flow-col gap-3 sm:auto-cols-[calc((100%-2.5rem)/3)] sm:gap-5 lg:grid-flow-row lg:grid-cols-4"
+        arrowsClassName="sm:hidden"
+        // Two rows that scroll as one on a phone, each tile as wide as the
+        // covers below.
+        className="grid auto-cols-[136px] grid-flow-col grid-rows-2 gap-x-4 gap-y-3 sm:grid-flow-row sm:grid-cols-4 sm:grid-rows-none sm:gap-3.5 lg:gap-5"
     >
         {GENRES.map(({ slug, name, art }, i) => (
             <Link
                 key={slug}
-                to={`/library?genre=${slug}`}
-                className="group relative isolate block aspect-[16/10] snap-start overflow-hidden rounded-md bg-surface-media shadow-cover lift hover:-translate-y-0.5 hover:shadow-cover-hover focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand lg:aspect-[16/9] lg:focus-visible:outline-offset-2"
+                to={hubPath({ kind: "genre", slug, name })}
+                className="group relative isolate block aspect-[16/10] snap-start overflow-hidden rounded-md bg-surface-media shadow-cover lift hover:-translate-y-0.5 hover:shadow-cover-hover focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand sm:aspect-[16/9] sm:focus-visible:outline-offset-2"
             >
                 <img
                     src={artUrl("screenshot_med", art)}
                     srcSet={`${artUrl("screenshot_med", art)} 569w, ${artUrl("screenshot_big", art)} 889w`}
-                    sizes="(min-width: 64rem) 270px, 212px"
+                    sizes="(min-width: 64rem) 270px, 170px"
                     alt=""
                     decoding="async"
-                    // Two are in sight on a phone; the rest wait their turn.
-                    loading={i < 2 ? "eager" : "lazy"}
+                    // Six are in sight on a phone; the rest wait their turn.
+                    loading={i < 6 ? "eager" : "lazy"}
                     className="size-full object-cover transition-transform duration-700 ease-out group-hover:scale-105 motion-reduce:transition-none"
                 />
                 <span className="absolute inset-0 bg-linear-to-t from-black/85 via-black/20 to-transparent" />
-                <span className="absolute inset-x-3 bottom-2.5 font-display text-name text-content-on-media sm:inset-x-4 sm:bottom-3 sm:text-heading">
+                <span className="absolute inset-x-3 bottom-2.5 font-display text-name text-content-on-media lg:inset-x-4 lg:bottom-3 lg:text-heading">
                     {name}
                 </span>
             </Link>
@@ -95,7 +95,6 @@ const LibraryBrowse = () => {
                     games={[]}
                     platforms={[]}
                     isLoading
-                    columns={LIBRARY_SHELF}
                 />
             ) : (
                 shelves?.map(({ key, games }) => (
@@ -108,7 +107,6 @@ const LibraryBrowse = () => {
                         footValueFor={SHELVES[key].foot}
                         actionsFor={actionsFor}
                         statusFor={statusFor}
-                        columns={LIBRARY_SHELF}
                     />
                 ))
             )}
