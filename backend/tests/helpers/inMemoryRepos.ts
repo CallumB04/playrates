@@ -1476,9 +1476,12 @@ export const createInMemoryRepos = (
               (b.g.igdb_rating_count ?? -1) - (a.g.igdb_rating_count ?? -1) ||
               a.g.id - b.g.id,
           )
-          .slice(0, limit)
-          .map(({ g }) => withPlatforms(g));
-        return { rows, exact: rows.length };
+          .slice(0, limit);
+        return {
+          rows: rows.map(({ g }) => withPlatforms(g)),
+          exact: rows.length,
+          named: rows.some(({ tier }) => tier === 0),
+        };
       },
       async matchTitles(titles, showSexualContent) {
         return titles.flatMap((title, i) => {

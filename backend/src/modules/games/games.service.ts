@@ -25,15 +25,18 @@ import type {
   GameEventDraft,
   GameEventsRepository,
 } from "./gameEvents.repository.js";
+import { saysNothingNew } from "./gameRow.js";
 import { toGame, type GameRowWithRelations } from "./games.mapper.js";
 import { fillTimesToBeat, needsTimeToBeat } from "./timeToBeat.js";
 
 /** Enough to fill a row on a wide screen without it scrolling forever. */
 const RELATED_PER_ROW = 8;
 
-/** Below this many local hits, a search falls through to the provider. Typo
- *  matches don't count: close to what was typed is not what was meant, and
- *  a page of them would stop a missing game from ever being fetched. */
+/** Below this many local hits, or as many as were asked for if that's fewer,
+ *  a search falls through to the provider, unless one of them is called just
+ *  that. Typo matches don't count: close to what was typed is not what was
+ *  meant, and a page of them would stop a missing game from ever being
+ *  fetched. */
 const LOCAL_RESULT_THRESHOLD = 8;
 
 /** A trending rail shorter than this looks broken rather than curated. */
@@ -401,13 +404,19 @@ export const createGamesService = (
         showSexualContent,
       );
 
-      const shouldGoRemote =
-        allowRemote &&
+      const thin =
         provider.isConfigured &&
-        local.exact < LOCAL_RESULT_THRESHOLD;
+        !local.named &&
+        local.exact < Math.min(LOCAL_RESULT_THRESHOLD, pagination.limit);
 
-      if (!shouldGoRemote) {
-        return paginate(local.rows.map(toGame), pagination, local.rows.length);
+      if (!thin || !allowRemote) {
+        const page = paginate(
+          local.rows.map(toGame),
+          pagination,
+          local.rows.length,
+        );
+        // Says it's worth asking again, with the provider allowed.
+        return thin ? { ...page, meta: { ...page.meta, thin } } : page;
       }
 
       /* The provider is an enrichment, not the source: an outage upstream
@@ -418,7 +427,22 @@ export const createGamesService = (
       let added: number;
       try {
         external = await provider.search(term, 20);
-        ({ added } = await upsertCounting(external));
+        /* Most of what comes back is held already, word for word, and each
+           write is a row and all its links rewritten. */
+        const held = new Map(
+          (
+            await repo.listByIgdbIds(
+              external.map((g) => g.externalId),
+              true,
+            )
+          ).map((row) => [row.igdb_id, row]),
+        );
+        ({ added } = await upsertCounting(
+          external.filter((g) => {
+            const row = held.get(g.externalId);
+            return !row || !saysNothingNew(row, g);
+          }),
+        ));
       } catch (error) {
         await record({
           kind: "search_pull",

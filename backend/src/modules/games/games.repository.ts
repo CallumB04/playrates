@@ -1,7 +1,11 @@
 import type { ArtTone, GameBackdrop, GameQuery } from "@playrates/shared";
 import type { Db } from "../../config/supabase.js";
 import { memoFor } from "../../lib/memo.js";
-import { matchesFromStart, searchWords } from "../../lib/searchKey.js";
+import {
+  hasLongWord,
+  matchesFromStart,
+  searchWords,
+} from "../../lib/searchKey.js";
 import { likePrefix, likeTerm } from "../../lib/likeTerm.js";
 import type {
   ExternalGame,
@@ -56,7 +60,12 @@ export interface GamesRepository {
     term: string,
     limit: number,
     showSexualContent: boolean,
-  ): Promise<{ rows: GameRowWithPlatforms[]; exact: number }>;
+  ): Promise<{
+    rows: GameRowWithPlatforms[];
+    exact: number;
+    /** One of them is called exactly what was typed. */
+    named: boolean;
+  }>;
   /** Each name's best game, as the search box would find it: ord is the
    *  name's place in the list from 1, tier 0 an exact title. A name with no
    *  game has no row. */
@@ -148,14 +157,25 @@ const matchTitle = <
   const key = words.join("");
   if (!key) return builder.ilike("title", likeTerm(term));
   // The key is lower case already, so LIKE, which the prefix index serves.
+  if (key.length === 2) {
+    // Or one of its other names, whole: "cs".
+    return builder.or(
+      [
+        `search_title.like.${key}*`,
+        `search_alt.eq.${key}`,
+        `search_alt.like."${key} *"`,
+        `search_alt.like."* ${key}"`,
+        `search_alt.like."* ${key} *"`,
+      ].join(","),
+    );
+  }
   if (matchesFromStart(key)) {
     return builder.like("search_title", likePrefix(key));
   }
   // Keys are a-z and 0-9 alone, so nothing here needs quoting.
-  const anyOrder =
-    words.length > 1
-      ? [`and(${words.map((w) => `search_title.like.*${w}*`).join(",")})`]
-      : [];
+  const anyOrder = hasLongWord(words)
+    ? [`and(${words.map((w) => `search_title.like.*${w}*`).join(",")})`]
+    : [];
   return builder.or(
     [
       `search_title.like.*${key}*`,
@@ -164,6 +184,9 @@ const matchTitle = <
     ].join(","),
   );
 };
+
+/** PostgREST's answer to a page past the last. */
+const PAST_THE_END = "PGRST103";
 
 /** What public.search_games returns as the tier of a typo match. */
 const CLOSE_TIER = 3;
@@ -356,7 +379,12 @@ export const createGamesRepository = (db: Db): GamesRepository => {
     },
 
     async list(query, from, to, excludeLoggedForUser, showSexualContent) {
-      const run = async (closeIds?: number[], first = from, last = to) => {
+      const run = async (
+        closeIds?: number[],
+        first = from,
+        last = to,
+        leaveOut: number[] = [],
+      ): Promise<{ rows: GameRowWithPlatforms[]; total: number }> => {
         /* Paged on ids alone, then read in full: PostgREST builds the links of
          every row it skips past, so page 400 built nearly ten thousand to
          show twenty-four. */
@@ -389,6 +417,9 @@ export const createGamesRepository = (db: Db): GamesRepository => {
 
         if (closeIds) builder = builder.in("id", closeIds);
         else if (query.search) builder = matchTitle(builder, query.search);
+        if (leaveOut.length > 0) {
+          builder = builder.not("id", "in", `(${leaveOut.join(",")})`);
+        }
         if (query.trending !== undefined) {
           builder = builder.eq("is_trending", query.trending);
         }
@@ -504,6 +535,11 @@ export const createGamesRepository = (db: Db): GamesRepository => {
         const { data, error, count } = await builder
           .order("id")
           .range(first, last);
+        // Shown as an empty page, but for how many there really are.
+        if (error?.code === PAST_THE_END && first > 0) {
+          const { total } = await run(closeIds, 0, 0, leaveOut);
+          return { rows: [], total };
+        }
         if (error) throw error;
         // the select string is built at runtime, so supabase-js cannot infer it
         const ids = ((data ?? []) as unknown as { id: number }[]).map(
@@ -609,25 +645,48 @@ export const createGamesRepository = (db: Db): GamesRepository => {
         };
       }
 
-      const result = await run();
-      if (!query.search || from > 0 || result.total >= THIN_RESULTS) {
-        return result;
-      }
+      if (!query.search) return run();
 
-      /* Thin, or nothing: what search_games finds instead, which adds the
-       titles nearest what was typed, typos and all, so "witchr" brings The
-       Witcher and not only Witch Rise. With nothing matched outright it is
-       flagged, so the page says so and still looks upstream for a game the
-       catalogue may simply not have. */
       const { data: hits, error } = await db.rpc("search_games", {
         p_query: query.search,
         p_limit: 50,
         p_include_sexual: showSexualContent ?? false,
       });
       if (error) throw error;
-      const ids = ((hits ?? []) as { id: number }[]).map((h) => h.id);
+      const found = (hits ?? []) as { id: number; tier: number }[];
+      const ids = found.map((h) => h.id);
+      const named = found.filter((h) => h.tier === 0).map((h) => h.id);
+
+      /* A game called exactly what was typed comes first, whatever the
+         sort: "Hades" sorted by newest is still a search for Hades. */
+      const search = async (closeIds?: number[]) => {
+        if (named.length === 0) return run(closeIds);
+        const first = await run(named, 0, named.length - 1);
+        const lead = first.rows.length;
+        // The page may be all exact titles; the rest are still counted.
+        const rest = await run(
+          closeIds?.filter((id) => !named.includes(id)),
+          Math.max(0, from - lead),
+          Math.max(0, to - lead),
+          closeIds ? [] : named,
+        );
+        const shown = first.rows.slice(from, to + 1);
+        return {
+          rows: [...shown, ...rest.rows].slice(0, to - from + 1),
+          total: lead + rest.total,
+        };
+      };
+
+      const result = await search();
+      if (result.total >= THIN_RESULTS) return result;
+
+      /* Thin, or nothing: what search_games finds instead, which adds the
+       titles nearest what was typed, typos and all, so "witchr" brings The
+       Witcher and not only Witch Rise. With nothing matched outright it is
+       flagged, so the page says so and still looks upstream for a game the
+       catalogue may simply not have. Every page is of the same list. */
       if (ids.length <= result.total) return result;
-      const wider = await run(ids);
+      const wider = await search(ids);
       return result.total === 0 ? { ...wider, approximate: true } : wider;
     },
 
@@ -639,7 +698,7 @@ export const createGamesRepository = (db: Db): GamesRepository => {
       });
       if (error) throw error;
       const ranked = (hits ?? []) as { id: number; tier: number }[];
-      if (ranked.length === 0) return { rows: [], exact: 0 };
+      if (ranked.length === 0) return { rows: [], exact: 0, named: false };
 
       const { data, error: readError } = await db
         .from("games")
@@ -655,6 +714,7 @@ export const createGamesRepository = (db: Db): GamesRepository => {
       return {
         rows: ranked.flatMap((h) => byId.get(h.id) ?? []),
         exact: ranked.filter((h) => h.tier < CLOSE_TIER).length,
+        named: ranked.some((h) => h.tier === 0),
       };
     },
 

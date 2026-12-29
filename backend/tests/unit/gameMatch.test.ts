@@ -38,7 +38,34 @@ describe("matchTier", () => {
     expect(matchTier(witcher, "witcher geralt")).toBeNull();
   });
 
-  it("matches one or two characters from the start of the title only", () => {
+  /* Each of these read every game in the catalogue, and timed out. */
+  it.each(["csgo", "cs:go", "cs;go", "cs go", "CS: GO", "cs-go"])(
+    "finds Counter-Strike: Global Offensive by %s",
+    (term) => {
+      const csgo = {
+        title: "Counter-Strike: Global Offensive",
+        altNames: ["CS:GO", "CS"],
+      };
+      expect(matchTier(csgo, term)).toBe(0);
+      expect(matchTier(csgo, "cs")).toBe(0);
+    },
+  );
+
+  it.each([
+    ["gta v", gtaV],
+    ["re 4", { title: "Resident Evil 4", altNames: ["RE4"] }],
+    ["ff 7", { title: "Final Fantasy VII", altNames: ["FF7", "FFVII"] }],
+  ])("finds a game by %s", (term, game) => {
+    expect(matchTier(game, term)).toBe(0);
+  });
+
+  it("never looks for short words one at a time", () => {
+    expect(matchTier({ title: "Gods and Cosmos", altNames: [] }, "cs go")).toBe(
+      null,
+    );
+  });
+
+  it("matches one or two characters from the start of the title or a whole name", () => {
     expect(matchTier(gtaV, "gr")).toBe(1);
     expect(matchTier(gtaV, "gt")).toBeNull();
   });

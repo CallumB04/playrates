@@ -194,6 +194,43 @@ describe("GamePicker", () => {
         );
     });
 
+    /* Going to IGDB is slow, and can write games, so it's only for a search
+       the catalogue is short on, once the typing stops. */
+    it("shows the catalogue's own games, and asks further afield only when it says it's short", async () => {
+        const asked: string[] = [];
+        server.use(
+            http.get(`${API}/games/search`, ({ request }) => {
+                const params = new URL(request.url).searchParams;
+                const quick = params.get("remote") === "false";
+                asked.push(`${params.get("q")} ${quick ? "ours" : "IGDB"}`);
+                const thin = params.get("q") === "obscure";
+                const page = paginated([
+                    buildGame({ id: 1, title: "Obscure" }),
+                    ...(quick
+                        ? []
+                        : [buildGame({ id: 2, title: "Penumbra" })]),
+                ]);
+                return HttpResponse.json(
+                    quick && thin
+                        ? { ...page, meta: { ...page.meta, thin } }
+                        : page
+                );
+            })
+        );
+        renderWithProviders(<Harness onChange={vi.fn()} />);
+        const box = screen.getByRole("combobox");
+
+        await userEvent.type(box, "hades");
+        await waitFor(() => expect(asked).toEqual(["hades ours"]));
+        await userEvent.clear(box);
+        await userEvent.type(box, "obscure");
+        await screen.findByRole("option", { name: /Obscure/ });
+        expect(asked).toEqual(["hades ours", "obscure ours"]);
+
+        await screen.findByRole("option", { name: /Penumbra/ });
+        expect(asked).toEqual(["hades ours", "obscure ours", "obscure IGDB"]);
+    });
+
     /* Adding to a list: the games you've logged are the likeliest picks, so
        they come first, and say so. */
     it("puts the games it marks first, with their mark", async () => {

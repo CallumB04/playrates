@@ -17,11 +17,10 @@ export const queryKeys = {
         related: (id: number) => ["games", id, "related"] as const,
         timeToBeat: (id: number) => ["games", id, "timeToBeat"] as const,
         backdrops: (id: number) => ["games", id, "backdrops"] as const,
-        search: (term: string) => ["games", "search", term] as const,
-        /* Its own key: the masthead search asks for three, and sharing a
-           key would hand the picker that short list. */
-        pick: (term: string, limit?: number) =>
-            ["games", "search", term, "pick", limit ?? null] as const,
+        /* By how many are asked for: the masthead wants three, and sharing
+           a key would hand the picker that short list. */
+        typeahead: (term: string, limit: number, remote: boolean) =>
+            ["games", "search", term, limit, remote] as const,
         /** The library's reach past the catalogue on an empty search. */
         reach: (term: string) => ["games", "search", term, "library"] as const,
     },

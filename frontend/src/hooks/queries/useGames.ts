@@ -33,7 +33,11 @@ export const useGames = (
     useQuery({
         enabled,
         queryKey: queryKeys.games.list({ ...filters }),
-        queryFn: () => fetchGames(filters),
+        /* A search typed past is dropped, and one that timed out isn't sent
+           again: the same words would only take as long. */
+        queryFn: ({ signal }) =>
+            fetchGames(filters, filters.search ? signal : undefined),
+        ...(filters.search && { retry: false }),
         staleTime: 5 * 60_000,
         // Hold the previous page while the next loads, or the grid blanks.
         placeholderData: keepPreviousData,
@@ -68,6 +72,43 @@ export const useUpcomingGames = () =>
             meta.page * meta.limit < meta.total ? meta.page + 1 : undefined,
         staleTime: 5 * 60_000,
     });
+
+/**
+ * Games for a box that searches as you type. The catalogue answers at once;
+ * only when it's short, and the typing has stopped, is IGDB asked for more.
+ */
+export const useGameTypeahead = (
+    term: string,
+    limit: number,
+    enabled: boolean
+) => {
+    const paused = useDebouncedValue(term, REACH_PAUSE_MS);
+    const own = useQuery({
+        queryKey: queryKeys.games.typeahead(term, limit, false),
+        queryFn: ({ signal }) =>
+            searchGames(term, limit, { remote: false, signal }),
+        enabled,
+        staleTime: 30_000,
+        retry: false,
+    });
+    const thin = enabled && !!own.data?.meta.thin;
+    const wider = useQuery({
+        queryKey: queryKeys.games.typeahead(term, limit, true),
+        // Seen through once sent: what it finds is kept for the next person.
+        queryFn: () => searchGames(term, limit),
+        enabled: thin && paused === term,
+        staleTime: 5 * 60_000,
+        retry: false,
+    });
+    const reaching = thin && !wider.data && !wider.isError;
+    return {
+        games: (thin && wider.data ? wider.data : own.data)?.data ?? [],
+        /** The rows on show aren't the last word yet. */
+        isFetching: own.isFetching || reaching,
+        /** The catalogue has answered, so these rows can be chosen. */
+        answered: !own.isFetching,
+    };
+};
 
 /**
  * When the library's search comes back empty, the search the masthead uses:

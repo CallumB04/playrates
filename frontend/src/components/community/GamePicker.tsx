@@ -5,9 +5,8 @@ import {
     type KeyboardEvent,
     type ReactNode,
 } from "react";
-import { useQuery } from "@tanstack/react-query";
 import { Search, X } from "lucide-react";
-import { queryKeys, searchGames } from "../../api";
+import { useGameTypeahead } from "../../hooks/queries/useGames";
 import { useDebouncedValue } from "../../hooks/useDebouncedValue";
 import { useDismiss } from "../../hooks/useDismiss";
 import { useActiveOption } from "../../hooks/useActiveOption";
@@ -78,13 +77,12 @@ const GamePicker = ({
     const hasTerm = debounced.length >= 2;
 
     const fetched = markFor ? MARKED_SEARCH : RESULTS;
-    const { data, isFetching } = useQuery({
-        queryKey: queryKeys.games.pick(debounced, fetched),
-        queryFn: () => searchGames(debounced, fetched),
-        enabled: hasTerm && !value,
-        staleTime: 30_000,
-    });
-    const found = (hasTerm ? (data?.data ?? []) : []).filter(
+    const { games, isFetching, answered } = useGameTypeahead(
+        debounced,
+        fetched,
+        hasTerm && !value
+    );
+    const found = (hasTerm ? games : []).filter(
         (game) => !exclude?.includes(game.id)
     );
     const results = exactFirst(
@@ -101,7 +99,7 @@ const GamePicker = ({
         results.length
     );
     // The list on screen is for an older term until the search catches up.
-    const settled = debounced === term.trim() && !isFetching;
+    const settled = debounced === term.trim() && answered;
 
     useDismiss([wrapRef], () => setOpen(false), { enabled: open });
 
