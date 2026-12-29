@@ -75,7 +75,7 @@ const Picture = ({
  * The game's art across the top of Home, under the header, fading into the
  * page. It's thinnest behind the words, at the top and lower down, so they
  * hold whatever the picture. In the light theme dark art keeps a dark ground
- * of its own, and ends flat.
+ * of its own, and the two fade out together.
  *
  * Into the body, as PageBackdrop is, so it spans the window.
  */
@@ -122,7 +122,7 @@ const HeroArt = ({
             aria-hidden
             className={cn(
                 "pointer-events-none absolute inset-x-0 top-0 -z-10 overflow-hidden",
-                tone === "dark" && "hero-flat",
+                tone === "dark" && "hero-day",
                 className
             )}
         >

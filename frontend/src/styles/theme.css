@@ -1087,12 +1087,22 @@
     );
 }
 
-/* By day dark art stops at a clean edge instead: that fade from dark to a pale
-   page read as smoke. The art shows all the way down to it, held back evenly
-   behind the words. */
-@utility hero-flat {
+/* By day dark art thins to nothing at its foot, below the words on it and as
+   one with its ground. The picture comes up to its own colours first: it was
+   the ground's black, fading into a pale page, that read as smoke. */
+@utility hero-day {
     :root:not(.dark) & {
-        clip-path: inset(0 0 10% 0);
+        mask-image: linear-gradient(
+            to bottom,
+            black 85%,
+            rgb(0 0 0 / 0.93) 87%,
+            rgb(0 0 0 / 0.75) 89.5%,
+            rgb(0 0 0 / 0.5) 92%,
+            rgb(0 0 0 / 0.25) 94.5%,
+            rgb(0 0 0 / 0.09) 97%,
+            rgb(0 0 0 / 0.02) 99%,
+            transparent 100%
+        );
 
         .hero-ground {
             mask-image: none;
@@ -1106,7 +1116,8 @@
                 rgb(0 0 0 / 0.7) 20%,
                 rgb(0 0 0 / 0.7) 28%,
                 rgb(0 0 0 / 0.45) 48%,
-                rgb(0 0 0 / 0.45) 100%
+                rgb(0 0 0 / 0.45) 88%,
+                rgb(0 0 0 / 0.7) 95%
             );
         }
     }
