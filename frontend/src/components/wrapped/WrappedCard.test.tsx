@@ -43,6 +43,15 @@ describe("WrappedCard", () => {
         expect(card).toHaveTextContent("Open my Wrapped");
     });
 
+    it("only says Open on their profile, beside a title in two lines", async () => {
+        today("2026-12-12T12:00:00Z");
+        serve();
+        renderWithProviders(<WrappedCard username="tester" isOwner />);
+        const card = await screen.findByRole("link", { name: /Your/ });
+        expect(card).not.toHaveTextContent("Open my Wrapped");
+        expect(card).toHaveTextContent(/Open$/);
+    });
+
     it("names whose year it is for a visitor, into January", async () => {
         today("2027-01-10T12:00:00Z");
         serve();

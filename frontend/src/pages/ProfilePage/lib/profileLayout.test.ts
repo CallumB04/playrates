@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
     GAMING_25_HEIGHTS,
+    GAMING_25_PROMPT_HEIGHTS,
     aboutHeight,
     balance,
     gamesHeights,
@@ -33,7 +34,7 @@ const review: Part = {
 };
 const prompts: Part = {
     key: "pin_prompts",
-    heights: promptHeights(2, true),
+    heights: promptHeights(2),
     spans: true,
 };
 const about = (lines: number, bio = "") =>
@@ -82,6 +83,19 @@ describe("planProfile", () => {
                         twoColumns: true,
                     }).side
                 ).not.toContain("gaming_25");
+    });
+
+    it("keeps the way to start a Gaming 25 out of it too", () => {
+        const start = { ...gaming25, heights: GAMING_25_PROMPT_HEIGHTS };
+        for (const lines of [1, 8]) {
+            const plan = planProfile({
+                games: 1,
+                side: about(lines),
+                parts: [start],
+                twoColumns: true,
+            });
+            expect(plan.side).toEqual([]);
+        }
     });
 
     it("places every part once, whatever there is", () => {

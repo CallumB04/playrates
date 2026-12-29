@@ -20,6 +20,7 @@ import { ABOUT_ROWS, aboutLines } from "../lib/about";
 import {
     aboutHeight,
     GAMING_25_HEIGHTS,
+    GAMING_25_PROMPT_HEIGHTS,
     gamesHeights,
     listsHeights,
     planProfile,
@@ -113,16 +114,11 @@ const ProfileView = ({
 
     const promptGaming25 = isOwner && !gaming25?.picks.length;
     const prompts =
-        parts.promptLists || parts.promptReviews || promptGaming25 ? (
+        parts.promptLists || parts.promptReviews ? (
             <div
                 key="pin_prompts"
                 className="grid gap-3 *:only:col-span-full lg:in-data-[column=main]:grid-cols-2"
             >
-                {promptGaming25 && (
-                    <div className="lg:in-data-[column=main]:col-span-full">
-                        <Gaming25Prompt username={username} />
-                    </div>
-                )}
                 {parts.promptReviews && (
                     <PinnedReviews username={username} reviews={[]} isOwner />
                 )}
@@ -133,8 +129,16 @@ const ProfileView = ({
         ) : null;
 
     const drawn: Record<Movable, ReactNode> = {
-        gaming_25: !!gaming25?.picks.length && (
-            <Gaming25Card key="gaming_25" username={username} grid={gaming25} />
+        gaming_25: promptGaming25 ? (
+            <Gaming25Prompt key="gaming_25" username={username} />
+        ) : (
+            !!gaming25?.picks.length && (
+                <Gaming25Card
+                    key="gaming_25"
+                    username={username}
+                    grid={gaming25}
+                />
+            )
         ),
         pinned_lists: lists.length > 0 && (
             <PinnedLists
@@ -163,15 +167,16 @@ const ProfileView = ({
         pin_prompts: prompts,
     };
     const heights = {
-        gaming_25: GAMING_25_HEIGHTS,
+        gaming_25: promptGaming25
+            ? GAMING_25_PROMPT_HEIGHTS
+            : GAMING_25_HEIGHTS,
         pinned_lists: listsHeights(lists.length),
         pinned_reviews: reviewsHeights(reviews.length),
         wishlist: gamesHeights(
             Math.min(wishlist?.data.length ?? 0, WISHLIST_TOP)
         ),
         pin_prompts: promptHeights(
-            Number(parts.promptLists) + Number(parts.promptReviews),
-            promptGaming25
+            Number(parts.promptLists) + Number(parts.promptReviews)
         ),
     };
     // Three covers across the whole page would stand taller than the screen.

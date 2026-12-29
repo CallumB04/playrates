@@ -12,8 +12,8 @@ interface WrappedCardProps {
     isOwner: boolean;
     /** Whether the viewer may see the profile; nothing is asked for if not. */
     canSee?: boolean;
-    /** Home's: a band across the page. A profile's is a taller card, in the
-     *  narrow column on a wide screen. */
+    /** Home's: a band across the page. A profile's is a card, in the narrow
+     *  column on a wide screen. */
     band?: boolean;
 }
 
@@ -75,10 +75,8 @@ const WrappedCard = ({
             // Dark in both themes, as art is at the top of a page.
             className={cardClass(
                 cn(
-                    "dark group relative isolate flex overflow-hidden text-content lift hover:-translate-y-px focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand",
-                    band
-                        ? "items-center justify-between gap-3.5 px-4 py-5 sm:gap-5 sm:px-5"
-                        : "h-44 flex-col items-start justify-between p-5"
+                    "dark group relative isolate flex items-center justify-between gap-3.5 overflow-hidden px-4 py-5 text-content lift hover:-translate-y-px focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand sm:px-5",
+                    band ? "sm:gap-5" : "h-37"
                 ),
                 { padding: "none" }
             )}
@@ -86,10 +84,8 @@ const WrappedCard = ({
             <Wall covers={covers} band={band} />
             <span
                 className={cn(
-                    "flex flex-col items-start font-display leading-none font-semibold tracking-[-0.02em] whitespace-nowrap",
-                    band
-                        ? "gap-1.5 text-[1.375rem] sm:flex-row sm:items-center sm:gap-2 sm:text-2xl"
-                        : "gap-2 text-[1.75rem]"
+                    "flex flex-col items-start gap-1.5 font-display text-[1.375rem] leading-none font-semibold tracking-[-0.02em] whitespace-nowrap",
+                    band && "sm:flex-row sm:items-center sm:gap-2 sm:text-2xl"
                 )}
             >
                 {/* Its letters the size of the words, on their baseline. */}
@@ -102,16 +98,11 @@ const WrappedCard = ({
                     "pointer-events-none shrink-0 border-white bg-white font-semibold text-(--ink-900)"
                 )}
             >
-                {/* "Open" alone on a phone's band, beside a title in two
-                    lines. */}
-                {isOwner ? (
+                {/* "Open" alone wherever the title takes two lines. */}
+                {isOwner && band ? (
                     <>
-                        <span className={cn(band ? "sm:hidden" : "hidden")}>
-                            Open
-                        </span>
-                        <span className={cn(band && "max-sm:hidden")}>
-                            Open my Wrapped
-                        </span>
+                        <span className="sm:hidden">Open</span>
+                        <span className="max-sm:hidden">Open my Wrapped</span>
                     </>
                 ) : (
                     "Open"
