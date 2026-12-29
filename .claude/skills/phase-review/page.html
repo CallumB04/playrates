@@ -98,9 +98,22 @@ const D = JSON.parse($("data").textContent);
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 let P;
 
+// Each section's pictures come in one file, fetched as it nears the screen.
+const pics = {}, asked = new Set();
+const place = (img) => { if (pics[img.dataset.src]) img.src = pics[img.dataset.src]; };
+window.pictures = (more) => { Object.assign(pics, more); document.querySelectorAll(".shot img:not([src])").forEach(place); };
+const near = new IntersectionObserver((seen) => seen.forEach((s) => {
+  const file = s.target.dataset.pack;
+  if (!s.isIntersecting) return;
+  near.unobserve(s.target);
+  if (asked.has(file)) return;
+  asked.add(file);
+  document.head.append(Object.assign(document.createElement("script"), { src: file, onerror: () => asked.delete(file) }));
+}), { rootMargin: "1800px 0px" });
+
 const figure = (i, k, side, label) => {
   const s = P.items[i].shots[k], p = s[side];
-  return `<figure class="${side}"><figcaption>${esc(label)}</figcaption><button class="shot" data-at="${i},${k},${side}" aria-label="${esc(`${label}: ${P.items[i].title}, full size`)}"><img src="${esc(p.src)}" width="${p.w}" height="${p.h}" alt="" decoding="async"></button></figure>`;
+  return `<figure class="${side}"><figcaption>${esc(label)}</figcaption><button class="shot" data-at="${i},${k},${side}" aria-label="${esc(`${label}: ${P.items[i].title}, full size`)}"><img data-src="${esc(p.src)}" width="${p.w}" height="${p.h}" alt="" decoding="async"></button></figure>`;
 };
 const pictures = (item, i) => {
   let html = "", run = "";
@@ -131,7 +144,7 @@ const open = (n, to) => {
   const ends = [words.length && ["words", "Wording", wordsAt], questions.length && ["questions", "Questions", questionsAt], untested.length && ["untested", "Not tested", ""]].filter(Boolean);
   $("list").innerHTML = P.items.map((x, i) => `<li><a href="#${esc(x.id)}"><b>${P.n}.${i + 1}</b>${esc(x.tab)}</a></li>`).join("") +
     ends.map(([id, label, at]) => `<li><a href="#${id}">${at ? `<b>${at}</b>` : ""}${label}</a></li>`).join("");
-  $("body").innerHTML = P.items.map((x, i) => `<section id="${esc(x.id)}"><div class="wrap"><h2><span>${P.n}.${i + 1}</span>${esc(x.title)}</h2>${
+  $("body").innerHTML = P.items.map((x, i) => `<section id="${esc(x.id)}"${x.pack ? ` data-pack="${esc(x.pack)}"` : ""}><div class="wrap"><h2><span>${P.n}.${i + 1}</span>${esc(x.title)}</h2>${
       x.said ? `<p class="said">${esc(x.said)}</p>` : ""}<p class="line">${esc(x.line)}</p>${
       x.status && x.status !== "done" ? `<p class="flag">${{ part: "Partly done", idea: "Not built yet" }[x.status] ?? "Not done"}</p>` : ""}${
       x.points?.length ? `<ul class="points">${x.points.map((t) => `<li>${esc(t)}</li>`).join("")}</ul>` : ""}${
@@ -140,6 +153,9 @@ const open = (n, to) => {
     (words.length ? `<section id="words"><div class="wrap"><h2><span>${wordsAt}</span>New wording</h2><ul class="copylist">${words.map((t) => `<li>${esc(t)}</li>`).join("")}</ul></div></section>` : "") +
     (questions.length ? `<section id="questions"><div class="wrap"><h2><span>${questionsAt}</span>Questions for you</h2>${questions.map((x, i) => `<div class="q"><h3><span>${i + 1}</span>${esc(x.q)}</h3>${x.why ? `<p>${esc(x.why)}</p>` : ""}${x.pick ? `<p class="pick">My pick: ${esc(x.pick)}</p>` : ""}</div>`).join("")}</div></section>` : "") +
     (untested.length ? `<section id="untested"><div class="wrap"><h2>Not tested</h2><ul class="points">${untested.map((t) => `<li>${esc(t)}</li>`).join("")}</ul></div></section>` : "");
+  document.querySelectorAll(".shot img").forEach(place);
+  near.disconnect();
+  document.querySelectorAll("[data-pack]").forEach((s) => near.observe(s));
   spy();
   const at = to && $(to);
   if (at) at.scrollIntoView({ behavior: "instant" }); else scrollTo({ top: 0, behavior: "instant" });
@@ -160,7 +176,7 @@ let at = null;
 const show = (side) => {
   const s = P.items[at[0]].shots[at[1]];
   if (!s[side]) return;
-  $("big").src = s[side].src; $("big").alt = `${P.items[at[0]].title}, ${side}`; $("big").className = s.size; at[2] = side;
+  $("big").src = pics[s[side].src] ?? ""; $("big").alt = `${P.items[at[0]].title}, ${side}`; $("big").className = s.size; at[2] = side;
   [$("zb").textContent, $("za").textContent] = s.sides?.[1] ? s.sides : ["Before", "After"];
   $("zb").hidden = $("za").hidden = !(s.before && s.after);
   $("zb").setAttribute("aria-pressed", side === "before"); $("za").setAttribute("aria-pressed", side === "after");
@@ -174,8 +190,8 @@ $("prev").onclick = () => open(D.phases[D.phases.indexOf(P) - 1].n);
 $("next").onclick = () => open(D.phases[D.phases.indexOf(P) + 1].n);
 $("zb").onclick = () => show("before"); $("za").onclick = () => show("after"); $("zx").onclick = () => $("zoom").close();
 $("zoom").addEventListener("keydown", (e) => { if (e.key === "ArrowLeft") show("before"); if (e.key === "ArrowRight") show("after"); });
-const asked = D.phases.find((p) => location.hash === `#phase-${p.n}`);
-open((asked ?? D.phases.at(-1)).n, asked ? "" : location.hash.slice(1));
+const linked = D.phases.find((p) => location.hash === `#phase-${p.n}`);
+open((linked ?? D.phases.at(-1)).n, linked ? "" : location.hash.slice(1));
 
 }
 </script>

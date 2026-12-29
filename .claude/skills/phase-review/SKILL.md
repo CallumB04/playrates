@@ -119,7 +119,8 @@ node S/check.mjs R          # both sizes: overflow, missing pictures, errors
 ```
 
 Look at the page yourself, then publish `R/page/` with `publish_files`
-(`index.html` and all of `img/`). **One artifact per review**: its slug is in
+(`index.html` and all of `img/`, a file of pictures for each section, as an
+artifact holds 512 files at most and an upload 64 MB). **One artifact per review**: its slug is in
 `R/review.json`, so the link Callum has open is the one that changes. The
 first time, publish and save the slug. It's private to them.
 

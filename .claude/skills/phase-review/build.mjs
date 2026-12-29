@@ -27,11 +27,11 @@ const picture = async (n, id, when, size) => {
   const source = `${root}/phase-${n}/shots/${id}-${when}-${size}.png`;
   if (!existsSync(source)) return null;
   const src = `img/p${n}-${id}-${when}-${size}.webp`;
-  const { width, height } = await sharp(source)
+  const { data, info } = await sharp(source)
     .resize({ width: size === "m" ? 640 : 1440, withoutEnlargement: true })
     .webp({ quality: 84 })
-    .toFile(`${page}/${src}`);
-  return { src, w: width, h: height };
+    .toBuffer({ resolveWithObject: true });
+  return { src, w: info.width, h: info.height, data };
 };
 
 const folders = (await readdir(root))
@@ -65,6 +65,21 @@ for (const folder of folders) {
         return { label: shot.label, sides: shot.sides, size, before, after };
       }),
     );
+    // One file of pictures for each section: an artifact holds 512 files at
+    // most, and a picture each ran out in the fifth phase.
+    const pack = {};
+    for (const side of item.shots.flatMap((s) => [s.before, s.after])) {
+      if (!side) continue;
+      pack[side.src] = `data:image/webp;base64,${side.data.toString("base64")}`;
+      delete side.data;
+    }
+    if (item.shots.length > 0) {
+      item.pack = `img/p${phase.n}-${item.id}.js`;
+      await writeFile(
+        `${page}/${item.pack}`,
+        `pictures(${JSON.stringify(pack)});\n`,
+      );
+    }
   }
   phases.push(phase);
 }

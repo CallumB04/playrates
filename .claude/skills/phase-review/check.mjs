@@ -15,15 +15,29 @@ await Promise.all(
     const page = await browser.newPage({ viewport: { width, height: 900 } });
     page.on("pageerror", (error) => console.log("!", error.message));
     await page.goto(`file://${root}/page/index.html`);
-    await page.evaluate(() =>
-      document
-        .querySelectorAll("img")
-        .forEach((img) => (img.loading = "eager")),
-    );
-    await page.waitForTimeout(1500);
+    // Pictures load as their section nears the screen.
+    await page.evaluate(async () => {
+      for (const section of document.querySelectorAll("section")) {
+        section.scrollIntoView({ behavior: "instant" });
+        await new Promise((done) => setTimeout(done, 250));
+      }
+      scrollTo(0, 0);
+    });
+    await page
+      .waitForFunction(
+        () =>
+          [...document.querySelectorAll(".shot img")].every(
+            (img) => img.naturalWidth,
+          ),
+        null,
+        { timeout: 15_000 },
+      )
+      .catch(() => {});
     const [wide, missing] = await page.evaluate(() => [
       document.documentElement.scrollWidth - innerWidth,
-      [...document.images].filter((img) => img.src && !img.naturalWidth).length,
+      [...document.querySelectorAll(".shot img")].filter(
+        (img) => !img.naturalWidth,
+      ).length,
     ]);
     await page.screenshot({
       path: `${root}/check-${name}.png`,
