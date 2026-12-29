@@ -14,7 +14,10 @@ const TIERS: readonly TimeTier[] = ["hastily", "normally", "completely"];
 const TIER: Record<TimeTier, { label: string; mark: string }> = {
     hastily: { label: "Main story", mark: "bg-chart-2" },
     normally: { label: "Main + extras", mark: "bg-chart-1" },
-    completely: { label: "Completionist", mark: "bg-(image:--status-mastered-fill)" },
+    completely: {
+        label: "Completionist",
+        mark: "bg-(image:--status-mastered-fill)",
+    },
 };
 
 /** IGDB's players' times. */

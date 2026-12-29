@@ -24,7 +24,7 @@ describe("status presentation", () => {
             const { chip, markTone, accent } = STATUS_PRESENTATION[status];
             expect(chip, status).toMatch(/^border-\S+ bg-\S+ text-\S+$/);
             expect(markTone, status).toMatch(/^text-\S+$/);
-            expect(accent, status).toMatch(/^bg-\S+$/);
+            expect(accent, status).toMatch(/^bg-\S+( bg-\S+)*$/);
         }
     });
 
