@@ -347,8 +347,14 @@ export const score = (figure: string, accent: string, size: number) =>
   );
 
 /** A figure and what it counts. */
-export const stat = (figure: string, label: string, size = 44) =>
-  el("div", { flexDirection: "column", gap: 4 }, [
+export const stat = (
+  figure: string,
+  label: string,
+  size = 44,
+  /** For an equal share of its row, centred in it. */
+  column?: { flex: number; alignItems: string },
+) =>
+  el("div", { flexDirection: "column", gap: 4, ...column }, [
     el(
       "div",
       {

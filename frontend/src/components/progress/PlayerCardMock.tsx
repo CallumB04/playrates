@@ -64,7 +64,7 @@ const Figures = ({ username }: { username: string }) => {
         of("marathoner"),
     ];
     return (
-        <span className="absolute inset-x-[7.4%] top-[62%] flex justify-between rounded-[2cqw] border border-white/8 bg-(--ink-900)/60 px-[4.4cqw] py-[3.4cqw]">
+        <span className="absolute inset-x-[7.4%] top-[62%] grid grid-cols-4 rounded-[2cqw] border border-white/8 bg-(--ink-900)/60 px-[1cqw] py-[3.7cqw]">
             {(
                 [
                     [games, plural(games, "game")],
@@ -73,7 +73,7 @@ const Figures = ({ username }: { username: string }) => {
                     [hours, plural(hours, "hour")],
                 ] as const
             ).map(([count, word]) => (
-                <span key={word} className="flex flex-col">
+                <span key={word} className="flex flex-col items-center">
                     <span className="text-[5.9cqw] leading-none font-bold">
                         {formatCount(count)}
                     </span>
@@ -112,12 +112,13 @@ const PlayerCardMock = ({
             >
                 <span className="absolute inset-0 -z-10">
                     <Wall />
-                    <span className="absolute inset-0 bg-linear-to-b from-(--ink-900)/70 via-(--ink-900)/82 via-40% to-(--ink-900)/97" />
+                    {/* renderPlayerCard's own shading. The theme's wash is
+                        under the covers there, so none of it shows. */}
                     <span
                         className="absolute inset-0"
                         style={{
                             background:
-                                "radial-gradient(ellipse at 50% 24%, var(--theme-tint, transparent), transparent 75%)",
+                                "linear-gradient(rgb(12 11 15 / 0.74), rgb(12 11 15 / 0.84) 40%, rgb(12 11 15 / 0.94) 62%, rgb(12 11 15 / 0.97))",
                         }}
                     />
                 </span>
