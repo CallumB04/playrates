@@ -38,7 +38,7 @@ const Row = ({ item }: { item: FriendActivity }) => {
     const presentation = isDisplayStatus(display)
         ? STATUS_PRESENTATION[display]
         : null;
-    const Icon = presentation?.icon;
+    const Icon = presentation?.mark;
     const playedOn = usePlayedOn()({
         system: item.system,
         platform: null,

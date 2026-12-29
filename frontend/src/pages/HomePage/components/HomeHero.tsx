@@ -300,7 +300,7 @@ const Nothing = ({
 }: {
     game: HeroGame | undefined;
     title: string;
-    note: string;
+    note?: string;
     action: ReactNode;
 }) => (
     <Hero game={game}>
@@ -313,9 +313,11 @@ const Nothing = ({
         >
             {title}
         </h2>
-        <p className="mt-1.5 text-body text-balance text-content-secondary">
-            {note}
-        </p>
+        {note && (
+            <p className="mt-1.5 text-body text-balance text-content-secondary">
+                {note}
+            </p>
+        )}
         <div className="mt-5 lg:mb-1">{action}</div>
     </Hero>
 );
@@ -413,7 +415,6 @@ const HomeHero = ({
         <Nothing
             game={HORIZON}
             title="Start something new"
-            note="Your Playing shelf and backlog are both empty"
             action={
                 <Link
                     to="/library"

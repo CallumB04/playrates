@@ -52,9 +52,9 @@ const EMPTY: Record<Shelf, { offer: string; art: string; at?: string }> = {
 };
 
 const TILE =
-    "relative isolate flex min-w-0 flex-col justify-end overflow-hidden rounded-lg p-2.5 pt-3 sm:p-4 lg:h-[204px] lg:flex-row lg:items-end lg:justify-between lg:rounded-xl lg:p-5";
+    "relative isolate flex min-w-0 flex-col justify-end overflow-hidden rounded-lg p-2.5 max-sm:h-27 sm:p-4 lg:h-[176px] lg:flex-row lg:items-end lg:justify-between lg:rounded-xl lg:p-5";
 const FAN_BOX =
-    "relative mb-3 block aspect-[100/86] w-full lg:order-last lg:mb-0 lg:h-[164px] lg:w-auto lg:shrink-0";
+    "relative mx-auto mb-3 hidden aspect-[100/86] w-[85%] sm:block lg:order-last lg:mx-0 lg:mb-0 lg:h-[138px] lg:w-auto lg:shrink-0";
 const LABEL = "text-body-sm font-semibold sm:text-name";
 
 /** The shelf's own art, faintest where the words stand. */
@@ -88,7 +88,7 @@ const Fan = ({ games }: { games: HeroGame[] | undefined }) => (
                         <GameCover
                             coverUrl={game.coverUrl}
                             title=""
-                            sizes="(min-width: 64rem) 122px, 60px"
+                            sizes="(min-width: 64rem) 104px, 80px"
                             className="aspect-3/4 w-full rounded-xs bg-(--ink-800) shadow-[0_6px_20px_rgb(0_0_0/0.5)] sm:rounded-sm lg:rounded-md"
                         />
                     ) : (
@@ -139,23 +139,11 @@ const Tile = ({
                         url={`https://images.igdb.com/igdb/image/upload/t_720p/${art}.jpg`}
                         at={at}
                     />
-                    {/* The fan's own height on a phone, so the three words
-                        line up along the row. */}
-                    <span
-                        className={cn(
-                            FAN_BOX,
-                            "grid place-items-center lg:aspect-auto lg:h-auto"
-                        )}
-                    >
-                        <span className="grid size-11 place-items-center rounded-full bg-white/20 text-white backdrop-blur-md transition-colors group-hover:bg-action lg:size-12">
-                            <Plus size={22} aria-hidden />
-                        </span>
+                    <span className="absolute top-2.5 right-2.5 grid size-7 place-items-center rounded-full bg-white/20 text-white backdrop-blur-md transition-colors group-hover:bg-action sm:size-10 lg:static lg:order-last lg:size-12">
+                        <Plus className="size-4 sm:size-5.5" aria-hidden />
                     </span>
                     <span className="min-w-0">
                         <span className={cn(LABEL, "block")}>{label}</span>
-                        <span className="mt-1 block text-label text-content-secondary lg:hidden">
-                            Add games
-                        </span>
                         <span className="mt-1.5 hidden max-w-[12em] font-display text-section text-balance lg:block">
                             {offer}
                         </span>
@@ -167,11 +155,11 @@ const Tile = ({
                     <Fan games={games} />
                     <span className="min-w-0">
                         {figure ? (
-                            <span className="block font-display text-[1.375rem] leading-none font-semibold tracking-[-0.03em] tabular-nums sm:text-[1.75rem] lg:text-[2.75rem]">
+                            <span className="block font-display text-[1.375rem] leading-none font-semibold tracking-[-0.03em] tabular-nums sm:text-[1.75rem] lg:text-[2.5rem]">
                                 {figure}
                             </span>
                         ) : (
-                            <Skeleton className="h-6 w-8 lg:h-11 lg:w-14" />
+                            <Skeleton className="h-6 w-8 lg:h-10 lg:w-14" />
                         )}
                         <span
                             className={cn(
@@ -205,7 +193,7 @@ export const ShelfTilesSkeleton = () => (
             >
                 <Fan games={undefined} />
                 <span>
-                    <Skeleton className="h-6 w-8 lg:h-11 lg:w-14" />
+                    <Skeleton className="h-6 w-8 lg:h-10 lg:w-14" />
                     <Skeleton className="mt-2 h-4 w-14" />
                 </span>
             </div>

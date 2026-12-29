@@ -185,7 +185,6 @@ const HomePage = () => {
 
             <Rail
                 title="Most logged"
-                note="all time, by PlayRates logs"
                 games={popular?.data ?? []}
                 platforms={platforms ?? []}
                 isLoading={popularLoading}
@@ -200,7 +199,6 @@ const HomePage = () => {
 
             <Rail
                 title="Highest rated"
-                note="by the people who logged them"
                 games={acclaimed?.data ?? []}
                 platforms={platforms ?? []}
                 isLoading={acclaimedLoading}
@@ -231,7 +229,6 @@ const HomePage = () => {
 
             <Rail
                 title="New releases"
-                note="out in the last 90 days"
                 games={fresh?.data ?? []}
                 platforms={platforms ?? []}
                 isLoading={freshLoading}
