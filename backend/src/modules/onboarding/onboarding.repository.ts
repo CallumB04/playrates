@@ -23,7 +23,7 @@ export interface OnboardingRepository {
   refreshGames(): Promise<number>;
   /** The games they've logged, latest first. */
   loggedGameIds(userId: string, limit: number): Promise<number[]>;
-  /** Everyone in their first two weeks with room for a nudge today. */
+  /** Everyone in their first four weeks with room for a nudge today. */
   firstSteps(now: string): Promise<FirstStepsRow[]>;
 }
 

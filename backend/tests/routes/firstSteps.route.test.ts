@@ -27,9 +27,15 @@ const due = {
   wish_title: null,
   wish_cover: null,
   wish_date: null,
+  friends: 2,
+  lists: 1,
+  look: true,
+  review_id: null,
+  review_title: null,
+  review_cover: null,
 };
 
-describe("the nudges of someone's first two weeks", () => {
+describe("the nudges of someone's first four weeks", () => {
   it("puts one in the bell, and the same one only ever once", async () => {
     const { app, state } = buildTestApp({ seed: baseSeed() });
     state.firstSteps = [due];
@@ -46,7 +52,9 @@ describe("the nudges of someone's first two weeks", () => {
 
   it("raises nothing for someone with nothing left to be told", async () => {
     const { app, state } = buildTestApp({ seed: baseSeed() });
-    state.firstSteps = [{ ...due, playing: 1, favourites: 2 }];
+    state.firstSteps = [
+      { ...due, playing: 1, wishlist: 1, favourites: 2, told: ["tasks"] },
+    ];
     expect((await run(app)).body).toMatchObject({ firstSteps: 0 });
     expect(state.notifications.map((n) => n.kind)).not.toContain("first_steps");
   });

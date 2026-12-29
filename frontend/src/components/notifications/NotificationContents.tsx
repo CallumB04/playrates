@@ -24,6 +24,8 @@ import type {
     WelcomeNotification,
     WrappedReadyNotification,
     FirstStepsNotification,
+    FriendReviewNotification,
+    GameOutNotification,
     LovedTooNotification,
 } from "@playrates/shared";
 import { lovedTooLine, lovedTooPath, wrappedPath } from "@playrates/shared";
@@ -733,6 +735,47 @@ export const LovedTooContent = ({
     );
 };
 
+export const FriendReviewContent = ({
+    notification,
+    onNavigate,
+}: ContentProps<FriendReviewNotification>) => (
+    <RowLink
+        to={`/game/${notification.gameId}#review-${notification.reviewId}`}
+        onClick={useOpen(notification, onNavigate)}
+    >
+        <p className={TITLE}>
+            {notification.actor.username}{" "}
+            <span className="font-normal text-content-secondary">
+                has reviewed
+            </span>{" "}
+            {notification.gameTitle}{" "}
+            <span className="font-normal text-content-secondary">too</span>
+        </p>
+    </RowLink>
+);
+
+export const GameOutContent = ({
+    notification,
+    onNavigate,
+}: ContentProps<GameOutNotification>) => (
+    <RowLink
+        to={`/game/${notification.gameId}`}
+        onClick={useOpen(notification, onNavigate)}
+    >
+        <p className={TITLE}>
+            {notification.gameTitle}{" "}
+            <span className="font-normal text-content-secondary">
+                is out today
+            </span>
+        </p>
+        <p className={BODY}>
+            {notification.finished
+                ? `You finished ${notification.finished}.`
+                : "It’s on your wishlist."}
+        </p>
+    </RowLink>
+);
+
 /** The game's cover, for one about a game. */
 export const FirstStepsLeading = ({
     notification: { step },
@@ -769,7 +812,8 @@ export const FirstStepsContent = ({
                 <Button
                     onClick={() => {
                         open();
-                        if ("gameId" in step) flow?.open(step.gameId);
+                        if (step.about === "review") flow?.review(step.gameId);
+                        else if ("gameId" in step) flow?.open(step.gameId);
                     }}
                     className="mt-2"
                 >

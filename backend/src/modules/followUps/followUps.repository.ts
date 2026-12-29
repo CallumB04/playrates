@@ -2,6 +2,7 @@ import type { FollowUp } from "@playrates/shared";
 import type { Db } from "../../config/supabase.js";
 import type {
   FollowUpFactsRow,
+  GameNewsRow,
   LovedTooRow,
 } from "../../types/database.types.js";
 
@@ -13,6 +14,8 @@ export interface FollowUpsRepository {
   /** Members on their second day, and how many love a game they do. Each is
    *  handed over once, ever. */
   claimLovedToo(now: string): Promise<LovedTooRow[]>;
+  /** Who has been waiting for a game that's out on this day. */
+  gameNews(day: string): Promise<GameNewsRow[]>;
 }
 
 const UNIQUE_VIOLATION = "23505";
@@ -26,7 +29,12 @@ export const createFollowUpsRepository = (db: Db): FollowUpsRepository => ({
     if (error) throw error;
     const [row] = (data ?? []) as FollowUpFactsRow[];
     return row
-      ? { ...row, rating: row.rating === null ? null : Number(row.rating) }
+      ? {
+          ...row,
+          rating: row.rating === null ? null : Number(row.rating),
+          friend_review_id:
+            row.friend_review_id === null ? null : Number(row.friend_review_id),
+        }
       : null;
   },
 
@@ -37,6 +45,15 @@ export const createFollowUpsRepository = (db: Db): FollowUpsRepository => ({
     if (!error) return true;
     if (error.code === UNIQUE_VIOLATION) return false;
     throw error;
+  },
+
+  async gameNews(day) {
+    const { data, error } = await db.rpc("game_news_on", { p_day: day });
+    if (error) throw error;
+    return ((data ?? []) as GameNewsRow[]).map((row) => ({
+      ...row,
+      game_id: Number(row.game_id),
+    }));
   },
 
   async claimLovedToo(now) {

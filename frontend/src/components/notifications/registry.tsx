@@ -45,6 +45,8 @@ import {
     FeedbackAskContent,
     FirstStepsContent,
     FirstStepsLeading,
+    FriendReviewContent,
+    GameOutContent,
     LovedTooContent,
     UnknownContent,
     WelcomeContent,
@@ -179,6 +181,18 @@ export const NOTIFICATION_RENDERERS: {
         tone: "brand",
         Content: FirstStepsContent,
         Leading: FirstStepsLeading,
+    },
+    friend_review: {
+        icon: MessageSquareReply,
+        tone: "brand",
+        Content: FriendReviewContent,
+        Leading: ActorFace,
+    },
+    game_out: {
+        icon: Gamepad2,
+        tone: "brand",
+        Content: GameOutContent,
+        Leading: CoverLeading,
     },
     announcement: {
         icon: ANNOUNCEMENT_PRESENTATION.update.icon,

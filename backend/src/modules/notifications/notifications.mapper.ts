@@ -59,6 +59,8 @@ const firstStepOf = (data: Record<string, unknown>): FirstStep | null => {
   switch (data.about) {
     case "rate":
       return game && { about: "rate", ...game };
+    case "review":
+      return game && { about: "review", ...game };
     case "wishlist":
       return game && releaseDate
         ? { about: "wishlist", ...game, releaseDate }
@@ -69,6 +71,10 @@ const firstStepOf = (data: Record<string, unknown>): FirstStep | null => {
     case "backlog":
     case "find":
     case "favourites":
+    case "friends":
+    case "look":
+    case "lists":
+    case "tasks":
       return { about: data.about };
     default:
       return null;
@@ -361,6 +367,37 @@ export const toNotification = (
       return step
         ? { ...base, kind: "first_steps", step }
         : { ...base, kind: "unknown" };
+    }
+
+    case "friend_review": {
+      const gameId = num(row.data.gameId);
+      const gameTitle = str(row.data.gameTitle);
+      const reviewId = num(row.data.reviewId);
+      if (!row.actor || gameId === null || !gameTitle || reviewId === null)
+        return { ...base, kind: "unknown" };
+      return {
+        ...base,
+        kind: "friend_review",
+        actor: toFriendUser(row.actor, now),
+        gameId,
+        gameTitle,
+        coverUrl: str(row.data.coverUrl),
+        reviewId,
+      };
+    }
+
+    case "game_out": {
+      const gameId = num(row.data.gameId);
+      const gameTitle = str(row.data.gameTitle);
+      if (gameId === null || !gameTitle) return { ...base, kind: "unknown" };
+      return {
+        ...base,
+        kind: "game_out",
+        gameId,
+        gameTitle,
+        coverUrl: str(row.data.coverUrl),
+        finished: str(row.data.finished),
+      };
     }
 
     case "wrapped_ready": {

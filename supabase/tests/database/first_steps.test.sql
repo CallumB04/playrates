@@ -2,7 +2,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 set search_path = public, extensions;
-select plan(20);
+select plan(22);
 
 insert into auth.users (id, email, email_confirmed_at, raw_user_meta_data, raw_app_meta_data) values
     ('fc000001-0000-4000-8000-000000000001', 'fs1@test.test', now(),
@@ -36,19 +36,19 @@ select results_eq('select pg_temp.due()', $$values ('fs_done')$$,
     'day 1, once the welcome is behind them');
 select pg_temp.joined('4 days');
 select isnt_empty('select pg_temp.due()', 'day 3, with room to wait');
-select pg_temp.joined('6 days 12 hours');
+select pg_temp.joined('7 days 12 hours');
 select is_empty('select pg_temp.due()', 'nothing between them');
-select pg_temp.joined('7 days 1 hour');
-select isnt_empty('select pg_temp.due()', 'day 7');
-select pg_temp.joined('14 days 1 hour');
-select isnt_empty('select pg_temp.due()', 'day 14');
-select pg_temp.joined('17 days 1 hour');
+select pg_temp.joined('8 days 1 hour');
+select isnt_empty('select pg_temp.due()', 'day 8');
+select pg_temp.joined('27 days 1 hour');
+select isnt_empty('select pg_temp.due()', 'day 27');
+select pg_temp.joined('29 days 1 hour');
 select is_empty('select pg_temp.due()', 'then never again');
 
 select pg_temp.joined('4 days 12 hours');
 select pg_temp.told('first_steps', '30 hours', 'rate');
 select is_empty('select pg_temp.due()', 'one for each of the days');
-select pg_temp.joined('7 days 2 hours');
+select pg_temp.joined('8 days 2 hours');
 select is((select told from first_steps_members(now(), 100000)
            where user_id = 'fc000001-0000-4000-8000-000000000001'),
     array['rate'], 'and the next knows what the last was about');
@@ -96,6 +96,17 @@ from games where slug in ('fs-soon', 'fs-out');
 select is((select wish_title from first_steps_members(now(), 100000)
            where user_id = 'fc000001-0000-4000-8000-000000000001'),
     null, 'and never one they have played');
+
+select results_eq(
+    $$select friends, lists, look, review_title from first_steps_members(now(), 100000)
+      where user_id = 'fc000001-0000-4000-8000-000000000001'$$,
+    $$values (0, 0, false, 'A')$$, 'what else there is to do, and what they loved without a word');
+insert into reviews (user_id, game_id, body, log_id)
+select user_id, game_id, 'Good', id from game_logs
+where user_id = 'fc000001-0000-4000-8000-000000000001' and rating = 8;
+select is((select review_title from first_steps_members(now(), 100000)
+           where user_id = 'fc000001-0000-4000-8000-000000000001'),
+    null, 'until they have reviewed it');
 
 select ok(not has_function_privilege('authenticated', 'public.first_steps_members(timestamptz, int)', 'execute'),
     'not open to the browser');

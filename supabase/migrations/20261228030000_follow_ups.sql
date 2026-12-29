@@ -31,7 +31,9 @@ create or replace function public.follow_up_facts(p_user uuid, p_game bigint)
 returns table (
     rating numeric, finished boolean, reviewed boolean,
     favourite boolean, favourites int, adult boolean,
-    friend text, backlog int, last_offer text
+    title text, cover_url text,
+    friend text, friend_id uuid, friend_review_id bigint,
+    backlog int, last_offer text
 )
 language sql
 stable
@@ -45,22 +47,8 @@ as $$
            exists (select 1 from public.favourite_games f
                    where f.user_id = p_user and f.game_id = p_game),
            (select count(*)::int from public.favourite_games f where f.user_id = p_user),
-           g.has_sexual_content,
-           (select other.username::text
-            from public.friendships f
-            join public.profiles other
-              on other.id = case when f.user_a_id = p_user then f.user_b_id else f.user_a_id end
-            join public.reviews r on r.user_id = other.id and r.game_id = p_game and r.is_public
-            where p_user in (f.user_a_id, f.user_b_id)
-              and f.status = 'accepted'
-              and other.profile_visibility in ('everyone', 'friends')
-              and not exists (
-                  select 1 from public.blocks b
-                  where (b.blocker_id = p_user and b.blocked_id = other.id)
-                     or (b.blocker_id = other.id and b.blocked_id = p_user)
-              )
-            order by r.created_at desc, r.id desc
-            limit 1),
+           g.has_sexual_content, g.title, coalesce(g.box_art_url, g.cover_url),
+           theirs.username, theirs.id, theirs.review_id,
            (select count(distinct b.game_id)::int
             from public.game_logs b
             join public.games waiting on waiting.id = b.game_id
@@ -78,8 +66,25 @@ as $$
             limit 1)
     from public.games g
     join public.game_logs l on l.game_id = g.id and l.user_id = p_user
+    left join lateral (
+            select other.username::text, other.id, r.id as review_id
+            from public.friendships f
+            join public.profiles other
+              on other.id = case when f.user_a_id = p_user then f.user_b_id else f.user_a_id end
+            join public.reviews r on r.user_id = other.id and r.game_id = p_game and r.is_public
+            where p_user in (f.user_a_id, f.user_b_id)
+              and f.status = 'accepted'
+              and other.profile_visibility in ('everyone', 'friends')
+              and not exists (
+                  select 1 from public.blocks b
+                  where (b.blocker_id = p_user and b.blocked_id = other.id)
+                     or (b.blocker_id = other.id and b.blocked_id = p_user)
+              )
+            order by r.created_at desc, r.id desc
+            limit 1
+    ) theirs on true
     where g.id = p_game
-    group by g.id;
+    group by g.id, theirs.username, theirs.id, theirs.review_id;
 $$;
 
 -- Everyone on their second day who loves a game that others here do too,

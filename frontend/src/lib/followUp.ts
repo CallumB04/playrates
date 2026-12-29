@@ -4,8 +4,6 @@ import { useSyncExternalStore } from "react";
 export interface FollowUpOffer {
     kind: FollowUp;
     game: Pick<Game, "id" | "title">;
-    /** Whose review to read, for "friend". */
-    friend?: string;
 }
 
 let waiting: FollowUpOffer | null = null;

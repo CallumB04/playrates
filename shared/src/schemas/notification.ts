@@ -29,6 +29,8 @@ export const NOTIFICATION_KINDS = [
   "feedback_ask",
   "loved_too",
   "first_steps",
+  "friend_review",
+  "game_out",
   "announcement",
   "wrapped_ready",
 ] as const;
@@ -249,7 +251,28 @@ export const lovedTooLine = (people: number, gameTitle: string): string => {
 /** Where that leads: the people themselves, on the game's page. */
 export const lovedTooPath = (gameId: number): string => `/game/${gameId}#fans`;
 
-/** One of the few nudges of someone's first two weeks: something they came
+/** A game you've just finished, and a friend's review of it. */
+export interface FriendReviewNotification extends NotificationBase {
+  kind: "friend_review";
+  actor: FriendUser;
+  gameId: number;
+  gameTitle: string;
+  coverUrl: string | null;
+  reviewId: number;
+}
+
+/** A game out today: one they wishlisted, or in a series they've finished
+ *  one of. */
+export interface GameOutNotification extends NotificationBase {
+  kind: "game_out";
+  gameId: number;
+  gameTitle: string;
+  coverUrl: string | null;
+  /** The one they finished, or null for a wishlisted game. */
+  finished: string | null;
+}
+
+/** One of the few nudges of someone's first four weeks: something they came
  *  to do and haven't, with what they've done so far to say it by. */
 export type FirstStep =
   | {
@@ -270,7 +293,18 @@ export type FirstStep =
       /** To the day: YYYY-MM-DD, gone by or not far off. */
       releaseDate: string;
     }
-  | { about: "favourites" };
+  /** One they rated highly and haven't reviewed. */
+  | {
+      about: "review";
+      gameId: number;
+      gameTitle: string;
+      coverUrl: string | null;
+    }
+  | { about: "favourites" }
+  | { about: "friends" }
+  | { about: "look" }
+  | { about: "lists" }
+  | { about: "tasks" };
 
 export interface FirstStepsNotification extends NotificationBase {
   kind: "first_steps";
@@ -337,6 +371,8 @@ export type AppNotification =
   | FeedbackAskNotification
   | LovedTooNotification
   | FirstStepsNotification
+  | FriendReviewNotification
+  | GameOutNotification
   | AnnouncementNotification
   | WrappedReadyNotification
   | UnknownNotification;

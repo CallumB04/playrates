@@ -39,14 +39,40 @@ const NUDGES: {
         },
   favourites: ({ favourites, games }) =>
     favourites === 0 && games >= A_FEW_GAMES ? { about: "favourites" } : null,
+  review: ({ review_id, review_title, review_cover }) =>
+    review_id === null || review_title === null
+      ? null
+      : {
+          about: "review",
+          gameId: review_id,
+          gameTitle: review_title,
+          coverUrl: review_cover,
+        },
+  friends: ({ friends }) => (friends === 0 ? { about: "friends" } : null),
+  look: ({ look }) => (look ? null : { about: "look" }),
+  lists: ({ lists, games }) =>
+    lists === 0 && games >= A_FEW_GAMES ? { about: "lists" } : null,
+  tasks: () => ({ about: "tasks" }),
 };
 
 /** What they came to do first, then what goes with it. */
-const ORDER = {
-  played: ["rate", "log", "favourites", "spin", "wishlist"],
-  backlog: ["backlog", "spin", "rate", "wishlist", "favourites"],
-  new: ["wishlist", "find", "rate", "favourites", "spin"],
-} as const satisfies Record<string, FirstStep["about"][]>;
+const ORDER: Record<"played" | "backlog" | "new", FirstStep["about"][]> = {
+  // prettier-ignore
+  played: [
+    "rate", "log", "favourites", "friends", "spin", "review",
+    "wishlist", "look", "backlog", "find", "tasks", "lists",
+  ],
+  // prettier-ignore
+  backlog: [
+    "backlog", "spin", "rate", "friends", "wishlist", "favourites",
+    "review", "look", "log", "find", "tasks", "lists",
+  ],
+  // prettier-ignore
+  new: [
+    "wishlist", "find", "rate", "friends", "favourites", "spin",
+    "review", "look", "log", "backlog", "tasks", "lists",
+  ],
+};
 
 /** What to say to someone today, or null when there's nothing they need. */
 export const firstStepFor = (row: FirstStepsRow): FirstStep | null => {
@@ -64,7 +90,7 @@ export const createFirstSteps = (
   repo: Pick<OnboardingRepository, "firstSteps">,
   notifications: Pick<NotificationsRepository, "raiseOnce">,
 ) => ({
-  /** Run daily: up to four nudges in someone's first two weeks, each about
+  /** Run daily: up to eight nudges in someone's first four weeks, each about
    *  something else. The bell only, and safe to run twice. */
   async nudge(now = new Date()): Promise<{ firstSteps: number }> {
     const drafts = (await repo.firstSteps(now.toISOString())).flatMap((row) => {

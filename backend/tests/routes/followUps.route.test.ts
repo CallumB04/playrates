@@ -87,13 +87,55 @@ describe("the offer after saving a log", () => {
     expect(await ask(app, { loved: false })).toEqual({ offer: "next" });
   });
 
-  it("points to a friend's review, and says whose", async () => {
+  it("puts a friend's review in the bell, once, beside what the page asks", async () => {
     const { app, state } = setup({}, reviewed);
     state.gameLogs.push(backlog);
-    state.friendWithReview = "kestrel";
-    expect(await ask(app, { loved: false })).toEqual({
-      offer: "friend",
-      friend: "kestrel",
+    state.friendWithReview = { id: USER_B, username: "kestrel", reviewId: 5 };
+    expect(await ask(app, { loved: false })).toEqual({ offer: "next" });
+    await ask(app, { loved: false });
+    const told = state.notifications.filter((n) => n.kind === "friend_review");
+    expect(told).toHaveLength(1);
+    expect(told[0]).toMatchObject({
+      user_id: USER_A,
+      actor_id: USER_B,
+      data: { gameId: 1, reviewId: 5 },
+    });
+  });
+
+  it("says nothing of a friend's review of a game that isn't finished", async () => {
+    const { app, state } = setup({ played_status: null }, {});
+    state.friendWithReview = { id: USER_B, username: "kestrel", reviewId: 5 };
+    await ask(app, { loved: false });
+    expect(state.notifications.map((n) => n.kind)).not.toContain(
+      "friend_review",
+    );
+  });
+
+  it("tells whoever has waited for a game out today, once", async () => {
+    const { app, state } = setup();
+    state.gameNews = [
+      {
+        user_id: USER_A,
+        about: "series",
+        game_id: 1,
+        title: "Hades II",
+        cover_url: null,
+        finished: "Hades",
+      },
+    ];
+    const run = () =>
+      request(app)
+        .get("/api/v1/cron/nudges")
+        .set("Authorization", "Bearer test-cron-secret");
+    expect((await run()).body).toMatchObject({ gameOut: 1 });
+    expect((await run()).body).toMatchObject({ gameOut: 0 });
+    const { body } = await request(app)
+      .get("/api/v1/me/notifications")
+      .set("Authorization", authHeader(USER_A));
+    expect(body.data[0]).toMatchObject({
+      kind: "game_out",
+      gameTitle: "Hades II",
+      finished: "Hades",
     });
   });
 

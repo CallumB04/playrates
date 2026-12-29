@@ -9,7 +9,7 @@ export interface FirstStepCopy {
     to: string | null;
 }
 
-/** The nudges of someone's first two weeks: what each says, and the place
+/** The nudges of someone's first four weeks: what each says, and the place
  *  it's done. */
 export const firstStepCopy = (step: FirstStep): FirstStepCopy => {
     switch (step.about) {
@@ -67,6 +67,40 @@ export const firstStepCopy = (step: FirstStep): FirstStepCopy => {
                 body: "Pick up to 6 to show on your profile.",
                 label: "Pick favourites",
                 to: "/me#favourites",
+            };
+        case "review":
+            return {
+                title: `What made ${step.gameTitle} so good?`,
+                label: "Write a review",
+                to: null,
+            };
+        case "friends":
+            return {
+                title: "Know anyone here?",
+                body: "Friends see what each other is playing.",
+                label: "Find people",
+                to: "/people",
+            };
+        case "look":
+            return {
+                title: "Give your profile a picture",
+                body: "And a background from a game you love.",
+                label: "Edit my profile",
+                to: "/me?edit=profile",
+            };
+        case "lists":
+            return {
+                title: "What’s in your top ten?",
+                body: "Put your games in a list, in any order you like.",
+                label: "Make a list",
+                to: "/me/lists",
+            };
+        case "tasks":
+            return {
+                title: "Fancy a new look?",
+                body: "Weekly tasks earn tokens to spend in the shop.",
+                label: "See my tasks",
+                to: "/progress#tasks",
             };
     }
 };

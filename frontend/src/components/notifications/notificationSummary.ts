@@ -78,6 +78,10 @@ const one = (n: AppNotification): string => {
             return lovedTooLine(n.people, n.gameTitle);
         case "first_steps":
             return firstStepCopy(n.step).title;
+        case "friend_review":
+            return `${n.actor.username} has reviewed ${n.gameTitle} too`;
+        case "game_out":
+            return `${n.gameTitle} is out today`;
         case "announcement":
             return n.title;
         case "wrapped_ready":

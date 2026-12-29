@@ -6,7 +6,8 @@ import type { FirstStepsRow } from "../../src/types/database.types.js";
 const settled: FirstStepsRow = {
   user_id: "u",
   aim: "played",
-  told: [],
+  // The one that suits anybody.
+  told: ["tasks"],
   games: 12,
   playing: 1,
   backlog: 4,
@@ -19,6 +20,12 @@ const settled: FirstStepsRow = {
   wish_title: null,
   wish_cover: null,
   wish_date: null,
+  friends: 2,
+  lists: 1,
+  look: true,
+  review_id: null,
+  review_title: null,
+  review_cover: null,
 };
 const unrated = { rate_id: 7, rate_title: "Celeste", rate_cover: null };
 const wished = {
@@ -49,13 +56,39 @@ describe("firstStepFor", () => {
     const row = { ...unrated, favourites: 0, playing: 0 };
     expect(about({ ...row, told: ["rate"] })).toBe("favourites");
     expect(about({ ...row, told: ["rate", "favourites"] })).toBe("spin");
-    expect(about({ ...row, told: ["rate", "favourites", "spin"] })).toBeNull();
+    expect(about({ ...row, told: ["rate", "favourites", "spin"] })).toBe(
+      "tasks",
+    );
+    expect(
+      about({ ...row, told: ["rate", "favourites", "spin", "tasks"] }),
+    ).toBeNull();
   });
 
   it("asks for games only of someone with few, and for a backlog or wishlist only where it's empty", () => {
     expect(about({ games: 2 })).toBe("log");
     expect(about({ aim: "backlog", backlog: 0 })).toBe("backlog");
     expect(about({ aim: "new", wishlist: 0 })).toBe("find");
+  });
+
+  it("goes on to what goes with a shelf: friends, a review, a picture, a list", () => {
+    const told = ["tasks"];
+    expect(about({ told, friends: 0 })).toBe("friends");
+    expect(about({ told, look: false })).toBe("look");
+    expect(about({ told, lists: 0 })).toBe("lists");
+    expect(about({ told, lists: 0, games: 1, look: false })).toBe("log");
+    expect(
+      firstStepFor({
+        ...settled,
+        review_id: 3,
+        review_title: "Hades",
+        review_cover: null,
+      }),
+    ).toEqual({
+      about: "review",
+      gameId: 3,
+      gameTitle: "Hades",
+      coverUrl: null,
+    });
   });
 
   it("offers the picker only with a choice to make and nothing on the go", () => {
