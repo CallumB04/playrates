@@ -10,7 +10,8 @@ const ART_MS = 7000;
 /**
  * A card of one thing to do: its words on the left, its button on the
  * right, and the art of the games it's about fading slowly one into the
- * next behind them. Without art, the plain card.
+ * next behind them. Dark in both themes,
+ * as art is at the top of a page. Without any, the plain card.
  */
 const ArtBand = ({
     arts,
@@ -31,9 +32,15 @@ const ArtBand = ({
     return (
         <section
             aria-labelledby={labelledBy}
-            className={cardClass("relative isolate overflow-hidden", {
-                padding: "none",
-            })}
+            className={cardClass(
+                cn(
+                    "relative isolate overflow-hidden",
+                    shown.length > 0 && "dark text-content"
+                ),
+                {
+                    padding: "none",
+                }
+            )}
         >
             <ArtBackdrop url={shown[at]} fade="banner" slow />
             <div

@@ -52,9 +52,9 @@ const EMPTY: Record<Shelf, { offer: string; art: string; at?: string }> = {
 };
 
 const TILE =
-    "relative isolate flex min-w-0 flex-col justify-end overflow-hidden rounded-lg p-2.5 max-sm:h-27 sm:p-4 lg:h-[176px] lg:flex-row lg:items-end lg:justify-between lg:rounded-xl lg:p-5";
+    "relative isolate flex min-w-0 flex-col justify-end overflow-hidden rounded-lg p-2.5 max-sm:h-21 sm:p-4 lg:h-[158px] lg:flex-row lg:items-end lg:justify-between lg:rounded-xl lg:px-5 lg:py-4";
 const FAN_BOX =
-    "relative mx-auto mb-3 hidden aspect-[100/86] w-[85%] sm:block lg:order-last lg:mx-0 lg:mb-0 lg:h-[138px] lg:w-auto lg:shrink-0";
+    "relative mx-auto mb-3 hidden aspect-[100/86] w-[72%] sm:block lg:order-last lg:mx-0 lg:mb-0 lg:h-[126px] lg:w-auto lg:shrink-0";
 const LABEL = "text-body-sm font-semibold sm:text-name";
 
 /** The shelf's own art, faintest where the words stand. */

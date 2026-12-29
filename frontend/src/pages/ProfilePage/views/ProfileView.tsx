@@ -13,7 +13,7 @@ import FavouriteGames from "../components/FavouriteGames";
 import FavouritesEditor from "../components/FavouritesEditor";
 import Gaming25Card from "../components/Gaming25Card";
 import PinnedLists from "../components/PinnedLists";
-import { Gaming25Prompt } from "../components/PinPrompt";
+import Gaming25Prompt from "../components/Gaming25Prompt";
 import PinnedReviews from "../components/PinnedReviews";
 import WishlistTop, { WISHLIST_TOP } from "../components/WishlistTop";
 import { ABOUT_ROWS, aboutLines } from "../lib/about";
@@ -205,6 +205,7 @@ const ProfileView = ({
                 : 0) + (parts.hasWrapped ? WRAPPED_HEIGHT : 0),
         parts: movable,
         twoColumns,
+        besideGames: parts.hasWrapped,
     });
 
     const hasGames = games.length > 0 || isOwner;
@@ -248,7 +249,14 @@ const ProfileView = ({
                     )}
                 >
                     {parts.hasWrapped && (
-                        <WrappedCard username={username} isOwner={isOwner} />
+                        // Past the games' heading, so its top is level
+                        // with their covers.
+                        <div className={cn(games.length > 0 && "lg:pt-[46px]")}>
+                            <WrappedCard
+                                username={username}
+                                isOwner={isOwner}
+                            />
+                        </div>
                     )}
                     {hasAbout && (
                         <AboutCard

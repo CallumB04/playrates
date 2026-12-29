@@ -71,7 +71,7 @@ const StartOne = () => {
     const games = useBacklogToStart();
     const start = useStartFromBacklog();
     return (
-        <div className="flex w-full flex-col items-center gap-5">
+        <div className="flex w-full flex-col items-center gap-6">
             {games.length > 0 && (
                 <SuggestedGames
                     centred
@@ -83,11 +83,7 @@ const StartOne = () => {
             )}
             <PickNextButton>
                 {(open) => (
-                    <Button
-                        variant="secondary"
-                        onClick={open}
-                        className="w-full sm:w-auto"
-                    >
+                    <Button onClick={open} className="w-full sm:w-auto">
                         <Dices size={16} aria-hidden />
                         Pick one for me
                     </Button>

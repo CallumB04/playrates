@@ -59,6 +59,18 @@ describe("planProfile", () => {
         expect(plan([]).wideGames).toBe(false);
     });
 
+    it("keeps six beside the narrow column when it starts with Wrapped", () => {
+        const plan = planProfile({
+            games: 6,
+            side: about(3),
+            parts: [gaming25],
+            twoColumns: true,
+            besideGames: true,
+        });
+        expect(plan.wideGames).toBe(false);
+        expect(plan.hasSide).toBe(true);
+    });
+
     it("never puts the Gaming 25 in the narrow column", () => {
         for (const games of [0, 1, 3, 4, 6])
             for (const lines of [1, 8])

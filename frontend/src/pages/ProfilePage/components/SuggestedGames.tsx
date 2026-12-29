@@ -52,10 +52,10 @@ const SuggestedGames = ({
                 className={cn(
                     // One row on a phone, of as many as fit at a size worth
                     // looking at.
-                    "mt-2.5 flex gap-1.5 sm:flex-wrap sm:gap-2",
+                    "flex gap-1.5 sm:flex-wrap sm:gap-2",
                     centred
-                        ? "justify-center max-sm:*:nth-[n+5]:hidden"
-                        : "max-sm:*:nth-[n+6]:hidden"
+                        ? "mt-5 justify-center max-sm:*:nth-[n+5]:hidden"
+                        : "mt-3 max-sm:*:nth-[n+6]:hidden"
                 )}
             >
                 {games.map((game) => {

@@ -1,11 +1,9 @@
 import { Link } from "react-router-dom";
-import { ArrowRight, ChevronRight } from "lucide-react";
-import { wrappedPath, wrappedYearAt } from "@playrates/shared";
+import { ChevronRight } from "lucide-react";
+import { igdbSized, wrappedPath, wrappedYearAt } from "@playrates/shared";
 import { buttonClass } from "../ui/buttonClass";
 import { cardClass } from "../ui/cardClass";
 import { useWrapped } from "../../hooks/queries/useWrapped";
-import { useCycle } from "../../hooks/useCycle";
-import ArtBackdrop from "../game/ArtBackdrop";
 import Wordmark from "../ui/Wordmark";
 import { cn } from "../../lib/cn";
 
@@ -14,10 +12,42 @@ interface WrappedCardProps {
     isOwner: boolean;
     /** Whether the viewer may see the profile; nothing is asked for if not. */
     canSee?: boolean;
-    /** Home's one invitation, with a button to open it. The profile already has
-     *  its own (the Gaming 25), so there it stays plain. */
-    feature?: boolean;
+    /** Home's: a band across the page. A profile's is a taller card, in the
+     *  narrow column on a wide screen. */
+    band?: boolean;
 }
+
+/** Enough to pass every edge once they're tilted. */
+const TILES = 24;
+
+/** The year's own covers, tilted as they are behind the story, clear of the
+ *  words on the left. */
+const Wall = ({ covers, band }: { covers: string[]; band: boolean }) =>
+    covers.length > 0 && (
+        <span
+            aria-hidden
+            className="pointer-events-none absolute inset-y-0 right-0 -z-10 w-[68%] overflow-hidden [mask-image:linear-gradient(to_right,transparent,rgb(0_0_0/0.55)_45%,rgb(0_0_0/0.9))]"
+        >
+            <span
+                className={cn(
+                    "absolute top-1/2 -right-[8%] grid w-[112%] -translate-y-1/2 -rotate-[8deg] grid-cols-4 gap-2",
+                    band && "sm:grid-cols-8"
+                )}
+            >
+                {Array.from({ length: TILES }, (_, i) => (
+                    <img
+                        // A cover can repeat, so its place is its key.
+                        key={i}
+                        src={igdbSized(covers[i % covers.length]!, "cover_big")}
+                        alt=""
+                        loading="lazy"
+                        decoding="async"
+                        className="aspect-3/4 w-full rounded-xs object-cover"
+                    />
+                ))}
+            </span>
+        </span>
+    );
 
 /**
  * The way into someone's Wrapped, while the year's is offered (10 December
@@ -28,14 +58,13 @@ const WrappedCard = ({
     username,
     isOwner,
     canSee = true,
-    feature = false,
+    band = false,
 }: WrappedCardProps) => {
     const year = wrappedYearAt(new Date());
     const { data: wrapped } = useWrapped(username, year, canSee);
-    const arts = (wrapped?.played ?? [])
+    const covers = (wrapped?.played ?? [])
         .flatMap((g) => (g.coverUrl ? [g.coverUrl] : []))
-        .slice(0, 8);
-    const at = useCycle(arts.length, 7000);
+        .slice(0, TILES);
 
     if (year === null || !canSee || !wrapped?.eligible) return null;
 
@@ -43,70 +72,56 @@ const WrappedCard = ({
         <Link
             to={wrappedPath(username, year)}
             aria-label={`${isOwner ? "Your" : `${username}’s`} PlayRates Wrapped ${year}`}
+            // Dark in both themes, as art is at the top of a page.
             className={cardClass(
-                "group relative isolate flex items-center gap-3.5 overflow-hidden px-4 py-5 lift hover:-translate-y-px focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand sm:gap-5 sm:px-5",
+                cn(
+                    "dark group relative isolate flex overflow-hidden text-content lift hover:-translate-y-px focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand",
+                    band
+                        ? "items-center justify-between gap-3.5 px-4 py-5 sm:gap-5 sm:px-5"
+                        : "h-44 flex-col items-start justify-between p-5"
+                ),
                 { padding: "none" }
             )}
         >
-            {/* The year's games behind it, one fading into the next, as
-                the story itself is lit. */}
-            <ArtBackdrop url={arts[at]} fade="banner" slow />
-            {/* One line, and the size of the space rather than the screen:
-                it's a full row on home and a side column on a profile. */}
-            <span className="@container min-w-0 flex-1">
-                {isOwner ? (
-                    <span
-                        className={cn(
-                            "flex font-display leading-none font-semibold tracking-[-0.02em] whitespace-nowrap text-content",
-                            // Two lines on a phone, where the button takes
-                            // half of one.
-                            feature
-                                ? "flex-col items-start gap-1.5 text-[1.375rem] sm:flex-row sm:items-center sm:gap-2 sm:text-2xl"
-                                : "items-center gap-2 text-[clamp(1rem,7.4cqw,1.5rem)]"
-                        )}
-                    >
-                        {/* Its letters the size of the words, on their
-                            baseline. */}
-                        <Wordmark className="h-[1.1em] translate-y-[0.07em]" />
-                        <span>Wrapped {year}</span>
-                    </span>
-                ) : (
-                    // Whose it is, in place of ours. A long name takes a
-                    // line of its own.
-                    <span className="flex flex-wrap gap-x-[0.3em] font-display text-[clamp(1rem,7.4cqw,1.25rem)] leading-tight font-semibold tracking-[-0.02em] text-content">
-                        <span className="max-w-full truncate">
-                            {username}’s
-                        </span>
-                        <span className="whitespace-nowrap">
-                            Wrapped {year}
-                        </span>
-                    </span>
+            <Wall covers={covers} band={band} />
+            <span
+                className={cn(
+                    "flex flex-col items-start font-display leading-none font-semibold tracking-[-0.02em] whitespace-nowrap",
+                    band
+                        ? "gap-1.5 text-[1.375rem] sm:flex-row sm:items-center sm:gap-2 sm:text-2xl"
+                        : "gap-2 text-[1.75rem]"
                 )}
+            >
+                {/* Its letters the size of the words, on their baseline. */}
+                <Wordmark className="h-[1.1em] translate-y-[0.07em]" />
+                <span>Wrapped {year}</span>
             </span>
-            {feature ? (
-                <span
-                    className={buttonClass(
-                        "secondary",
-                        "pointer-events-none shrink-0"
-                    )}
-                >
-                    {/* "Open" alone on a phone, beside a title in two
-                        lines. */}
-                    <span className="sm:hidden">Open</span>
-                    <span className="max-sm:hidden">Open my Wrapped</span>
-                    <ChevronRight
-                        size={17}
-                        aria-hidden
-                        className="-mr-1 transition-transform group-hover:translate-x-0.5"
-                    />
-                </span>
-            ) : (
-                <ArrowRight
-                    size={18}
+            <span
+                className={buttonClass(
+                    "bare",
+                    "pointer-events-none shrink-0 border-white bg-white font-semibold text-(--ink-900)"
+                )}
+            >
+                {/* "Open" alone on a phone's band, beside a title in two
+                    lines. */}
+                {isOwner ? (
+                    <>
+                        <span className={cn(band ? "sm:hidden" : "hidden")}>
+                            Open
+                        </span>
+                        <span className={cn(band && "max-sm:hidden")}>
+                            Open my Wrapped
+                        </span>
+                    </>
+                ) : (
+                    "Open"
+                )}
+                <ChevronRight
+                    size={17}
                     aria-hidden
-                    className="shrink-0 text-brand-text transition-transform group-hover:translate-x-0.5"
+                    className="-mr-1 transition-transform group-hover:translate-x-0.5"
                 />
-            )}
+            </span>
         </Link>
     );
 };

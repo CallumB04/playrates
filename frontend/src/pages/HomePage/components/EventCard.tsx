@@ -20,8 +20,9 @@ const EventCard = () => {
     return (
         <section
             aria-labelledby="home-event"
+            // Dark in both themes, as the shelves above it are.
             className={cardClass(
-                "relative isolate flex flex-col gap-4 overflow-hidden px-5 py-4 transition-colors hover:border-strong sm:px-6 md:flex-row md:items-center md:gap-6",
+                "dark relative isolate flex flex-col gap-4 overflow-hidden px-5 py-4 text-content transition-colors hover:border-strong sm:px-6 md:flex-row md:items-center md:gap-6",
                 { padding: "none" }
             )}
         >

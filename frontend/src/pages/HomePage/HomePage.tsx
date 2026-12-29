@@ -140,7 +140,7 @@ const HomePage = () => {
                     />
                     {/* Only while there's one on: each is gone with its
                         season. */}
-                    <WrappedCard username={user.username} isOwner feature />
+                    <WrappedCard username={user.username} isOwner band />
                     <EventCard />
                 </div>
             ) : authLoading ? (

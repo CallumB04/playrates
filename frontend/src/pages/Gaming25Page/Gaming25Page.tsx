@@ -275,7 +275,13 @@ const Gaming25Skeleton = () => (
         </div>
         <div className="grid grid-cols-3 gap-x-2.5 gap-y-4 sm:grid-cols-4 sm:gap-x-4 lg:grid-cols-7">
             {Array.from({ length: 14 }, (_, i) => (
-                <Skeleton key={i} className="aspect-3/4 rounded-sm" />
+                <Skeleton
+                    key={i}
+                    className={cn(
+                        "rounded-sm",
+                        i === 0 ? "col-span-2 row-span-2" : "aspect-3/4"
+                    )}
+                />
             ))}
         </div>
     </div>

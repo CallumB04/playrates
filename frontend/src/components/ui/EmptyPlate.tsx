@@ -24,7 +24,7 @@ const EmptyPlate = ({ title, body, action, className }: EmptyPlateProps) => (
                 {body}
             </p>
         )}
-        {action && <div className="mt-1">{action}</div>}
+        {action && <div className="mt-3">{action}</div>}
     </div>
 );
 

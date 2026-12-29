@@ -53,18 +53,18 @@ export const listsHeights = (count: number): Heights => {
     };
 };
 
-/** Two to a row, and the Gaming 25's a row of its own. */
+/** Two to a row, under the Gaming 25's own card. */
 export const promptHeights = (pins: number, gaming25: boolean): Heights => {
-    const stacked = (rows: number) => rows * 64 + Math.max(0, rows - 1) * 12;
-    return {
-        main: stacked(Number(pins > 0) + Number(gaming25)),
-        side: stacked(pins + Number(gaming25)),
-    };
+    const card = gaming25 ? 176 : 0;
+    const stacked = (rows: number) =>
+        card + rows * 64 + Math.max(0, rows - 1 + Number(gaming25)) * 12;
+    return { main: stacked(Number(pins > 0)), side: stacked(pins) };
 };
 /** Never in the narrow column, where its covers would be stamps. */
 export const GAMING_25_HEIGHTS: Heights = { main: 297, side: Infinity };
-/** With the gap under it. */
-export const WRAPPED_HEIGHT = 66 + GAP;
+/** Level with the covers beside it, so a heading down, and the gap under
+ *  it. */
+export const WRAPPED_HEIGHT = HEADING + 176 + GAP;
 
 /** The About card: its bio by the line, its ledger, its links. */
 export const aboutHeight = ({
@@ -175,6 +175,7 @@ export const planProfile = ({
     side,
     parts,
     twoColumns,
+    besideGames = false,
 }: {
     /** How many in the row at the top. */
     games: number;
@@ -182,6 +183,9 @@ export const planProfile = ({
     side: number;
     parts: Part[];
     twoColumns: boolean;
+    /** The narrow column starts with something that belongs next to the
+     *  games, so they never run over it. */
+    besideGames?: boolean;
 }): ProfilePlan => {
     const keys = parts.map((part) => part.key);
     if (!twoColumns)
@@ -193,7 +197,7 @@ export const planProfile = ({
             hasSide: side > 0,
         };
     // With only an About to go under it, a wide row leaves half a page bare.
-    const wideGames = games >= WIDE_FROM && parts.length > 0;
+    const wideGames = games >= WIDE_FROM && parts.length > 0 && !besideGames;
     const columns = balance(parts, {
         main: !wideGames && games > 0 ? gamesHeights(games).main : 0,
         side,
