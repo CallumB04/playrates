@@ -218,10 +218,10 @@
        sibling, or a 14% wash of the base reads as grey. */
     --status-finished: #047857;
     --status-finished-quiet: color-mix(in srgb, #10b981 14%, transparent);
-    --status-mastered: #b8860b;
-    --status-mastered-quiet: color-mix(in srgb, #d4a017 16%, transparent);
+    --status-mastered: #a88400;
+    --status-mastered-quiet: color-mix(in srgb, #e0b400 18%, transparent);
     /* The bright end of the gold, for the sweep on the completion ring. */
-    --status-mastered-sheen: #e3af2b;
+    --status-mastered-sheen: #e8bf1f;
     /* Completion on the way to the gold of a full set: red, orange, green.
        A fill for bars and the ring, and a text colour deep enough to read
        small on white (4.5:1 and up). */
@@ -373,9 +373,9 @@
 
     --status-finished: #34d399;
     --status-finished-quiet: color-mix(in srgb, #34d399 18%, transparent);
-    --status-mastered: #e8b530;
-    --status-mastered-quiet: color-mix(in srgb, #e8b530 20%, transparent);
-    --status-mastered-sheen: #ffdc72;
+    --status-mastered: #f7cf33;
+    --status-mastered-quiet: color-mix(in srgb, #f7cf33 20%, transparent);
+    --status-mastered-sheen: #ffe680;
     --completion-low: #ef4444;
     --completion-low-text: #ef4444;
     --completion-mid: #f97316;

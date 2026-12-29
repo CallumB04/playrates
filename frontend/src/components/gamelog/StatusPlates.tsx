@@ -16,7 +16,7 @@ const plateClass = (status: DisplayStatus, selected: boolean) =>
         "relative flex h-17 w-full min-w-0 cursor-pointer flex-col items-center justify-center gap-1.5 rounded-md text-label lift sm:h-13 sm:flex-row sm:gap-2.5 sm:text-body",
         "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand",
         selected
-            ? cn(STATUS_PRESENTATION[status].fill, "text-white")
+            ? STATUS_PRESENTATION[status].fill
             : "bg-surface-sunken text-content hover:bg-surface-active"
     );
 
@@ -46,7 +46,8 @@ export const StatusPlates = ({
     playedStatus,
     onPlayedStatusChange,
 }: {
-    value: GameStatus;
+    /** Null until one is chosen. */
+    value: GameStatus | null;
     onChange: (status: GameStatus) => void;
     playedStatus: PlayedStatus | null;
     onPlayedStatusChange: (status: PlayedStatus | null) => void;

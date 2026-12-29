@@ -113,7 +113,7 @@ export const mustNameConsole = (tab: LogTab, tabs: LogTab[]): boolean =>
 
 export interface LogProblem {
     /** The part of the form it can be put right in. */
-    about: "console" | "review" | "details";
+    about: "console" | "status" | "review" | "details";
     message: string;
 }
 

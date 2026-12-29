@@ -19,6 +19,7 @@ import {
 
 const draft = (overrides: Partial<LogDraft> = {}): LogDraft => ({
     ...emptyDraft,
+    status: "played",
     ...overrides,
 });
 
@@ -51,6 +52,16 @@ describe("logReducer", () => {
         expect(
             logReducer(rated, { type: "rating", value: null }).rating
         ).toBeNull();
+    });
+
+    it("takes a rated game as played, unless a status was chosen", () => {
+        const rate = { type: "rating", value: 8 } as const;
+        expect(logReducer(emptyDraft, rate).status).toBe("played");
+        expect(logReducer(draft({ status: "playing" }), rate).status).toBe(
+            "playing"
+        );
+        const cleared = { type: "rating", value: null } as const;
+        expect(logReducer(emptyDraft, cleared).status).toBeNull();
     });
 
     it("sets one text field without disturbing the rest", () => {
@@ -283,7 +294,11 @@ describe("validateDraft", () => {
                 })
             )
         ).toBeNull();
-        expect(validateDraft(emptyDraft)).toBeNull();
+        expect(validateDraft(draft())).toBeNull();
+    });
+
+    it("asks for a status when none was chosen", () => {
+        expect(validateDraft(emptyDraft)).toMatchObject({ about: "status" });
     });
 });
 

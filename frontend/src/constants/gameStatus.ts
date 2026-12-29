@@ -46,9 +46,9 @@ export interface StatusPresentation {
     chip: string;
     /** The icon's own tone, which differs from the label's. */
     markTone: string;
-    /** Its own colour through and through, for the one chosen: deep enough
-     *  for white in both themes, as the statuses' own hues are too pale for
-     *  it by night. */
+    /** Its own colour through and through, for the one chosen, with the ink
+     *  that reads on it: deep enough for white in both themes, but for
+     *  gold, which only looks gold when it's bright. */
     fill: string;
     /** The solid hue, for bars, tab edges and dots. */
     accent: string;
@@ -66,7 +66,7 @@ export const STATUS_PRESENTATION: Record<DisplayStatus, StatusPresentation> = {
         hint: "Played",
         chip: "border-status-played bg-status-played-quiet text-content",
         markTone: "text-status-played",
-        fill: "bg-action",
+        fill: "bg-action text-white",
         accent: "bg-status-played",
         onMediaTone: "text-[#c9bcff]",
     },
@@ -76,7 +76,7 @@ export const STATUS_PRESENTATION: Record<DisplayStatus, StatusPresentation> = {
         hint: "Playing now",
         chip: "border-status-playing bg-status-playing-quiet text-content",
         markTone: "text-status-playing",
-        fill: "bg-[#c2410c]",
+        fill: "bg-[#c2410c] text-white",
         accent: "bg-status-playing",
         onMediaTone: "text-[#ffc08a]",
     },
@@ -86,7 +86,7 @@ export const STATUS_PRESENTATION: Record<DisplayStatus, StatusPresentation> = {
         hint: "Not started",
         chip: "border-status-backlog bg-status-backlog-quiet text-content",
         markTone: "text-status-backlog",
-        fill: "bg-[#0e7490]",
+        fill: "bg-[#0e7490] text-white",
         accent: "bg-status-backlog",
         onMediaTone: "text-[#a5f3fc]",
     },
@@ -96,7 +96,7 @@ export const STATUS_PRESENTATION: Record<DisplayStatus, StatusPresentation> = {
         hint: "Want to play",
         chip: "border-status-wishlist bg-status-wishlist-quiet text-content",
         markTone: "text-status-wishlist",
-        fill: "bg-[#db2777]",
+        fill: "bg-[#db2777] text-white",
         accent: "bg-status-wishlist",
         onMediaTone: "text-[#fbcfe8]",
     },
@@ -106,7 +106,7 @@ export const STATUS_PRESENTATION: Record<DisplayStatus, StatusPresentation> = {
         hint: "Reached the end",
         chip: "border-status-finished bg-status-finished-quiet text-content",
         markTone: "text-status-finished",
-        fill: "bg-[#047857]",
+        fill: "bg-[#047857] text-white",
         accent: "bg-status-finished",
         onMediaTone: "text-[#a7f3d0]",
     },
@@ -116,7 +116,7 @@ export const STATUS_PRESENTATION: Record<DisplayStatus, StatusPresentation> = {
         hint: "100% done",
         chip: "border-status-mastered bg-status-mastered-quiet text-content",
         markTone: "text-status-mastered",
-        fill: "bg-[linear-gradient(120deg,#a16207,#7c4a03)]",
+        fill: "bg-[linear-gradient(120deg,#ffe06b,#f2bf1d)] text-(--ink-950)",
         accent: "bg-status-mastered",
         onMediaTone: "text-[#f2d98a]",
     },
@@ -126,7 +126,7 @@ export const STATUS_PRESENTATION: Record<DisplayStatus, StatusPresentation> = {
         hint: "Might go back",
         chip: "border-status-shelved bg-status-shelved-quiet text-content",
         markTone: "text-status-shelved",
-        fill: "bg-[#475569]",
+        fill: "bg-[#475569] text-white",
         accent: "bg-status-shelved",
         onMediaTone: "text-[#cbd5e1]",
     },
@@ -136,7 +136,7 @@ export const STATUS_PRESENTATION: Record<DisplayStatus, StatusPresentation> = {
         hint: "Done with it",
         chip: "border-status-retired bg-status-retired-quiet text-content",
         markTone: "text-status-retired",
-        fill: "bg-[#b91c1c]",
+        fill: "bg-[#b91c1c] text-white",
         accent: "bg-status-retired",
         onMediaTone: "text-[#fecaca]",
     },

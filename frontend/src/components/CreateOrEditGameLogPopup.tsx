@@ -189,7 +189,9 @@ const CreateOrEditGameLogPopup = ({
         nameOf,
         onProblem: ({ about, message }) => {
             // Where it can be put right, not just said.
-            setOpened(about === "review" ? "review" : "details");
+            if (about !== "status") {
+                setOpened(about === "review" ? "review" : "details");
+            }
             if (about === "console") setConsoleError(message);
             else setError(message);
         },
@@ -335,7 +337,10 @@ const CreateOrEditGameLogPopup = ({
 
                 <StatusPlates
                     value={draft.status}
-                    onChange={(value) => dispatch({ type: "status", value })}
+                    onChange={(value) => {
+                        setError(null);
+                        dispatch({ type: "status", value });
+                    }}
                     playedStatus={draft.playedStatus}
                     onPlayedStatusChange={(value) =>
                         dispatch({ type: "playedStatus", value })

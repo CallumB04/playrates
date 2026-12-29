@@ -132,8 +132,12 @@ describe("justFinished", () => {
     ): LogTab => ({
         key: "t",
         logId: 1,
-        draft: { ...emptyDraft, ...draft },
-        original: original && { ...emptyDraft, ...original },
+        draft: { ...emptyDraft, status: "played", ...draft },
+        original: original && {
+            ...emptyDraft,
+            status: "played",
+            ...original,
+        },
         hadReview: false,
     });
 

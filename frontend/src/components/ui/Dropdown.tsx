@@ -33,7 +33,7 @@ export interface DropdownOption {
      *  disabled, so what's left out stands apart from what's in. */
     off?: boolean;
     /** Its own solid background once chosen, for a choice with a colour to
-     *  it. Its words and marks turn white, so it has to be deep enough. */
+     *  it, and the ink that reads on it. */
     chosenClass?: string;
 }
 
@@ -508,7 +508,7 @@ const Dropdown = ({
                                         className={cn(
                                             "flex min-h-11 w-full cursor-pointer items-center gap-2.5 rounded-sm px-2.5 py-2 text-left text-body-sm transition-colors sm:min-h-0",
                                             filled
-                                                ? cn(filled, "text-white")
+                                                ? filled
                                                 : isActive
                                                   ? "bg-surface-hover text-content"
                                                   : "text-content-secondary",
@@ -539,7 +539,7 @@ const Dropdown = ({
                                                 aria-hidden
                                                 className={cn(
                                                     "shrink-0",
-                                                    filled && "text-white"
+                                                    filled && "text-current!"
                                                 )}
                                             />
                                         )}
@@ -552,7 +552,7 @@ const Dropdown = ({
                                                     className={cn(
                                                         "block truncate text-label-sm",
                                                         filled
-                                                            ? "text-white/85"
+                                                            ? "text-current opacity-85"
                                                             : "text-content-muted"
                                                     )}
                                                 >
@@ -583,7 +583,7 @@ const Dropdown = ({
                                                 className={cn(
                                                     "shrink-0",
                                                     filled
-                                                        ? "text-white"
+                                                        ? "text-current"
                                                         : "text-brand-text"
                                                 )}
                                             />

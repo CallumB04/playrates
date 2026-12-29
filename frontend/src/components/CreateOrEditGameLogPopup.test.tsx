@@ -97,6 +97,25 @@ describe("CreateOrEditGameLogPopup", () => {
         expect(screen.queryByText("Your log didn’t load")).toBeNull();
     });
 
+    it("starts with no status, and asks for one before it saves", async () => {
+        open();
+        await waitFor(() => expect(save()).toBeEnabled());
+        for (const name of ["Playing", "Backlog", "Wishlist"]) {
+            expect(screen.getByRole("button", { name })).toHaveAttribute(
+                "aria-pressed",
+                "false"
+            );
+        }
+        await userEvent.click(save());
+        expect(screen.getByRole("alert")).toHaveTextContent(
+            "Choose Played, Playing, Backlog or Wishlist first."
+        );
+        expect(writes).toEqual([]);
+
+        await userEvent.click(screen.getByRole("button", { name: "Playing" }));
+        expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+    });
+
     it("keeps a review that didn't send, and sends it again without a second log", async () => {
         let broken = true;
         server.use(
@@ -109,6 +128,7 @@ describe("CreateOrEditGameLogPopup", () => {
         );
         const onClose = open();
         await waitFor(() => expect(save()).toBeEnabled());
+        await userEvent.click(screen.getByRole("button", { name: "Playing" }));
         await section(/^Review/);
         await userEvent.type(screen.getByLabelText("Review"), "Loved it");
         await userEvent.click(save());
