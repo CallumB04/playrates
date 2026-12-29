@@ -23,7 +23,7 @@ const plates = (
     );
 
 const plate = (name: string) => screen.getByRole("button", { name });
-const ENDINGS = ["Finished", "Mastered", "Shelved", "Retired"];
+const ending = () => screen.getByRole("button", { name: "How it ended" });
 
 describe("StatusPlates", () => {
     it("keeps the four statuses in one row, with one of them pressed", () => {
@@ -43,33 +43,43 @@ describe("StatusPlates", () => {
         expect(onChange).toHaveBeenCalledWith("playing");
     });
 
-    /* In a menu, testers never found them. */
-    it("shows how it ended as soon as it's played, and only then", () => {
+    it("counts just played as an answer, once it's played and only then", () => {
         const { unmount } = plates({ value: "played" });
-        for (const name of ENDINGS) {
-            expect(plate(name)).toHaveAttribute("aria-pressed", "false");
-        }
+        expect(ending()).toHaveTextContent("Just played");
         unmount();
         plates({ value: "playing" });
-        for (const name of ENDINGS) {
-            expect(screen.queryByRole("button", { name })).toBeNull();
-        }
+        expect(
+            screen.queryByRole("button", { name: "How it ended" })
+        ).toBeNull();
     });
 
-    it("reports an ending by name", async () => {
+    it("offers the four endings beside just played, and reports one by name", async () => {
         const onPlayedStatusChange = vi.fn();
         plates({ onPlayedStatusChange });
-        await userEvent.click(plate("Retired"));
+        await userEvent.click(ending());
+        expect(screen.getAllByRole("option").map((o) => o.textContent)).toEqual(
+            [
+                expect.stringMatching(/^Just played/),
+                expect.stringMatching(/^Finished/),
+                expect.stringMatching(/^Mastered/),
+                expect.stringMatching(/^Shelved/),
+                expect.stringMatching(/^Retired/),
+            ]
+        );
+        await userEvent.click(screen.getByRole("option", { name: /Retired/ }));
         expect(onPlayedStatusChange).toHaveBeenCalledWith("retired");
     });
 
     /* Null, not a fifth status: played_status has a CHECK constraint listing
        only the four. */
-    it("goes back to plain played when the ending is pressed again", async () => {
+    it("goes back to just played with nothing in its place", async () => {
         const onPlayedStatusChange = vi.fn();
         plates({ playedStatus: "finished", onPlayedStatusChange });
-        expect(plate("Finished")).toHaveAttribute("aria-pressed", "true");
-        await userEvent.click(plate("Finished"));
+        expect(ending()).toHaveTextContent("Finished");
+        await userEvent.click(ending());
+        await userEvent.click(
+            screen.getByRole("option", { name: /Just played/ })
+        );
         expect(onPlayedStatusChange).toHaveBeenCalledWith(null);
     });
 });

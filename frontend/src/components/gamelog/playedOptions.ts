@@ -24,14 +24,12 @@ const tonedMark = (status: DisplayStatus): ComponentType<IconProps> => {
 export const PLAYED_OPTIONS: DropdownOption[] = [
     {
         /* Empty rather than a fifth status: played_status stays null, and its
-           CHECK constraint still lists only the four below. Same word as
-           the plate, so choosing it is visibly choosing nothing further. */
+           CHECK constraint still lists only the four below. An answer in its
+           own right, not a gap: "No further detail" read as something left
+           unfinished. */
         value: "",
-        label: "Played",
+        label: "Just played",
         icon: tonedMark("played"),
-        /* An answer in its own right, not a gap: "No further detail" read as
-           something left unfinished. */
-        hint: "Just played",
     },
     ...PLAYED_STATUSES.map((status) => ({
         value: status,

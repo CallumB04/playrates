@@ -1,13 +1,14 @@
 import {
     GAME_STATUSES,
-    PLAYED_STATUSES,
     STATUS_PRESENTATION,
     type DisplayStatus,
     type GameStatus,
     type PlayedStatus,
 } from "../../constants/gameStatus";
 import { cn } from "../../lib/cn";
+import Dropdown from "../ui/Dropdown";
 import Reveal from "../ui/Reveal";
+import { PLAYED_OPTIONS } from "./playedOptions";
 
 /* Chosen, a plate is its status's own colour through and through, deep
    enough for white in both themes: by night the statuses' own hues are too
@@ -51,8 +52,8 @@ const Mark = ({
     );
 };
 
-/** Where the game stands, in one row at any width. Played has a second under
- *  it, how it ended: in a menu, testers never learned those were there. */
+/** Where the game stands, in one row at any width. Played has how it ended
+ *  under it, which starts at just played. */
 export const StatusPlates = ({
     value,
     onChange,
@@ -81,8 +82,6 @@ export const StatusPlates = ({
                             className={cn(
                                 "flex h-17 w-full min-w-0 cursor-pointer flex-col items-center justify-center gap-1.5 rounded-md text-label lift sm:h-13 sm:flex-row sm:gap-2.5 sm:text-body",
                                 FOCUS,
-                                // Always Played's own: how it ended has
-                                // its colour just below.
                                 selected
                                     ? cn(CHOSEN[status], "text-white")
                                     : RESTING
@@ -98,45 +97,20 @@ export const StatusPlates = ({
             </div>
         </fieldset>
         <Reveal open={value === "played"}>
-            <fieldset className="pt-2 sm:pt-2.5">
-                <legend className="sr-only">How it ended</legend>
-                {/* One tray rather than four more plates: a single answer
-                    about the plate above it. */}
-                <div className="grid grid-cols-4 gap-1 rounded-md bg-surface-sunken p-1">
-                    {PLAYED_STATUSES.map((status) => {
-                        const { label, hint } = STATUS_PRESENTATION[status];
-                        const selected = status === playedStatus;
-                        return (
-                            <button
-                                key={status}
-                                type="button"
-                                aria-pressed={selected}
-                                title={hint}
-                                // Pressed again, it's just played.
-                                onClick={() =>
-                                    onPlayedStatusChange(
-                                        selected ? null : status
-                                    )
-                                }
-                                className={cn(
-                                    "flex h-15 w-full min-w-0 cursor-pointer flex-col items-center justify-center gap-1.5 rounded-sm text-label-sm font-medium lift sm:h-11 sm:flex-row sm:gap-2 sm:text-body-sm",
-                                    FOCUS,
-                                    selected
-                                        ? cn(CHOSEN[status], "text-white")
-                                        : "text-content-secondary hover:bg-surface-active hover:text-content"
-                                )}
-                            >
-                                <Mark
-                                    status={status}
-                                    selected={selected}
-                                    size={18}
-                                />
-                                <span className="truncate">{label}</span>
-                            </button>
-                        );
-                    })}
-                </div>
-            </fieldset>
+            {/* A choice already made, not one that's waiting: as four more
+                plates, just having played looked like half an answer. */}
+            <div className="pt-2 sm:max-w-56 sm:pt-2.5">
+                <Dropdown
+                    aria-label="How it ended"
+                    options={PLAYED_OPTIONS}
+                    value={playedStatus ?? ""}
+                    onChange={(next) =>
+                        onPlayedStatusChange(
+                            (next || null) as PlayedStatus | null
+                        )
+                    }
+                />
+            </div>
         </Reveal>
     </div>
 );

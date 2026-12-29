@@ -137,8 +137,8 @@ const FormSpecimens = () => {
             <Specimen
                 title="Status plates"
                 stack
-                notes="The chosen plate is filled in its status's colour; the rest sit flat. Played shows how it ended in a row of its own underneath, because in a menu testers never found it. Pressing an ending again goes back to plain Played, a full answer of its own. A status that can't carry an ending clears it rather than dropping it silently at save."
-                meta="StatusPlates · aria-pressed per plate · Reveal for the endings"
+                notes="The chosen plate is filled in its status's colour; the rest sit flat. Played has a dropdown for how it ended underneath, which starts at just played: a full answer of its own. A status that can't carry an ending clears it rather than dropping it silently at save."
+                meta="StatusPlates · aria-pressed per plate · Dropdown for the endings"
             >
                 <StatusPlates
                     value={status}
