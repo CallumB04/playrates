@@ -14,9 +14,8 @@ export interface SavedLogs {
     count: number;
 }
 
-/* A new game that lands on a milestone says so: the moment people remember a
-   site by. Another console of a game already logged isn't a new game, and
-   ordinary saves stay plain. */
+/* The first game of all says so. Another console of a game already logged
+   isn't a new game, and every other save stays plain. */
 export const milestoneIn = ({ savedCount, created, count }: SavedLogs) =>
     savedCount === 0 && created ? logMilestone(count) : null;
 
@@ -35,8 +34,8 @@ export const savedMessage = (
         : "Entry saved";
 };
 
-/** Finishing a game, or a shelf reaching a round number, is the moment
- *  someone might tell their friends; anything else isn't. */
+/** A first game, or finishing one, is the moment someone might tell their
+ *  friends; anything else isn't. */
 export const momentIn = (
     saved: SavedLogs,
     username: string,

@@ -1,9 +1,11 @@
-import type { FollowUp, Game } from "@playrates/shared";
+import type { FollowUp, FollowUpAnswer, Game } from "@playrates/shared";
 import { useSyncExternalStore } from "react";
 
 export interface FollowUpOffer {
     kind: FollowUp;
     game: Pick<Game, "id" | "title">;
+    /** Whose review it's about, for a friend's. */
+    friend?: FollowUpAnswer["friend"];
 }
 
 let waiting: FollowUpOffer | null = null;

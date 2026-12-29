@@ -1,4 +1,5 @@
 import { lazy, Suspense, useEffect, useState } from "react";
+import { useNavigate } from "react-router-dom";
 import { fetchUserFavourites } from "../../api";
 import { useAuth } from "../../contexts/AuthContext";
 import {
@@ -25,8 +26,8 @@ export const QUIET_MS = 1200;
 
 /**
  * The one offer that can follow a save: a game they loved for their
- * favourites, or for one they've finished, its review or the picker for the
- * next. It waits for the save's
+ * favourites, or for one they're done with, its review, a friend's review of
+ * it or the picker for the next. It waits for the save's
  * own toast to go and for no popup to be open, so it's never one thing on
  * top of another. Its X is the no, and the server has already noted that it
  * was made, so it doesn't come back.
@@ -37,6 +38,7 @@ const FollowUpHost = () => {
     const { toasts } = useNotificationState();
     const notify = useNotify();
     const flow = useLogFlow();
+    const navigate = useNavigate();
     const favourites = useSetFavourites();
     const clear = useNoDialogOpen(!!offer);
     const [picking, setPicking] = useState(false);
@@ -75,10 +77,19 @@ const FollowUpHost = () => {
                     label: "Write a review",
                     onClick: () => flow.review(game.id),
                 };
+            case "friend":
+                return {
+                    ask: `${offer.friend?.username ?? "A friend"} reviewed ${title} too`,
+                    label: "Read it",
+                    onClick: () =>
+                        navigate(
+                            `/game/${game.id}${offer.friend ? `#review-${offer.friend.reviewId}` : ""}`
+                        ),
+                };
             case "next":
                 return {
-                    ask: `Finished ${title}`,
-                    label: "Pick your next game",
+                    ask: "What’s next?",
+                    label: "Pick a game",
                     onClick: () => {
                         setPicking(true);
                         recordUse({ feature: "pick" });

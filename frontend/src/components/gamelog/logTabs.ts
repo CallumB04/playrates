@@ -152,10 +152,18 @@ const DONE = new Set(["finished", "mastered"]);
 const isDone = (draft: LogDraft | null) =>
     draft?.status === "played" && DONE.has(draft.playedStatus ?? "");
 
+const hasEnding = (draft: LogDraft | null) =>
+    draft?.status === "played" && !!draft.playedStatus;
+
 /** The tab a save just finished or mastered the game on, if any: worth
  *  offering to share. Shelving it, or saving one already finished, isn't. */
 export const justFinished = (tabs: LogTab[]): LogTab | undefined =>
     tabs.find((t) => isDone(t.draft) && !isDone(t.original));
+
+/** Whether a save just said how the game ended, however it did: finished,
+ *  mastered, shelved or retired. */
+export const justDone = (tabs: LogTab[]): boolean =>
+    tabs.some((t) => hasEnding(t.draft) && !hasEnding(t.original));
 
 /** Whether a save just rated the game high enough to be a favourite. */
 export const justLoved = (tabs: LogTab[]): boolean =>

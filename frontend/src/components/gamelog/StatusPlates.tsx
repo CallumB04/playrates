@@ -1,5 +1,4 @@
 import {
-    displayStatusFor,
     GAME_STATUSES,
     PLAYED_STATUSES,
     STATUS_PRESENTATION,
@@ -10,20 +9,19 @@ import {
 import { cn } from "../../lib/cn";
 import Reveal from "../ui/Reveal";
 
-/* Chosen, a plate is its status's own colour through and through, with the
-   ink that reads on it in each theme: orange and gold are too pale for white
-   by day, and by night all but the brand's purple are. Complete class
-   strings, because Tailwind emits what it finds literally. */
+/* Chosen, a plate is its status's own colour through and through, deep
+   enough for white in both themes: by night the statuses' own hues are too
+   pale for it. Complete class strings, because Tailwind emits what it finds
+   literally. */
 const CHOSEN: Record<DisplayStatus, string> = {
-    played: "bg-action text-white",
-    playing: "bg-status-playing text-(--ink-950)",
-    backlog: "bg-status-backlog text-white dark:text-(--ink-950)",
-    wishlist: "bg-status-wishlist text-white dark:text-(--ink-950)",
-    finished: "bg-status-finished text-white dark:text-(--ink-950)",
-    mastered:
-        "bg-(--status-mastered-sheen) text-(--ink-950) dark:bg-status-mastered",
-    shelved: "bg-status-shelved text-white dark:text-(--ink-950)",
-    retired: "bg-status-retired text-white dark:text-(--ink-950)",
+    played: "bg-action",
+    playing: "bg-[#c2410c]",
+    backlog: "bg-[#0e7490]",
+    wishlist: "bg-[#db2777]",
+    finished: "bg-[#047857]",
+    mastered: "bg-[linear-gradient(120deg,#a16207,#7c4a03)]",
+    shelved: "bg-[#475569]",
+    retired: "bg-[#b91c1c]",
 };
 
 const RESTING = "bg-surface-sunken text-content hover:bg-surface-active";
@@ -83,11 +81,10 @@ export const StatusPlates = ({
                             className={cn(
                                 "flex h-17 w-full min-w-0 cursor-pointer flex-col items-center justify-center gap-1.5 rounded-md text-label lift sm:h-13 sm:flex-row sm:gap-2.5 sm:text-body",
                                 FOCUS,
-                                // Played takes the colour of how it ended.
+                                // Always Played's own: how it ended has
+                                // its colour just below.
                                 selected
-                                    ? CHOSEN[
-                                          displayStatusFor(status, playedStatus)
-                                      ]
+                                    ? cn(CHOSEN[status], "text-white")
                                     : RESTING
                             )}
                         >
@@ -103,10 +100,11 @@ export const StatusPlates = ({
         <Reveal open={value === "played"}>
             <fieldset className="pt-2 sm:pt-2.5">
                 <legend className="sr-only">How it ended</legend>
-                <div className={ROW}>
+                {/* One tray rather than four more plates: a single answer
+                    about the plate above it. */}
+                <div className="grid grid-cols-4 gap-1 rounded-md bg-surface-sunken p-1">
                     {PLAYED_STATUSES.map((status) => {
-                        const { label, hint, chip } =
-                            STATUS_PRESENTATION[status];
+                        const { label, hint } = STATUS_PRESENTATION[status];
                         const selected = status === playedStatus;
                         return (
                             <button
@@ -121,17 +119,17 @@ export const StatusPlates = ({
                                     )
                                 }
                                 className={cn(
-                                    "flex h-13 w-full min-w-0 cursor-pointer flex-col items-center justify-center gap-1 rounded-sm border text-label-sm lift sm:h-10 sm:flex-row sm:gap-2 sm:text-body-sm",
+                                    "flex h-15 w-full min-w-0 cursor-pointer flex-col items-center justify-center gap-1.5 rounded-sm text-label-sm font-medium lift sm:h-11 sm:flex-row sm:gap-2 sm:text-body-sm",
                                     FOCUS,
                                     selected
-                                        ? cn(chip, "font-semibold")
-                                        : "border-subtle text-content-secondary hover:border-strong hover:text-content"
+                                        ? cn(CHOSEN[status], "text-white")
+                                        : "text-content-secondary hover:bg-surface-active hover:text-content"
                                 )}
                             >
                                 <Mark
                                     status={status}
-                                    selected={false}
-                                    size={14}
+                                    selected={selected}
+                                    size={18}
                                 />
                                 <span className="truncate">{label}</span>
                             </button>

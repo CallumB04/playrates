@@ -6,7 +6,7 @@ import {
     HeartMark,
     PauseMark,
     PlayMark,
-    StopMark,
+    PowerMark,
     TrophyMark,
 } from "./statusMarks";
 
@@ -121,7 +121,7 @@ export const STATUS_PRESENTATION: Record<DisplayStatus, StatusPresentation> = {
     },
     retired: {
         label: "Retired",
-        mark: StopMark,
+        mark: PowerMark,
         hint: "Done with it",
         chip: "border-status-retired bg-status-retired-quiet text-content",
         markTone: "text-status-retired",

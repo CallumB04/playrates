@@ -1,7 +1,4 @@
 import { useMemo } from "react";
-import { cn } from "../../lib/cn";
-import { completionTone } from "../../lib/completionTone";
-import { formatPercent } from "../../lib/format";
 import Field from "../ui/Field";
 import { Input, NumberInput } from "../ui/Input";
 import {
@@ -12,6 +9,7 @@ import {
     type LogAction,
     type LogDraft,
 } from "./logEditorReducer";
+import AchievementRing from "./AchievementRing";
 import LogPlatform, { type LogPlatformProps } from "./LogPlatform";
 import TodayButton from "./TodayButton";
 
@@ -21,6 +19,8 @@ interface LogDetailsProps {
     /** Null where the platform isn't asked for here. */
     platform: Omit<LogPlatformProps, "value"> | null;
 }
+
+const count = (typed: string) => Number(typed) || 0;
 
 /** The hours, dates, platform and achievements of a log. */
 const LogDetails = ({ draft, dispatch, platform }: LogDetailsProps) => {
@@ -153,53 +153,51 @@ const LogDetails = ({ draft, dispatch, platform }: LogDetailsProps) => {
                 {platform && <LogPlatform value={draft.system} {...platform} />}
 
                 {fields.has("achievements") && (
-                    <div>
-                        <span className="mb-2 block text-label text-content-muted">
-                            Achievements
-                        </span>
-                        <div className="flex items-center gap-2.5">
-                            <NumberInput
-                                min={0}
-                                aria-label="Achievements completed"
-                                placeholder="0"
-                                value={draft.achievementsCompleted}
-                                onChange={(e) =>
-                                    dispatch({
-                                        type: "set",
-                                        field: "achievementsCompleted",
-                                        value: e.target.value,
-                                    })
-                                }
-                                className="w-22! shrink-0"
-                            />
-                            <span className="font-mono text-label text-content-muted">
-                                of
+                    <div className="flex items-center justify-between gap-4">
+                        <div>
+                            <span className="mb-2 block text-label text-content-muted">
+                                Achievements
                             </span>
-                            <NumberInput
-                                min={0}
-                                aria-label="Achievements total"
-                                placeholder="0"
-                                value={draft.achievementsTotal}
-                                onChange={(e) =>
-                                    dispatch({
-                                        type: "set",
-                                        field: "achievementsTotal",
-                                        value: e.target.value,
-                                    })
-                                }
-                                className="w-22! shrink-0"
-                            />
-                            {progress !== null && (
-                                <span
-                                    className={cn(
-                                        "ml-1.5 font-mono text-heading font-semibold tabular-nums",
-                                        completionTone(progress).text
-                                    )}
-                                >
-                                    {formatPercent(progress)}
+                            <div className="flex items-center gap-2.5">
+                                <NumberInput
+                                    min={0}
+                                    aria-label="Achievements completed"
+                                    placeholder="0"
+                                    value={draft.achievementsCompleted}
+                                    onChange={(e) =>
+                                        dispatch({
+                                            type: "set",
+                                            field: "achievementsCompleted",
+                                            value: e.target.value,
+                                        })
+                                    }
+                                    className="w-22! shrink-0"
+                                />
+                                <span className="font-mono text-label text-content-muted">
+                                    of
                                 </span>
-                            )}
+                                <NumberInput
+                                    min={0}
+                                    aria-label="Achievements total"
+                                    placeholder="0"
+                                    value={draft.achievementsTotal}
+                                    onChange={(e) =>
+                                        dispatch({
+                                            type: "set",
+                                            field: "achievementsTotal",
+                                            value: e.target.value,
+                                        })
+                                    }
+                                    className="w-22! shrink-0"
+                                />
+                            </div>
                         </div>
+                        <AchievementRing
+                            done={count(draft.achievementsCompleted)}
+                            total={count(draft.achievementsTotal)}
+                            unknown={progress === null}
+                            size={72}
+                        />
                     </div>
                 )}
             </div>

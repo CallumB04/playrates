@@ -6,6 +6,7 @@ import {
     addPlatform,
     hasChanges,
     isDirty,
+    justDone,
     justFinished,
     NEW_TAB,
     needsConsole,
@@ -158,6 +159,23 @@ describe("justFinished", () => {
                 justFinished([tab({ playedStatus }, { status: "playing" })])
             ).toBeUndefined();
         }
+    });
+
+    it("counts every ending as done with it, but not plain played", () => {
+        for (const playedStatus of [
+            "finished",
+            "mastered",
+            "shelved",
+            "retired",
+        ] as const) {
+            expect(
+                justDone([tab({ playedStatus }, { status: "playing" })])
+            ).toBe(true);
+            expect(justDone([tab({ playedStatus }, { playedStatus })])).toBe(
+                false
+            );
+        }
+        expect(justDone([tab({}, { status: "playing" })])).toBe(false);
     });
 });
 

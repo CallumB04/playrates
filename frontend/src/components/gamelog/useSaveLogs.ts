@@ -14,7 +14,7 @@ import { toGameLogInput, toReviewInput } from "./logEditorReducer";
 import {
     firstProblem,
     isDirty,
-    justFinished,
+    justDone,
     justLoved,
     savedTab,
     type LogProblem,
@@ -29,10 +29,10 @@ const ASK_MS = 1500;
  *  a no: it's never worth holding up "Entry saved" for. */
 const followUpTo = async (gameId: number, pending: LogTab[]) => {
     const loved = justLoved(pending);
-    const finished = !!justFinished(pending);
-    if (!loved && !finished) return null;
+    const done = justDone(pending);
+    if (!loved && !done) return null;
     return Promise.race([
-        askFollowUp({ gameId, loved, finished }).catch(() => null),
+        askFollowUp({ gameId, loved, done }).catch(() => null),
         new Promise<null>((resolve) => setTimeout(resolve, ASK_MS, null)),
     ]);
 };
@@ -68,7 +68,7 @@ export const useSaveLogs = ({
     const notify = useNotify();
     const { user } = useAuth();
     const mutations = useLogMutations();
-    // How many games are logged before this one, for a milestone.
+    // How many games are logged before this one, to tell the first.
     const { data: loggedIds } = useMyGameLogIds();
     const busy =
         mutations.create.isPending ||
@@ -156,13 +156,17 @@ export const useSaveLogs = ({
 
         const count = (loggedIds?.length ?? 0) + 1;
         const saved = { pending, savedCount, created, count };
-        // A round number is its own moment, and one thing is asked at a time.
+        // The first game is its own moment, and one thing is asked at a time.
         const followUp =
             game && !milestoneIn(saved)
                 ? await followUpTo(gameId, pending)
                 : null;
         if (game && followUp?.offer) {
-            holdFollowUp({ kind: followUp.offer, game });
+            holdFollowUp({
+                kind: followUp.offer,
+                game,
+                friend: followUp.friend,
+            });
         }
         const moment =
             user &&

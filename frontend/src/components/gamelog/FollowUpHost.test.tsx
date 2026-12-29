@@ -1,6 +1,7 @@
 import { act, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
+import { useLocation } from "react-router-dom";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { useNotify } from "../../contexts/NotificationContext";
 import { clearFollowUp, holdFollowUp } from "../../lib/followUp";
@@ -32,9 +33,14 @@ const Save = () => {
         </button>
     );
 };
+const At = () => {
+    const { pathname, hash } = useLocation();
+    return <p data-testid="at">{pathname + hash}</p>;
+};
 const show = () =>
     renderWithProviders(
         <>
+            <At />
             <Save />
             <FollowUpHost />
             <ToastStack />
@@ -83,12 +89,30 @@ describe("FollowUpHost", () => {
         expect(review).toHaveBeenCalledWith(7);
     });
 
+    it("opens a friend's review of it", async () => {
+        show();
+        act(() =>
+            holdFollowUp({
+                kind: "friend",
+                game,
+                friend: { username: "kestrel", reviewId: 5 },
+            })
+        );
+        await screen.findByText(
+            "kestrel reviewed Celeste too",
+            undefined,
+            WAIT
+        );
+        await userEvent.click(screen.getByRole("button", { name: "Read it" }));
+        expect(screen.getByTestId("at")).toHaveTextContent("/game/7#review-5");
+    });
+
     it("opens the picker on what to play next", async () => {
         show();
         act(() => holdFollowUp({ kind: "next", game }));
-        await screen.findByText("Finished Celeste", undefined, WAIT);
+        await screen.findByText("What’s next?", undefined, WAIT);
         await userEvent.click(
-            screen.getByRole("button", { name: "Pick your next game" })
+            screen.getByRole("button", { name: "Pick a game" })
         );
         expect(
             await screen.findByRole("dialog", { name: "Pick your next game" })

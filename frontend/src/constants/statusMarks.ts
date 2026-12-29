@@ -33,10 +33,12 @@ export const PauseMark = createLucideIcon("pause-mark", [
     ],
 ]);
 
-export const StopMark = createLucideIcon("stop-mark", [
+/** Switched off for good, where a shelved game is only paused. */
+export const PowerMark = createLucideIcon("power-mark", [
+    ["path", { d: "M12 2.5v9", strokeWidth: 3.5, key: "line" }],
     [
-        "rect",
-        { ...solid, x: 5, y: 5, width: 14, height: 14, rx: 2, key: "stop" },
+        "path",
+        { d: "M17.6 6.6a8 8 0 1 1-11.2 0", strokeWidth: 3.5, key: "ring" },
     ],
 ]);
 
