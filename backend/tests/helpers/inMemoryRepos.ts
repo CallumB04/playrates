@@ -1768,6 +1768,9 @@ export const createInMemoryRepos = (
       async count() {
         return state.games.length;
       },
+      async refreshTotals() {
+        return 0;
+      },
     },
 
     gameLogs: {

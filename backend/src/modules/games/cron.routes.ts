@@ -163,11 +163,12 @@ export const createCronRouter = ({
     const { part, finish } = jobOf(req, res, "tidy");
     const pruned = await part("Tidying old logs", admin.pruneOldRows());
     // After the tidying, so what's kept is the size it left.
+    const totals = await part("Catalogue totals", repo.refreshTotals());
     const databaseBytes = await part(
       "Database size",
       admin.recordDatabaseSize(),
     );
-    await finish({ pruned, databaseBytes });
+    await finish({ pruned, totals, databaseBytes });
   });
 
   return router;

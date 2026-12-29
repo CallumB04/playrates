@@ -137,6 +137,7 @@ describe("the tidy-up and news audience jobs", () => {
         emailMessages: 0,
         notifications: 0,
       },
+      totals: 0,
       databaseBytes: state.databaseBytes,
     });
     expect(state.databaseSizes).toHaveLength(1);

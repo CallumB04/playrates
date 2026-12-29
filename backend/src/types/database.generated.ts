@@ -231,6 +231,20 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"catalogue_totals": {
+                  Row: {
+                    "counted_at": string,"key": string,"total": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "counted_at"?: string,"key": string,"total": number
+                  }
+                  Update: {
+                    "counted_at"?: string,"key"?: string,"total"?: number
+                  }
+                  Relationships: [
+                    
+                  ]
                 },"client_errors": {
                   Row: {
                     "build": string | null,"created_at": string,"id": number,"message": string,"path": string,"stack": string | null,"user_agent": string | null,"user_id": string | null
@@ -1148,6 +1162,110 @@ isOneToOne: true
                   }
                   Relationships: [
                     
+                  ]
+                },"giveaway_exclusions": {
+                  Row: {
+                    "created_at": string,"event_id": number,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"event_id": number,"user_id": string
+                  }
+                  Update: {
+                    "created_at"?: string,"event_id"?: number,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "giveaway_exclusions_event_id_fkey"
+      columns: ["event_id"]
+isOneToOne: false
+      referencedRelation: "giveaways"
+      referencedColumns: ["event_id"]
+    },{
+      foreignKeyName: "giveaway_exclusions_user_id_fkey"
+      columns: ["user_id"]
+isOneToOne: false
+      referencedRelation: "admin_user_directory"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "giveaway_exclusions_user_id_fkey"
+      columns: ["user_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"giveaway_sends": {
+                  Row: {
+                    "event_id": number,"sent_at": string,"stage": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "event_id": number,"sent_at"?: string,"stage": string
+                  }
+                  Update: {
+                    "event_id"?: number,"sent_at"?: string,"stage"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "giveaway_sends_event_id_fkey"
+      columns: ["event_id"]
+isOneToOne: false
+      referencedRelation: "giveaways"
+      referencedColumns: ["event_id"]
+    }
+                  ]
+                },"giveaway_winners": {
+                  Row: {
+                    "drawn_at": string,"entrants": number,"event_id": number,"friends": number,"id": number,"named": boolean,"prize": string,"replaced_at": string | null,"tickets": number,"total_tickets": number,"user_id": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "drawn_at"?: string,"entrants": number,"event_id": number,"friends": number,"id"?: never,"named"?: boolean,"prize": string,"replaced_at"?: string | null,"tickets": number,"total_tickets": number,"user_id"?: string | null
+                  }
+                  Update: {
+                    "drawn_at"?: string,"entrants"?: number,"event_id"?: number,"friends"?: number,"id"?: never,"named"?: boolean,"prize"?: string,"replaced_at"?: string | null,"tickets"?: number,"total_tickets"?: number,"user_id"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "giveaway_winners_event_id_fkey"
+      columns: ["event_id"]
+isOneToOne: false
+      referencedRelation: "giveaways"
+      referencedColumns: ["event_id"]
+    },{
+      foreignKeyName: "giveaway_winners_user_id_fkey"
+      columns: ["user_id"]
+isOneToOne: false
+      referencedRelation: "admin_user_directory"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "giveaway_winners_user_id_fkey"
+      columns: ["user_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"giveaways": {
+                  Row: {
+                    "draw_prize": number,"event_id": number,"goal": number,"invite_prize": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "draw_prize": number,"event_id": number,"goal": number,"invite_prize": number
+                  }
+                  Update: {
+                    "draw_prize"?: number,"event_id"?: number,"goal"?: number,"invite_prize"?: number
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "giveaways_event_id_fkey"
+      columns: ["event_id"]
+isOneToOne: true
+      referencedRelation: "events"
+      referencedColumns: ["id"]
+    }
                   ]
                 },"igdb_usage_days": {
                   Row: {
@@ -2390,6 +2508,9 @@ isOneToOne: false
 "bump_followed_thread":
 { Args: { "p_data": Json,"p_dedupe_key": string,"p_user_id": string }; Returns: number
                            },
+"bump_giveaway_friends":
+{ Args: { "p_data": Json,"p_event": number,"p_user": string,"p_username": string }; Returns: number
+                           },
 "bump_igdb_usage":
 { Args: { "p_error": string,"p_failed": boolean }; Returns: undefined
                            },
@@ -2401,6 +2522,14 @@ isOneToOne: false
                            },
 "catalogue_storage":
 { Args: Record<PropertyKey, never>; Returns: number
+                           },
+"catalogue_total":
+{ Args: { "p_genres": (string)[],"p_include_sexual": boolean,"p_platform": string,"p_systems": (string)[],"p_window": string }; Returns: {
+              "stale": boolean,"total": number
+            }[]
+                           },
+"catalogue_total_key":
+{ Args: { "p_genres": (string)[],"p_include_sexual": boolean,"p_platform": string,"p_systems": (string)[],"p_window": string }; Returns: string
                            },
 "community_latest_replies":
 { Args: { "p_limit": number,"p_show_sexual": boolean }; Returns: {
@@ -2448,6 +2577,9 @@ isOneToOne: false
 { Args: { "p_limit": number }; Returns: {
               "bytes": number,"index_bytes": number,"name": string,"row_count": number
             }[]
+                           },
+"draw_giveaway":
+{ Args: { "p_event": number }; Returns: boolean
                            },
 "email_send_totals":
 { Args: { "p_since": string }; Returns: {
@@ -2509,6 +2641,26 @@ isOneToOne: false
 "gift_item":
 { Args: { "p_giver": string,"p_item": string,"p_recipient": string }; Returns: Json
                            },
+"giveaway_board":
+{ Args: { "p_event": number,"p_limit": number }; Returns: {
+              "friends": number,"rank": number,"tickets": number,"user_id": string
+            }[]
+                           },
+"giveaway_entries":
+{ Args: { "p_event": number }; Returns: {
+              "excluded": boolean,"friends": number,"last_friend_at": string,"tickets": number,"user_id": string
+            }[]
+                           },
+"giveaway_standing":
+{ Args: { "p_event": number,"p_user": string }; Returns: {
+              "excluded": boolean,"friends": number,"rank": number,"tickets": number
+            }[]
+                           },
+"giveaway_totals":
+{ Args: { "p_event": number }; Returns: {
+              "entrants": number,"members": number,"tickets": number
+            }[]
+                           },
 "grant_background_credit":
 { Args: { "p_user": string }; Returns: boolean
                            },
@@ -2562,6 +2714,9 @@ isOneToOne: false
               "accent": string,"agreement": number,"art_game_id": number,"avatar_url": string,"bio": string,"game_ids": (number)[],"id": string,"last_seen_at": string,"shared": number,"username": string
             }[]
                            },
+"pick_giveaway_winner":
+{ Args: { "p_event": number,"p_prize": string }; Returns: undefined
+                           },
 "player_metrics":
 { Args: { "p_user": string }; Returns: Json
                            },
@@ -2605,6 +2760,15 @@ isOneToOne: false
 "record_gaming_25_play":
 { Args: { "p_game": number,"p_log": number,"p_user": string }; Returns: number
                            },
+"recount_catalogue_total":
+{ Args: { "p_genres": (string)[],"p_include_sexual": boolean,"p_platform": string,"p_systems": (string)[],"p_window": string }; Returns: number
+                           },
+"redraw_giveaway":
+{ Args: { "p_event": number,"p_prize": string }; Returns: undefined
+                           },
+"refresh_catalogue_totals":
+{ Args: { "p_kind": string }; Returns: number
+                           },
 "refresh_welcome_games":
 { Args: Record<PropertyKey, never>; Returns: number
                            },
@@ -2637,6 +2801,11 @@ isOneToOne: false
         isSetofReturn: false
       } },
 "search_games":
+{ Args: { "p_include_sexual": boolean,"p_limit": number,"p_query": string }; Returns: {
+              "id": number,"tier": number
+            }[]
+                           },
+"search_games_quick":
 { Args: { "p_include_sexual": boolean,"p_limit": number,"p_query": string }; Returns: {
               "id": number,"tier": number
             }[]

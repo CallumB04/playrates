@@ -20,6 +20,11 @@ tag so it's never mistaken for the live site.
 | `npm run local:snapshot` | Take a fresh copy of the live catalogue (read-only against live) |
 | `npx supabase stop`      | Stop the local stack                                           |
 
+The local catalogue is a few thousand games. To measure search or the games
+list at their real size, `node scripts/local-catalogue.mjs` loads the whole
+live catalogue (read-only, about 65 MB, kept for next time) into a database of
+its own called `catalogue`, beside the app's.
+
 Your edits last while it runs: through page reloads and code changes. The next
 `npm run dev:local`, or `npm run db:reset:local`, throws them away.
 

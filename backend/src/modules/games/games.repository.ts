@@ -1,5 +1,6 @@
 import type { ArtTone, GameBackdrop, GameQuery } from "@playrates/shared";
 import type { Db } from "../../config/supabase.js";
+import { afterResponse } from "../../lib/afterResponse.js";
 import { memoFor } from "../../lib/memo.js";
 import {
   hasLongWord,
@@ -13,6 +14,7 @@ import type {
 } from "../../providers/games/GamesProvider.js";
 import type { GameRowWithPlatforms } from "./games.mapper.js";
 import { toRow } from "./gameRow.js";
+import { inTime } from "./inTime.js";
 
 export const RATING_BUCKETS = 20;
 
@@ -99,6 +101,9 @@ export interface GamesRepository {
    */
   applyExternal(id: number, game: ExternalGame): Promise<void>;
   count(): Promise<number>;
+  /** Counts the plain lists again: how many games there are in all, and in
+   *  each genre, platform and console. Returns how many were kept. */
+  refreshTotals(): Promise<number>;
   /** Which of these upstream ids are already in the catalogue. */
   existingIgdbIds(igdbIds: number[]): Promise<number[]>;
   /** Games of a series, best known first, leaving one game out. Spin-offs
@@ -188,6 +193,35 @@ const matchTitle = <
 /** PostgREST's answer to a page past the last. */
 const PAST_THE_END = "PGRST103";
 
+/** Postgres stopping a query that ran past the time limit. */
+const TIMED_OUT = "57014";
+
+/** How long a search gets before the quick one answers instead. */
+const SEARCH_PATIENCE_MS = 4000;
+
+/** How long a page of games waits to say how many there are in all. */
+const COUNT_PATIENCE_MS = 1500;
+
+const TOTALS_KEPT_MS = 10 * 60_000;
+const TOTALS_KEPT = 500;
+
+/** What public.refresh_catalogue_totals counts, a call for each. */
+const TOTAL_KINDS = ["all", "genre", "platform", "system"] as const;
+
+/** One of the lists public.catalogue_totals keeps a figure for. */
+interface PlainList {
+  p_platform: string | null;
+  p_systems: string[];
+  p_genres: string[];
+  p_window: "any" | "released" | "upcoming";
+  p_include_sexual: boolean;
+}
+
+interface Hit {
+  id: number;
+  tier: number;
+}
+
 /** What public.search_games returns as the tier of a typo match. */
 const CLOSE_TIER = 3;
 
@@ -262,61 +296,65 @@ const replaceLinks = async (
 };
 
 export const createGamesRepository = (db: Db): GamesRepository => {
-  /* The library with no filter is most of its visits, and counting a
-     hundred thousand games each time was most of each one's cost. The
-     total moves by a few games a day, so it's counted every ten minutes. */
-  const countAll = (showSexualContent: boolean) => async () => {
-    let builder = db.from("games").select("id", { count: "exact", head: true });
-    if (!showSexualContent) builder = builder.eq("has_sexual_content", false);
-    const { count, error } = await builder;
-    if (error) throw error;
-    return count ?? 0;
-  };
-  // "Newest" with nothing else chosen counts every released game the same way.
-  const countReleased = (showSexualContent: boolean) => async () => {
-    let builder = db
-      .from("games")
-      .select("id", { count: "exact", head: true })
-      .lte("release_date", today());
-    if (!showSexualContent) builder = builder.eq("has_sexual_content", false);
-    const { count, error } = await builder;
-    if (error) throw error;
-    return count ?? 0;
-  };
-  const totals = {
-    familySafe: memoFor(10 * 60_000, countAll(false)),
-    everything: memoFor(10 * 60_000, countAll(true)),
-    releasedFamilySafe: memoFor(10 * 60_000, countReleased(false)),
-    releasedEverything: memoFor(10 * 60_000, countReleased(true)),
-  };
-  /* A genre or platform with nothing else chosen, kept the same way. Counted
-     through the link tables, which reads indexes alone: through the slug
-     copies it read every match's row, eight seconds for Mac. */
-  const linkedTotals = new Map<string, () => Promise<number>>();
-  const linkedTotal = (
-    fn: "count_linked_games" | "count_system_games" | "count_games_in_any",
-    args: {
-      p_genre?: string | null;
-      p_genres?: string[];
-      p_systems?: string[];
-      p_platform?: string | null;
-      p_system?: string;
-      p_include_sexual: boolean;
-      p_released_until?: string;
-      p_released_after?: string;
-    },
+  // Figures already asked for, by the list they count.
+  const totals = new Map<string, () => Promise<number>>();
+  const remembered = (
+    key: string,
+    load: () => Promise<number>,
   ): Promise<number> => {
-    const key = JSON.stringify([fn, args]);
-    let total = linkedTotals.get(key);
+    let total = totals.get(key);
     if (!total) {
-      total = memoFor(10 * 60_000, async () => {
-        const { data, error } = await db.rpc(fn, args);
-        if (error) throw error;
-        return Number(data ?? 0);
-      });
-      linkedTotals.set(key, total);
+      total = memoFor(TOTALS_KEPT_MS, load);
+      // The oldest makes room: filters can be put together any number of ways.
+      if (totals.size >= TOTALS_KEPT) totals.delete([...totals.keys()][0]!);
+      totals.set(key, total);
     }
     return total();
+  };
+
+  const recount = async (list: PlainList): Promise<number> => {
+    const { data, error } = await db.rpc("recount_catalogue_total", list);
+    if (error) throw error;
+    if (data === null) throw new Error("Already being counted");
+    return Number(data);
+  };
+
+  /* Counted once a day for every plain list and kept in the database, as each
+     new server counting a hundred thousand games had a visitor wait on it. */
+  const plainTotal = (list: PlainList): Promise<number> =>
+    remembered(JSON.stringify(list), async () => {
+      const { data, error } = await db.rpc("catalogue_total", list);
+      if (error) throw error;
+      const [kept] = (data ?? []) as { total: number; stale: boolean }[];
+      if (!kept) return recount(list);
+      // A day old is near enough to show; the next to ask gets the new one.
+      if (kept.stale) afterResponse(recount(list));
+      return Number(kept.total);
+    });
+
+  /** The best matches, and whether they're only the quick ones: a search that
+   *  runs out of time answers with the games that are cheap to find. */
+  const rankedHits = async (
+    term: string,
+    limit: number,
+    showSexualContent: boolean,
+  ): Promise<{ hits: Hit[]; hurried: boolean }> => {
+    const args = {
+      p_query: term,
+      p_limit: limit,
+      p_include_sexual: showSexualContent,
+    };
+    const full = await inTime(
+      SEARCH_PATIENCE_MS,
+      Promise.resolve(db.rpc("search_games", args)),
+    );
+    if (full && !full.error) {
+      return { hits: (full.data ?? []) as Hit[], hurried: false };
+    }
+    if (full?.error && full.error.code !== TIMED_OUT) throw full.error;
+    const quick = await db.rpc("search_games_quick", args);
+    if (quick.error) throw quick.error;
+    return { hits: (quick.data ?? []) as Hit[], hurried: true };
   };
 
   const readByIds = async (ids: number[]): Promise<GameRowWithPlatforms[]> => {
@@ -384,234 +422,240 @@ export const createGamesRepository = (db: Db): GamesRepository => {
         first = from,
         last = to,
         leaveOut: number[] = [],
+        counted = query.count !== false,
       ): Promise<{ rows: GameRowWithPlatforms[]; total: number }> => {
-        /* Paged on ids alone, then read in full: PostgREST builds the links of
-         every row it skips past, so page 400 built nearly ten thousand to
-         show twenty-four. */
-        const select = ["id"];
-        if (excludeLoggedForUser) select.push("own_logs:game_logs()");
-
-        const nothingElse =
+        const plain =
           !closeIds &&
           !query.search &&
           query.trending === undefined &&
           !excludeLoggedForUser &&
           !query.releasedAfter &&
           !query.releasedBefore &&
-          !query.forTeens;
-        const linked = !!query.genre || !!query.platform || !!query.system;
-        /* Only the few thousand games with a time to beat, so none of the
-           catalogue's kept totals fit: counted outright, over their index. */
-        const timed = query.sort === "shortest" || query.sort === "longest";
-        const plain = nothingElse && !linked && !timed;
-        const unfiltered =
-          plain && query.sort !== "released" && query.sort !== "upcoming";
-        const justReleased = plain && query.sort === "released";
-        const justLinked = nothingElse && linked && !timed;
-        const counted =
-          query.count !== false && !unfiltered && !justReleased && !justLinked;
+          !query.forTeens &&
+          query.sort !== "shortest" &&
+          query.sort !== "longest";
 
-        let builder = db
-          .from("games")
-          .select(select.join(", "), counted ? { count: "exact" } : undefined);
+        const matching = (options?: { count: "exact"; head: true }) => {
+          /* Paged on ids alone, then read in full: PostgREST builds the links
+           of every row it skips past, so page 400 built nearly ten thousand
+           to show twenty-four. */
+          const select = ["id"];
+          if (excludeLoggedForUser) select.push("own_logs:game_logs()");
+          let builder = db.from("games").select(select.join(", "), options);
 
-        if (closeIds) builder = builder.in("id", closeIds);
-        else if (query.search) builder = matchTitle(builder, query.search);
-        if (leaveOut.length > 0) {
-          builder = builder.not("id", "in", `(${leaveOut.join(",")})`);
-        }
-        if (query.trending !== undefined) {
-          builder = builder.eq("is_trending", query.trending);
-        }
-        if (!showSexualContent) {
-          builder = builder.eq("has_sexual_content", false);
-        }
+          if (closeIds) builder = builder.in("id", closeIds);
+          else if (query.search) builder = matchTitle(builder, query.search);
+          if (leaveOut.length > 0) {
+            builder = builder.not("id", "in", `(${leaveOut.join(",")})`);
+          }
+          if (query.trending !== undefined) {
+            builder = builder.eq("is_trending", query.trending);
+          }
+          if (!showSexualContent) {
+            builder = builder.eq("has_sexual_content", false);
+          }
 
-        /* The game's own copies of its links, which an index serves. An
-         inner join on the link tables ran a subquery per game, and a rare
-         pair walked the whole catalogue past the timeout. */
-        // Several values in one filter match any of them.
-        if (query.genre) {
-          builder = builder.overlaps("genre_slugs", query.genre);
-        }
-        if (query.platform) {
-          builder = builder.contains("platform_slugs", [query.platform]);
-        }
-        if (query.system) {
-          builder = builder.overlaps("system_slugs", query.system);
-        }
+          /* The game's own copies of its links, which an index serves. An
+           inner join on the link tables ran a subquery per game, and a rare
+           pair walked the whole catalogue past the timeout. */
+          // Several values in one filter match any of them.
+          if (query.genre) {
+            builder = builder.overlaps("genre_slugs", query.genre);
+          }
+          if (query.platform) {
+            builder = builder.contains("platform_slugs", [query.platform]);
+          }
+          if (query.system) {
+            builder = builder.overlaps("system_slugs", query.system);
+          }
 
-        /* "Hide games I have already logged", as an anti-join: games with no
-         log of theirs. Reading their logged ids first and passing them back
-         stopped at 1000, and past a few hundred made a URL too long. */
-        if (excludeLoggedForUser) {
-          builder = builder
-            .eq("own_logs.user_id", excludeLoggedForUser)
-            .is("own_logs", null);
-        }
+          /* "Hide games I have already logged", as an anti-join: games with no
+           log of theirs. Reading their logged ids first and passing them back
+           stopped at 1000, and past a few hundred made a URL too long. */
+          if (excludeLoggedForUser) {
+            builder = builder
+              .eq("own_logs.user_id", excludeLoggedForUser)
+              .is("own_logs", null);
+          }
 
-        // A rating not known isn't one for adults.
-        if (query.forTeens) {
-          builder = builder
-            .or(
-              'esrb_rating.is.null,esrb_rating.not.in.("Mature","Adults Only")',
-            )
-            .or("pegi_rating.is.null,pegi_rating.neq.18");
-        }
+          // A rating not known isn't one for adults.
+          if (query.forTeens) {
+            builder = builder
+              .or(
+                'esrb_rating.is.null,esrb_rating.not.in.("Mature","Adults Only")',
+              )
+              .or("pegi_rating.is.null,pegi_rating.neq.18");
+          }
 
-        if (query.releasedAfter) {
-          builder = builder.gte("release_date", query.releasedAfter);
-        }
-        if (query.releasedBefore) {
-          builder = builder.lte("release_date", query.releasedBefore);
-        }
+          if (query.releasedAfter) {
+            builder = builder.gte("release_date", query.releasedAfter);
+          }
+          if (query.releasedBefore) {
+            builder = builder.lte("release_date", query.releasedBefore);
+          }
 
-        /* "Newest" means newest *released*: an announced game's date is a plan,
-         not a release, and those would take the whole front of this sort. A
-         caller's own releasedBefore still narrows it further, since both
-         bounds apply. */
-        if (query.sort === "released") {
-          builder = builder.lte("release_date", today());
-        }
-        if (timed) {
-          builder = builder.not("time_to_beat_sort", "is", null);
-        }
+          /* "Newest" means newest *released*: an announced game's date is a
+           plan, not a release, and those would take the whole front of this
+           sort. A caller's own releasedBefore still narrows it further, since
+           both bounds apply. */
+          if (query.sort === "released") {
+            builder = builder.lte("release_date", today());
+          }
+          if (query.sort === "upcoming") {
+            builder = builder.gt("release_date", today());
+          }
+          if (query.sort === "shortest" || query.sort === "longest") {
+            builder = builder.not("time_to_beat_sort", "is", null);
+          }
+          return builder;
+        };
+        type Matching = ReturnType<typeof matching>;
+
+        const countOf = async (builder: Matching): Promise<number> => {
+          const { count, error } = await builder;
+          if (error) throw error;
+          return count ?? 0;
+        };
 
         /* Log count is the default: this site's own figures should order it.
          IGDB's rating count sits underneath as a hidden second key, because
          almost nothing is logged yet and log_count alone leaves a hundred
          thousand rows of zero ordered by id. It isn't offered as a sort of its
          own — somebody else's popularity figure would read as ours. */
-        const desc = { ascending: false, nullsFirst: false } as const;
-        switch (query.sort) {
-          case "title":
-            builder = builder.order("title");
-            break;
-          case "released":
-            builder = builder.order("release_date", desc);
-            break;
-          case "upcoming":
-            builder = builder
-              .gt("release_date", today())
-              .order("release_date", { ascending: true });
-            break;
-          case "rating":
-            /* Our ratings, not IGDB's. The count is a second key so one lone
-             10.0 doesn't outrank a game fifty people settled at 9.2. */
-            builder = builder
-              .order("avg_rating", desc)
-              .order("rating_count", desc);
-            break;
-          case "critic":
-            builder = builder.order("critic_score", desc);
-            break;
-          case "shortest":
-            builder = builder.order("time_to_beat_sort", { ascending: true });
-            break;
-          case "longest":
-            builder = builder.order("time_to_beat_sort", { ascending: false });
-            break;
-          case "acclaimed":
-            builder = builder
-              .order("acclaim", desc)
-              .order("critic_score", desc);
-            break;
-          default:
-            // The trending set comes ranked from IGDB; keep its order.
-            if (query.trending === true) {
-              builder = builder.order("trending_rank", {
-                ascending: true,
-                nullsFirst: false,
-              });
-            }
-            builder = builder
-              .order("log_count", desc)
-              .order("igdb_rating_count", desc);
-        }
+        const sorted = (builder: Matching): Matching => {
+          const desc = { ascending: false, nullsFirst: false } as const;
+          switch (query.sort) {
+            case "title":
+              return builder.order("title");
+            case "released":
+              return builder.order("release_date", desc);
+            case "upcoming":
+              return builder.order("release_date", { ascending: true });
+            case "rating":
+              /* Our ratings, not IGDB's. The count is a second key so one lone
+               10.0 doesn't outrank a game fifty people settled at 9.2. */
+              return builder
+                .order("avg_rating", desc)
+                .order("rating_count", desc);
+            case "critic":
+              return builder.order("critic_score", desc);
+            case "shortest":
+              return builder.order("time_to_beat_sort", { ascending: true });
+            case "longest":
+              return builder.order("time_to_beat_sort", { ascending: false });
+            case "acclaimed":
+              return builder.order("acclaim", desc).order("critic_score", desc);
+            default:
+              // The trending set comes ranked from IGDB; keep its order.
+              return (
+                query.trending === true
+                  ? builder.order("trending_rank", {
+                      ascending: true,
+                      nullsFirst: false,
+                    })
+                  : builder
+              )
+                .order("log_count", desc)
+                .order("igdb_rating_count", desc);
+          }
+        };
 
         /* The tiebreaker is not optional. Every sort key above collides, and
          Postgres gives no stable order among equal rows — so deep paging would
          show some rows twice and skip others. */
-        const { data, error, count } = await builder
-          .order("id")
-          .range(first, last);
-        // Shown as an empty page, but for how many there really are.
-        if (error?.code === PAST_THE_END && first > 0) {
-          const { total } = await run(closeIds, 0, 0, leaveOut);
-          return { rows: [], total };
-        }
-        if (error) throw error;
-        // the select string is built at runtime, so supabase-js cannot infer it
-        const ids = ((data ?? []) as unknown as { id: number }[]).map(
-          (row) => row.id,
-        );
-        const byId = new Map(
-          (await readByIds(ids)).map((row) => [row.id, row]),
-        );
-        const rows = ids.flatMap((id) => byId.get(id) ?? []);
-        /* A kept total can be minutes behind. A page that comes back short
-         has found the real end, so it says where that is, or the last page
-         in the pagination is past it and shows nothing. */
-        const kept = async (total: Promise<number>) => {
-          if (rows.length > 0 && rows.length < last - first + 1) {
-            return first + rows.length;
-          }
-          // Nothing at all: the end is somewhere before this page.
-          if (rows.length === 0) return Math.min(await total, first);
-          return Math.max(await total, first + rows.length);
+        const idsOf = async (
+          builder: Matching,
+          start: number,
+          end: number,
+        ): Promise<number[]> => {
+          const { data, error } = await builder.order("id").range(start, end);
+          if (error?.code === PAST_THE_END) return [];
+          if (error) throw error;
+          // the select string is built at runtime, so supabase-js cannot infer it
+          return ((data ?? []) as unknown as { id: number }[]).map(
+            (row) => row.id,
+          );
         };
-        if (unfiltered && query.count !== false) {
-          const total = await kept(
-            showSexualContent ? totals.everything() : totals.familySafe(),
+
+        const wanted = last - first + 1;
+        /* Six games in seven have no critics' score, and they come last. The
+           ones that have are read alone, through an index of just those, and
+           the rest only once those run out. */
+        const score =
+          closeIds || query.search
+            ? null
+            : query.sort === "acclaimed"
+              ? "acclaim"
+              : query.sort === "critic"
+                ? "critic_score"
+                : null;
+        const pageOfIds = async (): Promise<number[]> => {
+          if (!score) return idsOf(sorted(matching()), first, last);
+          const scored = (builder: Matching) => builder.not(score, "is", null);
+          const ids = await idsOf(sorted(scored(matching())), first, last);
+          if (ids.length === wanted) return ids;
+          const before =
+            ids.length > 0 || first === 0
+              ? first + ids.length
+              : await countOf(scored(matching({ count: "exact", head: true })));
+          const rest = await idsOf(
+            matching().is(score, null),
+            Math.max(0, first - before),
+            last - before,
           );
-          return { rows, total };
-        }
-        if (justReleased && query.count !== false) {
-          const total = await kept(
-            showSexualContent
-              ? totals.releasedEverything()
-              : totals.releasedFamilySafe(),
-          );
-          return { rows, total };
-        }
-        if (justLinked && query.count !== false) {
-          const genres = query.genre ?? [];
-          const systems = query.system ?? [];
-          if (genres.length > 1 || systems.length > 1) {
-            const total = await kept(
-              linkedTotal("count_games_in_any", {
-                p_platform: query.platform ?? null,
-                p_systems: systems,
-                p_genres: genres,
-                p_include_sexual: !!showSexualContent,
-                ...(query.sort === "released" && { p_released_until: today() }),
-                ...(query.sort === "upcoming" && { p_released_after: today() }),
-              }),
-            );
-            return { rows, total };
+          return [...ids, ...rest];
+        };
+
+        const ids = await pageOfIds();
+        const shown = first + ids.length;
+
+        const totalOf = async (): Promise<number> => {
+          // Uncounted, the total is only what this page reached.
+          if (!counted) return shown;
+          // A page that comes back short has found the end.
+          if (ids.length < wanted && (ids.length > 0 || first === 0)) {
+            return shown;
           }
-          const window = {
-            p_genre: genres[0] ?? null,
-            p_include_sexual: !!showSexualContent,
-            ...(query.sort === "released" && { p_released_until: today() }),
-            ...(query.sort === "upcoming" && { p_released_after: today() }),
+          const count = (): Promise<number> =>
+            countOf(matching({ count: "exact", head: true }));
+          const filters = {
+            ...query,
+            page: undefined,
+            limit: undefined,
+            closeIds,
+            leaveOut,
+            showSexualContent,
+            day: today(),
           };
-          // A console is within its family, so it alone decides the count.
-          const total = await kept(
-            systems[0]
-              ? linkedTotal("count_system_games", {
-                  ...window,
-                  p_system: systems[0],
-                })
-              : linkedTotal("count_linked_games", {
-                  ...window,
+          const total = await inTime(
+            COUNT_PATIENCE_MS,
+            plain
+              ? plainTotal({
                   p_platform: query.platform ?? null,
-                }),
-          );
-          return { rows, total };
-        }
-        // Uncounted, the total is only what this page reached.
-        return { rows, total: count ?? first + rows.length };
+                  p_systems: query.system ?? [],
+                  p_genres: query.genre ?? [],
+                  p_window:
+                    query.sort === "released" || query.sort === "upcoming"
+                      ? query.sort
+                      : "any",
+                  p_include_sexual: !!showSexualContent,
+                })
+              : // Their own logs change it, and they'd see it hadn't.
+                excludeLoggedForUser
+                ? count()
+                : remembered(JSON.stringify(filters), count),
+          ).catch(() => undefined);
+          // Nothing at all: the end is somewhere before this page.
+          if (ids.length === 0) return Math.min(total ?? first, first);
+          /* A kept total can be behind, and one that took too long isn't
+             waited for: a full page has another after it, as far as anyone
+             knows. */
+          return Math.max(total ?? shown + 1, shown);
+        };
+
+        const [read, total] = await Promise.all([readByIds(ids), totalOf()]);
+        const byId = new Map(read.map((row) => [row.id, row]));
+        return { rows: ids.flatMap((id) => byId.get(id) ?? []), total };
       };
 
       if (query.sort === "relevance" && query.search) {
@@ -619,13 +663,11 @@ export const createGamesRepository = (db: Db): GamesRepository => {
          played among equals. Its typo matches join only when the outright
          ones are thin, as below. The filters still apply, so the ranked
          ids go through the list and come back in rank order. */
-        const { data: hits, error } = await db.rpc("search_games", {
-          p_query: query.search,
-          p_limit: RELEVANCE_DEPTH,
-          p_include_sexual: showSexualContent ?? false,
-        });
-        if (error) throw error;
-        const ranked = (hits ?? []) as { id: number; tier: number }[];
+        const { hits: ranked } = await rankedHits(
+          query.search,
+          RELEVANCE_DEPTH,
+          showSexualContent ?? false,
+        );
         const exact = ranked.filter((h) => h.tier < CLOSE_TIER);
         const kept = exact.length >= THIN_RESULTS ? exact : ranked;
         if (kept.length === 0) return { rows: [], total: 0 };
@@ -634,6 +676,8 @@ export const createGamesRepository = (db: Db): GamesRepository => {
           kept.map((h) => h.id),
           0,
           RELEVANCE_DEPTH - 1,
+          [],
+          false,
         );
         const sorted = [...rows].sort(
           (a, b) => rank.get(a.id)! - rank.get(b.id)!,
@@ -647,21 +691,22 @@ export const createGamesRepository = (db: Db): GamesRepository => {
 
       if (!query.search) return run();
 
-      const { data: hits, error } = await db.rpc("search_games", {
-        p_query: query.search,
-        p_limit: 50,
-        p_include_sexual: showSexualContent ?? false,
-      });
-      if (error) throw error;
-      const found = (hits ?? []) as { id: number; tier: number }[];
+      const { hits: found, hurried } = await rankedHits(
+        query.search,
+        50,
+        showSexualContent ?? false,
+      );
       const ids = found.map((h) => h.id);
-      const named = found.filter((h) => h.tier === 0).map((h) => h.id);
 
       /* A game called exactly what was typed comes first, whatever the
-         sort: "Hades" sorted by newest is still a search for Hades. */
+         sort: "Hades" sorted by newest is still a search for Hades. Only
+         while they lead the ranking: a little-known game with "Mario" among
+         its other names isn't what "mario" means. */
+      const others = found.findIndex((h) => h.tier !== 0);
+      const named = ids.slice(0, others === -1 ? ids.length : others);
       const search = async (closeIds?: number[]) => {
         if (named.length === 0) return run(closeIds);
-        const first = await run(named, 0, named.length - 1);
+        const first = await run(named, 0, named.length - 1, [], false);
         const lead = first.rows.length;
         // The page may be all exact titles; the rest are still counted.
         const rest = await run(
@@ -677,7 +722,12 @@ export const createGamesRepository = (db: Db): GamesRepository => {
         };
       };
 
-      const result = await search();
+      // The rest of the matches would take as long again to find.
+      if (hurried) return search(ids);
+      const result = await search().catch((error: { code?: string }) => {
+        if (error.code === TIMED_OUT) return search(ids);
+        throw error;
+      });
       if (result.total >= THIN_RESULTS) return result;
 
       /* Thin, or nothing: what search_games finds instead, which adds the
@@ -691,13 +741,7 @@ export const createGamesRepository = (db: Db): GamesRepository => {
     },
 
     async searchLocal(term, limit, showSexualContent) {
-      const { data: hits, error } = await db.rpc("search_games", {
-        p_query: term,
-        p_limit: limit,
-        p_include_sexual: showSexualContent,
-      });
-      if (error) throw error;
-      const ranked = (hits ?? []) as { id: number; tier: number }[];
+      const { hits: ranked } = await rankedHits(term, limit, showSexualContent);
       if (ranked.length === 0) return { rows: [], exact: 0, named: false };
 
       const { data, error: readError } = await db
@@ -860,12 +904,25 @@ export const createGamesRepository = (db: Db): GamesRepository => {
       await replaceLinks(db, [{ id, game }]);
     },
 
-    async count() {
-      const { count, error } = await db
-        .from("games")
-        .select("id", { count: "exact", head: true });
-      if (error) throw error;
-      return count ?? 0;
+    count: () =>
+      plainTotal({
+        p_platform: null,
+        p_systems: [],
+        p_genres: [],
+        p_window: "any",
+        p_include_sexual: true,
+      }),
+
+    async refreshTotals() {
+      let kept = 0;
+      for (const kind of TOTAL_KINDS) {
+        const { data, error } = await db.rpc("refresh_catalogue_totals", {
+          p_kind: kind,
+        });
+        if (error) throw error;
+        kept += Number(data ?? 0);
+      }
+      return kept;
     },
 
     async listSeries(seriesId, exceptId, limit, showSexualContent) {
