@@ -48,6 +48,7 @@ import { useProfile } from "../../hooks/queries/useProfiles";
 import { THREADS_HASH, newThreadPath } from "../../components/community/paths";
 import { cn } from "../../lib/cn";
 import NotFoundPage from "../NotFoundPage";
+import { InviteCard } from "../../components/progress/Invite";
 import Doors from "./components/Doors";
 import ThreadRow from "./components/ThreadRow";
 import TrendingTop, { TrendingTopSkeleton } from "./components/TrendingTop";
@@ -204,7 +205,11 @@ const CommunityPage = () => {
                 its widest child's width and ran 10px past a 375px screen. */}
             <div className="grid grid-cols-1 items-start gap-9 lg:grid-cols-[minmax(0,1fr)_280px] lg:gap-14">
                 <div className="flex min-w-0 flex-col gap-9">
-                    <Doors notes={patchNotes} className="flex lg:hidden" />
+                    <Doors
+                        notes={patchNotes}
+                        invite
+                        className="flex lg:hidden"
+                    />
 
                     <section
                         ref={list}
@@ -384,6 +389,7 @@ const CommunityPage = () => {
                 {/* Beside the list from lg; on a phone, after it. */}
                 <aside className="flex min-w-0 flex-col gap-4">
                     <Doors notes={patchNotes} className="hidden lg:flex" />
+                    <InviteCard className="max-lg:hidden" />
                     <SiteLeaderboard />
                     <CommunityPulse
                         games={talkedAbout ?? []}

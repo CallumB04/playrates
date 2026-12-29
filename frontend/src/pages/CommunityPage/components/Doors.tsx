@@ -1,9 +1,11 @@
 import type { ComponentType, ReactNode } from "react";
 import { Link } from "react-router-dom";
-import { ChevronRight, Megaphone, Users } from "lucide-react";
+import { ChevronRight, Megaphone, UserPlus, Users } from "lucide-react";
 import { SiDiscord } from "@icons-pack/react-simple-icons";
 import type { PatchNotesSummary } from "@playrates/shared";
 import { threadPath } from "../../../components/community/paths";
+import { useInviteFor } from "../../../components/progress/useInviteFor";
+import { useAuth } from "../../../contexts/AuthContext";
 import { cardClass } from "../../../components/ui/cardClass";
 import { DISCORD_INVITE_URL } from "../../../constants/brand";
 import { cn } from "../../../lib/cn";
@@ -30,12 +32,33 @@ const Words = ({ children }: { children: ReactNode }) => (
     </>
 );
 
+const InviteDoor = () => {
+    const { ready, open, sheet } = useInviteFor(useAuth().user);
+    if (!ready) return null;
+    return (
+        <>
+            <button
+                type="button"
+                onClick={open}
+                className={cn(DOOR, "cursor-pointer text-left")}
+            >
+                <Mark icon={UserPlus} className="text-accent-content" />
+                <Words>Invite friends</Words>
+            </button>
+            {sheet}
+        </>
+    );
+};
+
 /** The ways on from the community: the patch notes, people, the Discord. */
 const Doors = ({
     notes,
+    invite = false,
     className,
 }: {
     notes: PatchNotesSummary | undefined;
+    /** Where there's no card of its own beside it. */
+    invite?: boolean;
     className?: string;
 }) => (
     <nav
@@ -58,6 +81,7 @@ const Doors = ({
                 </span>
             )}
         </Link>
+        {invite && <InviteDoor />}
         <Link to="/people" className={DOOR}>
             <Mark icon={Users} />
             <Words>Find people</Words>
