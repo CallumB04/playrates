@@ -632,9 +632,16 @@
        saturated one, which is what the "gap" across every primary button was. */
     --shadow-solid: 0 8px 20px -8px var(--shadow-ambient);
 
-    --shadow-lip: var(--shadow-e1);
-    --shadow-plate: var(--shadow-e2);
-    --shadow-lifted: var(--shadow-e3);
+    /* e1 to e3 by what they're for. Written out, not pointed at: a pointer is
+       worked out once at the root, so a dark card on a light page had the
+       light theme's white rim along its top. */
+    --shadow-lip: 0 1px 0 var(--rim) inset, 0 1px 2px var(--shadow-key);
+    --shadow-plate:
+        0 1px 0 var(--rim) inset, 0 1px 2px -1px var(--shadow-key),
+        0 8px 20px -10px var(--shadow-ambient);
+    --shadow-lifted:
+        0 1px 0 var(--rim) inset, 0 2px 4px -2px var(--shadow-key),
+        0 16px 36px -14px var(--shadow-ambient);
     --shadow-sheet: 0 -16px 40px -12px var(--scrim);
     --inset-shadow-field: inset 0 1px 0 var(--rim);
     --inset-shadow-press: inset 0 2px 4px var(--shadow-key);
