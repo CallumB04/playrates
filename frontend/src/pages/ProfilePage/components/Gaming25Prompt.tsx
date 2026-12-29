@@ -23,14 +23,21 @@ const ARTS = [
 
 /** One's own Gaming 25, not begun: one game's art after another, as it'll
  *  be. */
-const Gaming25Prompt = ({ username }: { username: string }) => {
+const Gaming25Prompt = ({
+    username,
+    main = true,
+}: {
+    username: string;
+    /** False beside another call to action: a page has one main one. */
+    main?: boolean;
+}) => {
     const at = useCycle(ARTS.length, 6000);
     return (
         <Link
             to={gaming25Path(username)}
             aria-label="Make your Gaming 25"
             className={cardClass(
-                "dark group relative isolate flex min-h-28 items-center justify-between gap-4 overflow-hidden px-5 py-4 text-content lift hover:-translate-y-px focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand",
+                "dark group relative isolate flex min-h-28 flex-col justify-between gap-4 overflow-hidden px-5 py-4 text-content lift hover:-translate-y-px focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand sm:flex-row sm:items-center",
                 { padding: "none" }
             )}
         >
@@ -43,8 +50,8 @@ const Gaming25Prompt = ({ username }: { username: string }) => {
             </span>
             <span
                 className={buttonClass(
-                    "primary",
-                    "pointer-events-none shrink-0"
+                    main ? "primary" : "secondary",
+                    "pointer-events-none w-full shrink-0 sm:w-auto"
                 )}
             >
                 Make yours

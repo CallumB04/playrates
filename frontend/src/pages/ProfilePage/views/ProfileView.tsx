@@ -130,7 +130,11 @@ const ProfileView = ({
 
     const drawn: Record<Movable, ReactNode> = {
         gaming_25: promptGaming25 ? (
-            <Gaming25Prompt key="gaming_25" username={username} />
+            <Gaming25Prompt
+                key="gaming_25"
+                username={username}
+                main={games.length > 0}
+            />
         ) : (
             !!gaming25?.picks.length && (
                 <Gaming25Card
