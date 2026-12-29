@@ -181,7 +181,8 @@ const ProfileView = ({
     };
     // Three covers across the whole page would stand taller than the screen.
     const spans: Record<Movable, boolean> = {
-        gaming_25: true,
+        // Only one that's filled in has enough to show across the page.
+        gaming_25: !promptGaming25,
         pinned_lists: lists.length > 1,
         pinned_reviews: true,
         wishlist: wishlist?.data.length !== 3,

@@ -85,8 +85,12 @@ describe("planProfile", () => {
                 ).not.toContain("gaming_25");
     });
 
-    it("keeps the way to start a Gaming 25 out of it too", () => {
-        const start = { ...gaming25, heights: GAMING_25_PROMPT_HEIGHTS };
+    it("keeps the way to start a Gaming 25 in the wide one", () => {
+        const start = {
+            ...gaming25,
+            heights: GAMING_25_PROMPT_HEIGHTS,
+            spans: false,
+        };
         for (const lines of [1, 8]) {
             const plan = planProfile({
                 games: 1,
@@ -94,7 +98,7 @@ describe("planProfile", () => {
                 parts: [start],
                 twoColumns: true,
             });
-            expect(plan.side).toEqual([]);
+            expect(plan.main).toEqual(["gaming_25"]);
         }
     });
 

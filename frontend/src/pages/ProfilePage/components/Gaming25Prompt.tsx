@@ -30,18 +30,23 @@ const Gaming25Prompt = ({ username }: { username: string }) => {
             to={gaming25Path(username)}
             aria-label="Make your Gaming 25"
             className={cardClass(
-                "dark group relative isolate flex h-44 flex-col items-start justify-between overflow-hidden p-5 text-content lift hover:-translate-y-px focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand sm:p-6",
+                "dark group relative isolate flex min-h-28 items-center justify-between gap-4 overflow-hidden px-5 py-4 text-content lift hover:-translate-y-px focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand",
                 { padding: "none" }
             )}
         >
             <ArtBackdrop url={ARTS[at]} fade="poster" slow />
-            <span>
+            <span className="min-w-0">
                 <span className="block font-display text-title">Gaming 25</span>
-                <span className="mt-1 block text-body-sm font-medium">
-                    Your best game in 25 categories
+                <span className="mt-1.5 block text-body-sm font-medium text-balance">
+                    Pick a game for each of 25 categories
                 </span>
             </span>
-            <span className={buttonClass("primary", "pointer-events-none")}>
+            <span
+                className={buttonClass(
+                    "primary",
+                    "pointer-events-none shrink-0"
+                )}
+            >
                 Make yours
                 <ChevronRight size={17} aria-hidden className="-mr-1" />
             </span>

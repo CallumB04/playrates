@@ -61,7 +61,7 @@ export const promptHeights = (pins: number): Heights => ({
 /** Never in the narrow column, where its covers would be stamps. */
 export const GAMING_25_HEIGHTS: Heights = { main: 297, side: Infinity };
 /** Its owner's way to start one, in the same place. */
-export const GAMING_25_PROMPT_HEIGHTS: Heights = { main: 176, side: Infinity };
+export const GAMING_25_PROMPT_HEIGHTS: Heights = { main: 112, side: Infinity };
 /** Level with the covers beside it, so a heading down, and the gap under
  *  it. */
 export const WRAPPED_HEIGHT = HEADING + 148 + GAP;
