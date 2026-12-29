@@ -162,8 +162,7 @@ export const useSaveLogs = ({
                 ? await followUpTo(gameId, pending)
                 : null;
         if (game && followUp?.offer) {
-            const { offer: kind, friend } = followUp;
-            holdFollowUp({ kind, game, friend });
+            holdFollowUp({ kind: followUp.offer, game });
         }
         const moment =
             user &&

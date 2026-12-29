@@ -34,7 +34,7 @@ const ToastStack = () => {
                 "pointer-events-none fixed inset-x-4 z-[55] flex flex-col",
                 // Above the tab bar and the home indicator, until lg.
                 "bottom-[calc(--spacing(4)+var(--spacing-tabbar)+env(safe-area-inset-bottom))]",
-                "sm:inset-x-auto sm:right-8 sm:bottom-[calc(--spacing(8)+var(--spacing-tabbar)+env(safe-area-inset-bottom))] sm:w-96",
+                "sm:inset-x-auto sm:right-8 sm:bottom-[calc(--spacing(8)+var(--spacing-tabbar)+env(safe-area-inset-bottom))] sm:w-[27rem]",
                 "lg:bottom-8",
                 overSheet &&
                     "max-sm:top-[calc(--spacing(4)+env(safe-area-inset-top))] max-sm:bottom-auto",

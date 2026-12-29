@@ -109,9 +109,10 @@ const Toast = ({ toast, onDismiss, onRemove }: ToastProps) => {
                         className={cn("shrink-0", icon)}
                     />
                     {/* The action sits on the line it answers, as a word
-                        rather than a button of its own under it. */}
-                    <div className="flex min-w-0 flex-1 flex-wrap items-center justify-between gap-x-3 gap-y-1">
-                        <p className="min-w-0 flex-1 text-body-sm text-content">
+                        rather than a button of its own, and goes under it
+                        before it squeezes it. */}
+                    <div className="flex min-w-0 flex-1 flex-wrap items-center justify-between gap-x-5 gap-y-1">
+                        <p className="min-w-0 flex-[1_1_11rem] text-body-sm text-content">
                             {text}
                         </p>
                         {action && (
@@ -122,7 +123,7 @@ const Toast = ({ toast, onDismiss, onRemove }: ToastProps) => {
                                     onDismiss(id);
                                 }}
                                 className={cn(
-                                    "relative -my-1 shrink-0 cursor-pointer rounded-xs px-2 py-1 text-body-sm font-semibold text-brand-text transition-colors",
+                                    "relative -mx-2 -my-1 shrink-0 cursor-pointer rounded-xs px-2 py-1 text-body-sm font-semibold text-brand-text transition-colors",
                                     "hover:bg-brand-subtle",
                                     // 44px of touch around a 28px label.
                                     "before:absolute before:-inset-x-1 before:-inset-y-2 before:content-['']",
