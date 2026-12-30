@@ -19,8 +19,6 @@ interface LogHeaderProps {
     dispatch: (action: LogAction) => void;
     /** False until what's logged is known, with nothing to rate yet. */
     ready: boolean;
-    /** What their other logs of it scored: "8.5 on PS5". */
-    otherRatings: string[];
     onAdvanced: () => void;
 }
 
@@ -33,7 +31,6 @@ const LogHeader = ({
     draft,
     dispatch,
     ready,
-    otherRatings,
     onAdvanced,
 }: LogHeaderProps) => {
     const [hover, setHover] = useState<number | null>(null);
@@ -121,11 +118,6 @@ const LogHeader = ({
                                         : "Add advanced ratings"}
                                     <ChevronRight size={14} aria-hidden />
                                 </button>
-                            )}
-                            {rates && otherRatings.length > 0 && (
-                                <p className="order-last w-full text-body-sm text-white/70 sm:order-none sm:w-auto">
-                                    You gave it {otherRatings.join(", ")}
-                                </p>
                             )}
                             {(rates ? draft.rating : draft.hype) !== null && (
                                 <button

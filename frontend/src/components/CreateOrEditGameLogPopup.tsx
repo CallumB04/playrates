@@ -39,7 +39,6 @@ import {
     Trash2,
 } from "lucide-react";
 import { cn } from "../lib/cn";
-import { formatRating } from "../lib/format";
 
 interface CreateOrEditGameLogPopupProps {
     gameId: number;
@@ -170,14 +169,6 @@ const CreateOrEditGameLogPopup = ({
         if (!removeTab(key)) onClose();
     };
 
-    // What the rest of your logs of it scored, to rate this one against.
-    const otherRatings = tabs
-        .filter((t) => t.key !== active && t.draft.rating !== null)
-        .map((t) => {
-            const name = nameOf(t);
-            return `${formatRating(t.draft.rating)}${name ? ` on ${name}` : ""}`;
-        });
-
     const fields = fieldsFor(draft.status);
     const { save, busy } = useSaveLogs({
         gameId,
@@ -248,7 +239,6 @@ const CreateOrEditGameLogPopup = ({
                     draft={draft}
                     dispatch={dispatch}
                     ready={hydrated}
-                    otherRatings={otherRatings}
                     onAdvanced={() => setCategoriesOpen(true)}
                 />
             }
