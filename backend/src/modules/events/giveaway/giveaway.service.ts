@@ -37,6 +37,7 @@ const DAY_MS = 86_400_000;
 export interface GiveawayNewsSender {
   broadcastNews(content: GiveawayNews): Promise<unknown>;
   newsRecipientCount(): Promise<number>;
+  previewNews(content: GiveawayNews): { subject: string; html: string };
 }
 
 interface Deps {
@@ -207,15 +208,21 @@ export const createGiveawayService = ({
 
   /** Everyone with a ticket who hasn't been told yet: all of them as it
    *  starts, then whoever has joined since. */
-  const tellTicketHolders = async (event: EventRow, row: GiveawayRow) => {
+  const untold = async (eventId: number): Promise<string[]> => {
     const [entries, told] = await Promise.all([
-      repo.entries(event.id),
-      notifications.holdersOf(startKey(event.id)),
+      repo.entries(eventId),
+      notifications.holdersOf(startKey(eventId)),
     ]);
     const known = new Set(told);
-    const drafts = entries
+    return entries
       .filter((e) => !e.excluded && !known.has(e.user_id))
-      .map((e) => ticketDraft(event, row, e.user_id));
+      .map((e) => e.user_id);
+  };
+
+  const tellTicketHolders = async (event: EventRow, row: GiveawayRow) => {
+    const drafts = (await untold(event.id)).map((id) =>
+      ticketDraft(event, row, id),
+    );
     return drafts.length > 0
       ? (await notifications.raiseOnce(drafts)).length
       : 0;
@@ -364,14 +371,15 @@ export const createGiveawayService = ({
   };
 
   const adminView = async (eventId: number): Promise<AdminGiveaway> => {
-    await rowOf(eventId);
-    const [totals, excluded, winners, announced, newsSubscribers] =
+    const [event, row] = await Promise.all([eventOf(eventId), rowOf(eventId)]);
+    const [totals, excluded, winners, announced, newsSubscribers, toNotify] =
       await Promise.all([
         repo.totals(eventId),
         repo.excluded(eventId),
         repo.winners([eventId]),
         announcedAt(eventId),
         news?.newsRecipientCount() ?? 0,
+        untold(eventId).then((ids) => ids.length),
       ]);
     const names = new Map(
       (
@@ -405,6 +413,12 @@ export const createGiveawayService = ({
       })),
       announcedAt: announced,
       newsSubscribers,
+      toNotify,
+      email:
+        announced || !event.ends_at
+          ? null
+          : (news?.previewNews({ ...newsAbout(event, row), stage: "start" }) ??
+            null),
     };
   };
 

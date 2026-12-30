@@ -293,6 +293,26 @@ describe("telling everyone", () => {
     );
   });
 
+  it("shows the admin who'll be told and the email itself before it goes", async () => {
+    const { app, as, email, state } = setup();
+    const view = async () =>
+      (await request(app).get(ADMIN_PATH).set(as(ADMIN))).body;
+
+    const before = await view();
+    // Everyone but the admin, who can't win.
+    expect(before.toNotify).toBe(9);
+    expect(before.email.subject).toBe(
+      "You have a ticket to our 100 users giveaway",
+    );
+    expect(before.email.html).toContain("£20 Steam gift card");
+    expect(email.broadcasts).toHaveLength(0);
+    expect(state.notifications).toHaveLength(0);
+
+    await request(app).post(`${ADMIN_PATH}/announce`).set(as(ADMIN));
+    expect(email.broadcasts[0]!.subject).toBe(before.email.subject);
+    expect(await view()).toMatchObject({ toNotify: 0, email: null });
+  });
+
   it("can be tried again when the email fails, without the bell saying it early", async () => {
     const { app, as, kinds, email } = setup();
     email.failSends = true;

@@ -29,6 +29,7 @@ import {
 } from "../../../hooks/queries/useGiveaway";
 import { formatCount, formatWeekdayTime, plural } from "../../../lib/format";
 import { ticketsOf } from "../../../lib/giveaway";
+import GiveawaySends from "./GiveawaySends";
 
 const PRIZE: Record<GiveawayPrize, string> = {
     draw: "Random draw",
@@ -169,20 +170,28 @@ const GiveawayPanel = ({
                         </div>
                     ))}
                 </dl>
-                {data.announcedAt ? (
+                {data.announcedAt && (
                     <p className="text-body-sm text-content-secondary">
                         Announced {formatWeekdayTime(data.announcedAt)}
                     </p>
-                ) : event.timing === "past" ? null : (
+                )}
+            </section>
+
+            {!data.announcedAt && event.timing !== "past" && (
+                <GiveawaySends event={event} giveaway={giveaway} data={data}>
                     <Button
                         disabled={!live}
                         onClick={() => setAsking("announce")}
                         className="w-full sm:w-auto sm:self-start"
                     >
-                        {live ? "Tell everyone" : "Tell everyone once it’s on"}
+                        {event.publishedAt === null
+                            ? "Publish it first"
+                            : live
+                              ? "Tell everyone"
+                              : "Tell everyone once it’s on"}
                     </Button>
-                )}
-            </section>
+                </GiveawaySends>
+            )}
 
             {data.winners.length > 0 && (
                 <section className={cardClass("flex flex-col gap-1")}>
@@ -284,8 +293,9 @@ const GiveawayPanel = ({
             {asking === "announce" && (
                 <ConfirmPopup
                     title="Tell everyone?"
-                    body={`Every member gets a notification, and the ${formatCount(data.newsSubscribers)} who have news emails on get the email. It can’t be taken back.`}
+                    body={`${formatCount(data.toNotify)} ${plural(data.toNotify, "member")} ${data.toNotify === 1 ? "gets" : "get"} the notification and ${formatCount(data.newsSubscribers)} ${data.newsSubscribers === 1 ? "gets" : "get"} the email, straight away. It can’t be taken back.`}
                     confirmLabel="Tell everyone"
+                    tone="neutral"
                     isPending={announce.isPending}
                     onClose={() => setAsking(null)}
                     onConfirm={() =>

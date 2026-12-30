@@ -647,6 +647,17 @@ export const createEmailService = ({
       return { emailed: true, broadcastId: null };
     },
 
+    /** The email as it would look, sent to no one. */
+    previewNews(content: NewsContent): { subject: string; html: string } {
+      const { subject, html } = renderNews(content, {
+        site: settings.site,
+        assets: settings.assets,
+        unsubscribe: settingsUrl,
+        settings: settingsUrl,
+      });
+      return { subject, html };
+    },
+
     /** The same news email, to one address only: the admin's proof. Its
      *  way out goes to Settings, as there's no broadcast behind it. */
     async sendNewsTest(

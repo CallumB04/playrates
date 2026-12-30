@@ -27,6 +27,11 @@ const data = (extra: Partial<AdminGiveaway> = {}): AdminGiveaway => ({
     winners: [],
     announcedAt: null,
     newsSubscribers: 45,
+    toNotify: 104,
+    email: {
+        subject: "You have a ticket to our 100 users giveaway",
+        html: "<p>Hello</p>",
+    },
     ...extra,
 });
 const winner = (redrawFrom: string) => ({
@@ -48,6 +53,10 @@ const show = (view: AdminGiveaway, drawnAt: string | null = null) => {
             event={
                 {
                     id: 5,
+                    name: "100 users giveaway",
+                    slug: "100-users-giveaway",
+                    startsAt: iso(-1),
+                    endsAt: iso(drawnAt ? -3 : 10),
                     publishedAt: iso(-1),
                     timing: drawnAt ? "past" : "live",
                 } as EventDetail
@@ -80,7 +89,9 @@ describe("GiveawayPanel", () => {
         );
         expect(api.announceGiveaway).not.toHaveBeenCalled();
         const popup = screen.getByRole("dialog");
-        expect(popup).toHaveTextContent("the 45 who have news emails on");
+        expect(popup).toHaveTextContent(
+            "104 members get the notification and 45 get the email"
+        );
         fireEvent.click(
             screen.getAllByRole("button", { name: "Tell everyone" }).at(-1)!
         );
@@ -88,6 +99,33 @@ describe("GiveawayPanel", () => {
             expect(api.announceGiveaway).toHaveBeenCalledWith(5)
         );
         expect(await screen.findByText(/^Announced/)).toBeInTheDocument();
+    });
+
+    it("shows what goes out, who gets it and what follows by itself", async () => {
+        show(data());
+
+        expect(
+            await screen.findByText("104 members, everyone in the draw")
+        ).toBeInTheDocument();
+        expect(
+            screen.getByText("You have a free ticket in our 100 users giveaway")
+        ).toBeInTheDocument();
+        expect(
+            screen.getByText("45 members with news emails on")
+        ).toBeInTheDocument();
+        const email = screen.getByTitle("The email");
+        expect(email).toHaveAttribute("srcdoc", "<p>Hello</p>");
+        expect(email).toHaveAttribute("sandbox", "");
+        // Ten days left: the two-week reminder has gone by.
+        expect(screen.queryByText(/^Two weeks left/)).not.toBeInTheDocument();
+        expect(screen.getAllByText(/Notification and email$/)).toHaveLength(2);
+        expect(screen.getByText(/^The winners are picked/)).toBeInTheDocument();
+    });
+
+    it("has nothing left to send once everyone's been told", async () => {
+        show(data({ announcedAt: iso(0), email: null }));
+        expect(await screen.findByText(/^Announced/)).toBeInTheDocument();
+        expect(screen.queryByText("What goes out")).not.toBeInTheDocument();
     });
 
     it("leaves an account out by username, and lets one back in", async () => {

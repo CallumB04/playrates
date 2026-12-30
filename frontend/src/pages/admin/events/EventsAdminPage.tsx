@@ -134,6 +134,12 @@ const Editor = ({ id }: { id: number }) => {
                             {event.showcase &&
                                 ` · ${event.showcase.revealCount} reveals`}
                         </p>
+                        {event.giveaway && !event.publishedAt && (
+                            <p className="mt-1 text-body-sm text-content-secondary">
+                                Publishing puts it on the site. No one is told
+                                until you press Tell everyone.
+                            </p>
+                        )}
                     </div>
                     <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
                         <Toggle

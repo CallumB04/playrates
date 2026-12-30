@@ -198,4 +198,8 @@ export interface AdminGiveaway {
   announcedAt: string | null;
   /** How many the news email would reach. */
   newsSubscribers: number;
+  /** How many would get the notification: everyone in the draw not yet told. */
+  toNotify: number;
+  /** The first email as it would go. Null once it has, or with no email. */
+  email: { subject: string; html: string } | null;
 }

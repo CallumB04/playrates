@@ -35,7 +35,7 @@ const whoJoined = (names: string[], count: number): string => {
         : namesOf(shown);
 };
 
-const body = (n: GiveawayNotification): string => {
+export const giveawayBody = (n: GiveawayNotification): string => {
     switch (n.kind) {
         case "giveaway_started":
             return `You could win a ${pounds(n.drawPrize)} Steam gift card. Every friend you invite is another ticket.`;
@@ -66,7 +66,7 @@ export const GiveawayContent = ({
                     {summaryOf([notification])}
                 </span>
             </RowTitle>
-            <p className={BODY}>{body(notification)}</p>
+            <p className={BODY}>{giveawayBody(notification)}</p>
         </Link>
     );
 };
