@@ -643,23 +643,22 @@ export const welcomeEmail = (
 ): RenderedEmail => {
   const steps = [
     {
-      title: "Log the games you’ve played",
-      text: "Add what you’ve played and what you want to play.",
+      title: "Explore the library",
+      text: "Find games you’ve played, and ones you want to play.",
       path: "/library",
-    },
-    {
-      title: "Add your friends",
-      text: "Find people you know and see what they’re playing.",
-      path: "/community",
     },
     {
       title: "Make your Gaming 25",
       text: "Pick a game for each of 25 categories.",
       path: `/user/${encodeURIComponent(data.username)}/gaming-25`,
     },
+    {
+      title: "Visit the community",
+      text: "See what people are talking about.",
+      path: "/community",
+    },
   ];
   const name = data.firstName?.trim() || data.username;
-  const href = url(links, "/library");
   return build({
     scope: "all",
     links,
@@ -669,7 +668,7 @@ export const welcomeEmail = (
     body: [
       emailParagraph("Your account is ready. Three things to try first:"),
       ...steps.map((s, i) => step(i + 1, url(links, s.path), s.title, s.text)),
-      emailButton(href, "Log your first games"),
+      emailButton(url(links, "/"), "Open PlayRates"),
     ].join("\n"),
     lines: [
       "Your account is ready. Three things to try first:",

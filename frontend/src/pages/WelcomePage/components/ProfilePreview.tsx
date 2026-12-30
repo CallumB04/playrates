@@ -80,7 +80,7 @@ const ProfilePreview = ({
     avatar?: string | null;
 }) => {
     const { user } = useJourney();
-    const { title, games } = useProfileShelf();
+    const games = useProfileShelf();
     return (
         <div
             aria-hidden
@@ -116,12 +116,7 @@ const ProfilePreview = ({
                             </ul>
                         </>
                     ) : (
-                        <>
-                            <p className="mt-7 mb-3 text-name font-semibold">
-                                {title}
-                            </p>
-                            <ShelfRow games={games} />
-                        </>
+                        <ShelfRow games={games} className="mt-7" />
                     )}
                 </div>
             </div>

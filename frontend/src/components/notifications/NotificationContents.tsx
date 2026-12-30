@@ -51,12 +51,10 @@ import {
     type FirstStep,
     type Metal,
 } from "@playrates/shared";
-import {
-    BRAND_NAME,
-    BRAND_PITCH,
-    DISCORD_INVITE_URL,
-} from "../../constants/brand";
+import { BRAND_NAME, DISCORD_INVITE_URL } from "../../constants/brand";
 import ProfilePicture from "../ProfilePicture";
+import DiscordMark from "../DiscordMark";
+import { buttonClass } from "../ui/buttonClass";
 import RowTitle from "./RowTitle";
 import { BODY, useOpen } from "./contentParts";
 import { useAuth } from "../../contexts/AuthContext";
@@ -152,44 +150,49 @@ export const RowLink = ({
         </Link>
     );
 
-/** The homepage's own pitch, so the first thing a new account reads here says
- *  what the front page said. */
+/** What the site is for, and the two places people are. */
 export const WelcomeContent = ({
     onNavigate,
-}: ContentProps<WelcomeNotification>) => (
-    <>
-        <RowTitle>Welcome to {BRAND_NAME}</RowTitle>
-        <p className={BODY}>
-            {BRAND_PITCH.map((part) =>
-                part.to ? (
-                    <Link
-                        key={part.text}
-                        to={part.to}
-                        onClick={onNavigate}
-                        className="text-brand-text underline-offset-2 hover:underline"
-                    >
-                        {part.text}
-                    </Link>
-                ) : (
-                    part.text
-                )
-            )}
-        </p>
-        <p className={BODY}>
-            Join the{" "}
-            <a
-                href={DISCORD_INVITE_URL}
-                target="_blank"
-                rel="noreferrer noopener"
-                onClick={onNavigate}
-                className="text-brand-text underline-offset-2 hover:underline"
-            >
-                PlayRates Discord
-            </a>
-            .
-        </p>
-    </>
-);
+}: ContentProps<WelcomeNotification>) => {
+    const button = buttonClass(
+        "secondary",
+        "min-h-10 flex-auto gap-1.5 px-2 whitespace-nowrap",
+        "sm"
+    );
+    return (
+        <>
+            <RowTitle>Welcome to {BRAND_NAME}</RowTitle>
+            <p className={BODY}>
+                Log and rate your{" "}
+                <Link
+                    to="/library"
+                    onClick={onNavigate}
+                    className="text-brand-text underline-offset-2 hover:underline"
+                >
+                    games
+                </Link>
+                , sort out your backlog, and see what your friends are playing.
+            </p>
+            <div className="mt-3 flex flex-wrap gap-2">
+                <a
+                    href={DISCORD_INVITE_URL}
+                    target="_blank"
+                    rel="noreferrer noopener"
+                    onClick={onNavigate}
+                    className={button}
+                >
+                    <DiscordMark className="size-4" />
+                    Join our Discord
+                </a>
+                <Link to="/community" onClick={onNavigate} className={button}>
+                    {/* Without it, both fit on one line of a phone. */}
+                    <Users size={15} aria-hidden className="max-sm:hidden" />
+                    View the community
+                </Link>
+            </div>
+        </>
+    );
+};
 
 /** What became of a request, once it's answered. One still waiting is a card
  *  of its own: see FriendRequestCard. */

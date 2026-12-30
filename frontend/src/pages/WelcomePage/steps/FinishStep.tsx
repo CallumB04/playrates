@@ -111,7 +111,7 @@ const useWayOn = () => {
 
 const FinishStep = () => {
     const { user, aim, preview, leave } = useJourney();
-    const { games } = useProfileShelf();
+    const games = useProfileShelf();
     const earned = useEarned();
     const on = useWayOn();
     useFinish();

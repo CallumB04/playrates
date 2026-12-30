@@ -94,8 +94,8 @@ export type SetProfileBackgroundInput = z.infer<
 >;
 
 /** `.strict()` rejects unknown keys, so only these fields are editable. */
-/** The cards down the main column of a profile, in the order a member
- *  can rearrange. */
+/** The cards down a profile, in an order members could once choose. The
+ *  site places them itself now; this stays for tabs still open on that. */
 export const PROFILE_SECTIONS = [
   "pinned_reviews",
   "pinned_lists",

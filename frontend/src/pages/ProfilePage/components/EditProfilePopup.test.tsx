@@ -177,7 +177,7 @@ describe("EditProfilePopup", () => {
         ).toBeDisabled();
     });
 
-    it("wears what's owned and reorders the profile, with the one Save", async () => {
+    it("wears what's owned, with the one Save", async () => {
         const base = buildProgress();
         let style: Record<string, unknown> | null = null;
         server.use(
@@ -199,21 +199,10 @@ describe("EditProfilePopup", () => {
         await user.click(
             await screen.findByRole("button", { name: "Arcade font" })
         );
-        await user.click(
-            screen.getByRole("button", { name: "Move Pinned lists up" })
-        );
         await user.click(screen.getByRole("button", { name: "Save changes" }));
 
         await waitFor(() => expect(closePopup).toHaveBeenCalled());
         expect(style).toEqual({ nameFont: "silkscreen" });
-        expect(sent).toMatchObject({
-            sectionOrder: [
-                "favourites",
-                "pinned_lists",
-                "pinned_reviews",
-                "wishlist",
-            ],
-        });
     });
 
     it("asks before dropping what's been typed", async () => {

@@ -77,6 +77,14 @@ describe("NotificationItem", () => {
         expect(screen.getByText("Welcome to PlayRates")).toBeInTheDocument();
     });
 
+    it("welcomes with the way to the library, the Discord and the community", () => {
+        renderItem(welcome());
+        const to = (name: string) => screen.getByRole("link", { name });
+        expect(to("games")).toHaveAttribute("href", "/library");
+        expect(to("View the community")).toHaveAttribute("href", "/community");
+        expect(to("Join our Discord")).toHaveAttribute("target", "_blank");
+    });
+
     it("wears its kind's solid colour on its mark", () => {
         const { container } = renderItem(
             welcome({

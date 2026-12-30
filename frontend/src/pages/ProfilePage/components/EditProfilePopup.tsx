@@ -6,7 +6,6 @@ import {
     type AboutField,
     type Profile,
     type ProfileAccent,
-    type ProfileSection,
     type StyleInput,
 } from "@playrates/shared";
 import {
@@ -173,8 +172,6 @@ const EditProfilePopup: React.FC<EditProfilePopupProps> = ({
             : {}
     ) as Partial<LookChoice>;
     const lookDirty = Object.keys(lookChanges).length > 0;
-    const [order, setOrder] = useState<ProfileSection[]>(user.sectionOrder);
-    const orderDirty = order.join() !== user.sectionOrder.join();
 
     const [bio, setBio] = useState(user.bio);
     const [username, setUsername] = useState(user.username);
@@ -237,7 +234,6 @@ const EditProfilePopup: React.FC<EditProfilePopupProps> = ({
         bio !== user.bio ||
         username !== user.username ||
         accent !== user.accent ||
-        orderDirty ||
         birthDateDirty ||
         Object.keys(changedAbout).length > 0;
     const dirty = fieldsDirty || lookDirty || avatar.kind !== "unchanged";
@@ -260,11 +256,8 @@ const EditProfilePopup: React.FC<EditProfilePopupProps> = ({
                     username,
                     bio,
                     accent,
-                    ...(orderDirty ? { sectionOrder: order } : {}),
                     ...changedAbout,
-                    ...(birthDateDirty
-                        ? { birthDate: birthDate || null }
-                        : {}),
+                    ...(birthDateDirty ? { birthDate: birthDate || null } : {}),
                 });
             }
             if (lookDirty) {
@@ -325,7 +318,9 @@ const EditProfilePopup: React.FC<EditProfilePopupProps> = ({
                     <Button
                         className="w-full sm:w-auto"
                         onClick={() => void save()}
-                        disabled={!dirty || !sameLetters || aboutInvalid || saving}
+                        disabled={
+                            !dirty || !sameLetters || aboutInvalid || saving
+                        }
                     >
                         {saving ? "Saving…" : "Save changes"}
                     </Button>
@@ -492,8 +487,6 @@ const EditProfilePopup: React.FC<EditProfilePopupProps> = ({
                             choice={shownLook}
                             onChange={setLook}
                             owned={progress.look}
-                            order={order}
-                            onOrder={setOrder}
                         />
                     ) : null}
                 </Panel>

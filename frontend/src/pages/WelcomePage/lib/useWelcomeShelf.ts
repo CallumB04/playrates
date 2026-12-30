@@ -152,7 +152,14 @@ export const useWelcomeShelf = (list: OnboardingList) => {
         },
 
         play: async (logId: number) => {
-            if (preview) return;
+            if (preview) {
+                // It stays put, first, which is where the real one shows.
+                setPretend(list, (was) => [
+                    ...was.filter((g) => g.logId === logId),
+                    ...was.filter((g) => g.logId !== logId),
+                ]);
+                return;
+            }
             await patch.mutateAsync({ logId, input: { status: "playing" } });
             noteSpun(logId);
         },

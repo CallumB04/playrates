@@ -28,7 +28,7 @@ const OFFERED = 6;
 const LookStep = () => {
     const { user, preview, next } = useJourney();
     const { data: offered, isPending } = useBackgrounds();
-    const { games } = useProfileShelf();
+    const games = useProfileShelf();
     const notify = useNotify();
     const picture = useUpdateAvatar();
     const field = useRef<HTMLInputElement>(null);

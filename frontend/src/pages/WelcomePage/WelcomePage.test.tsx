@@ -633,4 +633,23 @@ describe("an admin's walk through", () => {
         expect(logs.every((log) => log.status === "backlog")).toBe(true);
         expect(sessionStorage.getItem("pr_welcome_spun")).toBeNull();
     });
+
+    it("shows the game picked to play first, among the rest of the backlog", async () => {
+        saved = { aim: "backlog", step: "look", genres: [] };
+        logs = [
+            { id: 10, gameId: 1, status: "backlog" },
+            { id: 30, gameId: 3, status: "backlog" },
+            { id: 20, gameId: 2, status: "playing" },
+        ];
+        const { container } = land();
+        const titles = () =>
+            [
+                ...container.querySelectorAll(
+                    "ul.grid-cols-4:not(:has(button)) img"
+                ),
+            ].map((img) => img.getAttribute("alt"));
+        await waitFor(() =>
+            expect(titles().slice(0, 3)).toEqual(["Celeste", "Hades", "Portal"])
+        );
+    });
 });

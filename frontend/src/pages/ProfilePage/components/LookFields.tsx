@@ -1,6 +1,5 @@
 import type { ReactNode } from "react";
 import { Link } from "react-router-dom";
-import { ArrowDown, ArrowUp } from "lucide-react";
 import {
     CARD_THEMES,
     FRAMES,
@@ -12,13 +11,11 @@ import {
     type NameColourKey,
     type NameFontKey,
     type ProfileAccent,
-    type ProfileSection,
 } from "@playrates/shared";
 import ProfilePicture from "../../../components/ProfilePicture";
 import AvatarFrame from "../../../components/progress/AvatarFrame";
 import NameText from "../../../components/progress/NameText";
 import { cn } from "../../../lib/cn";
-import { SECTION_LABELS } from "./sectionLabels";
 
 export interface LookChoice {
     /** A frame's key, "none", or null for the best the level has earned. */
@@ -42,8 +39,6 @@ interface LookFieldsProps {
         fonts: string[];
         colours: string[];
     };
-    order: ProfileSection[];
-    onOrder: (order: ProfileSection[]) => void;
 }
 
 const Group = ({ label, children }: { label: string; children: ReactNode }) => (
@@ -90,8 +85,8 @@ const Choice = ({
 );
 
 /**
- * How you look, from what you already own, and the order of the cards down
- * your profile. Buying more is the shop's: a link says where.
+ * How you look, from what you already own. Buying more is the shop's: a
+ * link says where.
  */
 const LookFields = ({
     username,
@@ -101,22 +96,12 @@ const LookFields = ({
     choice,
     onChange,
     owned,
-    order,
-    onOrder,
 }: LookFieldsProps) => {
     const set = (patch: Partial<LookChoice>) =>
         onChange({ ...choice, ...patch });
     // What the stored choice comes to: none, a frame, or the level's best.
     const worn =
         choice.frame === NO_FRAME ? null : (choice.frame ?? levelFrame(level));
-    // Favourites open every profile, so they've no place to choose.
-    const movable = order.filter((section) => section !== "favourites");
-    const move = (from: number, by: number) => {
-        const next = [...movable];
-        const [section] = next.splice(from, 1);
-        next.splice(from + by, 0, section!);
-        onOrder(["favourites", ...next]);
-    };
     const avatar = (
         <ProfilePicture
             variant="tab"
@@ -242,42 +227,6 @@ const LookFields = ({
                 </Link>
                 .
             </p>
-
-            <Group label="Order of your profile">
-                <ol className="flex flex-col divide-y divide-subtle rounded-md border border-subtle">
-                    {movable.map((section, i) => (
-                        <li
-                            key={section}
-                            className="flex min-h-11 items-center gap-2 px-3 py-1"
-                        >
-                            <span className="w-4 font-mono text-label-sm text-content-muted">
-                                {i + 1}
-                            </span>
-                            <span className="flex-1 text-body-sm text-content">
-                                {SECTION_LABELS[section]}
-                            </span>
-                            <button
-                                type="button"
-                                disabled={i === 0}
-                                onClick={() => move(i, -1)}
-                                aria-label={`Move ${SECTION_LABELS[section]} up`}
-                                className="grid size-9 cursor-pointer place-items-center rounded-sm text-content-secondary hover:bg-surface-hover hover:text-content disabled:cursor-not-allowed disabled:opacity-30"
-                            >
-                                <ArrowUp size={16} aria-hidden />
-                            </button>
-                            <button
-                                type="button"
-                                disabled={i === movable.length - 1}
-                                onClick={() => move(i, 1)}
-                                aria-label={`Move ${SECTION_LABELS[section]} down`}
-                                className="grid size-9 cursor-pointer place-items-center rounded-sm text-content-secondary hover:bg-surface-hover hover:text-content disabled:cursor-not-allowed disabled:opacity-30"
-                            >
-                                <ArrowDown size={16} aria-hidden />
-                            </button>
-                        </li>
-                    ))}
-                </ol>
-            </Group>
         </div>
     );
 };

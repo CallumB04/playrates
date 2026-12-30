@@ -200,10 +200,9 @@ const ProfileView = ({
     };
     const movable: Part[] = [
         "gaming_25" as const,
-        // In the order its owner chose, in Edit profile.
-        ...profile.sectionOrder.flatMap((key) =>
-            key === "favourites" ? [] : key
-        ),
+        "pinned_reviews" as const,
+        "pinned_lists" as const,
+        "wishlist" as const,
         "pin_prompts" as const,
     ].flatMap((key) =>
         drawn[key] ? { key, heights: heights[key], spans: spans[key] } : []
