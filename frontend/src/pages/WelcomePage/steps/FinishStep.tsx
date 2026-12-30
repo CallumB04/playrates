@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
-import { ArrowRight } from "lucide-react";
+import { ArrowRight, ChevronRight } from "lucide-react";
 import { useQueryClient } from "@tanstack/react-query";
 import { igdbSized, levelFor } from "@playrates/shared";
 import GameCover from "../../../components/game/GameCover";
@@ -275,14 +275,17 @@ const FinishStep = () => {
                                     <span className="flex-1 text-body leading-snug font-semibold lg:text-name lg:whitespace-nowrap">
                                         {title}
                                     </span>
-                                    <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-white text-(--ink-950) lg:mb-0.5 lg:size-auto lg:bg-transparent lg:text-white">
-                                        <ArrowRight
-                                            size={17}
-                                            strokeWidth={2.5}
-                                            aria-hidden
-                                            className="transition-transform duration-500 ease-[var(--ease-glide)] group-hover:translate-x-0.5"
-                                        />
-                                    </span>
+                                    <ChevronRight
+                                        size={20}
+                                        aria-hidden
+                                        className="shrink-0 lg:hidden"
+                                    />
+                                    <ArrowRight
+                                        size={17}
+                                        strokeWidth={2.5}
+                                        aria-hidden
+                                        className="mb-0.5 shrink-0 transition-transform duration-500 ease-[var(--ease-glide)] group-hover:translate-x-0.5 max-lg:hidden"
+                                    />
                                 </span>
                             </Link>
                         </li>
