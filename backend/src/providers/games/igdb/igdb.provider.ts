@@ -95,14 +95,21 @@ export const GAME_FIELDS = [
   "alternative_names.comment",
 ].join(",");
 
+/** "Nintendo Switch Edition" and "Nintendo Switch 2 Edition": the same game
+ *  on another console, which IGDB lists as a game of its own. */
+const SWITCH_EDITION = /\bSwitch(?: 2)? Edition\b/i;
+const NAMED_SWITCH_EDITION =
+  '(name ~ *"Switch Edition"* | name ~ *"Switch 2 Edition"*)';
+const NOT_SWITCH_EDITION =
+  '(parent_game = null | (name !~ *"Switch Edition"* & name !~ *"Switch 2 Edition"*))';
+
 /**
  * What counts as a game here: full games, standalone expansions, remakes,
  * remasters and expanded editions, not DLC, bundles, mods or episodes. One
  * entry per game rather than one per edition, and only with a cover, since
  * a tile without one is a grey box.
  */
-export const CATALOGUE_FILTER =
-  "game_type = (0,4,8,9,10) & version_parent = null & cover != null";
+export const CATALOGUE_FILTER = `game_type = (0,4,8,9,10) & version_parent = null & cover != null & ${NOT_SWITCH_EDITION}`;
 
 /** IGDB's own page visits, as its popularity data counts them. */
 const VISITS = 1;
@@ -306,9 +313,10 @@ export const createIgdbProvider = (
     );
 
   /**
-   * Maps a batch, with each game's edition covers. Editions are games of
-   * their own on IGDB (version_parent), so it is one more request for the
-   * whole batch rather than one per game.
+   * Maps a batch, with each game's edition covers and the consoles its
+   * Switch editions add. Editions are games of their own on IGDB
+   * (version_parent, or parent_game for an expanded game or a port), so it
+   * is one more request for the whole batch rather than one per game.
    */
   const withEditions = async (
     found: IgdbGame[],
@@ -316,31 +324,54 @@ export const createIgdbProvider = (
   ): Promise<ExternalGame[]> => {
     if (found.length === 0) return [];
     const byParent = new Map<number, AltCover[]>();
+    const switchPlatforms = new Map<number, number[]>();
     const ids = found.map((g) => g.id).join(",");
     for (let offset = 0; ; offset += MAX_LIMIT) {
       const editions = await query<
         {
-          version_parent: number;
+          version_parent?: number;
+          parent_game?: number;
           version_title?: string;
           name: string;
+          platforms?: number[];
           cover?: { image_id: string };
         }[]
       >(
         "games",
-        `fields version_parent,version_title,name,cover.image_id; where version_parent = (${ids}) & cover != null; sort id asc; limit ${MAX_LIMIT}; offset ${offset};`,
+        `fields version_parent,parent_game,version_title,name,platforms,cover.image_id; where (version_parent = (${ids}) & cover != null) | (parent_game = (${ids}) & game_type = (10,11) & ${NAMED_SWITCH_EDITION}); sort id asc; limit ${MAX_LIMIT}; offset ${offset};`,
         patience,
       );
       for (const e of editions) {
-        const list = byParent.get(e.version_parent) ?? [];
+        const parent = e.version_parent ?? e.parent_game;
+        if (parent === undefined) continue;
+        if (SWITCH_EDITION.test(e.name)) {
+          switchPlatforms.set(parent, [
+            ...(switchPlatforms.get(parent) ?? []),
+            ...(e.platforms ?? []),
+          ]);
+        }
+        if (e.version_parent === undefined || !e.cover) continue;
+        const list = byParent.get(parent) ?? [];
         list.push({
-          imageId: e.cover!.image_id,
+          imageId: e.cover.image_id,
           label: e.version_title ?? e.name,
         });
-        byParent.set(e.version_parent, list);
+        byParent.set(parent, list);
       }
       if (editions.length < MAX_LIMIT) break;
     }
-    return found.map((g) => toExternalGame(g, byParent.get(g.id) ?? []));
+    return found.map((g) =>
+      toExternalGame(
+        {
+          ...g,
+          platforms: [
+            ...(g.platforms ?? []),
+            ...(switchPlatforms.get(g.id) ?? []),
+          ],
+        },
+        byParent.get(g.id) ?? [],
+      ),
+    );
   };
 
   /** IGDB says how many match a query at its own endpoint, not in the

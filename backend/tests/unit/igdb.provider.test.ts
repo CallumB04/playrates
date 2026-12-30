@@ -25,7 +25,7 @@ const upstream = (responses: (() => Response)[], editions = false) => {
     }
     // The edition-cover lookup that follows every listing: no editions,
     // unless a test queues them itself.
-    if (String(init?.body).includes("where version_parent = (") && !editions) {
+    if (String(init?.body).includes("where (version_parent = (") && !editions) {
       return Response.json([]);
     }
     queries.push({
@@ -241,8 +241,55 @@ describe("IGDB provider", () => {
       { imageId: "co1wz4", label: "The Witcher 3 - GOTY" },
     ]);
     expect(api.queries[1]!.body).toContain(
-      "where version_parent = (1942) & cover != null",
+      "where (version_parent = (1942) & cover != null) |",
     );
+  });
+
+  it("gives a game the consoles of its Switch editions, but not of its other editions", async () => {
+    const api = upstream(
+      [
+        () => Response.json([{ ...game(119388), platforms: [130] }]),
+        () =>
+          Response.json([
+            {
+              parent_game: 119388,
+              name: "Tears of the Kingdom - Nintendo Switch 2 Edition",
+              platforms: [508],
+              cover: { image_id: "coav5n" },
+            },
+            {
+              version_parent: 119388,
+              name: "Tears of the Kingdom - Collector's Edition",
+              platforms: [48],
+              cover: { image_id: "co656x" },
+            },
+          ]),
+      ],
+      true,
+    );
+    const igdb = createIgdbProvider("id", "secret", api.fetchImpl);
+
+    const found = await igdb.getById(119388);
+
+    expect(found?.systemSlugs).toEqual([
+      "nintendo-switch",
+      "nintendo-switch-2",
+    ]);
+    expect(found?.altCovers.map((c) => c.imageId)).toEqual(["co656x"]);
+  });
+
+  it("leaves a Switch edition of another game out of search and the catalogue", async () => {
+    const api = upstream([() => Response.json([]), () => Response.json([])]);
+    const igdb = createIgdbProvider("id", "secret", api.fetchImpl);
+
+    await igdb.search("tears of the kingdom");
+    await igdb.listByPopularity(1, 10);
+
+    for (const { body } of api.queries) {
+      expect(body).toContain(
+        'parent_game = null | (name !~ *"Switch Edition"* & name !~ *"Switch 2 Edition"*)',
+      );
+    }
   });
 
   it("takes what is trending from Steam's players over the last day", async () => {
