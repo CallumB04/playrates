@@ -342,7 +342,7 @@ const GamesView = ({
                     /* The filters fold into one button so the sort keeps its
                    width: squeezed beside them, "Time played" and "Time to
                    beat" both read "Time…". */
-                    <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto sm:flex-nowrap sm:gap-3">
+                    <div className="flex w-full flex-wrap items-center gap-2 sm:gap-3 md:w-auto md:flex-nowrap">
                         {/* The picker, small, beside a shelf that has games on
                             it already; an empty one offers it in full. */}
                         {isMyAccount &&
@@ -395,8 +395,8 @@ const GamesView = ({
                             onClear={clearFilters}
                             sort={sortControl(true)}
                         />
-                        {/* On a phone it's in the filters' sheet. */}
-                        <div className="contents max-sm:hidden">
+                        {/* Below lg it's in with the filters. */}
+                        <div className="contents max-lg:hidden">
                             {sortControl()}
                         </div>
                     </div>

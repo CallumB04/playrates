@@ -1,5 +1,5 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
-import { screen, waitFor } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { useLocation } from "react-router-dom";
 import { http, HttpResponse } from "msw";
@@ -31,6 +31,8 @@ vi.mock("../lib/useShelfTileActions", () => ({
 const API = "http://localhost:3000/api/v1";
 
 let shelfAsked: URLSearchParams | null;
+
+afterEach(() => vi.unstubAllGlobals());
 
 beforeEach(() => {
     shelfAsked = null;
@@ -150,6 +152,20 @@ describe("GamesView's filters", () => {
         await waitFor(() =>
             expect(shelfAsked?.get("system")).toBe("playstation5")
         );
+    });
+
+    it("takes the sort in too, where the profile's header stacks", async () => {
+        vi.stubGlobal("innerWidth", 1023);
+        const user = setup("/user/devuser/games?type=played");
+
+        await user.click(
+            await screen.findByRole("button", { name: "Sort and filter" })
+        );
+
+        const popover = screen.getByRole("dialog", {
+            name: "Sort and filter",
+        });
+        expect(within(popover).getByText("Sort by")).toBeInTheDocument();
     });
 
     it("lets go of the platform on another shelf, which has its own", async () => {

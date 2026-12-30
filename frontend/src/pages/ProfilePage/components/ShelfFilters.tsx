@@ -77,7 +77,7 @@ interface ShelfFiltersProps {
     };
     /** Every filter off at once: one URL change, not one per filter. */
     onClear: () => void;
-    /** The shelf's sort, taken into the sheet on a phone, where a row of
+    /** The shelf's sort, taken into the button below lg, where a row of
      *  its own pushed the games another field further down. */
     sort?: ReactNode;
 }
@@ -108,7 +108,8 @@ const ShelfFilters = ({
        there it would hang off the page, so it opens rightwards instead. */
     const [opensRight, setOpensRight] = useState(false);
     const titleId = useId();
-    const phone = useWindowSize().width < 640;
+    const { width } = useWindowSize();
+    const phone = width < 640;
     const { data: systems } = usePlatformSystems();
     const { data: allGenres } = useGenres();
 
@@ -165,7 +166,9 @@ const ShelfFilters = ({
     // The same for genres, counting "All genres".
     const showGenres = genreOptions.length > 2 || genre.length > 0;
 
-    const sorted = phone && !!sort;
+    // Up to where the profile's header stacks: beside the shelves there's no
+    // room for a sort of its own, and it wrapped under them.
+    const sorted = width < 1024 && !!sort;
     const name = sorted ? "Sort and filter" : "Filters";
 
     const body = (
@@ -243,9 +246,9 @@ const ShelfFilters = ({
     return (
         <div
             ref={wrapper}
-            // On a phone it fills what the sort leaves, the whole line once
-            // the sort wraps under it.
-            className="relative shrink-0 max-sm:grow"
+            // Below md there's no room beside the shelves, so it takes the line
+            // under them.
+            className="relative shrink-0 max-md:grow"
             onMouseDown={() => {
                 pressedInside.current = true;
             }}
@@ -265,7 +268,7 @@ const ShelfFilters = ({
                 aria-label={active > 0 ? `${name}, ${active} on` : name}
                 className={fieldClass(
                     cn(
-                        "flex cursor-pointer items-center gap-2 whitespace-nowrap max-sm:justify-center",
+                        "flex cursor-pointer items-center gap-2 whitespace-nowrap max-md:justify-center",
                         open && "border-brand shadow-glow"
                     )
                 )}
@@ -330,7 +333,7 @@ const ShelfFilters = ({
                                 id={titleId}
                                 className="font-display text-name text-content"
                             >
-                                Filters
+                                {name}
                             </h2>
                             {active > 0 && (
                                 <Button
