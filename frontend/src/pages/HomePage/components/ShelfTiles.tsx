@@ -32,24 +32,21 @@ const COVERS_FROM: Record<Shelf, number> = {
     wishlist: 8,
 };
 
-/** What an empty shelf offers, over a picture chosen by hand as the
- *  welcome's are: it's the first thing a new member sees, and they can be
- *  13. */
-const EMPTY: Record<Shelf, { offer: string; art: string; at?: string }> = {
+/** An empty shelf's picture, chosen by hand as the welcome's are: it's the
+ *  first thing a new member sees, and they can be 13. */
+const EMPTY: Record<Shelf, { art: string; at?: string }> = {
     // Marvel's Spider-Man
     played: {
-        offer: "Add games you’ve played",
         art: "vfmpwxgrk6lubydwm4it",
         at: "object-[35%_20%]",
     },
     // Breath of the Wild
     backlog: {
-        offer: "Line up what to play next",
         art: "ar3p2e",
         at: "object-[38%_50%]",
     },
     // Donkey Kong Bananza
-    wishlist: { offer: "Save the games you want", art: "ar3p7p" },
+    wishlist: { art: "ar3p7p" },
 };
 
 const TILE =
@@ -143,7 +140,7 @@ const Tile = ({
     count: number | undefined;
 }) => {
     const { label } = STATUS_PRESENTATION[shelf];
-    const { offer, art, at } = EMPTY[shelf];
+    const { art, at } = EMPTY[shelf];
     const empty = count === 0;
     const games = useShelfGames(shelf, username);
     const own = shelfArt(games ?? []);
@@ -151,13 +148,7 @@ const Tile = ({
     return (
         <Link
             to={shelfPath(username, shelf)}
-            aria-label={
-                empty
-                    ? `${label} 0: ${offer}`
-                    : figure
-                      ? `${label} ${figure}`
-                      : label
-            }
+            aria-label={figure ? `${label} ${figure}` : label}
             // Dark in both themes, as the art at the top of the page is.
             className={cn(
                 TILE,
@@ -177,9 +168,6 @@ const Tile = ({
                         <span className={FIGURE}>0</span>
                         <span className={cn(LABEL, "mt-1.5 block")}>
                             {label}
-                        </span>
-                        <span className="mt-0.5 hidden text-body-sm lg:block">
-                            {offer}
                         </span>
                     </span>
                 </>
@@ -234,7 +222,7 @@ export const ShelfTilesSkeleton = () => (
 );
 
 /** Played, Backlog and Wishlist: a few of each one's covers over its own
- *  art, how many there are, or what to put on it. */
+ *  art, and how many there are. */
 const ShelfTiles = ({
     username,
     shelves,

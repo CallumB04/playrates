@@ -28,11 +28,7 @@ describe("ShelfTiles", () => {
         );
         expect(
             screen.getAllByRole("link").map((l) => l.getAttribute("aria-label"))
-        ).toEqual([
-            "Played 1,204",
-            "Backlog 12",
-            "Wishlist 0: Save the games you want",
-        ]);
+        ).toEqual(["Played 1,204", "Backlog 12", "Wishlist 0"]);
         expect(screen.getByText("0")).toBeInTheDocument();
         expect(
             screen
