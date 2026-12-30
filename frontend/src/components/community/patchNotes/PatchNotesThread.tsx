@@ -1,10 +1,13 @@
 import { useState, type ReactNode } from "react";
 import { useLocation } from "react-router-dom";
 import { ChevronDown, Plus } from "lucide-react";
-import type {
-    CommunityMessage,
-    PatchNote,
-    ThreadDetail,
+import {
+    groupedItems,
+    paragraphsOf,
+    PATCH_NOTE_GROUP_NAMES,
+    type CommunityMessage,
+    type PatchNote,
+    type ThreadDetail,
 } from "@playrates/shared";
 import BrandPattern from "../../ui/BrandPattern";
 import Button from "../../ui/Button";
@@ -17,13 +20,8 @@ import { cn } from "../../../lib/cn";
 import { formatCountOf, formatDate } from "../../../lib/format";
 import MessageItem, { type MessageActions } from "../MessageItem";
 import PatchNoteNotify from "../PatchNoteNotify";
-import {
-    chaptersOf,
-    headlineOf,
-    linkedRelease,
-    reaching,
-    type Chapter,
-} from "./chapters";
+import { chaptersOf, linkedRelease, reaching, type Chapter } from "./chapters";
+import { KIND_TONES } from "./kindTones";
 import PatchNoteDrafts from "./PatchNoteDrafts";
 import PatchNoteEditor from "./PatchNoteEditor";
 import PatchNoteView from "./PatchNoteView";
@@ -87,7 +85,30 @@ const ReleaseCover = ({
     );
 };
 
-/** A small release, as one line: its number, the first thing in it and when.
+/** What's in a closed release: how many changes of each kind, or the start of
+ *  its message where it's only that. */
+const Contents = ({ note }: { note: PatchNote }) =>
+    note.items.length > 0 ? (
+        <ul className="flex flex-wrap gap-x-3.5 gap-y-0.5 sm:gap-x-5">
+            {groupedItems(note.items).map(({ kind, items }) => (
+                <li
+                    key={kind}
+                    className={cn(
+                        "font-medium whitespace-nowrap tabular-nums",
+                        KIND_TONES[kind].ink
+                    )}
+                >
+                    {items.length} {PATCH_NOTE_GROUP_NAMES[kind].toLowerCase()}
+                </li>
+            ))}
+        </ul>
+    ) : (
+        <p className="max-sm:line-clamp-2 sm:truncate">
+            {paragraphsOf(note.intro)[0]}
+        </p>
+    );
+
+/** A small release, as one line: its number, what's in it and when.
  *  It opens where it stands. */
 const PatchRow = ({
     patch,
@@ -127,14 +148,14 @@ const PatchRow = ({
                         {version ?? name}
                     </button>
                 </h3>
-                <p
+                <div
                     className={cn(
-                        "text-body-sm text-content-secondary max-sm:order-last max-sm:col-span-full max-sm:line-clamp-2 sm:truncate",
+                        "min-w-0 text-body-sm text-content-secondary max-sm:order-last max-sm:col-span-full",
                         open && "max-sm:hidden sm:invisible"
                     )}
                 >
-                    {headlineOf(patch.patchNote)}
-                </p>
+                    {patch.patchNote && <Contents note={patch.patchNote} />}
+                </div>
                 <time
                     dateTime={patch.createdAt}
                     className="text-label-sm text-content-muted"

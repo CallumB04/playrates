@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { screen } from "@testing-library/react";
+import { screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { CommunityMessage, ThreadDetail } from "@playrates/shared";
 import { renderWithProviders } from "../../../test/renderWithProviders";
@@ -122,10 +122,36 @@ describe("PatchNotesThread", () => {
             const line = (name: string) => screen.getByRole("button", { name });
             expect(line("v1.0.5")).toHaveAttribute("aria-expanded", "true");
             expect(line("v1.0.4")).toHaveAttribute("aria-expanded", "false");
-            // Closed, it still says the first thing in it.
-            expect(screen.getByText("Fixed in v1.0.4")).toBeInTheDocument();
             await userEvent.click(line("v1.0.4"));
             expect(line("v1.0.4")).toHaveAttribute("aria-expanded", "true");
+        });
+
+        it("counts a closed release's changes by kind, new first", () => {
+            const mixed = entry(24, "v1.0.4", "2026-10-07T12:00:00Z");
+            mixed.patchNote!.items = (
+                ["fix", "feature", "fix", "other", "improvement"] as const
+            ).map((kind, i) => ({ kind, text: `Change ${i}`, link: null }));
+            render(false, vi.fn(), [five[0]!, mixed, five[5]!]);
+            const row = screen
+                .getByRole("button", { name: "v1.0.4" })
+                .closest("li")!;
+            expect(
+                within(row)
+                    .getAllByRole("listitem")
+                    .map((li) => li.textContent)
+            ).toEqual(["1 new", "1 improved", "2 fixed", "1 other"]);
+            expect(screen.queryByText("Change 1")).not.toBeInTheDocument();
+        });
+
+        it("says the start of the message where a release is only that", () => {
+            const words = entry(24, "v1.0.4", "2026-10-07T12:00:00Z");
+            words.patchNote = {
+                ...words.patchNote!,
+                intro: "One.\n\nTwo.",
+                items: [],
+            };
+            render(false, vi.fn(), [five[0]!, words, five[5]!]);
+            expect(screen.getByText("One.")).toBeInTheDocument();
         });
 
         it("opens the one a link points at, however old", () => {

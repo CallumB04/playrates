@@ -1,8 +1,6 @@
 import {
     groupedItems,
-    paragraphsOf,
     type CommunityMessage,
-    type PatchNote,
     type PatchNoteItem,
 } from "@playrates/shared";
 import { isMajorRelease, splitReleaseTitle } from "./releaseTitle";
@@ -55,12 +53,3 @@ export const previewOf = <T extends PatchNoteItem>(
         ? { shown: sorted, rest: [] }
         : { shown: sorted.slice(0, limit), rest: sorted.slice(limit) };
 };
-
-/** What a small release says for itself while it's closed: the first thing
- *  in it, new things before the rest. */
-export const headlineOf = (note: PatchNote | null | undefined): string =>
-    note
-        ? (previewOf(note.items, 1).shown[0]?.text ??
-          paragraphsOf(note.intro)[0] ??
-          "")
-        : "";

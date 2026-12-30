@@ -138,6 +138,38 @@ describe("NavMenus", () => {
         ).toHaveAttribute("href", "/community/thread/7");
     });
 
+    it("gives a giveaway its ticket for a picture, having no artwork", async () => {
+        server.use(
+            http.get(`${API}/events`, () =>
+                HttpResponse.json([
+                    {
+                        id: 2,
+                        slug: "100-users-giveaway",
+                        kind: "giveaway",
+                        name: "100 users giveaway",
+                        tagline: "",
+                        startsAt: "2026-12-30T15:14:00Z",
+                        endsAt: "2027-01-27T20:00:00Z",
+                        timing: "live",
+                        logo: null,
+                        covers: [],
+                        artworkUrl: null,
+                        artworks: [],
+                        awards: null,
+                        showcase: null,
+                        giveaway: { drawPrize: 20, invitePrize: 10 },
+                    },
+                ])
+            )
+        );
+        renderWithProviders(<NavMenus />);
+        await userEvent.click(chevron("Events"));
+        const link = await screen.findByRole("link", {
+            name: /100 users giveaway/,
+        });
+        expect(link).toHaveTextContent("1ticket");
+    });
+
     it("links each category to its threads", async () => {
         renderWithProviders(<NavMenus />);
         await userEvent.click(chevron("Community"));

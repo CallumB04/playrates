@@ -1,16 +1,6 @@
 import { describe, expect, it } from "vitest";
-import type {
-    CommunityMessage,
-    PatchNote,
-    PatchNoteItem,
-} from "@playrates/shared";
-import {
-    chaptersOf,
-    headlineOf,
-    linkedRelease,
-    previewOf,
-    reaching,
-} from "./chapters";
+import type { CommunityMessage, PatchNoteItem } from "@playrates/shared";
+import { chaptersOf, linkedRelease, previewOf, reaching } from "./chapters";
 
 const release = (id: number, title: string) =>
     ({ id, patchNote: { title } }) as CommunityMessage;
@@ -75,29 +65,5 @@ describe("previewOf", () => {
     it("shows one or two over rather than a button for them", () => {
         expect(previewOf(items("fix", 6), 4).rest).toEqual([]);
         expect(previewOf(items("fix", 7), 4).rest).toHaveLength(3);
-    });
-});
-
-describe("headlineOf", () => {
-    const note = (over: Partial<PatchNote>): PatchNote => ({
-        title: "v1.2.1",
-        intro: null,
-        items: [],
-        outro: null,
-        ...over,
-    });
-
-    it("is the first new thing, whatever order they were written in", () => {
-        expect(
-            headlineOf(
-                note({ items: [...items("fix", 2), ...items("feature", 2)] })
-            )
-        ).toBe("feature 0");
-    });
-
-    it("falls back to the message, then to nothing", () => {
-        expect(headlineOf(note({ intro: "One.\n\nTwo." }))).toBe("One.");
-        expect(headlineOf(note({}))).toBe("");
-        expect(headlineOf(null)).toBe("");
     });
 });

@@ -40,6 +40,7 @@ import {
 import { subjectArt } from "../../community/subjectArt";
 import EventDate from "../../events/EventDate";
 import EventLogo from "../../events/EventLogo";
+import GiveawayArt from "../../giveaway/GiveawayArt";
 import Skeleton from "../../ui/Skeleton";
 import { cn } from "../../../lib/cn";
 import {
@@ -490,7 +491,11 @@ const EventsPanel = ({ onNavigate }: PanelProps) => {
                             onNavigate={onNavigate}
                             media={
                                 <>
-                                    <Art url={lead.artworkUrl} />
+                                    {lead.giveaway ? (
+                                        <GiveawayArt />
+                                    ) : (
+                                        <Art url={lead.artworkUrl} />
+                                    )}
                                     {lead.logo && (
                                         <span className="absolute inset-0 flex items-end bg-media-scrim p-3">
                                             <EventLogo
