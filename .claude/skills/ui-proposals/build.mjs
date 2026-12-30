@@ -5,7 +5,7 @@
 // <folder>/doc.mjs exports what to say (SKILL.md has its shape) and
 // <folder>/shots/ holds the pictures snap.mjs took. The page lands in
 // <folder>/doc/: index.html and img/.
-import { mkdir, readFile, writeFile } from "node:fs/promises";
+import { copyFile, mkdir, readFile, writeFile } from "node:fs/promises";
 import { createRequire } from "node:module";
 import { resolve } from "node:path";
 import { pathToFileURL } from "node:url";
@@ -89,6 +89,24 @@ const pictures = async (block, title) => {
   return html;
 };
 
+/** Moving pictures from capture.mjs, a desktop one beside its phone one. */
+const clips = async ({ alt, names }) => {
+  const drawn = [];
+  for (const name of names) {
+    const { width, height } = await sharp(
+      `${folder}/clips/${name}.webp`,
+    ).metadata();
+    await copyFile(
+      `${folder}/clips/${name}.webp`,
+      `${folder}/doc/img/clip-${name}.webp`,
+    );
+    drawn.push(
+      `<img src="img/clip-${name}.webp" width="${width}" height="${height}" loading="lazy" alt="${alt}, moving">`,
+    );
+  }
+  return `<h3>How it moves</h3><div class="clips n${names.length}">${drawn.join("")}</div>`;
+};
+
 let body = "";
 for (const [i, section] of doc.sections.entries()) {
   const say = [
@@ -97,7 +115,7 @@ for (const [i, section] of doc.sections.entries()) {
       `<ul>${section.what.map((line) => `<li>${line}</li>`).join("")}</ul>`,
     section.note && `<p class="note">${section.note}</p>`,
   ].filter(Boolean);
-  const blocks = [];
+  const blocks = section.clips ? [await clips(section.clips)] : [];
   for (const block of section.pictures ?? []) {
     blocks.push(await pictures(block, section.title));
   }

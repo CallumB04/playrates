@@ -30,6 +30,7 @@ q{quotes:"“" "”"}ul.words{columns:2;column-gap:48px;padding-left:1.1em;margi
 dialog{border:0;padding:0;background:var(--bg);color:var(--ink);width:100vw;height:100%;max-width:none;max-height:none}dialog .bar{position:sticky;top:0;display:flex;gap:10px;justify-content:center;padding:10px 16px;background:var(--up);z-index:1}dialog .bar button{min-height:44px;padding:0 18px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);font:500 16px Geist,sans-serif;cursor:pointer}dialog .bar button[aria-pressed=true]{background:#6a44f0;border-color:#6a44f0}dialog img{display:block;margin:0 auto;max-width:100%;height:auto}
 @media(max-width:860px){.top .wrap,.say,.cols{grid-template-columns:minmax(0,1fr)}.top .shot{max-height:300px}.pair{gap:12px}ul.words{columns:1}dl div{grid-template-columns:3em minmax(0,1fr)}dl dd{grid-column:2}}
 @media(max-width:560px){.pair.d,.mix,.row{grid-template-columns:minmax(0,1fr)}.shot{max-height:520px}}
+.clips{display:grid;gap:20px;align-items:start;margin:8px 0 36px}.clips.n1{grid-template-columns:minmax(0,320px)}.clips.n2{grid-template-columns:minmax(0,2.6fr) minmax(0,1fr)}.clips img{display:block;width:100%;height:auto;border:1px solid var(--line);border-radius:12px}@media(max-width:560px){.clips.n2{grid-template-columns:minmax(0,1fr)}}
 </style></head><body>
 <div class="top"><div class="wrap"><div><h1>{{TITLE}}</h1>{{LEAD}}</div>{{HERO}}</div></div>
 <nav aria-label="Sections"><ol class="wrap">{{NAV}}</ol></nav>

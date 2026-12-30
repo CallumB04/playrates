@@ -1,6 +1,6 @@
 ---
 name: ui-proposals
-description: Propose or report visual changes to PlayRates as one numbered before-and-after document with real screenshots at desktop and phone size, that Callum answers by number. Use when asked for UI or UX proposals, mock-ups, a redesign of a page, an audit of how something looks, or a document showing what changed on the site.
+description: The first step of every PlayRates UI build. Propose or report visual changes as one numbered before-and-after document with real screenshots and clips at desktop and phone size, that Callum answers by number, then build from the agreed pictures. Use before building any new screen or redesign, and when asked for UI or UX proposals, mock-ups, a redesign of a page, an audit of how something looks, or a document showing what changed on the site.
 ---
 
 # UI proposals
@@ -8,6 +8,11 @@ description: Propose or report visual changes to PlayRates as one numbered befor
 Callum called the first of these (December 2026) "the best document that
 we've built so far for building PlayRates". It works because he can judge
 pictures of his real pages, and answer "1 yes, 9 no, 6 without the dot".
+
+**Every UI change starts here** (Callum, 28 December 2026): new screens and
+redesigns alike are drawn first, with befores and afters, agreed by number, and
+only then built from the drawing. A bug fix that puts something back how it was
+meant to look doesn't need one.
 
 There are two kinds, and the same document moves from one to the other:
 
@@ -44,6 +49,27 @@ honest; a drawing hides what breaks.
   and cards of different heights are what he notices first.
 
 ## 3. Take the pictures
+
+For screens that don't exist yet, or with no local stack running, `capture.mjs`
+needs no Docker: it serves the worktree itself, as a made-up new member, with
+real games from the live catalogue.
+
+```bash
+git worktree add --detach <scratchpad>/wt
+for d in node_modules frontend/node_modules shared/dist; do ln -s "$PWD/$d" <scratchpad>/wt/$d; done
+systemd-run --user --scope -p MemoryMax=3G node .claude/skills/ui-proposals/capture.mjs <scratchpad>/wt <folder> [names…]
+```
+
+- Put the screens in the worktree's `frontend/src/mock/` and send `/mock/…` to
+  them in `main.tsx`. Build them from the site's own components.
+- `<folder>/jobs.mjs` lists what to take; the top of `capture.mjs` has its shape.
+- **Clips:** give a job `film: 3.8` (seconds) and draw the movement with CSS
+  animations. Put them in a section with `clips: { alt: "The cards rise", names:
+  ["arrive-d", "arrive-m"] }`. Callum likes to see how things move.
+- Name the pictures you want, so a run stays under a minute.
+- Try words over art on the palest and darkest pictures, in both themes.
+
+For pages as they are, against the local stack:
 
 ```bash
 node .claude/skills/ui-proposals/snap.mjs <folder> before lists=/user/callum/lists
@@ -109,7 +135,18 @@ link. It's private to him. For the next version, republish to the **same
 artifact** (its link is in the `ui-proposals-document` memory); a second one
 splits his notes.
 
-## 6. When he answers
+## 6. Keep it in Linear
+
+Once he's happy, or when he asks, so another session can build it:
+
+- Each ticket gets its own picture, what was decided and what's still open.
+  `PrepareFileUpload`, send the file, then put the address in the description.
+  One sheet per ticket, desktop beside phone, reads better than ten pictures.
+- Copy the mock-up sources out of the scratchpad, which gets cleared, and say
+  in the ticket where they are.
+- The session that builds it compares each finished screen with its picture.
+
+## 7. When he answers
 
 - Build only what he said yes to, with every change he asked for. "Happy for
   you to try something else" is a yes to propose it, not to ship it.

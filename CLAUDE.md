@@ -59,7 +59,8 @@ request can't work without, and a mistake of your own.
 
 A change to how the site looks that nobody asked for is always a proposal
 first: the `ui-proposals` skill shows it as a numbered before and after, with
-nothing in the repo changed until its number gets a yes.
+nothing in the repo changed until its number gets a yes. One that was asked for
+is drawn the same way first, then built from the agreed pictures.
 
 ## How much to check
 
