@@ -24,7 +24,7 @@ describe("YourYear", () => {
         );
         expect(
             screen.getByRole("region", { name: `Your ${year}` })
-        ).toHaveTextContent(/14.*212.*8\.10/);
+        ).toHaveTextContent(/games played14.*212.*8\.10/);
         expect(screen.getByTitle("1 in March")).toBeInTheDocument();
     });
 

@@ -2150,9 +2150,10 @@ export const createInMemoryRepos = (
           (l) =>
             l.user_id === userId &&
             (year === undefined ||
-              Number(
-                (l.finish_date ?? l.start_date ?? l.created_at).slice(0, 4),
-              ) === year),
+              (["played", "playing"].includes(l.status) &&
+                [l.finish_date, l.start_date].some((d) =>
+                  d?.startsWith(String(year)),
+                ))),
         );
         const games = byGame(rows);
 

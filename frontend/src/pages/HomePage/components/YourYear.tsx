@@ -27,7 +27,7 @@ const YourYear = ({
                 <dl className="flex flex-wrap gap-x-6 gap-y-4 sm:gap-x-10">
                     <div className="flex flex-col-reverse gap-1.5">
                         <dt className="text-label text-content-secondary">
-                            {plural(stats.gameCount, "game")} logged
+                            {plural(stats.gameCount, "game")} played
                         </dt>
                         <dd className="font-display text-figure text-content tabular-nums">
                             {formatCount(stats.gameCount)}
