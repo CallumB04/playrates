@@ -49,6 +49,7 @@ const ROUTES = [
   "/api/v1/users/devuser/shelf/consoles?status=played",
   "/api/v1/users/devuser/shelf/genres?status=played",
   "/api/v1/community/threads?participant=devuser",
+  "/api/v1/community/replies?username=devuser",
 ];
 
 const all = (status: number) => ROUTES.map(() => status);

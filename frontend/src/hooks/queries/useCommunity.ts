@@ -20,6 +20,7 @@ import {
     editMessage,
     editPatchNote,
     fetchLatestReplies,
+    fetchMemberReplies,
     fetchPatchNotes,
     fetchTalkedAboutGames,
     fetchThreadPart,
@@ -68,6 +69,22 @@ export const useLatestReplies = (limit = 4) =>
     useQuery({
         queryKey: queryKeys.community.latest(limit),
         queryFn: () => fetchLatestReplies(limit),
+        staleTime: 30_000,
+    });
+
+/** What somebody has said in the community, newest first. */
+export const useMemberReplies = (
+    username: string,
+    {
+        enabled = true,
+        ...page
+    }: { page: number; limit: number; enabled?: boolean }
+) =>
+    useQuery({
+        queryKey: queryKeys.community.replies(username, page),
+        queryFn: () => fetchMemberReplies(username, page),
+        enabled: enabled && !!username,
+        placeholderData: keepPreviousData,
         staleTime: 30_000,
     });
 

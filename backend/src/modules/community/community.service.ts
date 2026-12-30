@@ -4,6 +4,8 @@ import type {
   CreateThreadInput,
   Paginated,
   LatestReply,
+  MemberReply,
+  MemberReplyQuery,
   PatchNote,
   PatchNotesSummary,
   ReplyReason,
@@ -51,6 +53,7 @@ import {
   buildMessageTree,
   canDeleteMessage,
   toLatestReply,
+  toMemberReply,
   toMessage,
   toTalkedAboutGame,
   toThreadCard,
@@ -546,6 +549,32 @@ export const createCommunityService = (
       return shown
         .filter((_, i) => threads[i] && visibleTo(hidden)(threads[i]))
         .map(toLatestReply);
+    },
+
+    async memberReplies(
+      { username, ...pagination }: MemberReplyQuery,
+      viewerId?: string,
+    ): Promise<Paginated<MemberReply>> {
+      // Part of their profile, so theirs to hide.
+      const author = await gate(username, viewerId);
+      const hidden = await hiddenFor(viewerId);
+      const { rows, threads, total } = await repo.listMemberReplies({
+        authorId: author.id,
+        hidden,
+        showSexualContent: await canSeeExplicit(viewerId),
+        ...toRange(pagination),
+      });
+      const cards = new Map(
+        (await cardsOf(threads, hidden)).map((card) => [card.id, card]),
+      );
+      return paginate(
+        rows.flatMap((row) => {
+          const thread = cards.get(row.thread_id);
+          return thread ? [toMemberReply(row, thread)] : [];
+        }),
+        pagination,
+        total,
+      );
     },
 
     async patchNotes(): Promise<PatchNotesSummary> {

@@ -83,6 +83,12 @@ export const ThreadListQuerySchema = PaginationSchema.extend({
 });
 export type ThreadListQuery = z.infer<typeof ThreadListQuerySchema>;
 
+/** A username, and which page of what they've said. */
+export const MemberReplyQuerySchema = PaginationSchema.extend({
+  username: z.string().trim().min(1).max(24),
+});
+export type MemberReplyQuery = z.infer<typeof MemberReplyQuerySchema>;
+
 export const ThreadIdParamSchema = z.object({
   threadId: z.coerce.number().int().positive(),
 });
@@ -238,6 +244,18 @@ export interface LatestReply {
   /** The start of the reply, as plain text. */
   excerpt: string;
   author: CommunityAuthor | null;
+  createdAt: string;
+}
+
+/** One thing somebody has said, for their profile. */
+export interface MemberReply {
+  id: number;
+  thread: ThreadCard;
+  /** It opened the thread, rather than answering it. */
+  isOpening: boolean;
+  /** The start of it, as plain text with spoilers hidden. Empty where it's
+   *  only a picture. */
+  excerpt: string;
   createdAt: string;
 }
 

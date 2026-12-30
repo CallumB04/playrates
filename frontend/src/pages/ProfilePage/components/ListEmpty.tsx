@@ -36,15 +36,15 @@ export const NoReviews = ({ isOwner }: { isOwner: boolean }) =>
         <ListEmpty title="No reviews yet" />
     );
 
-export const NoThreads = ({ isOwner }: { isOwner: boolean }) =>
+export const NoReplies = ({ isOwner }: { isOwner: boolean }) =>
     isOwner ? (
         <ListEmpty
-            title="No threads yet"
-            body="Threads you start or reply to will show here."
+            title="No replies yet"
+            body="Threads you start and replies you write will show here."
             action={{ to: "/community", label: "Browse the community" }}
         />
     ) : (
-        <ListEmpty title="No threads yet" />
+        <ListEmpty title="No replies yet" />
     );
 
 export default ListEmpty;

@@ -164,6 +164,31 @@ export const createInMemoryCommunity = (
       return { rows: rows.slice(from, to + 1), total: rows.length };
     },
 
+    async listMemberReplies({ authorId, hidden, showSexualContent, from, to }) {
+      const threads = cards().filter(
+        (c) =>
+          c.subject_kind !== "patch_notes" &&
+          !(c.author_id && hidden.has(c.author_id)) &&
+          (showSexualContent || !c.game_has_sexual_content),
+      );
+      const said = state.communityMessages
+        .filter(
+          (m) =>
+            m.author_id === authorId &&
+            !m.deleted_at &&
+            threads.some((c) => c.id === m.thread_id),
+        )
+        .sort(
+          (a, b) => b.created_at.localeCompare(a.created_at) || b.id - a.id,
+        );
+      const rows = said.slice(from, to + 1);
+      return {
+        rows,
+        threads: threads.filter((c) => rows.some((m) => m.thread_id === c.id)),
+        total: said.length,
+      };
+    },
+
     async listTrending(limit, showSexualContent) {
       return cards()
         .filter(

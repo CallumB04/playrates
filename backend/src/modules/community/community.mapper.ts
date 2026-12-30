@@ -4,6 +4,7 @@ import type {
   CommunityAuthor,
   CommunityMessage,
   LatestReply,
+  MemberReply,
   TalkedAboutGame,
   RichTextDoc,
   ThreadCard,
@@ -12,10 +13,14 @@ import type {
 import { toAccent } from "../profiles/profiles.mapper.js";
 import type {
   LatestReplyRow,
+  MemberReplyRow,
   MessageCardRow,
   TalkedAboutGameRow,
   ThreadCardRow,
 } from "./community.repository.js";
+
+/** Three lines of a profile at its widest. */
+const REPLY_EXCERPT_MAX = 480;
 
 const toAuthor = (
   id: string | null,
@@ -99,6 +104,21 @@ export const toLatestReply = (row: LatestReplyRow): LatestReply => ({
     ? toExcerpt(row.body as RichTextDoc, 140, { hideSpoilers: true })
     : "",
   author: toAuthor(row.author_id, row),
+  createdAt: row.created_at,
+});
+
+export const toMemberReply = (
+  row: MemberReplyRow,
+  thread: ThreadCard,
+): MemberReply => ({
+  id: row.id,
+  thread,
+  isOpening: row.is_opening,
+  excerpt: row.body
+    ? toExcerpt(row.body as RichTextDoc, REPLY_EXCERPT_MAX, {
+        hideSpoilers: true,
+      })
+    : "",
   createdAt: row.created_at,
 });
 

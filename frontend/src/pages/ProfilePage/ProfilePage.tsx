@@ -16,7 +16,7 @@ import {
     useUserFriends,
 } from "../../hooks/queries/useFriends";
 import { useUserReviews } from "../../hooks/queries/useReviews";
-import { useThreads } from "../../hooks/queries/useCommunity";
+import { useMemberReplies } from "../../hooks/queries/useCommunity";
 import { usePageMeta } from "../../hooks/usePageMeta";
 import { profileDescription } from "@playrates/shared";
 import Button from "../../components/ui/Button";
@@ -41,7 +41,7 @@ import ProfileSkeleton from "./components/ProfileSkeleton";
 import GamesView from "./views/GamesView";
 import ProfileView, { ProfileAbout } from "./views/ProfileView";
 import ReviewList, { REVIEWS_PER_PAGE } from "./components/ReviewList";
-import ThreadList, { THREADS_PER_PAGE } from "./components/ThreadList";
+import ReplyList, { REPLIES_PER_PAGE } from "./components/ReplyList";
 import FriendsView from "./views/FriendsView";
 import BadgesView from "./views/BadgesView";
 import ListsView, {
@@ -127,15 +127,11 @@ const ProfilePage = ({ username: targetUsername, tab }: ProfilePageProps) => {
         limit: REVIEWS_PER_PAGE,
         enabled: canSee,
     });
-    const { data: threadsPage } = useThreads(
-        {
-            participant: targetUsername,
-            sort: "active",
-            page: 1,
-            limit: THREADS_PER_PAGE,
-        },
-        canSee
-    );
+    const { data: repliesPage } = useMemberReplies(targetUsername, {
+        page: 1,
+        limit: REPLIES_PER_PAGE,
+        enabled: canSee,
+    });
     const { data: listsPage } = useUserLists(targetUsername, {
         sort: DEFAULT_LIST_SORT,
         page: 1,
@@ -145,7 +141,7 @@ const ProfilePage = ({ username: targetUsername, tab }: ProfilePageProps) => {
     const reviewCount = reviewsPage?.meta.total;
     // Each game once, though it can sit on more than one shelf.
     const gameCount = stats?.gameCount;
-    const threadCount = threadsPage?.meta.total;
+    const replyCount = repliesPage?.meta.total;
 
     const acceptedFriends = useMemo(
         () => (friends ?? []).filter((edge) => edge.status === "friend"),
@@ -355,7 +351,7 @@ const ProfilePage = ({ username: targetUsername, tab }: ProfilePageProps) => {
                             games: gameCount,
                             reviews: reviewCount,
                             lists: listsPage?.meta.total,
-                            community: threadCount,
+                            community: replyCount,
                             friends: friends
                                 ? acceptedFriends.length
                                 : undefined,
@@ -409,7 +405,7 @@ const ProfilePage = ({ username: targetUsername, tab }: ProfilePageProps) => {
                         />
                     )}
                     {tab === "community" && (
-                        <ThreadList
+                        <ReplyList
                             username={targetUsername}
                             isOwner={isMyAccount}
                             canSee={canSee}

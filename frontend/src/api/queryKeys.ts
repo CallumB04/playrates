@@ -183,6 +183,8 @@ export const queryKeys = {
         patchNotes: ["community", "patch-notes"] as const,
         games: (limit: number) => ["community", "games", limit] as const,
         latest: (limit: number) => ["community", "latest", limit] as const,
+        replies: (username: string, page: Record<string, unknown>) =>
+            ["community", "replies", username, page] as const,
         anyThread: ["community", "thread"] as const,
         thread: (id: number) => ["community", "thread", id] as const,
         /** Opened at one message, or from the start. */

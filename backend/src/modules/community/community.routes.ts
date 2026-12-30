@@ -5,6 +5,7 @@ import {
   UPLOAD_IMAGE_MIMES,
   CreateMessageInputSchema,
   CreateThreadInputSchema,
+  MemberReplyQuerySchema,
   MessageIdParamSchema,
   ThreadIdParamSchema,
   ThreadListQuerySchema,
@@ -14,6 +15,7 @@ import {
   type PatchNote,
   type CreateMessageInput,
   type CreateThreadInput,
+  type MemberReplyQuery,
   type ThreadListQuery,
   type ThreadPageQuery,
   type UpdateMessageInput,
@@ -99,6 +101,16 @@ export const createCommunityRouter = ({
     async (req, res) => {
       const { limit } = req.valid!.query as { limit: number };
       res.json(await service.latestReplies(limit, req.auth?.userId));
+    },
+  );
+
+  router.get(
+    "/replies",
+    optionalAuth,
+    validate({ query: MemberReplyQuerySchema }),
+    async (req, res) => {
+      const query = req.valid!.query as MemberReplyQuery;
+      res.json(await service.memberReplies(query, req.auth?.userId));
     },
   );
 

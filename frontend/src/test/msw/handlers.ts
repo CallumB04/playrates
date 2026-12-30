@@ -386,6 +386,9 @@ export const handlers = [
     http.get(`${API}/games/:id/events`, () => HttpResponse.json([])),
     http.get(`${API}/community/games`, () => HttpResponse.json([])),
     http.get(`${API}/community/latest`, () => HttpResponse.json([])),
+    http.get(`${API}/community/replies`, () =>
+        HttpResponse.json(paginated([]))
+    ),
 
     // Nothing waiting, so an admin view renders without asking for it.
     http.get(`${API}/admin/attention`, () =>

@@ -876,6 +876,84 @@ describe("the thread list filtered to one person", () => {
   });
 });
 
+describe("what one person has said", () => {
+  const url = "/api/v1/community/replies?username=devuser";
+  const ids = (body: { data: { id: number }[] }) => body.data.map((r) => r.id);
+  const seed = () => {
+    const base = communitySeed();
+    return {
+      ...base,
+      games: [
+        ...base.games,
+        buildGame({ id: 90, title: "Adults", has_sexual_content: true }),
+      ],
+      communityThreads: [
+        ...base.communityThreads,
+        buildThread({ id: 3, author_id: USER_B, title: "Best ending?" }),
+        buildThread({ id: 4, author_id: USER_A, game_id: 90 }),
+      ],
+      communityMessages: [
+        buildMessage({ id: 1, is_opening: true, created_at: daysAgo(9) }),
+        buildMessage({ id: 10, thread_id: 3, created_at: daysAgo(3) }),
+        buildMessage({ id: 11, thread_id: 3, created_at: daysAgo(1) }),
+        buildMessage({ id: 12, thread_id: 3, author_id: USER_B }),
+        buildMessage({ id: 13, thread_id: 3, deleted_at: daysAgo(0) }),
+        buildMessage({ id: 14, thread_id: 4, created_at: daysAgo(2) }),
+        buildMessage({ id: 15, thread_id: 2, created_at: daysAgo(2) }),
+      ],
+    };
+  };
+
+  it("lists it newest first, two in one thread as two, with the thread each is in", async () => {
+    const { app } = buildTestApp({ seed: seed() });
+    const { body, status } = await request(app).get(url);
+    expect(status).toBe(200);
+    // Not a deleted one, the patch notes or an adult game's.
+    expect(ids(body)).toEqual([11, 10, 1]);
+    expect(body.meta.total).toBe(3);
+    expect(body.data[0]).toMatchObject({
+      isOpening: false,
+      thread: { id: 3, title: "Best ending?" },
+    });
+    expect(body.data[2].isOpening).toBe(true);
+  });
+
+  it("gives a page at a time", async () => {
+    const { app } = buildTestApp({ seed: seed() });
+    const { body } = await request(app).get(`${url}&page=2&limit=2`);
+    expect(ids(body)).toEqual([1]);
+    expect(body.meta.total).toBe(3);
+  });
+
+  it("leaves out threads by someone the viewer has blocked", async () => {
+    const { app } = buildTestApp({
+      seed: {
+        ...seed(),
+        blocks: [
+          {
+            blocker_id: USER_A,
+            blocked_id: USER_B,
+            created_at: daysAgo(1),
+          },
+        ],
+      },
+    });
+    const { body } = await request(app)
+      .get(url)
+      .set("Authorization", authHeader(USER_A));
+    expect(ids(body)).toEqual([1]);
+    expect(body.meta.total).toBe(1);
+  });
+
+  it("is a 404 for someone who does not exist", async () => {
+    const { app } = buildTestApp({ seed: seed() });
+    const { status } = await request(app).get(
+      "/api/v1/community/replies?username=nobody",
+    );
+    expect(status).toBe(404);
+  });
+});
+
 describe("community images", () => {
   it("stores an uploaded picture and returns where it lives", async () => {
     const { app, state } = buildTestApp({ seed: baseSeed() });

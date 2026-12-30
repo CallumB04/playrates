@@ -3,6 +3,7 @@ import type {
     CreateMessageInput,
     CreateThreadInput,
     LatestReply,
+    MemberReply,
     TalkedAboutGame,
     Paginated,
     PatchNote,
@@ -65,6 +66,17 @@ export const fetchLatestReplies = async (limit = 4): Promise<LatestReply[]> => {
     const { data } = await api.get<LatestReply[]>("/community/latest", {
         params: { limit },
     });
+    return data;
+};
+
+export const fetchMemberReplies = async (
+    username: string,
+    { page, limit }: { page: number; limit: number }
+): Promise<Paginated<MemberReply>> => {
+    const { data } = await api.get<Paginated<MemberReply>>(
+        "/community/replies",
+        { params: { username, page, limit } }
+    );
     return data;
 };
 

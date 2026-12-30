@@ -64,6 +64,21 @@ export interface LatestReplyRow {
   author_accent: string | null;
 }
 
+/** Something a member has said, without the thread it's in. */
+export type MemberReplyRow = Pick<
+  CommunityMessageRow,
+  "id" | "thread_id" | "body" | "is_opening" | "created_at"
+>;
+
+export interface ListMemberRepliesOptions {
+  authorId: string;
+  /** Whose threads the viewer doesn't see. */
+  hidden: Set<string>;
+  showSexualContent: boolean;
+  from: number;
+  to: number;
+}
+
 /** Where a message sits in its thread. */
 export type MessagePlace = Pick<MessageCardRow, "id" | "created_at">;
 
@@ -109,6 +124,12 @@ export interface CommunityRepository {
     limit: number,
     showSexualContent: boolean,
   ): Promise<LatestReplyRow[]>;
+  /** What one person has said, newest first, and the threads it's in. */
+  listMemberReplies(options: ListMemberRepliesOptions): Promise<{
+    rows: MemberReplyRow[];
+    threads: ThreadCardRow[];
+    total: number;
+  }>;
   /** Messages per day over the trending window, oldest first. */
   threadActivity(threadId: number): Promise<number[]>;
   findThread(id: number): Promise<ThreadCardRow | null>;
@@ -347,6 +368,57 @@ export const createCommunityRepository = (db: Db): CommunityRepository => ({
     });
     if (error) throw error;
     return (data ?? []) as LatestReplyRow[];
+  },
+
+  async listMemberReplies({ authorId, hidden, showSexualContent, from, to }) {
+    /* Which of it this viewer can see is up to the thread, so that's settled
+       before the page is cut: the count and every page agree. */
+    const { data, error } = await db
+      .from("community_messages")
+      .select(
+        "id, thread:community_threads!inner(author_id, game:games(has_sexual_content))",
+      )
+      .eq("author_id", authorId)
+      .is("deleted_at", null)
+      .neq("thread.subject_kind", "patch_notes")
+      .order("created_at", { ascending: false })
+      .order("id", { ascending: false })
+      .limit(1000);
+    if (error) throw error;
+    const seen = (
+      (data ?? []) as unknown as {
+        id: number;
+        thread: {
+          author_id: string | null;
+          game: { has_sexual_content: boolean } | null;
+        };
+      }[]
+    ).filter(
+      ({ thread }) =>
+        !(thread.author_id && hidden.has(thread.author_id)) &&
+        (showSexualContent || !thread.game?.has_sexual_content),
+    );
+    const ids = seen.slice(from, to + 1).map((row) => row.id);
+    if (ids.length === 0) return { rows: [], threads: [], total: seen.length };
+
+    const messages = await db
+      .from("community_messages")
+      .select("id, thread_id, body, is_opening, created_at")
+      .in("id", ids);
+    if (messages.error) throw messages.error;
+    const rows = ((messages.data ?? []) as MemberReplyRow[]).sort(
+      (a, b) => ids.indexOf(a.id) - ids.indexOf(b.id),
+    );
+    const threads = await db
+      .from(THREADS)
+      .select("*")
+      .in("id", [...new Set(rows.map((row) => row.thread_id))]);
+    if (threads.error) throw threads.error;
+    return {
+      rows,
+      threads: (threads.data ?? []) as ThreadCardRow[],
+      total: seen.length,
+    };
   },
 
   async threadActivity(threadId) {
