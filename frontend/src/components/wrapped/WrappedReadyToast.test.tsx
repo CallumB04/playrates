@@ -120,6 +120,25 @@ describe("WrappedReadyToast", () => {
         expect(screen.getAllByText(TEXT)).toHaveLength(1);
     });
 
+    it("has the Wrapped asked for again, so it’s there to open", async () => {
+        const client = createTestQueryClient();
+        const key = queryKeys.wrapped.byYear("halcyon", 2026);
+        client.setQueryData(key, { eligible: false });
+        mount("/", client);
+        await listed(client);
+        expect(client.getQueryState(key)?.isInvalidated).toBe(false);
+
+        rows = [ready()];
+        await act(() =>
+            client.invalidateQueries({
+                queryKey: queryKeys.notifications.list(false),
+            })
+        );
+        await waitFor(() =>
+            expect(client.getQueryState(key)?.isInvalidated).toBe(true)
+        );
+    });
+
     it("opens the Wrapped and reads its row in the bell", async () => {
         const { queryClient } = mount();
         await listed(queryClient);

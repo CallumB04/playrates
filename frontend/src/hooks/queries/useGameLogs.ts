@@ -191,6 +191,8 @@ export const useLogMutations = ({
         // the games you share with people, and whose ratings match yours
         queryClient.invalidateQueries({ queryKey: queryKeys.friends.shared });
         queryClient.invalidateQueries({ queryKey: queryKeys.friends.matches });
+        // a date or a new game can be what gives you a Wrapped
+        queryClient.invalidateQueries({ queryKey: queryKeys.wrapped.all });
     };
 
     // It may have saved without saying so, so what's on screen is a guess.

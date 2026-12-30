@@ -62,6 +62,15 @@ const Watch = ({ username, year }: { username: string; year: number }) => {
         });
     }, [progressAt, waiting, row, queryClient]);
 
+    // Home and the profile asked before there was one, and kept that answer.
+    const arrived = waiting && row !== undefined;
+    useEffect(() => {
+        if (!arrived) return;
+        void queryClient.invalidateQueries({
+            queryKey: queryKeys.wrapped.byYear(username, year),
+        });
+    }, [arrived, queryClient, username, year]);
+
     const welcoming = useWelcomeOpen();
     const due = waiting && !settled && row !== undefined && !welcoming;
     const paused = useAtAPause(due);
