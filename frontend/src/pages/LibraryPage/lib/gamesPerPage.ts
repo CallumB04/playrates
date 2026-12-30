@@ -9,12 +9,13 @@ export const getLibraryGamesPerPage = (width: number): number => {
     return 12;
 };
 
-/** The library's own covers: larger than a hub's, and whole rows of them. */
+/** The library's own covers, in whole rows. */
 export const LIBRARY_GRID =
-    "grid grid-cols-3 gap-3 sm:gap-5 md:grid-cols-4 lg:grid-cols-5";
+    "grid grid-cols-3 gap-3 sm:gap-5 md:grid-cols-4 lg:grid-cols-6 xl:grid-cols-7";
 
-/** Six rows of three, five of four, six of five. */
+/** Six rows of three, then five of four, six or seven. */
 export const getLibraryPageSize = (width: number): number => {
+    if (width >= 1280) return 35;
     if (width >= 1024) return 30;
     if (width >= 768) return 20;
     return 18;

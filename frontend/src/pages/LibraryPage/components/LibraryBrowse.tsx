@@ -9,23 +9,23 @@ import { formatHours, releaseYear } from "../../../lib/format";
    younger. Kept here so the page needn't ask for them. */
 const GENRES = [
     // Uncharted 4
-    { slug: "adventure", name: "Adventure", art: "qwytrspu8brvow9x9y15" },
-    // Dragon Quest XI
+    { slug: "adventure", name: "Adventure", art: "ar4v3" },
+    // Final Fantasy VII Remake
     {
         slug: "role-playing-rpg",
         name: "Role-playing",
-        art: "nayznw6sfymbpnozvbbc",
+        art: "rn8yyki9o0jh7ossq898",
     },
-    // Ori and the Will of the Wisps
-    { slug: "platform", name: "Platformers", art: "sc8fwr" },
+    // Hollow Knight
+    { slug: "platform", name: "Platformers", art: "ar6bjh" },
     // Portal 2
-    { slug: "puzzle", name: "Puzzle", art: "i9ys3zdhph1mh3futdit" },
+    { slug: "puzzle", name: "Puzzle", art: "rvrge8js7xnhr4z1vrbk" },
     // Mario Kart 8 Deluxe
     { slug: "racing", name: "Racing", art: "k25mvvrzl2ko8rnjdpz7" },
     // Civilization VI
-    { slug: "strategy", name: "Strategy", art: "lkrnven77aiaaoqfz2ym" },
-    // Splatoon 3
-    { slug: "shooter", name: "Shooters", art: "sc9284" },
+    { slug: "strategy", name: "Strategy", art: "ar66f" },
+    // Halo Infinite
+    { slug: "shooter", name: "Shooters", art: "ar6b6a" },
     // Stardew Valley
     { slug: "indie", name: "Indie", art: "rhxs1x9w5hf5kde2osf5" },
 ];

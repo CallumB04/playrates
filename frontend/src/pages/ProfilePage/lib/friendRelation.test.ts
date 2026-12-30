@@ -26,7 +26,8 @@ describe("games per page", () => {
     });
 
     it("fills whole rows of the library's covers", () => {
-        expect(getLibraryPageSize(1440) % 5).toBe(0);
+        expect(getLibraryPageSize(1440) % 7).toBe(0);
+        expect(getLibraryPageSize(1100) % 6).toBe(0);
         expect(getLibraryPageSize(800) % 4).toBe(0);
         expect(getLibraryPageSize(375) % 3).toBe(0);
     });
