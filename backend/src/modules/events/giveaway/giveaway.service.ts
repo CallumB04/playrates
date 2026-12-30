@@ -296,7 +296,7 @@ export const createGiveawayService = ({
       const summary = await summaryOf(event, row, at);
       const [board, entries] = await Promise.all([
         repo.board(event.id, GIVEAWAY_BOARD_SIZE),
-        repo.entries(event.id),
+        summary.drawnAt ? repo.entries(event.id) : Promise.resolve([]),
       ]);
       // A few over, as some won't be open to everyone.
       const crowd = entries

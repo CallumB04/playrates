@@ -8,7 +8,7 @@ import type {
 import ShareBar from "../../../components/events/ShareBar";
 import { useAuth } from "../../../contexts/AuthContext";
 import { cn } from "../../../lib/cn";
-import { formatCount, plural } from "../../../lib/format";
+import { formatCountOf } from "../../../lib/format";
 import { profilePath } from "../../../lib/profilePaths";
 import WinnerFace from "./WinnerFace";
 
@@ -47,7 +47,7 @@ const Name = ({ row, you }: { row: GiveawayBoardRow; you: boolean }) => {
     );
 };
 
-const friendsOf = (n: number) => `${formatCount(n)} ${plural(n, "friend")}`;
+const friendsOf = (n: number) => `${formatCountOf(n, "friend")} invited`;
 
 /** The first three stood apart, then the rest, and you under them if you're
  *  further down. */

@@ -10,7 +10,6 @@ import {
     useClearNotifications,
     useSetNotificationsRead,
 } from "../../hooks/queries/useNotificationActions";
-import { relativeTime } from "../../lib/format";
 import { cn } from "../../lib/cn";
 import { rendererFor } from "./registry";
 import {
@@ -22,6 +21,7 @@ import {
 } from "./GroupContents";
 import { useRowSwipe } from "./useRowSwipe";
 import ClearedLine from "./ClearedLine";
+import { RowTime } from "./contentParts";
 import { summaryOf } from "./notificationSummary";
 
 /**
@@ -146,11 +146,7 @@ const NotificationItem = ({
                         : undefined
                 }
                 className={cn(
-                    /* pr-2 is the hit area's doing: the Clear button grows
-                       its own 8px past the glyph, and anything less leaves
-                       the list scrolling sideways. pl-7 leaves the dot its
-                       margin, clear of the mark. */
-                    "relative flex gap-3 rounded-md py-3 pr-2 pl-7 transition-colors",
+                    "relative rounded-md p-3 transition-colors",
                     // Three signs at once, so it reads as new at a glance:
                     // a wash, a dot and heavier names. The colour is the
                     // mark's to say, so these are the same on every row.
@@ -159,10 +155,9 @@ const NotificationItem = ({
                         : "notification-read hover:bg-surface-hover"
                 )}
             >
-                {/* In the margin, level with the mark, where Mail and
-                    Messages put theirs: beside the controls it read as one.
-                    It's the toggle as well: the dot reads the row, and a
-                    faint ring in its place on a read one unreads it. */}
+                {/* On the mark, so it takes no room of its own, and the mark
+                    is the toggle: a press reads the row, and another unreads
+                    it. A faint ring says so on a read one, under a mouse. */}
                 <button
                     type="button"
                     title={unread ? "Mark as read" : "Mark as unread"}
@@ -170,34 +165,30 @@ const NotificationItem = ({
                     disabled={preview || setRead.isPending}
                     onClick={toggleRead}
                     className={cn(
-                        "group/dot absolute top-[1.375rem] left-1.5 grid size-5 cursor-pointer place-items-center rounded-full",
-                        // 44px tall to tap, and as wide as the margin.
-                        "before:absolute before:-inset-x-1.5 before:-inset-y-3 before:content-['']",
-                        "focus-visible:outline-2 focus-visible:outline-brand disabled:cursor-default"
+                        "group/dot absolute top-3 left-3 z-10 size-9 cursor-pointer rounded-sm",
+                        "before:absolute before:-inset-1 before:content-['']",
+                        "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand disabled:cursor-default"
                     )}
                 >
                     <span
                         className={cn(
-                            "size-2.5 rounded-full transition-colors",
+                            "absolute -top-1 -left-1 size-3 rounded-full border-2 border-surface-raised transition-opacity",
                             unread
                                 ? "bg-brand"
-                                : "border border-strong group-hover/dot:border-content-muted"
+                                : "bg-content-muted opacity-0 group-hover/dot:opacity-100"
                         )}
                     />
                 </button>
-                {leading}
-
-                <div className="min-w-0 flex-1">
-                    {body}
-                    <time
-                        dateTime={notification.createdAt}
-                        className="mt-1 block text-label-sm text-content-muted"
-                    >
-                        {relativeTime(notification.createdAt)}
-                    </time>
+                {/* Marks are drawn at 40px, and sit here a little smaller. */}
+                <div className="absolute top-3 left-3 size-9">
+                    <div className="flex size-10 origin-top-left scale-90">
+                        {leading}
+                    </div>
                 </div>
 
-                <div className="flex shrink-0 flex-col items-center pt-0.5">
+                <RowTime value={notification.createdAt}>{body}</RowTime>
+
+                <div className="absolute top-1.5 right-1.5">
                     <button
                         type="button"
                         title="Clear"

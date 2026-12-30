@@ -3,14 +3,12 @@ import { UserPlus } from "lucide-react";
 import {
     eventPath,
     GIVEAWAY_INVITE,
-    giftCard,
-    pounds,
     type EventSummary,
 } from "@playrates/shared";
 import Countdown from "../../../components/events/Countdown";
 import { useNow } from "../../../components/events/useNow";
+import GiftCard from "../../../components/giveaway/GiftCard";
 import GiveawayGround from "../../../components/giveaway/GiveawayGround";
-import Ticket from "../../../components/giveaway/Ticket";
 import { buttonClass } from "../../../components/ui/buttonClass";
 import { useAuth } from "../../../contexts/AuthContext";
 import { useTicketOffer } from "../../../hooks/queries/useGiveaway";
@@ -23,7 +21,7 @@ const CLEAR =
 
 /**
  * A giveaway at the top of the events page: what a friend gets you, beside
- * the ticket itself. Inviting is the thing to press, and the giveaway is
+ * what could be won. Inviting is the thing to press, and the giveaway is
  * the other.
  */
 const GiveawayPoster = ({ event }: { event: EventSummary }) => {
@@ -37,7 +35,7 @@ const GiveawayPoster = ({ event }: { event: EventSummary }) => {
     return (
         <section
             aria-labelledby="featured-event"
-            className="dark relative isolate grid items-center gap-7 overflow-hidden rounded-lg p-6 text-white shadow-lifted sm:p-10 lg:min-h-96 lg:grid-cols-[minmax(0,1fr)_minmax(0,24rem)] lg:gap-14 lg:p-14"
+            className="dark relative isolate grid items-center gap-7 overflow-hidden rounded-lg p-6 text-white shadow-lifted sm:p-10 lg:min-h-96 lg:grid-cols-[minmax(0,1fr)_minmax(0,30rem)] lg:gap-14 lg:p-14"
         >
             <GiveawayGround cell={130} />
             {/* The whole poster opens the giveaway, under its buttons. */}
@@ -47,10 +45,10 @@ const GiveawayPoster = ({ event }: { event: EventSummary }) => {
                 aria-hidden
                 className="absolute inset-0"
             />
-            <Ticket
-                count={1}
-                className="pointer-events-none w-44 sm:w-60 lg:order-last lg:w-full"
-            />
+            <div className="pointer-events-none grid grid-cols-2 gap-3 sm:max-w-md sm:gap-4 lg:order-last lg:max-w-none">
+                <GiftCard amount={drawPrize} />
+                <GiftCard amount={invitePrize} />
+            </div>
             <div className="pointer-events-none flex flex-col">
                 <h2
                     id="featured-event"
@@ -59,9 +57,7 @@ const GiveawayPoster = ({ event }: { event: EventSummary }) => {
                     {event.name}
                 </h2>
                 <p className="mt-3 max-w-[38ch] text-body text-balance lg:text-[1.25rem] lg:leading-relaxed">
-                    Every friend you invite is another ticket for the{" "}
-                    {giftCard(drawPrize)}, and whoever invites the most gets a{" "}
-                    {pounds(invitePrize)} one.
+                    Every friend you invite is another ticket.
                 </p>
                 {live ? (
                     <p className="mt-3 text-name font-semibold text-(--gold-400) tabular-nums">

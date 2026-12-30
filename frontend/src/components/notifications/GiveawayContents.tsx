@@ -12,7 +12,8 @@ import {
 import { formatCount, plural } from "../../lib/format";
 import { ticketsOf } from "../../lib/giveaway";
 import { namesOf } from "./notificationSections";
-import { BODY, TITLE, useOpen } from "./contentParts";
+import RowTitle from "./RowTitle";
+import { BODY, useOpen } from "./contentParts";
 import { summaryOf } from "./notificationSummary";
 import type { ContentProps } from "./registry";
 
@@ -60,11 +61,11 @@ export const GiveawayContent = ({
             onClick={open}
             className="group block"
         >
-            <p className={TITLE}>
+            <RowTitle>
                 <span className="group-hover:underline">
                     {summaryOf([notification])}
                 </span>
-            </p>
+            </RowTitle>
             <p className={BODY}>{body(notification)}</p>
         </Link>
     );

@@ -22,7 +22,9 @@ describe("InviteSheet", () => {
         expect(
             screen.getByRole("dialog", { name: "Invite friends for tickets" })
         ).toHaveTextContent("a chance to win a £20 Steam gift card");
-        expect(screen.getByText("1 ticket")).toBeInTheDocument();
+        expect(screen.getByText("ticket").parentElement).toHaveTextContent(
+            "1ticket"
+        );
         unmount();
 
         state.offer = null;

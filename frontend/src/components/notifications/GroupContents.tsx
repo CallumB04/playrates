@@ -11,17 +11,15 @@ import {
 import BadgeMedal from "../progress/BadgeMedal";
 import ProfilePicture from "../ProfilePicture";
 import { useAuth } from "../../contexts/AuthContext";
-import { cn } from "../../lib/cn";
 import { formatCount } from "../../lib/format";
 import { profilePath } from "../../lib/profilePaths";
 import { usePatchNotification } from "../../hooks/queries/useNotificationActions";
 import { threadPath } from "../community/paths";
 import { namesOf } from "./notificationSections";
 import { replyPhrase, replyTarget } from "./notificationSummary";
+import RowTitle from "./RowTitle";
+import { BODY } from "./contentParts";
 import { RowLink } from "./NotificationContents";
-
-const TITLE = "text-body-sm font-medium text-content";
-const BODY = "mt-0.5 text-body-sm text-content-secondary";
 
 /** Several people at once: the latest two faces, overlapping. Each scales
  *  down towards its own corner, or both shrink into the middle as one. */
@@ -97,14 +95,14 @@ export const AcceptedGroupContent = ({
     const open = useOpenAll(items, onNavigate);
     return (
         <Link to="/me/friends" onClick={open} className="group block">
-            <p className={TITLE}>
+            <RowTitle>
                 <span className="group-hover:underline">
                     {namesOf(items.map((n) => n.actor.username))}
                 </span>{" "}
                 <span className="font-normal text-content-secondary">
                     accepted your friend requests
                 </span>
-            </p>
+            </RowTitle>
         </Link>
     );
 };
@@ -126,13 +124,13 @@ export const ReplyGroupContent = ({
             to={`${threadPath(latest.threadId)}#message-${latest.messageId}`}
             onClick={open}
         >
-            <p className={TITLE}>
+            <RowTitle>
                 <span className="group-hover:underline">{namesOf(names)}</span>{" "}
                 <span className="font-normal text-content-secondary">
                     {replyPhrase(latest.reason)}
                 </span>
                 {replyTarget(latest)}
-            </p>
+            </RowTitle>
             {latest.excerpt && (
                 <p className={`${BODY} line-clamp-2`}>“{latest.excerpt}”</p>
             )}
@@ -159,9 +157,9 @@ export const BadgeGroupContent = ({
             onClick={open}
             className="group block"
         >
-            <p className={cn(TITLE, "group-hover:underline")}>
+            <RowTitle className="group-hover:underline">
                 {formatCount(items.length)} new badges
-            </p>
+            </RowTitle>
             <p className={BODY}>{namesOf(names)}</p>
         </Link>
     );

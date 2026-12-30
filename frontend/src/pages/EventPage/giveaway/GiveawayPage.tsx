@@ -30,13 +30,17 @@ import Popup from "../../../components/ui/Popup";
 import { useAccountForm } from "../../../contexts/AccountFormContext";
 import { useAuth } from "../../../contexts/AuthContext";
 import { useMyTickets } from "../../../hooks/queries/useGiveaway";
+import { cn } from "../../../lib/cn";
 import { countdownParts } from "../../../lib/events";
-import { formatCount, formatWeekdayTime, plural } from "../../../lib/format";
+import {
+    formatCount,
+    formatCountOf,
+    formatWeekdayTime,
+} from "../../../lib/format";
 import {
     inviteDue,
     noteInvite,
     noteWheel,
-    ticketsOf,
     timeLeft,
     wheelDue,
 } from "../../../lib/giveaway";
@@ -103,6 +107,26 @@ const Point = ({
     </li>
 );
 
+/** Beside the count where there's room, and up at the top where there isn't. */
+const Timer = ({
+    left,
+    className,
+}: {
+    left: ReturnType<typeof countdownParts>;
+    className?: string;
+}) =>
+    left && (
+        <CountdownUnits
+            left={left}
+            label="Ends in"
+            size="xl"
+            className={cn(
+                "shrink-0 border-strong! bg-surface! *:py-3.5 sm:*:min-w-28",
+                className
+            )}
+        />
+    );
+
 const Open = ({
     event,
     giveaway,
@@ -141,6 +165,10 @@ const Open = ({
                     <p className="mt-3 max-w-[46ch] text-body text-content-secondary lg:text-[1.125rem] lg:leading-relaxed">
                         {event.tagline}
                     </p>
+                    <Timer
+                        left={left}
+                        className="mt-6 sm:self-start xl:hidden"
+                    />
                     <ul className="mt-6 flex flex-col gap-3">
                         <Point icon={TicketIcon}>
                             Every member gets 1 free ticket
@@ -184,25 +212,9 @@ const Open = ({
             </header>
             {invite.sheet}
             <Prize id="giveaway-draw" amount={giveaway.drawPrize}>
-                <div className="flex flex-col gap-8 xl:flex-row xl:items-center xl:justify-between xl:gap-10">
-                    <Entrants
-                        id="giveaway-draw"
-                        count={giveaway.entrants}
-                        faces={giveaway.faces}
-                    />
-                    {left && (
-                        <div className="xl:shrink-0">
-                            <p className="text-body-sm text-content-secondary sm:text-body">
-                                One ticket is picked at random in
-                            </p>
-                            <CountdownUnits
-                                left={left}
-                                label="Ends in"
-                                size="xl"
-                                className="mt-3 w-full border-strong! bg-surface! *:py-3.5 sm:w-auto sm:*:min-w-28"
-                            />
-                        </div>
-                    )}
+                <div className="flex items-center justify-between gap-10">
+                    <Entrants id="giveaway-draw" count={giveaway.entrants} />
+                    <Timer left={left} className="max-xl:hidden" />
                 </div>
             </Prize>
             <Prize id="giveaway-board" amount={giveaway.invitePrize}>
@@ -254,7 +266,7 @@ const Won = ({
 }) => (
     <section
         aria-labelledby={id}
-        className="grid grid-cols-[9rem_minmax(0,1fr)] items-center gap-x-5 sm:grid-cols-[13rem_minmax(0,1fr)] sm:gap-x-7"
+        className="grid grid-cols-[8rem_minmax(0,1fr)] items-center gap-x-4 sm:grid-cols-[13rem_minmax(0,1fr)] sm:gap-x-7"
     >
         <GiftCard amount={amount} />
         <div className="min-w-0">
@@ -347,10 +359,7 @@ const Over = ({
                             ? [
                                   {
                                       winner: draw,
-                                      how:
-                                          giveaway.tickets === null
-                                              ? undefined
-                                              : `From ${ticketsOf(giveaway.tickets)}`,
+                                      how: `Out of ${formatCountOf(giveaway.entrants, "person", "people")}`,
                                   },
                               ]
                             : []
@@ -366,7 +375,7 @@ const Over = ({
                     }
                     winners={invites.map((winner) => ({
                         winner,
-                        how: `${formatCount(winner.friends)} ${plural(winner.friends, "friend")}`,
+                        how: `${formatCountOf(winner.friends, "friend")} invited`,
                     }))}
                 />
             </div>

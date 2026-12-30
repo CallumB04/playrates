@@ -49,8 +49,7 @@ export interface GiveawaySummary {
 
 export interface GiveawayDetail extends GiveawaySummary {
   board: GiveawayBoardRow[];
-  /** Some of those in it whose profiles anyone can open: beside the count,
-   *  then round the wheel. */
+  /** Some of those who were in it, for the wheel: once it's been drawn. */
   faces: GiveawayPerson[];
 }
 

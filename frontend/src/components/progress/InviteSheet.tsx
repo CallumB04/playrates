@@ -1,17 +1,16 @@
 import { useId, type ReactNode } from "react";
 import { GIVEAWAY_INVITE, giftCard, REFERRAL } from "@playrates/shared";
-import { Sparkles, Ticket as TicketIcon } from "lucide-react";
+import { Sparkles } from "lucide-react";
 import Popup from "../ui/Popup";
 import GiveawayGround from "../giveaway/GiveawayGround";
 import Ticket from "../giveaway/Ticket";
 import { CopyLink, ShareTargets } from "../share/ShareParts";
 import { useTicketOffer } from "../../hooks/queries/useGiveaway";
 import { TokenCoin } from "./TokenAmount";
-import { cn } from "../../lib/cn";
 import { inviteUrl } from "./inviteUrl";
 
 const Line = ({ icon, children }: { icon: ReactNode; children: ReactNode }) => (
-    <li className="flex items-center gap-3 text-name font-semibold whitespace-nowrap text-content tabular-nums">
+    <li className="flex items-center gap-1.5 text-body-sm font-semibold whitespace-nowrap text-content tabular-nums sm:gap-2.5 sm:text-name">
         <span aria-hidden className="grid size-6 shrink-0 place-items-center">
             {icon}
         </span>
@@ -63,45 +62,23 @@ const InviteSheet = ({
             <p className="pt-5 text-body text-content sm:pt-6">
                 When a friend joins with your link, you get:
             </p>
-            <div className="mt-4 flex items-center justify-between gap-5 rounded-md bg-surface-sunken p-5">
-                <ul
-                    className={cn(
-                        "flex",
-                        live ? "flex-col gap-3.5" : "flex-1 justify-around"
-                    )}
-                >
-                    {live && (
-                        <Line
-                            icon={
-                                <TicketIcon
-                                    size={22}
-                                    className="text-accent-content"
-                                />
-                            }
-                        >
-                            1 ticket
-                        </Line>
-                    )}
-                    <Line
-                        icon={
-                            <Sparkles
-                                size={21}
-                                className="text-accent-content"
-                            />
-                        }
-                    >
-                        {REFERRAL.inviterXp} XP
-                    </Line>
-                    <Line icon={<TokenCoin className="size-[21px]" />}>
-                        {REFERRAL.inviterTokens} tokens
-                    </Line>
-                </ul>
+            <ul className="mt-4 flex items-center justify-around gap-3 rounded-md bg-surface-sunken px-3 py-5 sm:px-5">
                 {live && (
-                    <div aria-hidden className="w-40 sm:w-52">
-                        <Ticket count={1} />
-                    </div>
+                    <li className="w-22 shrink-0 sm:w-28">
+                        <Ticket count={1} small />
+                    </li>
                 )}
-            </div>
+                <Line
+                    icon={
+                        <Sparkles size={21} className="text-accent-content" />
+                    }
+                >
+                    {REFERRAL.inviterXp} XP
+                </Line>
+                <Line icon={<TokenCoin className="size-[21px]" />}>
+                    {REFERRAL.inviterTokens} tokens
+                </Line>
+            </ul>
             <CopyLink url={url} variant="primary" className="mt-6" />
             <ShareTargets
                 url={url}

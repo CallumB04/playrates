@@ -100,11 +100,9 @@ describe("NotificationItem", () => {
         expect(screen.getByText("New notification")).toBeInTheDocument();
     });
 
-    /* The unread dot is the sign and the shortcut; the rest waits behind
-       More, so a row carries one quiet control, not two. */
-    /* No read button and no archive: the dot in the margin is the
+    /* No read button and no archive: the mark, with the dot on it, is the
        toggle, and Clear the one control at the end. */
-    it("reads and unreads from the dot in its margin", async () => {
+    it("reads and unreads from its mark", async () => {
         const seen = capturePatch();
         const { unmount } = renderItem(welcome());
         expect(screen.getByRole("button", { name: "Clear" })).toBeEnabled();
@@ -349,7 +347,7 @@ describe("NotificationItem", () => {
             metal: 2,
         } as AppNotification);
         expect(screen.getByRole("link")).toHaveTextContent(
-            "New badge: Finisher, SilverFinish 25 games"
+            /^New badge: Finisher, Silver.*Finish 25 games$/
         );
         expect(screen.getByRole("link")).toHaveAttribute(
             "href",

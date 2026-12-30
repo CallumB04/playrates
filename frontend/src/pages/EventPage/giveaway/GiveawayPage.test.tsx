@@ -93,10 +93,13 @@ describe("a giveaway that's on", () => {
         expect(screen.getByText(/Ends in 12 days/)).toBeInTheDocument();
         expect(
             screen.getByRole("region", { name: "140 people entered" })
-        ).toHaveTextContent("One ticket is picked at random in");
-        expect(
-            screen.getByRole("timer", { name: /^Ends in 12 days, 1[12] hours/ })
         ).toBeInTheDocument();
+        // One by the count and one at the top, and only one is ever on show.
+        expect(
+            screen.getAllByRole("timer", {
+                name: /^Ends in 12 days, 1[12] hours/,
+            })
+        ).toHaveLength(2);
         expect(state.invite).not.toHaveBeenCalled();
         fireEvent.click(screen.getByRole("button", { name: "Join PlayRates" }));
         expect(state.signup).toHaveBeenCalled();
@@ -230,7 +233,7 @@ describe("a giveaway that's over", () => {
         fireEvent.click(screen.getByRole("button", { name: "Skip" }));
         expect(
             screen.getByRole("region", { name: "Picked at random" })
-        ).toHaveTextContent("boFrom 171 tickets");
+        ).toHaveTextContent("boOut of 140 people");
         expect(
             screen.queryByRole("link", { name: "bo" })
         ).not.toBeInTheDocument();

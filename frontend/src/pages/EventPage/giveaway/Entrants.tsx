@@ -1,8 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import type { GiveawayPerson } from "@playrates/shared";
-import { cn } from "../../../lib/cn";
 import { formatCount, plural } from "../../../lib/format";
-import WinnerFace from "./WinnerFace";
 
 /* Twice round, so a drum turns even to a nought. */
 const STRIP = Array.from({ length: 20 }, (_, i) => i % 10);
@@ -38,18 +35,9 @@ const Drum = ({
 
 /**
  * How many people are in it, on drums that turn up to the number as it's
- * scrolled to, and again when someone joins. Some of them arrive under it:
- * only those whose profiles anyone can open.
+ * scrolled to, and again when someone joins.
  */
-const Entrants = ({
-    id,
-    count,
-    faces,
-}: {
-    id: string;
-    count: number;
-    faces: GiveawayPerson[];
-}) => {
+const Entrants = ({ id, count }: { id: string; count: number }) => {
     const box = useRef<HTMLDivElement>(null);
     const [seen, setSeen] = useState(
         () => typeof IntersectionObserver === "undefined"
@@ -71,11 +59,11 @@ const Entrants = ({
             <h2
                 id={id}
                 aria-label={`${formatCount(count)} ${people} entered`}
-                className="flex flex-wrap items-center gap-x-4 gap-y-3 font-display text-content"
+                className="flex flex-wrap items-center gap-x-3 gap-y-3 font-display text-content sm:gap-x-4 xl:flex-col xl:items-start"
             >
                 <span
                     aria-hidden
-                    className="flex gap-1.5 text-[3.25rem] leading-none font-semibold tabular-nums lg:text-[4rem]"
+                    className="flex gap-1.5 text-[2.75rem] leading-none font-semibold tabular-nums sm:text-[3.25rem] lg:text-[4rem]"
                 >
                     {digits.map((digit, i) => (
                         <Drum
@@ -88,30 +76,13 @@ const Entrants = ({
                         />
                     ))}
                 </span>
-                <span aria-hidden className="text-section sm:text-title">
+                <span
+                    aria-hidden
+                    className="text-section whitespace-nowrap sm:text-title"
+                >
                     {people} entered
                 </span>
             </h2>
-            {faces.length > 0 && (
-                // Whoever doesn't fit on the line is cut from its end whole.
-                <div
-                    aria-hidden
-                    className="mt-5 flex h-11 flex-wrap overflow-hidden pl-2.5"
-                >
-                    {faces.map((person, i) => (
-                        <span
-                            key={i}
-                            className={cn(
-                                "bg-canvas -ml-2.5 grid size-11 shrink-0 place-items-center rounded-full transition-[opacity,scale] duration-300 motion-reduce:transition-none",
-                                !seen && "scale-50 opacity-0"
-                            )}
-                            style={{ transitionDelay: `${300 + i * 80}ms` }}
-                        >
-                            <WinnerFace person={person} variant="friendRow" />
-                        </span>
-                    ))}
-                </div>
-            )}
         </div>
     );
 };
