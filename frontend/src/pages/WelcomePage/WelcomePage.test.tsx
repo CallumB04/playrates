@@ -18,6 +18,7 @@ import { resetRetries } from "../../lib/retryUntilSaved";
 import { rememberJoinedFrom } from "../../lib/joinedFrom";
 import WelcomeGate from "../../components/onboarding/WelcomeGate";
 import WelcomePage from "./WelcomePage";
+import { resetUnsaved } from "./lib/savedJourney";
 
 const API = "http://localhost:3000/api/v1";
 
@@ -70,6 +71,7 @@ const entry = (log: (typeof logs)[number]): ShelfEntry => {
 beforeEach(() => {
     localStorage.clear();
     resetRetries();
+    resetUnsaved();
     // The arrival is for the first time here; it isn't what's looked at.
     localStorage.setItem("pr_welcome_arrived", "1");
     auth.isLoading = false;

@@ -88,3 +88,6 @@ export const withUnsaved = (userId: string, saved: Onboarding): Onboarding => {
 export const sendUnsaved = (userId: string): void => {
     if (read(userId)) keepJourney(userId, {});
 };
+
+/** For tests: one still being sent would be on top of the next one's. */
+export const resetUnsaved = () => waiting.clear();
