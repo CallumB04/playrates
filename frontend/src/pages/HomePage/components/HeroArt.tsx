@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { igdbSized, isIgdbImage } from "@playrates/shared";
 import { setHeroTone } from "../../../lib/heroTone";
+import { pastBars, useBars } from "../../../lib/pictureBars";
 import { hasWideArt } from "../../../lib/wideArt";
 import { cn } from "../../../lib/cn";
 import { toneFor, type HeroGame } from "../lib/heroArt";
@@ -40,6 +41,7 @@ const Picture = ({
 
     const wide = hasWideArt(game);
     const url = wide ? game.artworkUrl : game.coverUrl;
+    const bars = useBars(wide ? url : null);
     if (!url) return null;
     return (
         <img
@@ -58,6 +60,7 @@ const Picture = ({
                     wide && game.position !== undefined
                         ? `50% ${game.position}%`
                         : undefined,
+                ...pastBars(bars, game.position ?? 28),
             }}
             className={cn(
                 "absolute inset-0 size-full object-cover object-[50%_28%] transition-opacity ease-out motion-reduce:transition-none",

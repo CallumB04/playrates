@@ -5,6 +5,7 @@ import GameCover from "../game/GameCover";
 import RatingBadge from "../ui/RatingBadge";
 import RatingMeter from "../ui/RatingMeter";
 import { cn } from "../../lib/cn";
+import { pastBars, useBars } from "../../lib/pictureBars";
 import { hasWideArt } from "../../lib/wideArt";
 import HypeMeter from "./HypeMeter";
 import { fieldsFor, type LogAction, type LogDraft } from "./logEditorReducer";
@@ -40,6 +41,7 @@ const LogHeader = ({
     const title = game?.title ?? "…";
     const wide = !!game && hasWideArt(game);
     const art = wide ? game.artworkUrl : game?.coverUrl;
+    const bars = useBars(wide ? art : null);
 
     return (
         <header className="dark relative isolate flex min-h-[316px] flex-col justify-end px-5 pt-10 pb-2 text-content sm:min-h-[316px] sm:px-7 sm:pt-14 sm:pb-6 [@media(min-height:740px)]:max-sm:min-h-[352px] [@media(min-height:800px)]:sm:min-h-[336px]">
@@ -51,6 +53,7 @@ const LogHeader = ({
                     <img
                         src={igdbSized(art, wide ? "1080p" : "cover_big")}
                         alt=""
+                        style={pastBars(bars, 25)}
                         className={cn(
                             "absolute inset-0 size-full object-cover object-[50%_25%]",
                             // A cover is too narrow to fill it crisply.

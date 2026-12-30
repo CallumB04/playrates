@@ -3,6 +3,8 @@ export type IgdbSize =
   | "cover_small"
   | "cover_big"
   | "cover_big_2x"
+  // The whole picture at 284 wide, where the screenshot sizes crop to 16:9.
+  | "logo_med"
   | "screenshot_med"
   | "screenshot_big"
   | "screenshot_huge"

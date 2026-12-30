@@ -3,6 +3,7 @@ import { createPortal } from "react-dom";
 import { igdbSized, isIgdbImage } from "@playrates/shared";
 import { setHeroTone, showBackdrop } from "../../lib/heroTone";
 import { cn } from "../../lib/cn";
+import { pastBars, useBars } from "../../lib/pictureBars";
 import BrandPattern from "../ui/BrandPattern";
 
 /**
@@ -53,6 +54,7 @@ const BackdropArt = ({ children }: { children: ReactNode }) => {
 };
 
 const PageBackdrop = ({ url }: { url: string | null }) => {
+    const bars = useBars(url);
     if (!url) return null;
     return createPortal(
         <BackdropArt>
@@ -68,7 +70,7 @@ const PageBackdrop = ({ url }: { url: string | null }) => {
                 alt=""
                 decoding="async"
                 draggable={false}
-                style={{ objectPosition: "center 30%" }}
+                style={{ objectPosition: "center 30%", ...pastBars(bars, 30) }}
                 className="size-full object-cover"
             />
         </BackdropArt>,
