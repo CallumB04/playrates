@@ -55,6 +55,7 @@ import { BRAND_NAME, DISCORD_INVITE_URL } from "../../constants/brand";
 import ProfilePicture from "../ProfilePicture";
 import DiscordMark from "../DiscordMark";
 import { buttonClass } from "../ui/buttonClass";
+import { OpenInvite } from "./openInvite";
 import RowTitle from "./RowTitle";
 import { BODY, useOpen } from "./contentParts";
 import { useAuth } from "../../contexts/AuthContext";
@@ -154,9 +155,11 @@ export const RowLink = ({
 export const WelcomeContent = ({
     onNavigate,
 }: ContentProps<WelcomeNotification>) => {
+    const invite = useContext(OpenInvite);
+    const link = "text-brand-text underline-offset-2 hover:underline";
     const button = buttonClass(
         "secondary",
-        "min-h-10 flex-auto gap-1.5 px-2 whitespace-nowrap",
+        "min-h-10 gap-1.5 px-1 whitespace-nowrap",
         "sm"
     );
     return (
@@ -164,16 +167,16 @@ export const WelcomeContent = ({
             <RowTitle>Welcome to {BRAND_NAME}</RowTitle>
             <p className={BODY}>
                 Log and rate your{" "}
-                <Link
-                    to="/library"
-                    onClick={onNavigate}
-                    className="text-brand-text underline-offset-2 hover:underline"
-                >
+                <Link to="/library" onClick={onNavigate} className={link}>
                     games
                 </Link>
-                , sort out your backlog, and see what your friends are playing.
+                , sort out your backlog, and see what the{" "}
+                <Link to="/community" onClick={onNavigate} className={link}>
+                    community
+                </Link>{" "}
+                is playing.
             </p>
-            <div className="mt-3 flex flex-wrap gap-2">
+            <div className="mt-3 grid gap-2 min-[350px]:grid-cols-2">
                 <a
                     href={DISCORD_INVITE_URL}
                     target="_blank"
@@ -184,11 +187,10 @@ export const WelcomeContent = ({
                     <DiscordMark className="size-4" />
                     Join our Discord
                 </a>
-                <Link to="/community" onClick={onNavigate} className={button}>
-                    {/* Without it, both fit on one line of a phone. */}
-                    <Users size={15} aria-hidden className="max-sm:hidden" />
-                    View the community
-                </Link>
+                <button type="button" onClick={invite} className={button}>
+                    <UserPlus size={15} aria-hidden className="shrink-0" />
+                    Invite your friends
+                </button>
             </div>
         </>
     );

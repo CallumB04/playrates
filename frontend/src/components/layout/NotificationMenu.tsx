@@ -21,6 +21,9 @@ import {
     onBellReleased,
 } from "../../lib/bellAfterWelcome";
 import { whenIdle } from "../../lib/whenIdle";
+import { useAuth } from "../../contexts/AuthContext";
+import { useInviteFor } from "../progress/useInviteFor";
+import { OpenInvite } from "../notifications/openInvite";
 import { useMenuTheme } from "../../hooks/useMenuTheme";
 
 /* Every kind of notification has its own way to draw, which adds up. Only
@@ -51,6 +54,8 @@ const NotificationMenu = () => {
     const menuTheme = useMenuTheme();
     // Over the page in the bell's place, as it's a list to work through.
     const [requests, setRequests] = useState(false);
+    // Outside the panel, so it outlives the bell closing.
+    const invite = useInviteFor(useAuth().user);
     const wrapRef = useRef<HTMLDivElement>(null);
     // `sm` is where the sheet gives way to the popover.
     const isPhone = !useMediaQuery(BREAKPOINT.sm);
@@ -108,6 +113,10 @@ const NotificationMenu = () => {
         setOpen(false);
         setRequests(true);
     };
+    const openInvite = () => {
+        setOpen(false);
+        invite.open();
+    };
     const closeRequests = useCallback(() => setRequests(false), []);
 
     return (
@@ -140,45 +149,48 @@ const NotificationMenu = () => {
                 )}
             </button>
 
-            {open &&
-                (isPhone ? (
-                    /* w-full, or the sheet shrinks to its contents — an
+            <OpenInvite.Provider value={openInvite}>
+                {open &&
+                    (isPhone ? (
+                        /* w-full, or the sheet shrinks to its contents — an
                        empty archive left it a small box adrift in the middle
                        of the screen. */
-                    <Modal
-                        onClose={close}
-                        labelledBy={titleId}
-                        className="w-full"
-                    >
-                        <Suspense fallback={<PanelLoading />}>
-                            <NotificationPanel
-                                onNavigate={close}
-                                onRequests={openRequests}
-                                titleId={titleId}
-                            />
-                        </Suspense>
-                    </Modal>
-                ) : (
-                    <div
-                        role="dialog"
-                        aria-labelledby={titleId}
-                        className={popoverClass(
-                            cn(
-                                "absolute top-[calc(100%+0.6rem)] right-0 z-40 w-[24rem] p-3 [--pop-origin:top_right]",
-                                menuTheme
-                            ),
-                            "menu"
-                        )}
-                    >
-                        <Suspense fallback={<PanelLoading />}>
-                            <NotificationPanel
-                                onNavigate={close}
-                                onRequests={openRequests}
-                                titleId={titleId}
-                            />
-                        </Suspense>
-                    </div>
-                ))}
+                        <Modal
+                            onClose={close}
+                            labelledBy={titleId}
+                            className="w-full"
+                        >
+                            <Suspense fallback={<PanelLoading />}>
+                                <NotificationPanel
+                                    onNavigate={close}
+                                    onRequests={openRequests}
+                                    titleId={titleId}
+                                />
+                            </Suspense>
+                        </Modal>
+                    ) : (
+                        <div
+                            role="dialog"
+                            aria-labelledby={titleId}
+                            className={popoverClass(
+                                cn(
+                                    "absolute top-[calc(100%+0.6rem)] right-0 z-40 w-[24rem] p-3 [--pop-origin:top_right]",
+                                    menuTheme
+                                ),
+                                "menu"
+                            )}
+                        >
+                            <Suspense fallback={<PanelLoading />}>
+                                <NotificationPanel
+                                    onNavigate={close}
+                                    onRequests={openRequests}
+                                    titleId={titleId}
+                                />
+                            </Suspense>
+                        </div>
+                    ))}
+            </OpenInvite.Provider>
+            {invite.sheet}
             {requests && (
                 <Suspense fallback={null}>
                     <RequestsList onClose={closeRequests} />
