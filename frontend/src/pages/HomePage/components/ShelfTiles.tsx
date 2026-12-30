@@ -5,6 +5,7 @@ import GameCover from "../../../components/game/GameCover";
 import Skeleton from "../../../components/ui/Skeleton";
 import { STATUS_PRESENTATION } from "../../../constants/gameStatus";
 import { useMyShelf } from "../../../hooks/queries/useGameLogs";
+import { useUserWishlist } from "../../../hooks/queries/useWishlist";
 import { cn } from "../../../lib/cn";
 import { formatCount } from "../../../lib/format";
 import { shelfPath } from "../../../lib/profilePaths";
@@ -100,6 +101,28 @@ const Fan = ({ games }: { games: HeroGame[] | undefined }) => (
     </span>
 );
 
+/** A shelf's first games: the best rated, the most hyped, or the most
+ *  wanted. The wishlist's order is their own, so it comes from its own
+ *  list. */
+const useShelfGames = (shelf: Shelf, username: string) => {
+    const wished = shelf === "wishlist";
+    const own = useMyShelf(
+        shelf,
+        {
+            limit: COVERS_FROM[shelf],
+            ...(shelf === "backlog" && { sort: "hype" as const }),
+        },
+        !wished
+    );
+    const wishlist = useUserWishlist(
+        username,
+        { limit: COVERS_FROM.wishlist },
+        wished
+    );
+    const entries = wished ? wishlist.data?.data : own.data?.data;
+    return entries?.flatMap((entry) => entry.game ?? []);
+};
+
 const Tile = ({
     shelf,
     username,
@@ -110,11 +133,10 @@ const Tile = ({
     /** Not known yet when missing. */
     count: number | undefined;
 }) => {
-    const { data } = useMyShelf(shelf, { limit: COVERS_FROM[shelf] });
     const { label } = STATUS_PRESENTATION[shelf];
     const { offer, art, at } = EMPTY[shelf];
     const empty = count === 0;
-    const games = data?.data.flatMap((entry) => entry.game ?? []);
+    const games = useShelfGames(shelf, username);
     const own = shelfArt(games ?? []);
     const figure = count === undefined ? undefined : formatCount(count);
     return (

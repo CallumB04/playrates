@@ -43,12 +43,16 @@ import { STATUS_PRESENTATION } from "../../constants/gameStatus";
 const orderKey = (page?: GameLogPage) =>
     `${page?.sort ?? ""}:${page?.direction ?? ""}:${page?.playedStatus ?? ""}:${page?.limit ?? ""}:${page?.q ?? ""}:${page?.system ?? ""}:${page?.genre ?? ""}:${page?.common ?? ""}`;
 
-export const useMyShelf = (status?: string, page?: GameLogPage) => {
+export const useMyShelf = (
+    status?: string,
+    page?: GameLogPage,
+    enabled = true
+) => {
     const { user } = useAuth();
     return useQuery({
         queryKey: queryKeys.gameLogs.mine(status, page?.page, orderKey(page)),
         queryFn: () => fetchMyShelf(status, page),
-        enabled: !!user,
+        enabled: enabled && !!user,
         placeholderData: keepPreviousData,
     });
 };

@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { screen } from "@testing-library/react";
+import { screen, waitFor } from "@testing-library/react";
 import { http, HttpResponse } from "msw";
 import { server } from "../../../test/msw/server";
 import { buildProfile } from "../../../test/msw/handlers";
@@ -40,5 +40,42 @@ describe("ShelfTiles", () => {
                 .getByRole("link", { name: "Backlog 12" })
                 .getAttribute("href")
         ).toMatch(/^\/user\/kai\/games.*backlog/);
+    });
+
+    it("asks for the most hyped of the backlog and the wishlist in their own order", async () => {
+        const asked = new Set<string>();
+        server.use(
+            http.get("http://localhost:3000/api/v1/me/shelf", ({ request }) => {
+                const query = new URL(request.url).searchParams;
+                asked.add(`${query.get("status")}:${query.get("sort")}`);
+                return HttpResponse.json({
+                    data: [],
+                    meta: { page: 1, limit: 8, total: 0 },
+                });
+            }),
+            http.get("http://localhost:3000/api/v1/users/kai/wishlist", () => {
+                asked.add("wishlist:own order");
+                return HttpResponse.json({
+                    data: [],
+                    total: 0,
+                    consoles: [],
+                    genres: [],
+                });
+            })
+        );
+        renderWithProviders(
+            <ShelfTiles
+                username="kai"
+                shelves={{ played: 2, backlog: 2, wishlist: 2 }}
+            />
+        );
+        // Played comes best rated first unasked.
+        await waitFor(() =>
+            expect([...asked].sort()).toEqual([
+                "backlog:hype",
+                "played:null",
+                "wishlist:own order",
+            ])
+        );
     });
 });
