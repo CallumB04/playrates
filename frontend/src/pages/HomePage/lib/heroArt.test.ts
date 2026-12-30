@@ -48,9 +48,19 @@ describe("shelfArt", () => {
     const at = (name: string) =>
         game({ artworkUrl: `https://images.igdb.com/t_1080p/${name}.jpg` });
 
-    it("prefers drawn art to a screenshot, and has none without a wide picture", () => {
-        expect(shelfArt([at("sc8e2l"), at("ar1cwx")])).toMatch(/ar1cwx/);
-        expect(shelfArt([at("sc8e2l"), at("sc1")])).toMatch(/sc8e2l/);
-        expect(shelfArt([game({ artworkUrl: null })])).toBeUndefined();
+    it("prefers drawn art to a screenshot", () => {
+        expect(shelfArt([at("sc8e2l"), at("ar1cwx")])?.url).toMatch(/ar1cwx/);
+        expect(shelfArt([at("sc8e2l"), at("sc1")])?.url).toMatch(/sc8e2l/);
+    });
+
+    it("stands a cover in for a missing wide picture, and has none with neither", () => {
+        const cover = "https://x.test/cover.jpg";
+        expect(shelfArt([game({ artworkUrl: null })])).toEqual({
+            url: cover,
+            soft: true,
+        });
+        expect(
+            shelfArt([game({ artworkUrl: null, coverUrl: null })])
+        ).toBeUndefined();
     });
 });

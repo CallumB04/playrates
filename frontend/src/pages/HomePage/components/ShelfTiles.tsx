@@ -20,8 +20,8 @@ type Shelf = (typeof SHELVES)[number];
  *  shape in a phone's third of the screen and a laptop's. */
 const FAN = [
     "right-0 z-30 w-[64%]",
-    "right-[23%] z-20 w-[57%] group-hover:-translate-x-1",
-    "right-[50%] z-10 w-[50%] group-hover:-translate-x-2",
+    "right-[23%] z-20 w-[57%]",
+    "right-[50%] z-10 w-[50%]",
 ];
 /** How much of each shelf to ask for: the fan, and more to find a picture
  *  among. Played is what the year's chart asks
@@ -53,21 +53,34 @@ const EMPTY: Record<Shelf, { offer: string; art: string; at?: string }> = {
 };
 
 const TILE =
-    "relative isolate flex min-w-0 flex-col justify-end overflow-hidden rounded-lg p-2.5 max-sm:h-21 sm:p-4 lg:h-[158px] lg:flex-row lg:items-end lg:justify-between lg:rounded-xl lg:px-5 lg:py-4";
+    "relative isolate flex min-w-0 flex-col justify-end overflow-hidden rounded-lg p-2.5 max-sm:h-21 sm:p-4 lg:h-32 lg:flex-row lg:items-end lg:justify-between lg:rounded-xl lg:px-5 lg:py-3.5";
 const FAN_BOX =
-    "relative mx-auto mb-3 hidden aspect-[100/86] w-[72%] sm:block lg:order-last lg:mx-0 lg:mb-0 lg:h-[126px] lg:w-auto lg:shrink-0";
+    "relative mx-auto mb-3 hidden aspect-[100/86] w-[54%] sm:block lg:order-last lg:mx-0 lg:mb-0 lg:h-25 lg:w-auto lg:shrink-0";
 const LABEL = "text-body-sm font-semibold sm:text-name";
 
-/** The shelf's own art, faintest where the words stand. */
-const Art = ({ url, at }: { url: string; at?: string }) => (
+/** The shelf's own art, faintest where the words stand. Never so faint that
+ *  a dark picture is lost. */
+const Art = ({
+    url,
+    at,
+    soft,
+}: {
+    url: string;
+    at?: string;
+    /** A cover standing in for a wide picture: its colours, out of focus. */
+    soft?: boolean;
+}) => (
     <img
         src={igdbSized(url, "screenshot_big")}
         alt=""
         decoding="async"
         className={cn(
-            "absolute inset-0 -z-10 size-full object-cover transition-transform duration-700 ease-out group-hover:scale-105 motion-reduce:transition-none",
-            "[mask-image:linear-gradient(to_top,rgb(0_0_0/0.06),rgb(0_0_0/0.12)_22%,rgb(0_0_0/0.34)_48%,rgb(0_0_0/0.85))]",
-            at
+            "absolute inset-0 -z-10 size-full object-cover",
+            // Above the words a screenshot has of its own, along its foot.
+            at ?? "object-[50%_12%]",
+            "[mask-image:linear-gradient(to_top,rgb(0_0_0/0.1),rgb(0_0_0/0.2)_30%,rgb(0_0_0/0.5)_60%,rgb(0_0_0/0.9))]",
+            "lg:[mask-image:linear-gradient(to_right,rgb(0_0_0/0.2),rgb(0_0_0/0.3)_30%,rgb(0_0_0/0.85)_75%)]",
+            soft && "scale-125 blur-xl"
         )}
     />
 );
@@ -78,18 +91,12 @@ const Fan = ({ games }: { games: HeroGame[] | undefined }) => (
             const game = games?.[i];
             if (games && !game) return null;
             return (
-                <span
-                    key={i}
-                    className={cn(
-                        "absolute bottom-0 block transition-transform duration-300 ease-out motion-reduce:transition-none",
-                        place
-                    )}
-                >
+                <span key={i} className={cn("absolute bottom-0 block", place)}>
                     {game ? (
                         <GameCover
                             coverUrl={game.coverUrl}
                             title=""
-                            sizes="(min-width: 64rem) 104px, 80px"
+                            sizes="80px"
                             className="aspect-3/4 w-full rounded-xs bg-(--ink-800) shadow-[0_6px_20px_rgb(0_0_0/0.5)] sm:rounded-sm lg:rounded-md"
                         />
                     ) : (
@@ -173,15 +180,15 @@ const Tile = ({
                 </>
             ) : (
                 <>
-                    {own && <Art url={own} />}
+                    {own && <Art {...own} />}
                     <Fan games={games} />
                     <span className="min-w-0">
                         {figure ? (
-                            <span className="block font-display text-[1.375rem] leading-none font-semibold tracking-[-0.03em] tabular-nums sm:text-[1.75rem] lg:text-[2.5rem]">
+                            <span className="block font-display text-[1.375rem] leading-none font-semibold tracking-[-0.03em] tabular-nums sm:text-[1.75rem] lg:text-[2.25rem]">
                                 {figure}
                             </span>
                         ) : (
-                            <Skeleton className="h-6 w-8 lg:h-10 lg:w-14" />
+                            <Skeleton className="h-6 w-8 lg:h-9 lg:w-14" />
                         )}
                         <span
                             className={cn(
@@ -193,7 +200,7 @@ const Tile = ({
                             <ArrowRight
                                 size={16}
                                 aria-hidden
-                                className="hidden transition-transform group-hover:translate-x-0.5 lg:block"
+                                className="hidden lg:block"
                             />
                         </span>
                     </span>
@@ -215,7 +222,7 @@ export const ShelfTilesSkeleton = () => (
             >
                 <Fan games={undefined} />
                 <span>
-                    <Skeleton className="h-6 w-8 lg:h-10 lg:w-14" />
+                    <Skeleton className="h-6 w-8 lg:h-9 lg:w-14" />
                     <Skeleton className="mt-2 h-4 w-14" />
                 </span>
             </div>

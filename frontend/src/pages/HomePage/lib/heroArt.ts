@@ -45,9 +45,15 @@ export const artOfTheDay = <T extends HeroGame>(
  *  maps and all. */
 export const isArtwork = (url: string) => /\/ar\w+\.\w+$/.test(url);
 
-/** The wide picture behind a shelf: drawn art before a screenshot, whose own
- *  words would sit under the shelf's. */
-export const shelfArt = (games: HeroGame[]): string | undefined => {
+/** The picture behind a shelf: drawn art before a screenshot, whose own
+ *  words would sit under the shelf's. With no wide one, a cover out of
+ *  focus, so there's always something there. */
+export const shelfArt = (
+    games: HeroGame[]
+): { url: string; soft?: boolean } | undefined => {
     const urls = games.filter(hasWideArt).flatMap((g) => g.artworkUrl ?? []);
-    return urls.find(isArtwork) ?? urls[0];
+    const wide = urls.find(isArtwork) ?? urls[0];
+    if (wide) return { url: wide };
+    const cover = games.find((g) => g.coverUrl)?.coverUrl;
+    return cover ? { url: cover, soft: true } : undefined;
 };
