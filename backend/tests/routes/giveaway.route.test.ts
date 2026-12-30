@@ -70,8 +70,11 @@ const seed = ({
     }),
   ],
   giveaway: {
-    giveaways: [{ event_id: 5, draw_prize: 25, invite_prize: 20, goal: 250 }],
-    exclusions: [{ event_id: 5, user_id: ADMIN }],
+    giveaways: [{ event_id: 5, draw_prize: 20, invite_prize: 10 }],
+    exclusions: [
+      { event_id: 5, user_id: ADMIN, prize: "draw" as const },
+      { event_id: 5, user_id: ADMIN, prize: "invites" as const },
+    ],
     sends: announced
       ? [{ event_id: 5, stage: "start", sent_at: daysFromNow(-7) }]
       : [],
@@ -107,15 +110,14 @@ describe("a giveaway's page", () => {
     const event = await page();
 
     expect(event.giveaway).toMatchObject({
-      drawPrize: 25,
-      invitePrize: 20,
-      goal: 250,
-      members: 10,
-      // Everyone but the admin, and five friends brought.
+      drawPrize: 20,
+      invitePrize: 10,
+      // Everyone but the admin.
       entrants: 9,
-      tickets: 14,
+      // A total would read as the most you can have.
+      tickets: null,
       drawnAt: null,
-      winners: { draw: null, invites: null },
+      winners: { draw: null, invites: [] },
       faces: [],
     });
   });
@@ -151,7 +153,7 @@ describe("a giveaway's page", () => {
 
     const response = await request(app).get(`/events/${SLUG}`);
 
-    expect(response.text).toContain("£25 Steam gift card");
+    expect(response.text).toContain("£20 Steam gift card");
     expect(response.text).toContain("27 January at 20:00 UK time");
   });
 });
@@ -166,6 +168,7 @@ describe("your own tickets", () => {
       tickets: 3,
       friends: 2,
       rank: 2,
+      place: 2,
       excluded: false,
     });
     expect((await request(app).get(path).set(as(ADMIN))).body).toMatchObject({
@@ -233,6 +236,40 @@ describe("a friend joining while it's on", () => {
 
     const left = await join({}, "calbgyn");
     expect(left.kinds(ADMIN)).toEqual(["referral_joined"]);
+  });
+});
+
+describe("finishing the welcome while it's on", () => {
+  const NEWCOMER = "99999999-9999-4999-8999-999999999999";
+  const finish = async (options: Parameters<typeof seed>[0]) => {
+    const built = setup(options);
+    built.state.profiles.push(
+      buildProfile({
+        id: NEWCOMER,
+        username: "newbie",
+        onboarded_at: null,
+        created_at: new Date().toISOString(),
+      }),
+    );
+    const res = await request(built.app)
+      .post("/api/v1/profiles/me/onboarded")
+      .set(built.as(NEWCOMER));
+    expect(res.status).toBe(200);
+    return built;
+  };
+
+  it("has their ticket in the bell already, and the hourly job doesn't say it twice", async () => {
+    const { kinds, cron } = await finish({ announced: true });
+    expect(kinds(NEWCOMER)).toEqual(["giveaway_started"]);
+
+    await cron();
+    expect(kinds(NEWCOMER)).toEqual(["giveaway_started"]);
+  });
+
+  it("says nothing before it's announced or once it's over", async () => {
+    expect((await finish({})).kinds(NEWCOMER)).toEqual([]);
+    const over = await finish({ announced: true, endsAt: daysFromNow(-1) });
+    expect(over.kinds(NEWCOMER)).toEqual([]);
   });
 });
 
@@ -341,8 +378,8 @@ describe("the hourly job", () => {
       email.sent.map((m) => m.subject).filter((s) => s.startsWith("You won")),
     ).toEqual(
       expect.arrayContaining([
-        "You won a £25 Steam gift card",
         "You won a £20 Steam gift card",
+        "You won a £10 Steam gift card",
       ]),
     );
   });
@@ -355,7 +392,7 @@ describe("the hourly job", () => {
     await cron();
 
     expect(email.sent.map((m) => m.subject)).toContain(
-      "You won a £25 Steam gift card",
+      "You won a £20 Steam gift card",
     );
   });
 
@@ -392,6 +429,7 @@ describe("once it's over", () => {
       open: false,
     });
     expect(first.giveaway.drawnAt).toBe(again.giveaway.drawnAt);
+    expect(first.giveaway.tickets).toBe(14);
     // The wheel's faces are only those anyone may see.
     const faces = first.giveaway.faces.map(
       (f: { username: string }) => f.username,
@@ -399,6 +437,20 @@ describe("once it's over", () => {
     expect(faces).toContain("devuser");
     expect(faces).not.toContain("quiet");
     expect(faces).not.toContain("calbgyn");
+  });
+
+  it("gives the second prize to both of two who are level", async () => {
+    const built = setup({ endsAt: daysFromNow(-0.01) });
+    built.state.profiles.push(friendOf(USER_A, 7));
+
+    const { giveaway } = await built.page();
+
+    expect(
+      giveaway.winners.invites
+        .map((w: { person: { username: string } }) => w.person.username)
+        .sort(),
+    ).toEqual(["devuser", "quiet"]);
+    expect(giveaway.board.map((b: { rank: number }) => b.rank)).toEqual([1, 1]);
   });
 
   it("never draws a draft", async () => {
@@ -411,13 +463,14 @@ describe("once it's over", () => {
   });
 
   it("takes a winner's name off when asked", async () => {
-    const { app, as, page } = setup({ endsAt: daysFromNow(-0.01) });
+    const { app, as, page, state } = setup({ endsAt: daysFromNow(-0.01) });
     await page();
+    const { id } = state.giveaway.winners.find((w) => w.prize === "draw")!;
 
     await request(app)
-      .put(`${ADMIN_PATH}/named`)
+      .put(`${ADMIN_PATH}/winners/${id}`)
       .set(as(ADMIN))
-      .send({ prize: "draw", named: false });
+      .send({ named: false });
 
     expect((await page()).giveaway.winners.draw.person).toMatchObject({
       username: null,
@@ -430,11 +483,9 @@ describe("once it's over", () => {
       endsAt: daysFromNow(-0.01),
     });
     await page();
+    const { id } = state.giveaway.winners.find((w) => w.prize === "draw")!;
     const redraw = () =>
-      request(app)
-        .post(`${ADMIN_PATH}/redraw`)
-        .set(as(ADMIN))
-        .send({ prize: "draw" });
+      request(app).post(`${ADMIN_PATH}/winners/${id}/redraw`).set(as(ADMIN));
 
     expect((await redraw()).status).toBe(422);
 
@@ -457,9 +508,8 @@ describe("once it's over", () => {
   it("has nobody to replace before it's drawn", async () => {
     const { app, as } = setup();
     const response = await request(app)
-      .post(`${ADMIN_PATH}/redraw`)
-      .set(as(ADMIN))
-      .send({ prize: "draw" });
+      .post(`${ADMIN_PATH}/winners/1/redraw`)
+      .set(as(ADMIN));
     expect(response.status).toBe(404);
   });
 
@@ -489,25 +539,36 @@ describe("a giveaway from admin", () => {
     const put = await request(app)
       .put(`${ADMIN_PATH}/excluded`)
       .set(as(USER_A))
-      .send({ username: "frienduser", out: true });
+      .send({ username: "frienduser", prizes: ["draw"] });
     expect(put.status).toBe(404);
   });
 
-  it("leaves an account out by name, and puts it back", async () => {
+  it("leaves an account out of either prize, and puts it back", async () => {
     const { app, as, page } = setup();
-    const change = (username: string, out: boolean) =>
+    const both = ["draw", "invites"];
+    const change = (username: string, prizes: string[]) =>
       request(app)
         .put(`${ADMIN_PATH}/excluded`)
         .set(as(ADMIN))
-        .send({ username, out });
+        .send({ username, prizes });
 
-    expect((await change("quiet", true)).body.excluded).toEqual([
-      "calbgyn",
-      "quiet",
+    const out = await change("quiet", ["draw"]);
+    expect(out.body.excluded).toEqual([
+      { username: "calbgyn", prizes: both },
+      { username: "quiet", prizes: ["draw"] },
     ]);
-    expect((await page()).giveaway).toMatchObject({ entrants: 8, tickets: 10 });
-    expect((await change("quiet", false)).body.excluded).toEqual(["calbgyn"]);
-    expect((await change("nobody", true)).status).toBe(404);
+    // Out of the draw and its tickets, and still first for friends invited.
+    expect(out.body.tickets).toBe(10);
+    expect((await page()).giveaway).toMatchObject({ entrants: 8 });
+    expect((await page()).giveaway.board[0]).toMatchObject({ friends: 3 });
+
+    await change("quiet", both);
+    expect((await page()).giveaway.board[0]).toMatchObject({ friends: 2 });
+
+    expect((await change("quiet", [])).body.excluded).toEqual([
+      { username: "calbgyn", prizes: both },
+    ]);
+    expect((await change("nobody", both)).status).toBe(404);
   });
 
   it("starts with the admins left out, and needs an end", async () => {
@@ -521,7 +582,7 @@ describe("a giveaway from admin", () => {
           slug: "another",
           name: "Another",
           startsAt: daysFromNow(1),
-          giveaway: { drawPrize: 25, invitePrize: 20, goal: 250 },
+          giveaway: { drawPrize: 20, invitePrize: 10 },
           ...body,
         });
 
@@ -531,7 +592,9 @@ describe("a giveaway from admin", () => {
     const view = await request(app)
       .get(`/api/v1/admin/events/${made.body.id}/giveaway`)
       .set(as(ADMIN));
-    expect(view.body.excluded).toEqual(["calbgyn"]);
+    expect(view.body.excluded).toEqual([
+      { username: "calbgyn", prizes: ["draw", "invites"] },
+    ]);
   });
 
   it("answers 404 for an event of another kind", async () => {

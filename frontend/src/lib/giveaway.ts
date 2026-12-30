@@ -1,4 +1,5 @@
 import {
+    eventPath,
     GIVEAWAY_WHEEL_DAYS,
     type GiveawayDetail,
     type GiveawayPerson,
@@ -7,20 +8,45 @@ import { formatCount, plural } from "./format";
 
 const DAY_MS = 86_400_000;
 
-/** "Ends in 12 days", and by the clock on its last. */
+/** "Ends in 12 days", then "Ends in 5 hr 12 min" on its last. */
 export const timeLeft = (endsAt: string, now: number): string => {
     const left = Date.parse(endsAt) - now;
     if (left <= 0) return "Finished";
     const days = Math.floor(left / DAY_MS);
     if (days >= 1) return `Ends in ${days} ${plural(days, "day")}`;
-    const hours = Math.floor(left / 3_600_000);
-    return hours >= 1
-        ? `Ends in ${hours} ${plural(hours, "hour")}`
-        : "Ends within the hour";
+    const minutes = Math.floor(left / 60_000);
+    if (minutes < 1) return "Ends in under a minute";
+    const hours = Math.floor(minutes / 60);
+    return `Ends in ${hours > 0 ? `${hours} hr ` : ""}${minutes % 60} min`;
 };
 
 export const ticketsOf = (n: number): string =>
     `${formatCount(n)} ${plural(n, "ticket")}`;
+
+/** The giveaway, with your invite already open over it. */
+export const giveawayInvitePath = (slug: string): string =>
+    `${eventPath(slug)}?invite=1`;
+
+const invitedKey = (slug: string) => `pr_giveaway_invite:${slug}`;
+
+/** Whether the page opens on the invite: the first time this device sees
+ *  this giveaway. */
+export const inviteDue = (slug: string): boolean => {
+    try {
+        return localStorage.getItem(invitedKey(slug)) === null;
+    } catch {
+        // Private browsing can't remember, and every time is too often.
+        return false;
+    }
+};
+
+export const noteInvite = (slug: string): void => {
+    try {
+        localStorage.setItem(invitedKey(slug), "1");
+    } catch {
+        // As above.
+    }
+};
 
 const seenKey = (drawnAt: string) => `pr_wheel:${drawnAt}`;
 

@@ -1,5 +1,5 @@
 import { Link } from "react-router-dom";
-import { ArrowRight } from "lucide-react";
+import { ArrowRight, ChevronRight } from "lucide-react";
 import { eventPath } from "@playrates/shared";
 import { useCurrentEvent } from "../../../hooks/queries/useEvents";
 import ArtBackdrop from "../../../components/game/ArtBackdrop";
@@ -13,7 +13,12 @@ import { eventAction } from "../../../lib/events";
 /** Home's invitation to the event that's on, while there is one: its name,
  *  when it is and the time to it, in one band. Its art and its large name
  *  set it apart without making it the biggest thing on the page. */
-const EventCard = () => {
+const EventCard = ({
+    quiet = false,
+}: {
+    /** No button, only an arrow: something above it is the thing to do. */
+    quiet?: boolean;
+}) => {
     const { data: event } = useCurrentEvent();
     if (!event) return null;
 
@@ -33,8 +38,9 @@ const EventCard = () => {
                 way in for a keyboard. */}
             <Link
                 to={eventPath(event.slug)}
-                tabIndex={-1}
-                aria-hidden
+                {...(quiet
+                    ? { "aria-label": event.name }
+                    : { tabIndex: -1, "aria-hidden": true })}
                 className="absolute inset-0"
             />
             <div className="flex min-w-0 flex-1 items-center gap-4">
@@ -60,16 +66,24 @@ const EventCard = () => {
             </div>
             <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between md:justify-end md:gap-5">
                 <Countdown event={event} />
-                <Link
-                    to={eventPath(event.slug)}
-                    className={buttonClass(
-                        "secondary",
-                        "relative z-10 w-full shrink-0 sm:w-auto"
-                    )}
-                >
-                    {eventAction(event)}
-                    <ArrowRight size={16} aria-hidden />
-                </Link>
+                {quiet ? (
+                    <ChevronRight
+                        size={24}
+                        aria-hidden
+                        className="shrink-0 max-sm:hidden"
+                    />
+                ) : (
+                    <Link
+                        to={eventPath(event.slug)}
+                        className={buttonClass(
+                            "secondary",
+                            "relative z-10 w-full shrink-0 sm:w-auto"
+                        )}
+                    >
+                        {eventAction(event)}
+                        <ArrowRight size={16} aria-hidden />
+                    </Link>
+                )}
             </div>
         </section>
     );

@@ -10,10 +10,10 @@ import {
   escapeHtml,
   eventPath,
   GIVEAWAY_CLAIM_DAYS,
-  GIVEAWAY_WORDS,
+  GIVEAWAY_INVITE,
+  giftCard,
   giveawayEnds,
   giveawayReminderTitle,
-  pounds,
   type GiveawayPrize,
   type GiveawayReminder,
   CONTACT_EMAIL,
@@ -29,6 +29,8 @@ export interface GiveawayNews {
   kind: "giveaway";
   slug: string;
   name: string;
+  /** The event's own line, which opens the first email. */
+  tagline: string;
   drawPrize: number;
   invitePrize: number;
   endsAt: string;
@@ -36,8 +38,8 @@ export interface GiveawayNews {
   stage: "start" | GiveawayReminder;
 }
 
-const INVITE = "Invite friends for tickets";
-const card = (amount: number) => `${pounds(amount)} Steam gift card`;
+const INVITE = GIVEAWAY_INVITE;
+const card = giftCard;
 const ordinal = (n: number) => {
   const tail = n % 100 > 10 && n % 100 < 14 ? 0 : n % 10;
   return `${n}${["th", "st", "nd", "rd"][tail] ?? "th"}`;
@@ -61,7 +63,7 @@ export const giveawayNewsEmail = (
   const title =
     data.stage === "start" ? data.name : giveawayReminderTitle(data.stage);
   const lead = starting
-    ? GIVEAWAY_WORDS.thanks
+    ? data.tagline || "Everyone on PlayRates has a ticket."
     : `${ends} You already have a ticket, and every friend who joins PlayRates with your link is another.`;
   const first = starting
     ? "Picked at random from every ticket. You already have one."

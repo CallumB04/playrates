@@ -3,7 +3,7 @@ import {
   AdminEventIdParamSchema,
   AdminGiveawayExcludeSchema,
   AdminGiveawayNamedSchema,
-  AdminGiveawayRedrawSchema,
+  AdminGiveawayWinnerParamSchema,
   EventSlugParamSchema,
 } from "@playrates/shared";
 import type { z } from "zod";
@@ -64,32 +64,32 @@ export const createAdminGiveawayRouter = ({
     "/:eventId/giveaway/excluded",
     validate({ params, body: AdminGiveawayExcludeSchema }),
     async (req, res) => {
-      const { username, out } = req.valid!.body as z.infer<
+      const { username, prizes } = req.valid!.body as z.infer<
         typeof AdminGiveawayExcludeSchema
       >;
-      res.json(await giveaway.setExcluded(idOf(req), username, out));
+      res.json(await giveaway.setExcluded(idOf(req), username, prizes));
     },
   );
 
+  const winner = AdminGiveawayWinnerParamSchema;
   router.post(
-    "/:eventId/giveaway/redraw",
-    validate({ params, body: AdminGiveawayRedrawSchema }),
+    "/:eventId/giveaway/winners/:winnerId/redraw",
+    validate({ params: winner }),
     async (req, res) => {
-      const { prize } = req.valid!.body as z.infer<
-        typeof AdminGiveawayRedrawSchema
-      >;
-      res.json(await giveaway.redraw(idOf(req), prize));
+      const { eventId, winnerId } = req.valid!.params as z.infer<typeof winner>;
+      res.json(await giveaway.redraw(eventId, winnerId));
     },
   );
 
   router.put(
-    "/:eventId/giveaway/named",
-    validate({ params, body: AdminGiveawayNamedSchema }),
+    "/:eventId/giveaway/winners/:winnerId",
+    validate({ params: winner, body: AdminGiveawayNamedSchema }),
     async (req, res) => {
-      const { prize, named } = req.valid!.body as z.infer<
+      const { eventId, winnerId } = req.valid!.params as z.infer<typeof winner>;
+      const { named } = req.valid!.body as z.infer<
         typeof AdminGiveawayNamedSchema
       >;
-      res.json(await giveaway.setNamed(idOf(req), prize, named));
+      res.json(await giveaway.setNamed(eventId, winnerId, named));
     },
   );
 

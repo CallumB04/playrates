@@ -22,13 +22,15 @@ const DAY = 86_400_000;
 const iso = (days: number) => new Date(Date.now() + days * DAY).toISOString();
 
 const data = (extra: Partial<AdminGiveaway> = {}): AdminGiveaway => ({
-    excluded: ["calbgyn"],
+    tickets: 171,
+    excluded: [{ username: "calbgyn", prizes: ["draw", "invites"] }],
     winners: [],
     announcedAt: null,
     newsSubscribers: 45,
     ...extra,
 });
 const winner = (redrawFrom: string) => ({
+    id: 8,
     prize: "draw" as const,
     username: "bo",
     tickets: 3,
@@ -52,13 +54,13 @@ const show = (view: AdminGiveaway, drawnAt: string | null = null) => {
             }
             giveaway={
                 {
-                    drawPrize: 25,
-                    invitePrize: 20,
+                    drawPrize: 20,
+                    invitePrize: 10,
                     entrants: 140,
-                    tickets: 171,
-                    members: 142,
+                    tickets: null,
                     drawnAt,
-                } as GiveawaySummary
+                    winners: { draw: null, invites: [] },
+                } satisfies GiveawaySummary
             }
         />
     );
@@ -90,7 +92,7 @@ describe("GiveawayPanel", () => {
 
     it("leaves an account out by username, and lets one back in", async () => {
         vi.mocked(api.setGiveawayExcluded).mockResolvedValue(
-            data({ excluded: ["calbgyn", "bo"] })
+            data({ excluded: [{ username: "bo", prizes: ["draw"] }] })
         );
         show(data());
 
@@ -104,8 +106,8 @@ describe("GiveawayPanel", () => {
 
         await waitFor(() =>
             expect(vi.mocked(api.setGiveawayExcluded).mock.calls).toEqual([
-                [5, "bo", true],
-                [5, "bo", false],
+                [5, "bo", ["draw", "invites"]],
+                [5, "bo", []],
             ])
         );
     });
@@ -129,7 +131,7 @@ describe("GiveawayPanel", () => {
             screen.getAllByRole("button", { name: "Pick again" }).at(-1)!
         );
         await waitFor(() =>
-            expect(api.redrawGiveaway).toHaveBeenCalledWith(5, "draw")
+            expect(api.redrawGiveaway).toHaveBeenCalledWith(5, 8)
         );
     });
 });

@@ -1,7 +1,7 @@
 -- A giveaway: a kind of event. Every member has a ticket, and another for
 -- each friend who joins with their link while it's on. When it ends, one
 -- prize is drawn at random from every ticket and a second goes to whoever
--- brought the most friends.
+-- brought the most friends: two of them, if more than one is level.
 --
 -- Tickets are counted from the members themselves rather than kept in a
 -- table: a friend counts once they've confirmed their email, and a ticket
@@ -18,26 +18,27 @@ create table public.giveaways (
     -- In whole pounds.
     draw_prize int not null,
     invite_prize int not null,
-    -- How many members unlock the surprise.
-    goal int not null,
-    constraint giveaways_prizes check (draw_prize > 0 and invite_prize > 0),
-    constraint giveaways_goal check (goal > 0)
+    constraint giveaways_prizes check (draw_prize > 0 and invite_prize > 0)
 );
 
--- Accounts that can't win: ours, and any made to cheat.
+-- Accounts that can't win a prize: ours, any made to cheat, and people close
+-- to us, who can still win the one that isn't luck.
 create table public.giveaway_exclusions (
     event_id bigint not null
         references public.giveaways (event_id) on delete cascade,
     user_id uuid not null references public.profiles (id) on delete cascade,
+    prize text not null,
     created_at timestamptz not null default now(),
-    primary key (event_id, user_id)
+    primary key (event_id, user_id, prize),
+    constraint giveaway_exclusions_prize check (prize in ('draw', 'invites'))
 );
 
 create index giveaway_exclusions_user_idx
     on public.giveaway_exclusions (user_id);
 
--- Who won what. A prize drawn again keeps the row it replaces, so the same
--- person can't come up twice for it.
+-- Who won what: one for the draw, and up to two for the friends invited. A
+-- prize drawn again keeps the row it replaces, so the same person can't come
+-- up twice for it.
 create table public.giveaway_winners (
     id bigint generated always as identity primary key,
     event_id bigint not null
@@ -57,8 +58,10 @@ create table public.giveaway_winners (
     constraint giveaway_winners_prize check (prize in ('draw', 'invites'))
 );
 
-create unique index giveaway_winners_one_each
-    on public.giveaway_winners (event_id, prize) where replaced_at is null;
+create unique index giveaway_winners_one_draw
+    on public.giveaway_winners (event_id) where prize = 'draw' and replaced_at is null;
+create unique index giveaway_winners_once_each
+    on public.giveaway_winners (event_id, prize, user_id);
 create index giveaway_winners_user_idx on public.giveaway_winners (user_id);
 
 -- What everyone has been told, claimed before it's sent: a job run twice
@@ -84,14 +87,16 @@ create index if not exists profiles_referred_by_idx
     on public.profiles (referred_by) where referred_by is not null;
 
 -- Everyone with a ticket, and how many. Confirmed before it ended, and not
--- banned; `excluded` ones are here to be told so, and out of every count.
+-- banned. `excluded` can't win the draw, and is out of its counts;
+-- `off_board` can't win for friends invited.
 create function public.giveaway_entries(p_event bigint)
 returns table (
     user_id uuid,
     tickets int,
     friends int,
     last_friend_at timestamptz,
-    excluded boolean
+    excluded boolean,
+    off_board boolean
 )
 language sql
 stable
@@ -121,65 +126,69 @@ as $$
         group by m.referred_by
     )
     select m.id, 1 + coalesce(b.friends, 0), coalesce(b.friends, 0),
-           b.last_at, x.user_id is not null
+           b.last_at,
+           exists (select 1 from public.giveaway_exclusions x
+                   where x.event_id = p_event and x.user_id = m.id
+                     and x.prize = 'draw'),
+           exists (select 1 from public.giveaway_exclusions x
+                   where x.event_id = p_event and x.user_id = m.id
+                     and x.prize = 'invites')
     from members m
-    left join brought b on b.id = m.id
-    left join public.giveaway_exclusions x
-        on x.event_id = p_event and x.user_id = m.id;
+    left join brought b on b.id = m.id;
 $$;
 
--- The figures on the page: how many are in, their tickets, and how many
--- members there are towards the goal.
+-- How many are in the draw, and their tickets.
 create function public.giveaway_totals(p_event bigint)
-returns table (entrants int, tickets int, members int)
+returns table (entrants int, tickets int)
 language sql
 stable
 security definer
 set search_path = pg_catalog, public
 as $$
-    select count(*) filter (where not e.excluded)::int,
-           coalesce(sum(e.tickets) filter (where not e.excluded), 0)::int,
-           count(*)::int
-    from public.giveaway_entries(p_event) e;
+    select count(*)::int, coalesce(sum(e.tickets), 0)::int
+    from public.giveaway_entries(p_event) e
+    where not e.excluded;
 $$;
 
--- Most friends first. Level, whoever got there first is ahead.
+-- Most friends first. Level, they share a rank, listed by who got there
+-- first; `place` is their line on the list, which nobody shares.
 create function public.giveaway_board(p_event bigint, p_limit int)
-returns table (user_id uuid, friends int, tickets int, rank int)
+returns table (user_id uuid, friends int, tickets int, rank int, place int)
 language sql
 stable
 security definer
 set search_path = pg_catalog, public
 as $$
     select e.user_id, e.friends, e.tickets,
+           rank() over (order by e.friends desc)::int,
            row_number() over (
                order by e.friends desc, e.last_friend_at, e.user_id
            )::int
     from public.giveaway_entries(p_event) e
-    where e.friends > 0 and not e.excluded
-    order by 4
+    where e.friends > 0 and not e.off_board
+    order by 5
     limit p_limit;
 $$;
 
 -- One member's own: their tickets, and where they stand once they've
 -- brought someone.
 create function public.giveaway_standing(p_event bigint, p_user uuid)
-returns table (tickets int, friends int, rank int, excluded boolean)
+returns table (
+    tickets int, friends int, rank int, place int, excluded boolean
+)
 language sql
 stable
 security definer
 set search_path = pg_catalog, public
 as $$
-    select e.tickets, e.friends,
-           (select b.rank from public.giveaway_board(p_event, null) b
-            where b.user_id = p_user),
-           e.excluded
+    select e.tickets, e.friends, b.rank, b.place, e.excluded
     from public.giveaway_entries(p_event) e
+    left join public.giveaway_board(p_event, null) b on b.user_id = e.user_id
     where e.user_id = p_user;
 $$;
 
--- Picks one prize's winner. Never someone it has already gone to, or an
--- excluded account.
+-- Picks a winner of one prize. Never someone it has already gone to, or an
+-- excluded account. Between people level for the most friends, at random.
 create function public.pick_giveaway_winner(p_event bigint, p_prize text)
 returns void
 language plpgsql
@@ -204,7 +213,7 @@ begin
             select 1 from public.giveaway_winners w
             where w.event_id = p_event and w.prize = p_prize
               and w.user_id = b.user_id)
-        order by b.rank
+        order by b.friends desc, gen_random_bytes(8)
         limit 1;
     else
         -- One statement, so nobody can leave between the count and the pick.
@@ -243,8 +252,9 @@ begin
 end;
 $$;
 
--- Both prizes, once it has ended. Run twice, or by two at once, it draws
--- once. True when this is the run that drew.
+-- Both prizes, once it has ended: the second goes to two people when two or
+-- more are level at the top. Run twice, or by two at once, it draws once.
+-- True when this is the run that drew.
 create function public.draw_giveaway(p_event bigint)
 returns boolean
 language plpgsql
@@ -267,27 +277,35 @@ begin
     end if;
     perform public.pick_giveaway_winner(p_event, 'draw');
     perform public.pick_giveaway_winner(p_event, 'invites');
+    if (select count(*) from public.giveaway_board(p_event, null) b
+        where b.rank = 1) > 1 then
+        perform public.pick_giveaway_winner(p_event, 'invites');
+    end if;
     return exists (
         select 1 from public.giveaway_winners where event_id = p_event);
 end;
 $$;
 
--- A prize nobody claimed, drawn again. The service decides when it may.
-create function public.redraw_giveaway(p_event bigint, p_prize text)
+-- A prize its winner never claimed, drawn again. The service decides when
+-- it may.
+create function public.redraw_giveaway(p_event bigint, p_winner bigint)
 returns void
 language plpgsql
 security definer
 set search_path = pg_catalog, public
 as $$
+declare
+    v_prize text;
 begin
     perform 1 from public.giveaways where event_id = p_event for update;
     update public.giveaway_winners
     set replaced_at = now()
-    where event_id = p_event and prize = p_prize and replaced_at is null;
+    where id = p_winner and event_id = p_event and replaced_at is null
+    returning prize into v_prize;
     if not found then
-        raise exception 'nothing drawn yet for %', p_prize;
+        raise exception 'no such winner: %', p_winner;
     end if;
-    perform public.pick_giveaway_winner(p_event, p_prize);
+    perform public.pick_giveaway_winner(p_event, v_prize);
 end;
 $$;
 
@@ -352,5 +370,5 @@ revoke execute on function public.giveaway_board(bigint, int) from anon, authent
 revoke execute on function public.giveaway_standing(bigint, uuid) from anon, authenticated, public;
 revoke execute on function public.pick_giveaway_winner(bigint, text) from anon, authenticated, public;
 revoke execute on function public.draw_giveaway(bigint) from anon, authenticated, public;
-revoke execute on function public.redraw_giveaway(bigint, text) from anon, authenticated, public;
+revoke execute on function public.redraw_giveaway(bigint, bigint) from anon, authenticated, public;
 revoke execute on function public.bump_giveaway_friends(uuid, bigint, text, jsonb) from anon, authenticated, public;

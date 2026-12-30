@@ -44,7 +44,7 @@ import {
   eventLead,
   eventWords,
   giveawayEnds,
-  pounds,
+  giftCard,
   REVEAL_TAG_LABELS,
   isWrappedYear,
   wrappedPath,
@@ -1541,11 +1541,11 @@ export const createPagesService = (
                   { label: "Ends", value: giveawayEnds(event.endsAt) },
                   {
                     label: "Picked at random",
-                    value: `${pounds(event.giveaway.drawPrize)} Steam gift card`,
+                    value: giftCard(event.giveaway.drawPrize),
                   },
                   {
                     label: "Most friends invited",
-                    value: `${pounds(event.giveaway.invitePrize)} Steam gift card`,
+                    value: giftCard(event.giveaway.invitePrize),
                   },
                 ]
               : []),

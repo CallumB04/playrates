@@ -4,7 +4,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 set search_path = public, extensions;
-select plan(29);
+select plan(35);
 
 insert into auth.users (id, email, email_confirmed_at, raw_user_meta_data)
 select ('a000000' || n || '-0000-4000-8000-000000000000')::uuid,
@@ -19,15 +19,16 @@ create function pg_temp.id(n int) returns uuid language sql as
 insert into public.events (slug, kind, name, starts_at, ends_at)
 values ('test-giveaway', 'giveaway', 'Test', now() - interval '10 days',
         now() + interval '1 day');
-insert into public.giveaways (event_id, draw_prize, invite_prize, goal)
-select id, 25, 20, 250 from public.events where slug = 'test-giveaway';
+insert into public.giveaways (event_id, draw_prize, invite_prize)
+select id, 20, 10 from public.events where slug = 'test-giveaway';
 
 create function pg_temp.ev() returns bigint language sql as
     $$ select id from public.events where slug = 'test-giveaway' $$;
 
 -- Only these are in it, whoever else the database holds.
-insert into public.giveaway_exclusions (event_id, user_id)
-select pg_temp.ev(), p.id from public.profiles p
+insert into public.giveaway_exclusions (event_id, user_id, prize)
+select pg_temp.ev(), p.id, prize
+from public.profiles p, unnest(array['draw', 'invites']) prize
 where p.id::text not like 'a000000%';
 
 update public.profiles set created_at = now() - interval '2 days'
@@ -72,11 +73,23 @@ select is_empty(
     'and has no ticket');
 update auth.users set banned_until = null where id = pg_temp.id(4);
 
-insert into public.giveaway_exclusions (event_id, user_id)
-values (pg_temp.ev(), pg_temp.id(8));
+insert into public.giveaway_exclusions (event_id, user_id, prize)
+values (pg_temp.ev(), pg_temp.id(8), 'draw');
 select is(
     (select entrants from public.giveaway_totals(pg_temp.ev())),
-    7, 'an account left out is in no count');
+    7, 'an account left out of the draw is in no count');
+insert into public.giveaway_exclusions (event_id, user_id, prize)
+values (pg_temp.ev(), pg_temp.id(1), 'draw');
+select is(
+    (select rank from public.giveaway_standing(pg_temp.ev(), pg_temp.id(1))),
+    1, 'someone out of the draw can still win for friends invited');
+update public.giveaway_exclusions set prize = 'invites'
+where user_id = pg_temp.id(1);
+select results_eq(
+    $$select user_id from public.giveaway_board(pg_temp.ev(), 10)$$,
+    $$values (pg_temp.id(2))$$,
+    'and someone out of that is off the board');
+delete from public.giveaway_exclusions where user_id = pg_temp.id(1);
 
 select is(public.draw_giveaway(pg_temp.ev()), false,
     'it can''t be drawn before it ends');
@@ -84,7 +97,7 @@ select is_empty(
     $$select 1 from public.giveaway_winners where event_id = pg_temp.ev()$$,
     'so nobody has won');
 select throws_ok(
-    $$select public.redraw_giveaway(pg_temp.ev(), 'draw')$$,
+    $$select public.redraw_giveaway(pg_temp.ev(), 1)$$,
     'P0001', null, 'and there is nobody to replace');
 
 -- Someone who confirms after the end isn't in it.
@@ -116,10 +129,15 @@ select throws_ok(
       values (pg_temp.ev(), 'draw', pg_temp.id(2), 1, 0, 1, 1)$$,
     '23505', null, 'a prize has one holder at a time');
 
+create function pg_temp.again() returns void language sql as $$
+    select public.redraw_giveaway(pg_temp.ev(), id)
+    from public.giveaway_winners
+    where event_id = pg_temp.ev() and prize = 'draw' and replaced_at is null
+$$;
 -- Six could win the draw: picked again and again, each comes up once.
 do $$ begin
     for i in 1..5 loop
-        perform public.redraw_giveaway(pg_temp.ev(), 'draw');
+        perform pg_temp.again();
     end loop;
 end $$;
 select is(
@@ -127,7 +145,7 @@ select is(
      where event_id = pg_temp.ev() and prize = 'draw'),
     6, 'nobody comes up twice for the same prize');
 select lives_ok(
-    $$select public.redraw_giveaway(pg_temp.ev(), 'draw')$$,
+    $$select pg_temp.again()$$,
     'with nobody left to pick, it leaves the prize empty');
 
 delete from auth.users where id = pg_temp.id(1);
@@ -136,14 +154,61 @@ select is(
      where event_id = pg_temp.ev() and prize = 'invites' and user_id is null),
     1, 'a winner who leaves is forgotten, and the result stays');
 
+-- Level at the top: two of them win, whoever they are, and no more.
+insert into public.events (slug, kind, name, starts_at, ends_at)
+values ('test-level', 'giveaway', 'Level', now() - interval '20 days',
+        now() - interval '1 minute');
+insert into public.giveaways (event_id, draw_prize, invite_prize)
+select id, 20, 10 from public.events where slug = 'test-level';
+create function pg_temp.level() returns bigint language sql as
+    $$ select id from public.events where slug = 'test-level' $$;
+insert into public.giveaway_exclusions (event_id, user_id, prize)
+select pg_temp.level(), p.id, 'invites' from public.profiles p
+where p.id::text not like 'a000000%';
+update public.profiles set referred_by = null where id::text like 'a000000%';
+update public.profiles set referred_by = pg_temp.id(2) where id = pg_temp.id(5);
+update public.profiles set referred_by = pg_temp.id(3) where id = pg_temp.id(6);
+update public.profiles set created_at = now() - interval '2 days'
+where id in (pg_temp.id(5), pg_temp.id(6));
+select results_eq(
+    $$select rank, place from public.giveaway_board(pg_temp.level(), 10)$$,
+    $$values (1, 1), (1, 2)$$,
+    'level, they share a rank and not a line');
+create temp table level_wins (user_id uuid, wins int);
+do $$ begin
+    perform public.draw_giveaway(pg_temp.level());
+    insert into level_wins select user_id, 1 from public.giveaway_winners
+        where event_id = pg_temp.level() and prize = 'invites';
+end $$;
+select results_eq(
+    $$select user_id from level_wins order by 1$$,
+    $$values (pg_temp.id(2)), (pg_temp.id(3))$$,
+    'two level win one each');
+delete from public.giveaway_winners where event_id = pg_temp.level();
+update public.profiles set referred_by = pg_temp.id(4),
+    created_at = now() - interval '2 days' where id = pg_temp.id(8);
+do $$ begin
+    truncate level_wins;
+    for i in 1..60 loop
+        perform public.draw_giveaway(pg_temp.level());
+        insert into level_wins
+        select user_id, count(*) over () from public.giveaway_winners
+            where event_id = pg_temp.level() and prize = 'invites';
+        delete from public.giveaway_winners where event_id = pg_temp.level();
+    end loop;
+end $$;
+select is((select max(wins) from level_wins), 2, 'three level, two win');
+select is((select count(distinct user_id)::int from level_wins), 3,
+    'and any of them can');
+
 -- The weights: with 99 of 100 tickets, almost always them.
 insert into public.events (slug, kind, name, starts_at, ends_at)
 values ('test-weights', 'giveaway', 'Weights', now() - interval '3 days',
         now() - interval '1 minute');
-insert into public.giveaways (event_id, draw_prize, invite_prize, goal)
-select id, 25, 20, 250 from public.events where slug = 'test-weights';
-insert into public.giveaway_exclusions (event_id, user_id)
-select e.id, p.id from public.events e, public.profiles p
+insert into public.giveaways (event_id, draw_prize, invite_prize)
+select id, 20, 10 from public.events where slug = 'test-weights';
+insert into public.giveaway_exclusions (event_id, user_id, prize)
+select e.id, p.id, 'draw' from public.events e, public.profiles p
 where e.slug = 'test-weights'
   and p.id not in (pg_temp.id(2), pg_temp.id(3));
 insert into auth.users (id, email, email_confirmed_at, raw_user_meta_data)
@@ -153,8 +218,8 @@ from generate_series(1, 97) n;
 update public.profiles
 set referred_by = pg_temp.id(2), created_at = now() - interval '2 days'
 where id::text like 'b0000%';
-insert into public.giveaway_exclusions (event_id, user_id)
-select e.id, p.id from public.events e, public.profiles p
+insert into public.giveaway_exclusions (event_id, user_id, prize)
+select e.id, p.id, 'draw' from public.events e, public.profiles p
 where e.slug = 'test-weights' and p.id::text like 'b0000%';
 create temp table drawn (user_id uuid);
 do $$

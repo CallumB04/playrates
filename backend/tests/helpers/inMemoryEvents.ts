@@ -13,6 +13,7 @@ import type {
 } from "../../src/modules/events/showcase/showcase.repository.js";
 import type {
   GiveawayEntryRow,
+  GiveawayExclusionRow,
   GiveawayRepository,
   GiveawayRow,
   GiveawayWinnerRow,
@@ -347,7 +348,7 @@ export const createInMemoryShowcase = (
 
 export interface GiveawayState {
   giveaways: GiveawayRow[];
-  exclusions: { event_id: number; user_id: string }[];
+  exclusions: (GiveawayExclusionRow & { event_id: number })[];
   winners: GiveawayWinnerRow[];
   sends: { event_id: number; stage: string; sent_at: string }[];
 }
@@ -361,6 +362,11 @@ export const createInMemoryGiveaway = (
   state: InMemoryState,
 ): GiveawayRepository => {
   const own = state.giveaway;
+  const isOut = (eventId: number, userId: string, prize: string) =>
+    own.exclusions.some(
+      (x) =>
+        x.event_id === eventId && x.user_id === userId && x.prize === prize,
+    );
   const entriesOf = (eventId: number): GiveawayEntryRow[] => {
     const event = state.events.find((e) => e.id === eventId)!;
     return state.profiles.map((p) => {
@@ -378,33 +384,31 @@ export const createInMemoryGiveaway = (
             .map((f) => f.created_at)
             .sort()
             .at(-1) ?? null,
-        excluded: own.exclusions.some(
-          (x) => x.event_id === eventId && x.user_id === p.id,
-        ),
+        excluded: isOut(eventId, p.id, "draw"),
+        off_board: isOut(eventId, p.id, "invites"),
       };
     });
   };
   const boardOf = (eventId: number) =>
     entriesOf(eventId)
-      .filter((e) => e.friends > 0 && !e.excluded)
+      .filter((e) => e.friends > 0 && !e.off_board)
       .sort(
         (a, b) =>
           b.friends - a.friends ||
           Date.parse(a.last_friend_at!) - Date.parse(b.last_friend_at!),
       )
-      .map((e, i) => ({
+      .map((e, i, all) => ({
         user_id: e.user_id,
         friends: e.friends,
         tickets: e.tickets,
-        rank: i + 1,
+        rank: all.findIndex((x) => x.friends === e.friends) + 1,
+        place: i + 1,
       }));
   const totalsOf = (eventId: number) => {
-    const all = entriesOf(eventId);
-    const open = all.filter((e) => !e.excluded);
+    const open = entriesOf(eventId).filter((e) => !e.excluded);
     return {
       entrants: open.length,
       tickets: open.reduce((sum, e) => sum + e.tickets, 0),
-      members: all.length,
     };
   };
   const pick = (eventId: number, prize: GiveawayWinnerRow["prize"]) => {
@@ -462,29 +466,22 @@ export const createInMemoryGiveaway = (
         tickets: entry.tickets,
         friends: entry.friends,
         rank: place?.rank ?? null,
+        place: place?.place ?? null,
         excluded: entry.excluded,
       };
     },
     async excluded(eventId) {
-      return own.exclusions
-        .filter((x) => x.event_id === eventId)
-        .map((x) => x.user_id);
+      return own.exclusions.filter((x) => x.event_id === eventId);
     },
-    async exclude(eventId, userIds) {
-      for (const user_id of userIds) {
-        if (
-          !own.exclusions.some(
-            (x) => x.event_id === eventId && x.user_id === user_id,
-          )
-        ) {
-          own.exclusions.push({ event_id: eventId, user_id });
-        }
-      }
-    },
-    async include(eventId, userId) {
-      own.exclusions = own.exclusions.filter(
-        (x) => x.event_id !== eventId || x.user_id !== userId,
-      );
+    async exclude(eventId, userIds, prizes) {
+      own.exclusions = [
+        ...own.exclusions.filter(
+          (x) => x.event_id !== eventId || !userIds.includes(x.user_id),
+        ),
+        ...userIds.flatMap((user_id) =>
+          prizes.map((prize) => ({ event_id: eventId, user_id, prize })),
+        ),
+      ];
     },
     async winners(eventIds) {
       return own.winners
@@ -499,15 +496,18 @@ export const createInMemoryGiveaway = (
       if (own.winners.some((w) => w.event_id === eventId)) return false;
       pick(eventId, "draw");
       pick(eventId, "invites");
+      if (boardOf(eventId).filter((b) => b.rank === 1).length > 1) {
+        pick(eventId, "invites");
+      }
       return own.winners.some((w) => w.event_id === eventId);
     },
-    async redraw(eventId, prize) {
+    async redraw(eventId, winnerId) {
       const holder = own.winners.find(
-        (w) => w.event_id === eventId && w.prize === prize && !w.replaced_at,
+        (w) => w.event_id === eventId && w.id === winnerId && !w.replaced_at,
       );
       if (!holder) throw pgError("P0001");
       holder.replaced_at = new Date().toISOString();
-      pick(eventId, prize);
+      pick(eventId, holder.prize);
     },
     async setNamed(id, named) {
       const winner = own.winners.find((w) => w.id === id);

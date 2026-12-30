@@ -39,6 +39,14 @@ export const useMyTickets = (slug: string | undefined) => {
     });
 };
 
+/** The giveaway a friend you invite gets you a ticket in: nothing unless
+ *  one's on and you're in its draw. */
+export const useTicketOffer = () => {
+    const live = useLiveGiveaway();
+    const { data: mine } = useMyTickets(live?.event.slug);
+    return mine && !mine.excluded ? live : null;
+};
+
 export const useAdminGiveaway = (id: number) =>
     useQuery({
         queryKey: queryKeys.admin.giveaway(id),

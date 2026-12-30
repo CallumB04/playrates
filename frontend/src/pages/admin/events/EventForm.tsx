@@ -57,6 +57,7 @@ const EventForm = ({
     const [about, setAbout] = useState(event?.about ?? "");
     const [organiser, setOrganiser] = useState(event?.organiser ?? "");
     const [organiserUrl, setOrganiserUrl] = useState(event?.organiserUrl ?? "");
+    const [tagline, setTagline] = useState(event?.tagline ?? "");
     const [watchUrl, setWatchUrl] = useState(event?.watchUrl ?? "");
     const [logo, setLogo] = useState<string>(event?.logo ?? NO_LOGO);
     // The zone the times are typed in: yours to start with, and said, so a
@@ -82,17 +83,17 @@ const EventForm = ({
     );
 
     const prizes = event?.giveaway;
-    const [drawPrize, setDrawPrize] = useState(String(prizes?.drawPrize ?? 25));
+    const [drawPrize, setDrawPrize] = useState(String(prizes?.drawPrize ?? 20));
     const [invitePrize, setInvitePrize] = useState(
-        String(prizes?.invitePrize ?? 20)
+        String(prizes?.invitePrize ?? 10)
     );
-    const [goal, setGoal] = useState(String(prizes?.goal ?? 250));
 
     const start = fromZonedInput(startsAt, zone);
     const parsed = AdminEventInputSchema.safeParse({
         kind,
         name: name.trim(),
         slug: slug || slugify(name),
+        tagline: tagline.trim(),
         about: about.trim(),
         organiser: organiser.trim(),
         organiserUrl: organiserUrl.trim() || null,
@@ -110,7 +111,6 @@ const EventForm = ({
                 ? {
                       drawPrize: Number(drawPrize),
                       invitePrize: Number(invitePrize),
-                      goal: Number(goal),
                   }
                 : null,
     });
@@ -254,6 +254,20 @@ const EventForm = ({
                 )}
                 {kind === "giveaway" && (
                     <>
+                        <Field
+                            label="Line under the name"
+                            help="It opens the first email too."
+                            className="sm:col-span-2"
+                        >
+                            {(a11y) => (
+                                <Input
+                                    {...a11y}
+                                    value={tagline}
+                                    onChange={(e) => setTagline(e.target.value)}
+                                    maxLength={160}
+                                />
+                            )}
+                        </Field>
                         <Field label="Random draw, £">
                             {(a11y) => (
                                 <Input
@@ -277,17 +291,6 @@ const EventForm = ({
                                     onChange={(e) =>
                                         setInvitePrize(e.target.value)
                                     }
-                                />
-                            )}
-                        </Field>
-                        <Field label="Members for the surprise">
-                            {(a11y) => (
-                                <Input
-                                    {...a11y}
-                                    type="number"
-                                    min={1}
-                                    value={goal}
-                                    onChange={(e) => setGoal(e.target.value)}
                                 />
                             )}
                         </Field>

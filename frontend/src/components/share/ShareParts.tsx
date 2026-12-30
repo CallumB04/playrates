@@ -9,6 +9,7 @@ import {
     SiX,
 } from "@icons-pack/react-simple-icons";
 import Button from "../ui/Button";
+import type { ButtonVariant } from "../ui/buttonClass";
 import { useNotify } from "../../contexts/NotificationContext";
 import { shareLinks, type ShareTarget } from "../../lib/share";
 import { cn } from "../../lib/cn";
@@ -38,9 +39,12 @@ const ICON =
 /** A link as it reads, with a button that copies it. */
 export const CopyLink = ({
     url,
+    variant = "secondary",
     className,
 }: {
     url: string;
+    /** Primary where copying it is the thing to do. */
+    variant?: ButtonVariant;
     className?: string;
 }) => {
     const notify = useNotify();
@@ -73,7 +77,7 @@ export const CopyLink = ({
                 {shownUrl}
             </span>
             <Button
-                variant="secondary"
+                variant={variant}
                 size="sm"
                 onClick={() => void copy()}
                 // A ring to say it took, and the tick and word blurring in.

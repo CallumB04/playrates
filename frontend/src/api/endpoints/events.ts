@@ -314,33 +314,34 @@ export const announceGiveaway = async (id: number): Promise<AdminGiveaway> => {
 export const setGiveawayExcluded = async (
     id: number,
     username: string,
-    out: boolean
+    /** What they can't win: nothing lets them back in. */
+    prizes: GiveawayPrize[]
 ): Promise<AdminGiveaway> => {
     const { data } = await api.put<AdminGiveaway>(
         `${giveawayAt(id)}/excluded`,
-        { username, out }
+        { username, prizes }
     );
     return data;
 };
 
 export const redrawGiveaway = async (
     id: number,
-    prize: GiveawayPrize
+    winnerId: number
 ): Promise<AdminGiveaway> => {
-    const { data } = await api.post<AdminGiveaway>(`${giveawayAt(id)}/redraw`, {
-        prize,
-    });
+    const { data } = await api.post<AdminGiveaway>(
+        `${giveawayAt(id)}/winners/${winnerId}/redraw`
+    );
     return data;
 };
 
 export const setGiveawayNamed = async (
     id: number,
-    prize: GiveawayPrize,
+    winnerId: number,
     named: boolean
 ): Promise<AdminGiveaway> => {
-    const { data } = await api.put<AdminGiveaway>(`${giveawayAt(id)}/named`, {
-        prize,
-        named,
-    });
+    const { data } = await api.put<AdminGiveaway>(
+        `${giveawayAt(id)}/winners/${winnerId}`,
+        { named }
+    );
     return data;
 };

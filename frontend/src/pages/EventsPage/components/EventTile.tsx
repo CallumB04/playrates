@@ -20,7 +20,7 @@ const EventTile = ({ event }: { event: EventSummary }) => {
                 className="dark group relative isolate flex h-full min-h-64 flex-col justify-end overflow-hidden rounded-lg bg-surface-media shadow-plate focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
             >
                 {event.giveaway ? (
-                    <GiveawayArt small />
+                    <GiveawayArt />
                 ) : (
                     <EventArt url={event.artworkUrl} size="screenshot_big" />
                 )}

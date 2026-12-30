@@ -15,7 +15,7 @@ const PastEventTile = ({ event }: { event: EventSummary }) => (
             className="group flex flex-col gap-3 rounded-md focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-brand"
         >
             <span className="relative isolate block aspect-video overflow-hidden rounded-md bg-surface-media">
-                {event.giveaway && <GiveawayArt small />}
+                {event.giveaway && <GiveawayArt />}
                 {event.artworkUrl && (
                     <img
                         src={igdbSized(event.artworkUrl, "screenshot_med")}

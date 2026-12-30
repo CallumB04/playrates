@@ -102,8 +102,8 @@ const Wheel = ({
                                 plural(giveaway.entrants, "person", "people"),
                             ],
                             [
-                                giveaway.tickets,
-                                plural(giveaway.tickets, "ticket"),
+                                giveaway.tickets ?? 0,
+                                plural(giveaway.tickets ?? 0, "ticket"),
                             ],
                         ].map(([n, what]) => (
                             <div

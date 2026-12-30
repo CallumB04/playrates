@@ -3,7 +3,9 @@ import { z } from "zod";
 /* A giveaway, a kind of event. Every member with a confirmed email has a
    ticket, and another for each friend who joins with their link while it's
    on. One prize is drawn from every ticket; the other goes to whoever
-   brought the most friends. */
+   brought the most friends, or to two of them if they're level. Its name,
+   dates, words and prizes are the event's own, so another is made in admin
+   and needs nothing here. */
 
 export const GIVEAWAY_PRIZES = ["draw", "invites"] as const;
 export type GiveawayPrize = (typeof GIVEAWAY_PRIZES)[number];
@@ -36,13 +38,13 @@ export interface GiveawaySummary {
   /** In whole pounds. */
   drawPrize: number;
   invitePrize: number;
-  /** How many members unlock the surprise, and how many there are. */
-  goal: number;
-  members: number;
+  /** How many people are in the draw. */
   entrants: number;
-  tickets: number;
+  /** Everyone's together, once it's drawn: while it's on, a total beside
+   *  your own reads as the most you can have. */
+  tickets: number | null;
   drawnAt: string | null;
-  winners: Record<GiveawayPrize, GiveawayWinner | null>;
+  winners: { draw: GiveawayWinner | null; invites: GiveawayWinner[] };
 }
 
 export interface GiveawayDetail extends GiveawaySummary {
@@ -55,9 +57,12 @@ export interface GiveawayDetail extends GiveawaySummary {
 export interface GiveawayStanding {
   tickets: number;
   friends: number;
-  /** Their place on the leaderboard; null until they've brought someone. */
+  /** Where they stand, shared with anyone level; null until they've brought
+   *  someone. */
   rank: number | null;
-  /** Can't win: one of PlayRates' own accounts. */
+  /** Their line on the leaderboard, which is theirs alone. */
+  place: number | null;
+  /** Not in the draw. */
   excluded: boolean;
 }
 
@@ -115,10 +120,12 @@ export const giveawayReminderTitle = (days: GiveawayReminder): string =>
 
 export const pounds = (amount: number): string => `£${amount}`;
 
-export const GIVEAWAY_WORDS = {
-  thanks: "We want to say thank you for over 100 people joining PlayRates.",
-  how: "Every member gets 1 free ticket, and every friend you invite is another.",
-};
+/** What every giveaway gives away, wherever one is named. */
+export const giftCard = (amount: number): string =>
+  `${pounds(amount)} Steam gift card`;
+
+/** The one thing to do in it, said the same on every button. */
+export const GIVEAWAY_INVITE = "Invite friends for tickets";
 
 /** The rules, short, behind a small button on the page. */
 export const giveawayRules = (g: {
@@ -129,12 +136,13 @@ export const giveawayRules = (g: {
 }): string[] => [
   "Everyone with a PlayRates account and a confirmed email is in, wherever you live. It’s free, and there’s nothing to buy.",
   `You get another ticket for each friend who joins with your link and confirms their email before ${giveawayEnds(g.endsAt)}.`,
-  `The winner of the ${pounds(g.drawPrize)} Steam gift card is picked at random from every ticket when the giveaway ends.`,
-  `The ${pounds(g.invitePrize)} Steam gift card goes to whoever invited the most friends. If two people are level, whoever got there first wins. One person can win both.`,
+  `The winner of the ${giftCard(g.drawPrize)} is picked at random from every ticket when the giveaway ends.`,
+  `The ${giftCard(g.invitePrize)} goes to whoever invited the most friends. If two people are level, they each get one. If more are, we pick two of them at random.`,
+  "One person can win both.",
   `We’ll email the winners, who have ${GIVEAWAY_CLAIM_DAYS} days to reply. After that we’ll pick someone else.`,
   "Winners’ usernames are shown on this page, even if their profile is private. Tell us if you’d rather yours wasn’t.",
   "If you use Steam outside the UK, we’ll send the closest gift card we can buy in your currency.",
-  "Extra accounts made to win don’t count, and neither do PlayRates’ own.",
+  "Extra accounts made to win don’t count. PlayRates’ own accounts can’t win, and people close to the team can’t win the random draw.",
   "Steam isn’t involved in this giveaway.",
 ];
 
@@ -144,27 +152,28 @@ export const AdminGiveawayInputSchema = z
   .object({
     drawPrize: z.number().int().min(1).max(1000),
     invitePrize: z.number().int().min(1).max(1000),
-    goal: z.number().int().min(1).max(1_000_000),
   })
   .strict();
 
 export const AdminGiveawayExcludeSchema = z
   .object({
     username: z.string().trim().min(1).max(60),
-    /** Whether they're left out, or put back in. */
-    out: z.boolean(),
+    /** Which prizes they can't win: none puts them back in. */
+    prizes: z.array(z.enum(GIVEAWAY_PRIZES)).max(GIVEAWAY_PRIZES.length),
   })
   .strict();
 
-export const AdminGiveawayRedrawSchema = z
-  .object({ prize: z.enum(GIVEAWAY_PRIZES) })
-  .strict();
+export const AdminGiveawayWinnerParamSchema = z.object({
+  eventId: z.coerce.number().int().positive(),
+  winnerId: z.coerce.number().int().positive(),
+});
 
 export const AdminGiveawayNamedSchema = z
-  .object({ prize: z.enum(GIVEAWAY_PRIZES), named: z.boolean() })
+  .object({ named: z.boolean() })
   .strict();
 
 export interface AdminGiveawayWinner {
+  id: number;
   prize: GiveawayPrize;
   /** Null once they've left. */
   username: string | null;
@@ -180,7 +189,9 @@ export interface AdminGiveawayWinner {
 
 /** What only the admin sees of a giveaway. */
 export interface AdminGiveaway {
-  excluded: string[];
+  /** Everyone's together. */
+  tickets: number;
+  excluded: { username: string; prizes: GiveawayPrize[] }[];
   /** The latest first, those replaced included. */
   winners: AdminGiveawayWinner[];
   /** When everyone was told it had started; null until they have been. */

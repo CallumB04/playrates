@@ -38,14 +38,12 @@ const person = (username: string | null, open = true): GiveawayPerson => ({
 });
 
 const giveaway = (extra: Partial<GiveawayDetail> = {}): GiveawayDetail => ({
-    drawPrize: 25,
-    invitePrize: 20,
-    goal: 250,
-    members: 142,
+    drawPrize: 20,
+    invitePrize: 10,
     entrants: 140,
-    tickets: 171,
+    tickets: null,
     drawnAt: null,
-    winners: { draw: null, invites: null },
+    winners: { draw: null, invites: [] },
     board: [
         { rank: 1, friends: 6, person: person("ana") },
         { rank: 2, friends: 4, person: null },
@@ -73,9 +71,10 @@ const DRAWN_AT = iso(-0.1);
 const drawn = () =>
     giveaway({
         drawnAt: DRAWN_AT,
+        tickets: 171,
         winners: {
             draw: { person: person("bo", false), friends: 0 },
-            invites: { person: person("ana"), friends: 6 },
+            invites: [{ person: person("ana"), friends: 6 }],
         },
     });
 
@@ -92,20 +91,27 @@ describe("a giveaway that's on", () => {
         show(giveaway());
 
         expect(screen.getByText(/Ends in 12 days/)).toBeInTheDocument();
-        expect(screen.getByText(/with/)).toHaveTextContent(
-            "140 people in, with 171 tickets between them."
-        );
+        expect(
+            screen.getByRole("region", { name: "140 people entered" })
+        ).toHaveTextContent("One ticket is picked at random");
+        expect(state.invite).not.toHaveBeenCalled();
         fireEvent.click(screen.getByRole("button", { name: "Join PlayRates" }));
         expect(state.signup).toHaveBeenCalled();
     });
 
-    it("says how many of the tickets are yours, and your place", () => {
+    it("gives your tickets and your place", () => {
         state.user = { username: "dee", accent: "violet" };
-        state.mine = { tickets: 2, friends: 1, rank: 14, excluded: false };
+        state.mine = {
+            tickets: 2,
+            friends: 1,
+            rank: 14,
+            place: 16,
+            excluded: false,
+        };
         show(giveaway());
 
-        expect(screen.getByText(/You have/)).toHaveTextContent(
-            "You have 2 tickets out of 171. Each one is a chance to win."
+        expect(screen.getByText("tickets").parentElement).toHaveTextContent(
+            "2tickets"
         );
         const board = screen.getByRole("region", {
             name: "Most friends invited",
@@ -116,14 +122,57 @@ describe("a giveaway that's on", () => {
         expect(within(board).getByText("Private profile")).toBeInTheDocument();
     });
 
-    it("says so to an account that can't win", () => {
-        state.user = { username: "cal", accent: "violet" };
-        state.mine = { tickets: 4, friends: 3, rank: null, excluded: true };
-        show(giveaway());
-        expect(screen.getByText("This account can’t win.")).toBeInTheDocument();
+    it("knows your line from someone's you're level with", () => {
+        state.user = { username: "dee", accent: "violet" };
+        state.mine = {
+            tickets: 7,
+            friends: 6,
+            rank: 1,
+            place: 2,
+            excluded: false,
+        };
+        const row = { rank: 1, friends: 6 };
+        show(
+            giveaway({
+                board: [
+                    { ...row, person: person("ana") },
+                    { ...row, person: person("dee") },
+                ],
+            })
+        );
+        expect(screen.getAllByText("You")).toHaveLength(1);
+        expect(screen.getByRole("link", { name: "ana" })).toBeInTheDocument();
     });
 
-    it("opens the invite for someone sent by an email's button", () => {
+    it("says so to an account that isn't in the draw, and keeps its place", () => {
+        state.user = { username: "kat", accent: "violet" };
+        state.mine = {
+            tickets: 4,
+            friends: 3,
+            rank: 3,
+            place: 3,
+            excluded: true,
+        };
+        show(giveaway());
+        expect(
+            screen.getByText("This account isn’t in the random draw.")
+        ).toBeInTheDocument();
+        expect(screen.getByText("You").closest("li")).toHaveTextContent("3");
+        expect(
+            screen.getByRole("button", { name: "Invite friends" })
+        ).toBeInTheDocument();
+    });
+
+    it("opens on the invite the first time, and never again", () => {
+        state.user = { username: "dee", accent: "violet" };
+        show(giveaway()).unmount();
+        expect(state.invite).toHaveBeenCalledTimes(1);
+        show(giveaway());
+        expect(state.invite).toHaveBeenCalledTimes(1);
+    });
+
+    it("opens the invite for whoever pressed a button for it, every time", () => {
+        localStorage.setItem("pr_giveaway_invite:g", "1");
         state.user = { username: "dee", accent: "violet" };
         show(giveaway(), undefined, "/events/g?invite");
         expect(state.invite).toHaveBeenCalledTimes(1);
@@ -134,14 +183,7 @@ describe("a giveaway that's on", () => {
         fireEvent.click(screen.getByRole("button", { name: "Rules" }));
         expect(
             screen.getByRole("dialog", { name: "Giveaway rules" })
-        ).toHaveTextContent("£25");
-    });
-
-    it("unlocks the surprise at the goal", () => {
-        show(giveaway({ members: 250 }));
-        expect(
-            screen.getByRole("heading", { name: /We hit 250 members/ })
-        ).toBeInTheDocument();
+        ).toHaveTextContent("£20");
     });
 
     it("says when nobody has invited anyone", () => {
@@ -192,6 +234,32 @@ describe("a giveaway that's over", () => {
             "/user/ana"
         );
         unmount();
+    });
+
+    it("gives both of two who were level their card", () => {
+        const both = [person("ana"), person("cy")].map((p) => ({
+            person: p,
+            friends: 6,
+        }));
+        const g = drawn();
+        show(
+            { ...g, winners: { ...g.winners, invites: both } },
+            iso(-20)
+        ).unmount();
+        localStorage.setItem(`pr_wheel:${DRAWN_AT}`, "1");
+        show({ ...g, winners: { ...g.winners, invites: both } }, iso(-20));
+
+        const section = screen.getByRole("region", {
+            name: "Most friends invited",
+        });
+        expect(section).toHaveTextContent(
+            "they get a £10 Steam gift card each"
+        );
+        for (const name of ["ana", "cy"]) {
+            expect(
+                within(section).getByRole("heading", { name })
+            ).toBeInTheDocument();
+        }
     });
 
     it("says it's picking until the winners are in", () => {

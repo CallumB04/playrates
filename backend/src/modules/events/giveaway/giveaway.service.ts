@@ -4,6 +4,7 @@ import {
   GIVEAWAY_BOARD_SIZE,
   GIVEAWAY_CLAIM_DAYS,
   GIVEAWAY_FACES,
+  GIVEAWAY_PRIZES,
   GIVEAWAY_REMINDER_EMAILS,
   giveawayReminder,
   type AdminGiveaway,
@@ -130,26 +131,26 @@ export const createGiveawayService = ({
         )
       ).map((p) => [p.id, p]),
     );
-    const winner = (prize: GiveawayPrize): GiveawayWinner | null => {
-      const won = winners.find((w) => w.prize === prize);
-      if (!won) return null;
-      const profile = won.named && won.user_id ? byId.get(won.user_id) : null;
-      return {
-        person: profile ? toPerson(profile) : UNNAMED,
-        friends: won.friends,
-      };
-    };
+    const wonBy = (prize: GiveawayPrize): GiveawayWinner[] =>
+      winners
+        .filter((w) => w.prize === prize)
+        .map((won) => {
+          const profile =
+            won.named && won.user_id ? byId.get(won.user_id) : null;
+          return {
+            person: profile ? toPerson(profile) : UNNAMED,
+            friends: won.friends,
+          };
+        });
     // As it stood when it was drawn: someone leaving since changes nothing.
     const drawn = all.at(-1);
     return {
       drawPrize: row.draw_prize,
       invitePrize: row.invite_prize,
-      goal: row.goal,
-      members: totals.members,
       entrants: drawn?.entrants ?? totals.entrants,
-      tickets: drawn?.total_tickets ?? totals.tickets,
+      tickets: drawn?.total_tickets ?? null,
       drawnAt: winners[0]?.drawn_at ?? null,
-      winners: { draw: winner("draw"), invites: winner("invites") },
+      winners: { draw: wonBy("draw")[0] ?? null, invites: wonBy("invites") },
     };
   };
 
@@ -178,6 +179,7 @@ export const createGiveawayService = ({
     kind: "giveaway" as const,
     slug: event.slug,
     name: event.name,
+    tagline: event.tagline,
     drawPrize: row.draw_prize,
     invitePrize: row.invite_prize,
     endsAt: event.ends_at!,
@@ -195,27 +197,33 @@ export const createGiveawayService = ({
     );
   };
 
+  /** You have a ticket: said to someone once, whoever says it first. */
+  const ticketDraft = (event: EventRow, row: GiveawayRow, userId: string) => ({
+    userId,
+    kind: "giveaway_started" as const,
+    data: about(event, row),
+    dedupeKey: startKey(event.id),
+  });
+
   /** Everyone with a ticket who hasn't been told yet: all of them as it
    *  starts, then whoever has joined since. */
   const tellTicketHolders = async (event: EventRow, row: GiveawayRow) => {
-    const key = startKey(event.id);
     const [entries, told] = await Promise.all([
       repo.entries(event.id),
-      notifications.holdersOf(key),
+      notifications.holdersOf(startKey(event.id)),
     ]);
     const known = new Set(told);
     const drafts = entries
       .filter((e) => !e.excluded && !known.has(e.user_id))
-      .map((e) => ({
-        userId: e.user_id,
-        kind: "giveaway_started" as const,
-        data: about(event, row),
-        dedupeKey: key,
-      }));
+      .map((e) => ticketDraft(event, row, e.user_id));
     return drafts.length > 0
       ? (await notifications.raiseOnce(drafts)).length
       : 0;
   };
+
+  const announcedAt = async (eventId: number): Promise<string | null> =>
+    (await repo.sends(eventId)).find((s) => s.stage === "start")?.sent_at ??
+    null;
 
   const tellEveryone = async (
     event: EventRow,
@@ -339,10 +347,13 @@ export const createGiveawayService = ({
         event_id: eventId,
         draw_prize: settings.drawPrize,
         invite_prize: settings.invitePrize,
-        goal: settings.goal,
       });
       // Whoever runs the site can't win it, unless they're put back in.
-      if (!existing) await repo.exclude(eventId, await people.adminIds());
+      if (!existing) {
+        await repo.exclude(eventId, await people.adminIds(), [
+          ...GIVEAWAY_PRIZES,
+        ]);
+      }
     },
 
     async forGame() {
@@ -352,23 +363,33 @@ export const createGiveawayService = ({
 
   const adminView = async (eventId: number): Promise<AdminGiveaway> => {
     await rowOf(eventId);
-    const [excluded, winners, sends, newsSubscribers] = await Promise.all([
-      repo.excluded(eventId),
-      repo.winners([eventId]),
-      repo.sends(eventId),
-      news?.newsRecipientCount() ?? 0,
-    ]);
+    const [totals, excluded, winners, announced, newsSubscribers] =
+      await Promise.all([
+        repo.totals(eventId),
+        repo.excluded(eventId),
+        repo.winners([eventId]),
+        announcedAt(eventId),
+        news?.newsRecipientCount() ?? 0,
+      ]);
     const names = new Map(
       (
         await people.byIds([
-          ...excluded,
+          ...new Set(excluded.map((x) => x.user_id)),
           ...winners.flatMap((w) => (w.user_id ? [w.user_id] : [])),
         ])
       ).map((p) => [p.id, p.username]),
     );
     return {
-      excluded: excluded.flatMap((id) => names.get(id) ?? []),
+      tickets: totals.tickets,
+      excluded: [...new Set(excluded.map((x) => x.user_id))].flatMap((id) => {
+        const username = names.get(id);
+        const prizes = excluded
+          .filter((x) => x.user_id === id)
+          .map((x) => x.prize);
+        return username ? [{ username, prizes }] : [];
+      }),
       winners: winners.map((w): AdminGiveawayWinner => ({
+        id: w.id,
         prize: w.prize,
         username: (w.user_id && names.get(w.user_id)) || null,
         tickets: w.tickets,
@@ -380,15 +401,15 @@ export const createGiveawayService = ({
           Date.parse(w.drawn_at) + GIVEAWAY_CLAIM_DAYS * DAY_MS,
         ).toISOString(),
       })),
-      announcedAt: sends.find((s) => s.stage === "start")?.sent_at ?? null,
+      announcedAt: announced,
       newsSubscribers,
     };
   };
 
-  /** Who holds a prize now. */
-  const holderOf = async (eventId: number, prize: GiveawayPrize) => {
+  /** A winner who holds their prize now. */
+  const holderOf = async (eventId: number, winnerId: number) => {
     const holder = (await repo.winners([eventId])).find(
-      (w) => w.prize === prize && inPlay(w),
+      (w) => w.id === winnerId && inPlay(w),
     );
     if (!holder) throw AppError.notFound("Winner");
     return holder;
@@ -428,6 +449,18 @@ export const createGiveawayService = ({
       return true;
     },
 
+    /** Someone has finished their welcome: the word they'd have had within
+     *  the hour is in the bell as it opens for them. */
+    async welcomed(userId: string): Promise<void> {
+      const event = await live();
+      if (!event || !(await announcedAt(event.id))) return;
+      const standing = await repo.standing(event.id, userId);
+      if (!standing || standing.excluded) return;
+      await notifications.raiseOnce([
+        ticketDraft(event, await rowOf(event.id), userId),
+      ]);
+    },
+
     /**
      * Run hourly. While one's on: a word to whoever has joined since, and
      * the reminder that's due. Once it's over: the draw, the winners, then
@@ -445,9 +478,7 @@ export const createGiveawayService = ({
           at,
         );
         if (timing === "upcoming") continue;
-        const announced = (await repo.sends(event.id)).some(
-          (s) => s.stage === "start",
-        );
+        const announced = await announcedAt(event.id);
 
         if (timing === "live") {
           if (!announced) continue;
@@ -521,41 +552,36 @@ export const createGiveawayService = ({
     async setExcluded(
       eventId: number,
       username: string,
-      out: boolean,
+      prizes: GiveawayPrize[],
     ): Promise<AdminGiveaway> {
       await rowOf(eventId);
       const profile = await people.byUsername(username);
       if (!profile) throw AppError.notFound("Profile");
-      await (out
-        ? repo.exclude(eventId, [profile.id])
-        : repo.include(eventId, profile.id));
+      await repo.exclude(eventId, [profile.id], prizes);
       return adminView(eventId);
     },
 
     /** For a winner who never answered: only once they've had their days. */
-    async redraw(
-      eventId: number,
-      prize: GiveawayPrize,
-    ): Promise<AdminGiveaway> {
+    async redraw(eventId: number, winnerId: number): Promise<AdminGiveaway> {
       const event = await eventOf(eventId);
-      const holder = await holderOf(eventId, prize);
+      const holder = await holderOf(eventId, winnerId);
       const from = Date.parse(holder.drawn_at) + GIVEAWAY_CLAIM_DAYS * DAY_MS;
       if (now().getTime() < from) {
         throw AppError.validation(
           `They have ${GIVEAWAY_CLAIM_DAYS} days to answer first`,
         );
       }
-      await repo.redraw(eventId, prize);
+      await repo.redraw(eventId, winnerId);
       await tellWinners(event, await rowOf(eventId));
       return adminView(eventId);
     },
 
     async setNamed(
       eventId: number,
-      prize: GiveawayPrize,
+      winnerId: number,
       named: boolean,
     ): Promise<AdminGiveaway> {
-      await repo.setNamed((await holderOf(eventId, prize)).id, named);
+      await repo.setNamed((await holderOf(eventId, winnerId)).id, named);
       return adminView(eventId);
     },
   };

@@ -1,6 +1,8 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { GiveawayPerson } from "@playrates/shared";
 import {
+    inviteDue,
+    noteInvite,
     noteWheel,
     ticketsOf,
     timeLeft,
@@ -27,12 +29,34 @@ afterEach(() => {
 });
 
 describe("timeLeft", () => {
-    it("counts in days, then hours on the last one", () => {
+    it("counts in days, then by the clock on the last one", () => {
         expect(timeLeft(END, before(12 * DAY))).toBe("Ends in 12 days");
         expect(timeLeft(END, before(DAY))).toBe("Ends in 1 day");
-        expect(timeLeft(END, before(5 * HOUR))).toBe("Ends in 5 hours");
-        expect(timeLeft(END, before(60_000))).toBe("Ends within the hour");
+        expect(timeLeft(END, before(DAY - 60_000))).toBe(
+            "Ends in 23 hr 59 min"
+        );
+        expect(timeLeft(END, before(12 * 60_000))).toBe("Ends in 12 min");
+        expect(timeLeft(END, before(30_000))).toBe("Ends in under a minute");
         expect(timeLeft(END, before(0))).toBe("Finished");
+    });
+});
+
+describe("the first look", () => {
+    it("opens the invite once for each giveaway", () => {
+        expect(inviteDue("one")).toBe(true);
+        noteInvite("one");
+        expect(inviteDue("one")).toBe(false);
+        expect(inviteDue("two")).toBe(true);
+    });
+
+    it("stays shut where the browser can't remember", () => {
+        const blocked = () => {
+            throw new Error("blocked");
+        };
+        vi.spyOn(Storage.prototype, "getItem").mockImplementation(blocked);
+        vi.spyOn(Storage.prototype, "setItem").mockImplementation(blocked);
+        expect(inviteDue("one")).toBe(false);
+        expect(() => noteInvite("one")).not.toThrow();
     });
 });
 

@@ -1165,14 +1165,14 @@ isOneToOne: true
                   ]
                 },"giveaway_exclusions": {
                   Row: {
-                    "created_at": string,"event_id": number,"user_id": string
+                    "created_at": string,"event_id": number,"prize": string,"user_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "created_at"?: string,"event_id": number,"user_id": string
+                    "created_at"?: string,"event_id": number,"prize": string,"user_id": string
                   }
                   Update: {
-                    "created_at"?: string,"event_id"?: number,"user_id"?: string
+                    "created_at"?: string,"event_id"?: number,"prize"?: string,"user_id"?: string
                   }
                   Relationships: [
                     {
@@ -1249,14 +1249,14 @@ isOneToOne: false
                   ]
                 },"giveaways": {
                   Row: {
-                    "draw_prize": number,"event_id": number,"goal": number,"invite_prize": number
+                    "draw_prize": number,"event_id": number,"invite_prize": number
                   }
                   ComputedFields: never
                   Insert: {
-                    "draw_prize": number,"event_id": number,"goal": number,"invite_prize": number
+                    "draw_prize": number,"event_id": number,"invite_prize": number
                   }
                   Update: {
-                    "draw_prize"?: number,"event_id"?: number,"goal"?: number,"invite_prize"?: number
+                    "draw_prize"?: number,"event_id"?: number,"invite_prize"?: number
                   }
                   Relationships: [
                     {
@@ -2643,22 +2643,22 @@ isOneToOne: false
                            },
 "giveaway_board":
 { Args: { "p_event": number,"p_limit": number }; Returns: {
-              "friends": number,"rank": number,"tickets": number,"user_id": string
+              "friends": number,"place": number,"rank": number,"tickets": number,"user_id": string
             }[]
                            },
 "giveaway_entries":
 { Args: { "p_event": number }; Returns: {
-              "excluded": boolean,"friends": number,"last_friend_at": string,"tickets": number,"user_id": string
+              "excluded": boolean,"friends": number,"last_friend_at": string,"off_board": boolean,"tickets": number,"user_id": string
             }[]
                            },
 "giveaway_standing":
 { Args: { "p_event": number,"p_user": string }; Returns: {
-              "excluded": boolean,"friends": number,"rank": number,"tickets": number
+              "excluded": boolean,"friends": number,"place": number,"rank": number,"tickets": number
             }[]
                            },
 "giveaway_totals":
 { Args: { "p_event": number }; Returns: {
-              "entrants": number,"members": number,"tickets": number
+              "entrants": number,"tickets": number
             }[]
                            },
 "grant_background_credit":
@@ -2764,7 +2764,7 @@ isOneToOne: false
 { Args: { "p_genres": (string)[],"p_include_sexual": boolean,"p_platform": string,"p_systems": (string)[],"p_window": string }; Returns: number
                            },
 "redraw_giveaway":
-{ Args: { "p_event": number,"p_prize": string }; Returns: undefined
+{ Args: { "p_event": number,"p_winner": number }; Returns: undefined
                            },
 "refresh_catalogue_totals":
 { Args: { "p_kind": string }; Returns: number

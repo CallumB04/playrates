@@ -32,6 +32,7 @@ import FriendFeed from "./components/FriendFeed";
 import ReviewFeed from "./components/ReviewFeed";
 import CommunityTrending from "./components/CommunityTrending";
 import { useTrendingThreads } from "../../hooks/queries/useCommunity";
+import { useGiveaway } from "../../hooks/queries/useGiveaway";
 
 const GiveawayCard = lazy(() => import("./components/GiveawayCard"));
 
@@ -118,6 +119,8 @@ const HomePage = () => {
         [played]
     );
 
+    // One button to press among the bands under the shelves: the highest's.
+    const giveawayOn = !!useGiveaway().data;
     // Every cover on the page can be logged from where it sits.
     const { actionsFor, statusFor } = useTileActions();
 
@@ -145,8 +148,13 @@ const HomePage = () => {
                     <Suspense fallback={null}>
                         <GiveawayCard />
                     </Suspense>
-                    <WrappedCard username={user.username} isOwner band />
-                    <EventCard />
+                    <WrappedCard
+                        username={user.username}
+                        isOwner
+                        band
+                        quiet={giveawayOn}
+                    />
+                    <EventCard quiet={giveawayOn} />
                 </div>
             ) : authLoading ? (
                 session && (
@@ -167,7 +175,7 @@ const HomePage = () => {
                     <Suspense fallback={null}>
                         <GiveawayCard />
                     </Suspense>
-                    <EventCard />
+                    <EventCard quiet={giveawayOn} />
                 </div>
             )}
 

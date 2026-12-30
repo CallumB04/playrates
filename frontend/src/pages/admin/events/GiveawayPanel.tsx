@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from "react";
 import { X } from "lucide-react";
 import {
+    giftCard,
     pounds,
     type AdminGiveawayWinner,
     type EventDetail,
@@ -15,6 +16,7 @@ import {
 } from "../../../api";
 import Button from "../../../components/ui/Button";
 import ConfirmPopup from "../../../components/ui/ConfirmPopup";
+import Dropdown from "../../../components/ui/Dropdown";
 import Field from "../../../components/ui/Field";
 import { Input } from "../../../components/ui/Input";
 import { TextSkeleton } from "../../../components/ui/Skeleton";
@@ -32,6 +34,15 @@ const PRIZE: Record<GiveawayPrize, string> = {
     draw: "Random draw",
     invites: "Most friends invited",
 };
+
+/** What an account can be kept from winning. */
+const LEFT_OUT = [
+    { value: "draw,invites", label: "Either prize" },
+    { value: "draw", label: PRIZE.draw },
+    { value: "invites", label: PRIZE.invites },
+];
+const leftOut = (prizes: GiveawayPrize[]) =>
+    LEFT_OUT.find((o) => o.value === [...prizes].sort().join(","))?.label;
 
 const HEADING = "font-display text-section text-content";
 
@@ -99,32 +110,36 @@ const GiveawayPanel = ({
     const { data } = useAdminGiveaway(event.id);
     const notify = useNotify();
     const [username, setUsername] = useState("");
-    const [asking, setAsking] = useState<"announce" | GiveawayPrize | null>(
-        null
-    );
+    const [from, setFrom] = useState(LEFT_OUT[0]!.value);
+    const [asking, setAsking] = useState<
+        "announce" | AdminGiveawayWinner | null
+    >(null);
     const failed = () => notify("That didn’t work", "error");
     const exclude = useAdminGiveawayChange(
         event.id,
-        (input: { username: string; out: boolean }) =>
-            setGiveawayExcluded(event.id, input.username, input.out)
+        (input: { username: string; prizes: GiveawayPrize[] }) =>
+            setGiveawayExcluded(event.id, input.username, input.prizes)
     );
     const announce = useAdminGiveawayChange(event.id, () =>
         announceGiveaway(event.id)
     );
-    const redraw = useAdminGiveawayChange(event.id, (prize: GiveawayPrize) =>
-        redrawGiveaway(event.id, prize)
+    const redraw = useAdminGiveawayChange(event.id, (winnerId: number) =>
+        redrawGiveaway(event.id, winnerId)
     );
     const named = useAdminGiveawayChange(
         event.id,
-        (input: { prize: GiveawayPrize; named: boolean }) =>
-            setGiveawayNamed(event.id, input.prize, input.named)
+        (input: { winnerId: number; named: boolean }) =>
+            setGiveawayNamed(event.id, input.winnerId, input.named)
     );
 
     if (!data) return <TextSkeleton lines={4} />;
     const add = (e: FormEvent) => {
         e.preventDefault();
         exclude.mutate(
-            { username: username.trim(), out: true },
+            {
+                username: username.trim(),
+                prizes: from.split(",") as GiveawayPrize[],
+            },
             {
                 onSuccess: () => setUsername(""),
                 onError: () => notify("No one has that username", "error"),
@@ -142,8 +157,7 @@ const GiveawayPanel = ({
                 <dl className="flex flex-wrap gap-x-10 gap-y-3">
                     {[
                         ["In it", giveaway.entrants],
-                        ["Tickets", giveaway.tickets],
-                        ["Members", giveaway.members],
+                        ["Tickets", giveaway.tickets ?? data.tickets],
                     ].map(([label, n]) => (
                         <div key={label} className="flex flex-col-reverse">
                             <dt className="text-body-sm text-content-secondary">
@@ -176,13 +190,13 @@ const GiveawayPanel = ({
                     <ul className="divide-y divide-subtle">
                         {data.winners.map((winner) => (
                             <Winner
-                                key={`${winner.prize}:${winner.drawnAt}`}
+                                key={winner.id}
                                 winner={winner}
                                 amount={amount(winner.prize)}
-                                onRedraw={() => setAsking(winner.prize)}
+                                onRedraw={() => setAsking(winner)}
                                 onNamed={(on) =>
                                     named.mutate(
-                                        { prize: winner.prize, named: on },
+                                        { winnerId: winner.id, named: on },
                                         { onError: failed }
                                     )
                                 }
@@ -196,12 +210,17 @@ const GiveawayPanel = ({
                 <h3 className={HEADING}>Can’t win</h3>
                 {data.excluded.length > 0 && (
                     <ul className="flex flex-wrap gap-2">
-                        {data.excluded.map((name) => (
+                        {data.excluded.map(({ username: name, prizes }) => (
                             <li
                                 key={name}
                                 className="flex items-center gap-1 rounded-sm border border-subtle bg-surface-sunken pl-3 text-body-sm text-content"
                             >
-                                {name}
+                                <span>
+                                    {name}
+                                    <span className="ml-2 text-content-muted">
+                                        {leftOut(prizes)}
+                                    </span>
+                                </span>
                                 {drawn ? (
                                     <span className="w-3 py-2" />
                                 ) : (
@@ -210,7 +229,7 @@ const GiveawayPanel = ({
                                         aria-label={`Let ${name} win`}
                                         onClick={() =>
                                             exclude.mutate(
-                                                { username: name, out: false },
+                                                { username: name, prizes: [] },
                                                 { onError: failed }
                                             )
                                         }
@@ -226,7 +245,7 @@ const GiveawayPanel = ({
                 {!drawn && (
                     <form
                         onSubmit={add}
-                        className="flex flex-col gap-3 sm:max-w-md sm:flex-row sm:items-end"
+                        className="flex flex-col gap-3 sm:max-w-2xl sm:flex-row sm:items-end"
                     >
                         <Field label="Username" className="flex-1">
                             {(a11y) => (
@@ -238,6 +257,16 @@ const GiveawayPanel = ({
                                     }
                                     autoCapitalize="none"
                                     maxLength={60}
+                                />
+                            )}
+                        </Field>
+                        <Field label="Can’t win" className="flex-1">
+                            {(a11y) => (
+                                <Dropdown
+                                    id={a11y.id}
+                                    options={LEFT_OUT}
+                                    value={from}
+                                    onChange={setFrom}
                                 />
                             )}
                         </Field>
@@ -270,16 +299,16 @@ const GiveawayPanel = ({
                     }
                 />
             )}
-            {(asking === "draw" || asking === "invites") && (
+            {asking !== null && asking !== "announce" && (
                 <ConfirmPopup
                     title="Pick someone else?"
-                    body={`The ${pounds(amount(asking))} gift card goes to a new winner, who gets an email. The page changes straight away.`}
+                    body={`The ${giftCard(amount(asking.prize))} goes to a new winner, who gets an email. The page changes straight away.`}
                     confirmLabel="Pick again"
                     tone="danger"
                     isPending={redraw.isPending}
                     onClose={() => setAsking(null)}
                     onConfirm={() =>
-                        redraw.mutate(asking, {
+                        redraw.mutate(asking.id, {
                             onSuccess: () => setAsking(null),
                             onError: failed,
                         })

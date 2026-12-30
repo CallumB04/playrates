@@ -1,11 +1,10 @@
-import type { GiveawayPrize } from "@playrates/shared";
+import { GIVEAWAY_PRIZES, type GiveawayPrize } from "@playrates/shared";
 import type { Db } from "../../../config/supabase.js";
 
 export interface GiveawayRow {
   event_id: number;
   draw_prize: number;
   invite_prize: number;
-  goal: number;
 }
 
 export interface GiveawayEntryRow {
@@ -13,13 +12,15 @@ export interface GiveawayEntryRow {
   tickets: number;
   friends: number;
   last_friend_at: string | null;
+  /** Not in the draw. */
   excluded: boolean;
+  /** Can't win for friends invited. */
+  off_board: boolean;
 }
 
 export interface GiveawayTotalsRow {
   entrants: number;
   tickets: number;
-  members: number;
 }
 
 export interface GiveawayBoardEntry {
@@ -27,12 +28,19 @@ export interface GiveawayBoardEntry {
   friends: number;
   tickets: number;
   rank: number;
+  place: number;
+}
+
+export interface GiveawayExclusionRow {
+  user_id: string;
+  prize: GiveawayPrize;
 }
 
 export interface GiveawayStandingRow {
   tickets: number;
   friends: number;
   rank: number | null;
+  place: number | null;
   excluded: boolean;
 }
 
@@ -65,15 +73,19 @@ export interface GiveawayRepository {
     userId: string,
   ): Promise<GiveawayStandingRow | null>;
 
-  excluded(eventId: number): Promise<string[]>;
-  exclude(eventId: number, userIds: string[]): Promise<void>;
-  include(eventId: number, userId: string): Promise<void>;
+  excluded(eventId: number): Promise<GiveawayExclusionRow[]>;
+  /** The prizes these can't win, in place of whatever was said before. */
+  exclude(
+    eventId: number,
+    userIds: string[],
+    prizes: GiveawayPrize[],
+  ): Promise<void>;
 
   /** Everyone drawn, those replaced included, the latest first. */
   winners(eventIds: number[]): Promise<GiveawayWinnerRow[]>;
   /** Once it's over, and once only: whether this call drew it. */
   draw(eventId: number): Promise<boolean>;
-  redraw(eventId: number, prize: GiveawayPrize): Promise<void>;
+  redraw(eventId: number, winnerId: number): Promise<void>;
   setNamed(id: number, named: boolean): Promise<void>;
 
   /** When each thing was said, by stage. */
@@ -104,7 +116,7 @@ export const createGiveawayRepository = (db: Db): GiveawayRepository => {
       return many(
         db
           .from("giveaways")
-          .select("event_id, draw_prize, invite_prize, goal")
+          .select("event_id, draw_prize, invite_prize")
           .in("event_id", eventIds),
       );
     },
@@ -132,7 +144,7 @@ export const createGiveawayRepository = (db: Db): GiveawayRepository => {
       const [row] = await many<GiveawayTotalsRow>(
         db.rpc("giveaway_totals", { p_event: eventId }),
       );
-      return row ?? { entrants: 0, tickets: 0, members: 0 };
+      return row ?? { entrants: 0, tickets: 0 };
     },
 
     board(eventId, limit) {
@@ -148,34 +160,39 @@ export const createGiveawayRepository = (db: Db): GiveawayRepository => {
       return row ?? null;
     },
 
-    async excluded(eventId) {
-      const rows = await many<{ user_id: string }>(
+    excluded(eventId) {
+      return many(
         db
           .from("giveaway_exclusions")
-          .select("user_id")
+          .select("user_id, prize")
           .eq("event_id", eventId)
-          .order("created_at"),
+          .order("created_at")
+          .order("prize"),
       );
-      return rows.map((row) => row.user_id);
     },
 
-    async exclude(eventId, userIds) {
+    async exclude(eventId, userIds, prizes) {
       if (userIds.length === 0) return;
+      // Added before the rest go, so nobody's let in between the two.
+      if (prizes.length > 0) {
+        await run(
+          db.from("giveaway_exclusions").upsert(
+            userIds.flatMap((user_id) =>
+              prizes.map((prize) => ({ event_id: eventId, user_id, prize })),
+            ),
+            { ignoreDuplicates: true },
+          ),
+        );
+      }
+      const others = GIVEAWAY_PRIZES.filter((p) => !prizes.includes(p));
+      if (others.length === 0) return;
       await run(
-        db.from("giveaway_exclusions").upsert(
-          userIds.map((user_id) => ({ event_id: eventId, user_id })),
-          { ignoreDuplicates: true },
-        ),
-      );
-    },
-
-    include(eventId, userId) {
-      return run(
         db
           .from("giveaway_exclusions")
           .delete()
           .eq("event_id", eventId)
-          .eq("user_id", userId),
+          .in("user_id", userIds)
+          .in("prize", others),
       );
     },
 
@@ -198,9 +215,9 @@ export const createGiveawayRepository = (db: Db): GiveawayRepository => {
       return data === true;
     },
 
-    redraw(eventId, prize) {
+    redraw(eventId, winnerId) {
       return run(
-        db.rpc("redraw_giveaway", { p_event: eventId, p_prize: prize }),
+        db.rpc("redraw_giveaway", { p_event: eventId, p_winner: winnerId }),
       );
     },
 

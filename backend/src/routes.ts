@@ -260,6 +260,10 @@ export const buildRoutes = ({
     emails,
     push,
     repos.blocks,
+    (userId) =>
+      giveaway.welcomed(userId).catch((error: unknown) => {
+        logger.error({ err: error }, "giveaway: a newcomer went untold");
+      }),
   );
   const profileGate = createProfileGate(
     repos.profiles,

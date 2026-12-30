@@ -88,6 +88,9 @@ export const createProfilesService = (
   emails: ProfileEmailHooks = NO_EMAIL_HOOKS,
   admins: ProfileAdminHooks = NO_ADMIN_HOOKS,
   blocks: Pick<BlocksRepository, "has" | "hiddenFrom"> = NO_BLOCKS,
+  /** Waited for, so what it leaves in the bell is there as the welcome
+   *  hands over to it. Never fails the welcome. */
+  welcomed: (userId: string) => Promise<void> = () => Promise.resolve(),
 ) => ({
   /** The caller's own, so it carries their settings. */
   async getById(id: string): Promise<MyProfile> {
@@ -386,6 +389,7 @@ export const createProfilesService = (
     // Every sign-up path ends here, email, Google and Discord alike.
     emails.afterOnboarding(callerId);
     admins.afterJoined(updated.username);
+    await welcomed(callerId);
     return updated;
   },
 

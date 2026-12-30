@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { fireEvent, screen } from "@testing-library/react";
+import { screen } from "@testing-library/react";
 import { renderWithProviders } from "../../../test/renderWithProviders";
 import GiveawayCard from "./GiveawayCard";
 
@@ -7,13 +7,9 @@ const DAY = 86_400_000;
 const state = vi.hoisted(() => ({
     event: null as unknown,
     mine: null as unknown,
-    invite: vi.fn(),
 }));
 vi.mock("../../../contexts/AuthContext", () => ({
     useAuth: () => ({ user: { username: "dee" } }),
-}));
-vi.mock("../../../components/progress/useInviteFor", () => ({
-    useInviteFor: () => ({ open: state.invite, sheet: null }),
 }));
 vi.mock("../../../hooks/queries/useGiveaway", () => ({
     useGiveaway: () => ({ data: state.event }),
@@ -38,20 +34,32 @@ describe("GiveawayCard", () => {
         expect(screen.queryByRole("region")).not.toBeInTheDocument();
     });
 
-    it("gives your tickets, how many are in and how long is left", () => {
+    it("gives your tickets and how long is left, and its button opens your invite", () => {
         state.event = event(4.5);
         renderWithProviders(<GiveawayCard />);
 
-        expect(screen.getByText("You have 3 tickets")).toBeInTheDocument();
-        expect(screen.getByText("140 people in")).toBeInTheDocument();
+        expect(screen.getByText("tickets").parentElement).toHaveTextContent(
+            "3tickets"
+        );
         expect(screen.getByText("Ends in 4 days")).toBeInTheDocument();
+        expect(screen.queryByText(/140/)).not.toBeInTheDocument();
         expect(
             screen.getByRole("link", { name: "100 users giveaway" })
         ).toHaveAttribute("href", "/events/100-users-giveaway");
-        fireEvent.click(
-            screen.getByRole("button", { name: "Invite your friends" })
-        );
-        expect(state.invite).toHaveBeenCalled();
+        expect(
+            screen.getByRole("link", { name: "Invite friends for tickets" })
+        ).toHaveAttribute("href", "/events/100-users-giveaway?invite=1");
+    });
+
+    it("offers no tickets to an account that isn't in the draw", () => {
+        state.event = event(4.5);
+        state.mine = { tickets: 1, friends: 0, rank: null, excluded: true };
+        renderWithProviders(<GiveawayCard />);
+
+        expect(screen.queryByText("ticket")).not.toBeInTheDocument();
+        expect(
+            screen.getByRole("link", { name: "See the giveaway" })
+        ).toHaveAttribute("href", "/events/100-users-giveaway");
     });
 
     it("points at the winners once they're in, and stops asking for friends", () => {
@@ -60,6 +68,6 @@ describe("GiveawayCard", () => {
 
         expect(screen.getByText("The winners are in")).toBeInTheDocument();
         expect(screen.getByText("See who won")).toBeInTheDocument();
-        expect(screen.queryByRole("button")).not.toBeInTheDocument();
+        expect(screen.queryByText(/Invite/)).not.toBeInTheDocument();
     });
 });
