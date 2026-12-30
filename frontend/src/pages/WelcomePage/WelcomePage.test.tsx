@@ -563,6 +563,35 @@ describe("who the welcome is for", () => {
     });
 });
 
+describe("a log-in saved in the browser", () => {
+    const EMAIL = "sam@example.com";
+    const field = async () => {
+        auth.user = buildProfile({ onboardedAt: null, usernameChosenAt: null });
+        const { user } = land();
+        await heading("Pick your username");
+        return { user, box: screen.getByLabelText("Username") };
+    };
+
+    it("isn’t taken for the username it’s filled in as", async () => {
+        const { box } = await field();
+        // As a browser fills it, then as a password manager does.
+        fireEvent.input(box, {
+            target: { value: EMAIL },
+            inputType: "insertReplacementText",
+        });
+        expect(box).toHaveValue("");
+        fireEvent.input(box, { target: { value: EMAIL } });
+        expect(box).toHaveValue("");
+    });
+
+    it("leaves an email somebody types to the field’s own error", async () => {
+        const { user, box } = await field();
+        await user.type(box, EMAIL);
+        expect(box).toHaveValue(EMAIL);
+        expect(await screen.findByText(/letters, numbers/i)).toBeVisible();
+    });
+});
+
 describe("an admin's walk through", () => {
     it("opens any route and saves nothing", async () => {
         auth.user = buildProfile({ username: "boss", isAdmin: true });
@@ -588,5 +617,20 @@ describe("an admin's walk through", () => {
         auth.user = buildProfile({ username: "olduser" });
         land("/welcome?preview=played");
         expect(where()).toBe("/user/olduser");
+    });
+
+    it("puts the last pick back when they come back to pick again", async () => {
+        sessionStorage.setItem("pr_welcome_spun", "20");
+        saved = { aim: "backlog", step: "spin", genres: [] };
+        logs = [
+            { id: 10, gameId: 1, status: "backlog" },
+            { id: 20, gameId: 2, status: "playing" },
+        ];
+        land();
+        await heading("Let us pick your next game");
+        expect(writes).toEqual(['log 20 {"status":"backlog"}']);
+        // Both are in it, and it isn't put back twice.
+        expect(logs.every((log) => log.status === "backlog")).toBe(true);
+        expect(sessionStorage.getItem("pr_welcome_spun")).toBeNull();
     });
 });

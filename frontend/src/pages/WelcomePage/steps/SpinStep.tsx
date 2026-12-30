@@ -6,6 +6,7 @@ import { saveErrorMessage } from "../../../lib/saveErrors";
 import { Step } from "../components/Step";
 import { TITLE_ID } from "../lib/stepContext";
 import { useJourney, type PickedGame } from "../lib/journeyContext";
+import { hasSpun, takeSpun } from "../lib/spunGame";
 import { useWelcomeShelf } from "../lib/useWelcomeShelf";
 
 const toCandidate = ({ logId, game }: PickedGame): PickCandidate => ({
@@ -24,7 +25,20 @@ const SpinStep = () => {
     const [ground, setGround] = useState<HTMLElement | null>(null);
     // Settled once, as playing one takes it off the backlog.
     const [games, setGames] = useState<PickedGame[] | null>(null);
-    if (games === null && !shelf.loading && !shelf.fetching) {
+    // Back to pick again: the last pick returns to the backlog first.
+    const [returning, setReturning] = useState(hasSpun);
+    const { putBack } = shelf;
+    const putBackRef = useRef(putBack);
+    useEffect(() => {
+        const logId = takeSpun();
+        if (logId === null) return;
+        // One that won't go back is no reason to keep them here.
+        void putBackRef
+            .current(logId)
+            .catch(() => undefined)
+            .finally(() => setReturning(false));
+    }, []);
+    if (games === null && !returning && !shelf.loading && !shelf.fetching) {
         setGames(shelf.games);
     }
 

@@ -1,5 +1,5 @@
 import { describe, expect, it, vi, beforeEach } from "vitest";
-import { screen, waitFor } from "@testing-library/react";
+import { fireEvent, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
 import { server } from "../../test/msw/server";
@@ -52,6 +52,15 @@ describe("SignupForm", () => {
             );
         }
     };
+
+    it("empties the username of an email the browser filled in", async () => {
+        renderWithProviders(<SignupForm onSignedUp={vi.fn()} />);
+        const box = screen.getByLabelText("Username");
+        fireEvent.input(box, { target: { value: "sam@example.com" } });
+        expect(box).toHaveValue("");
+        await userEvent.type(box, "sam_plays");
+        expect(box).toHaveValue("sam_plays");
+    });
 
     // The eye on the field shows what was typed: a second box adds work
     // without adding certainty.

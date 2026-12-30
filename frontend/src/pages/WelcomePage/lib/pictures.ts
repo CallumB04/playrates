@@ -48,15 +48,17 @@ export const GENRES: Record<OnboardingGenre, string> = {
 const MARIO = of("hj3spi7odlvp4pfvnwtv");
 const SPIDER_MAN = of("vfmpwxgrk6lubydwm4it");
 
-const LOG = { title: "Log past games", to: "/library", art: SPIDER_MAN };
+const LOG = { title: "Log your games", to: "/library", art: SPIDER_MAN };
 const COMMUNITY = {
     title: "Meet the community",
     to: "/community",
     art: of("sc87lo"), // Sea of Thieves
 };
+/** The profile, with the pop-up to choose them already up. */
+export const CHOOSE_FAVOURITES = "/me?edit=favourites#favourites";
 const FAVOURITES = {
     title: "Add your favourites",
-    to: "/me#favourites",
+    to: CHOOSE_FAVOURITES,
     art: MARIO,
 };
 

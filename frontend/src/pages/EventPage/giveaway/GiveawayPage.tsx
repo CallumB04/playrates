@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import {
     CalendarClock,
@@ -140,17 +140,18 @@ const Open = ({
     const { openSignup } = useAccountForm();
     const [params, setParams] = useSearchParams();
     const invite = useInviteFor(user);
+    const { open } = invite;
     // Up already for whoever pressed a button that says so, and for anyone
     // on their first look: inviting is how it's won.
-    const [asked, setAsked] = useState(
-        () => params.has("invite") || inviteDue(event.slug)
-    );
-    if (asked && user) {
-        setAsked(false);
-        invite.open();
-        noteInvite(event.slug);
-        if (params.has("invite")) setParams({}, { replace: true });
-    }
+    const userId = user?.id;
+    useEffect(() => {
+        if (!userId) return;
+        const pressed = params.has("invite");
+        if (!pressed && !inviteDue(event.slug, userId)) return;
+        open();
+        noteInvite(event.slug, userId);
+        if (pressed) setParams({}, { replace: true });
+    }, [userId, event.slug, params, setParams, open]);
     const now = useNow();
     const left = countdownParts(event.endsAt!, now);
     const out = !!user && !!mine?.excluded;

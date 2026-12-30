@@ -7,6 +7,7 @@ import WrappedCard from "../../../components/wrapped/LazyWrappedCard";
 import { BREAKPOINT, useMediaQuery } from "../../../hooks/useMediaQuery";
 import { useScrollToHash } from "../../../hooks/useScrollToHash";
 import { cn } from "../../../lib/cn";
+import { releaseBell } from "../../../lib/bellAfterWelcome";
 import { onlineVisibilityOf } from "../../../lib/onlineVisibility";
 import AboutCard from "../components/AboutCard";
 import FavouriteGames from "../components/FavouriteGames";
@@ -17,6 +18,7 @@ import Gaming25Prompt from "../components/Gaming25Prompt";
 import PinnedReviews from "../components/PinnedReviews";
 import WishlistTop, { WISHLIST_TOP } from "../components/WishlistTop";
 import { ABOUT_ROWS, aboutLines } from "../lib/about";
+import { useEditParam } from "../lib/useEditParam";
 import {
     aboutHeight,
     GAMING_25_HEIGHTS,
@@ -91,6 +93,8 @@ const ProfileView = ({
 }: ProfileViewProps) => {
     const [editing, setEditing] = useState(false);
     const { username } = profile;
+    // `?edit=favourites`: the welcome’s last page sends a newcomer here.
+    const [asked, answered] = useEditParam("favourites");
     const owner = useAboutOwner(isOwner, onEditProfile);
     const parts = useProfileParts(profile, { isOwner, canSee });
     const twoColumns = useMediaQuery(BREAKPOINT.lg);
@@ -99,8 +103,10 @@ const ProfileView = ({
 
     if (waiting) return <Waiting />;
 
-    const { favourites, recent } = topGames;
-    const games = favourites.length > 0 ? favourites : recent;
+    const { favourites, playing, recent } = topGames;
+    const rows = [favourites, playing, recent].flatMap((games) =>
+        games.length > 0 ? games.length : []
+    );
     const { gaming25, lists, reviews, wishlist } = parts;
     const lines = aboutLines(profile, {
         hideOnline: owner?.hideOnline,
@@ -133,7 +139,7 @@ const ProfileView = ({
             <Gaming25Prompt
                 key="gaming_25"
                 username={username}
-                main={games.length > 0}
+                main={rows.length > 0}
             />
         ) : (
             !!gaming25?.picks.length && (
@@ -204,7 +210,7 @@ const ProfileView = ({
     );
 
     const plan = planProfile({
-        games: games.length || (isOwner ? 1 : 0),
+        games: rows.length > 0 ? rows : isOwner ? [1] : [],
         side:
             (hasAbout
                 ? aboutHeight({
@@ -218,7 +224,7 @@ const ProfileView = ({
         besideGames: parts.hasWrapped,
     });
 
-    const hasGames = games.length > 0 || isOwner;
+    const hasGames = rows.length > 0 || isOwner;
     const nothing = !hasGames && movable.length === 0;
     const hasMain = plan.main.length > 0 || nothing;
 
@@ -240,6 +246,7 @@ const ProfileView = ({
                     <FavouriteGames
                         username={username}
                         favourites={favourites}
+                        playing={playing}
                         recent={recent}
                         onEdit={isOwner ? () => setEditing(true) : undefined}
                     />
@@ -261,7 +268,7 @@ const ProfileView = ({
                     {parts.hasWrapped && (
                         // Past the games' heading, so its top is level
                         // with their covers.
-                        <div className={cn(games.length > 0 && "lg:pt-[46px]")}>
+                        <div className={cn(rows.length > 0 && "lg:pt-[46px]")}>
                             <WrappedCard
                                 username={username}
                                 isOwner={isOwner}
@@ -306,10 +313,14 @@ const ProfileView = ({
                 </div>
             )}
 
-            {editing && (
+            {(editing || (asked && isOwner)) && (
                 <FavouritesEditor
                     current={favourites}
-                    onClose={() => setEditing(false)}
+                    onClose={() => {
+                        setEditing(false);
+                        answered();
+                        releaseBell();
+                    }}
                 />
             )}
         </div>

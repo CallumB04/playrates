@@ -1,11 +1,20 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { act, screen } from "@testing-library/react";
+import { act, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { renderWithProviders } from "../test/renderWithProviders";
 import { supabase } from "../lib/supabase";
 import { useAuth } from "./AuthContext";
+import { useNotificationState } from "./NotificationContext";
 import { AuthProvider } from "./AuthProvider";
 import { goOffline } from "../test/offline";
+
+const Toasts = () => (
+    <>
+        {useNotificationState().toasts.map((toast) => (
+            <p key={toast.id}>{toast.text}</p>
+        ))}
+    </>
+);
 
 const SignOut = () => {
     const { signOut } = useAuth();
@@ -30,6 +39,47 @@ describe("AuthProvider", () => {
         await user.click(screen.getByRole("button", { name: "Sign out" }));
 
         expect(supabase.auth.signOut).toHaveBeenCalledWith({ scope: "local" });
+    });
+
+    describe("coming back from Google with an error", () => {
+        const back = (session: unknown, path: string) => {
+            window.history.replaceState(
+                null,
+                "",
+                `${path}?error=server_error&error_description=x#error=server_error&sb=`
+            );
+            vi.mocked(supabase.auth.getSession).mockResolvedValueOnce({
+                data: { session },
+            } as never);
+            renderWithProviders(
+                <AuthProvider>
+                    <Toasts />
+                </AuthProvider>
+            );
+        };
+        const said = "Couldn’t sign you in. Please try again.";
+        const clean = () =>
+            waitFor(() =>
+                expect(window.location.search + window.location.hash).toBe("")
+            );
+        afterEach(() => window.history.replaceState(null, "", "/"));
+
+        it("says so to someone who isn’t signed in", async () => {
+            back(null, "/join");
+            expect(await screen.findByText(said)).toBeInTheDocument();
+            await clean();
+        });
+
+        it("says nothing to someone it did sign in", async () => {
+            back({ user: { id: "u-1" } }, "/join");
+            await clean();
+            expect(screen.queryByText(said)).not.toBeInTheDocument();
+        });
+
+        it("tells a member confirming who they are in Settings", async () => {
+            back({ user: { id: "u-1" } }, "/settings");
+            expect(await screen.findByText(said)).toBeInTheDocument();
+        });
     });
 
     describe("a session that changes without the button", () => {

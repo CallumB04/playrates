@@ -43,10 +43,12 @@ describe("timeLeft", () => {
 
 describe("the first look", () => {
     it("opens the invite once for each giveaway", () => {
-        expect(inviteDue("one")).toBe(true);
-        noteInvite("one");
-        expect(inviteDue("one")).toBe(false);
-        expect(inviteDue("two")).toBe(true);
+        expect(inviteDue("one", "u-1")).toBe(true);
+        noteInvite("one", "u-1");
+        expect(inviteDue("one", "u-1")).toBe(false);
+        expect(inviteDue("two", "u-1")).toBe(true);
+        // Somebody else on the same browser hasn’t seen it.
+        expect(inviteDue("one", "u-2")).toBe(true);
     });
 
     it("stays shut where the browser can't remember", () => {
@@ -55,8 +57,8 @@ describe("the first look", () => {
         };
         vi.spyOn(Storage.prototype, "getItem").mockImplementation(blocked);
         vi.spyOn(Storage.prototype, "setItem").mockImplementation(blocked);
-        expect(inviteDue("one")).toBe(false);
-        expect(() => noteInvite("one")).not.toThrow();
+        expect(inviteDue("one", "u-1")).toBe(false);
+        expect(() => noteInvite("one", "u-1")).not.toThrow();
     });
 });
 

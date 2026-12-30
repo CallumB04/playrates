@@ -44,7 +44,7 @@ describe("planProfile", () => {
     // Four recently played and an About was the case that left a hole.
     it.each([1, 2, 3, 4])("keeps the About beside a row of %i", (games) => {
         const plan = planProfile({
-            games,
+            games: [games],
             side: about(1),
             parts: [gaming25],
             twoColumns: true,
@@ -55,14 +55,19 @@ describe("planProfile", () => {
 
     it("runs five or six across the page, with something to go under them", () => {
         const plan = (parts: Part[]) =>
-            planProfile({ games: 6, side: about(3), parts, twoColumns: true });
+            planProfile({
+                games: [6],
+                side: about(3),
+                parts,
+                twoColumns: true,
+            });
         expect(plan([gaming25]).wideGames).toBe(true);
         expect(plan([]).wideGames).toBe(false);
     });
 
     it("keeps six beside the narrow column when it starts with Wrapped", () => {
         const plan = planProfile({
-            games: 6,
+            games: [6],
             side: about(3),
             parts: [gaming25],
             twoColumns: true,
@@ -77,7 +82,7 @@ describe("planProfile", () => {
             for (const lines of [1, 8])
                 expect(
                     planProfile({
-                        games,
+                        games: [games],
                         side: about(lines),
                         parts: [gaming25, review, list, wishlist],
                         twoColumns: true,
@@ -93,7 +98,7 @@ describe("planProfile", () => {
         };
         for (const lines of [1, 8]) {
             const plan = planProfile({
-                games: 1,
+                games: [1],
                 side: about(lines),
                 parts: [start],
                 twoColumns: true,
@@ -108,7 +113,7 @@ describe("planProfile", () => {
             const parts = every.filter((_, i) => mask & (1 << i));
             for (const games of [0, 2, 4, 6]) {
                 const { main, side, under } = planProfile({
-                    games,
+                    games: [games],
                     side: about(2),
                     parts,
                     twoColumns: true,
@@ -123,7 +128,7 @@ describe("planProfile", () => {
     it("is one column in their own order on a phone", () => {
         expect(
             planProfile({
-                games: 6,
+                games: [6],
                 side: about(2),
                 parts: [gaming25, wishlist],
                 twoColumns: false,

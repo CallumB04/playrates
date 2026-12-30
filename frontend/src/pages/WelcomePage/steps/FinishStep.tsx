@@ -15,7 +15,7 @@ import {
     useMarkSeen,
     useProgressQuery,
 } from "../../../hooks/queries/useProgress";
-import { askForBell } from "../../../lib/bellAfterWelcome";
+import { askForBell, holdBell } from "../../../lib/bellAfterWelcome";
 import { cn } from "../../../lib/cn";
 import { formatCount } from "../../../lib/format";
 import { forgetJoinedFrom, joinedFrom } from "../../../lib/joinedFrom";
@@ -24,7 +24,7 @@ import { retryUntilSaved } from "../../../lib/retryUntilSaved";
 import { readChoices, sendChoices } from "../../../lib/welcomeChoices";
 import { TITLE_ID } from "../lib/stepContext";
 import { useJourney } from "../lib/journeyContext";
-import { NEXT } from "../lib/pictures";
+import { CHOOSE_FAVOURITES, NEXT } from "../lib/pictures";
 import { useProfileShelf } from "../lib/useWelcomeLook";
 
 const PREVIEW_XP = 60;
@@ -134,7 +134,14 @@ const FinishStep = () => {
                       leave();
                   },
               }
-            : { to, replace: true, onClick: forgetJoinedFrom };
+            : {
+                  to,
+                  replace: true,
+                  onClick: () => {
+                      forgetJoinedFrom();
+                      if (to === CHOOSE_FAVOURITES) holdBell();
+                  },
+              };
 
     return (
         <div className="wlc relative isolate flex h-dvh flex-col items-center overflow-x-hidden overflow-y-auto text-white">
@@ -255,12 +262,12 @@ const FinishStep = () => {
                         >
                             <Link
                                 {...link(to)}
-                                className="group relative isolate flex h-38 items-end overflow-hidden rounded-lg p-3 text-left transition-[transform,box-shadow] duration-200 ease-out-strong hover:-translate-y-1.5 hover:shadow-[0_18px_40px_rgb(20_5_60/0.55)] focus-visible:outline-3 focus-visible:outline-offset-3 focus-visible:outline-white active:scale-[0.98] lg:p-4"
+                                className="group relative isolate flex h-38 items-end overflow-hidden rounded-lg p-3 text-left transition-[transform,box-shadow] duration-500 ease-[var(--ease-glide)] hover:-translate-y-0.5 hover:shadow-[0_12px_30px_rgb(20_5_60/0.4)] focus-visible:outline-3 focus-visible:outline-offset-3 focus-visible:outline-white lg:p-4"
                             >
                                 <img
                                     src={igdbSized(art, "720p")}
                                     alt=""
-                                    className="absolute inset-0 -z-10 size-full object-cover transition-transform duration-500 ease-out-strong group-hover:scale-108"
+                                    className="absolute inset-0 -z-10 size-full object-cover transition-transform duration-1000 ease-[var(--ease-glide)] group-hover:scale-[1.03]"
                                 />
                                 <span className="absolute inset-0 -z-10 bg-linear-to-t from-black/90 via-black/45 to-transparent" />
                                 <span className="flex w-full items-end gap-1">
@@ -271,7 +278,7 @@ const FinishStep = () => {
                                         size={17}
                                         strokeWidth={2.5}
                                         aria-hidden
-                                        className="mb-0.5 shrink-0 transition-transform duration-200 group-hover:translate-x-1 max-lg:hidden"
+                                        className="mb-0.5 shrink-0 transition-transform duration-500 ease-[var(--ease-glide)] group-hover:translate-x-0.5 max-lg:hidden"
                                     />
                                 </span>
                             </Link>

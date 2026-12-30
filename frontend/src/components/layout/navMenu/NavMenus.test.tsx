@@ -1,4 +1,12 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import {
+    afterEach,
+    beforeAll,
+    beforeEach,
+    describe,
+    expect,
+    it,
+    vi,
+} from "vitest";
 import { act, fireEvent, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
@@ -7,6 +15,11 @@ import { renderWithProviders } from "../../../test/renderWithProviders";
 import NavMenus from "./NavMenus";
 
 const API = "http://localhost:3000/api/v1";
+
+// The panels load on their own: read here, so no test waits on the disk.
+beforeAll(async () => {
+    await import("./MenuPanels");
+}, 30_000);
 
 beforeEach(() => {
     server.use(
@@ -138,7 +151,7 @@ describe("NavMenus", () => {
         ).toHaveAttribute("href", "/community/thread/7");
     });
 
-    it("gives a giveaway its ticket for a picture, having no artwork", async () => {
+    it("gives a giveaway its prizes for a picture, having no artwork", async () => {
         server.use(
             http.get(`${API}/events`, () =>
                 HttpResponse.json([
@@ -167,7 +180,7 @@ describe("NavMenus", () => {
         const link = await screen.findByRole("link", {
             name: /100 users giveaway/,
         });
-        expect(link).toHaveTextContent("1ticket");
+        expect(link).toHaveTextContent(/£20.*£10/);
     });
 
     it("links each category to its threads", async () => {

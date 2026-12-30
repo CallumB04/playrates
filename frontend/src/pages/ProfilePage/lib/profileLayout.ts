@@ -169,6 +169,15 @@ export interface ProfilePlan extends Columns {
 /** Five or six covers fill a whole row; fewer would stand too tall in it. */
 const WIDE_FROM = 5;
 
+/** Between two rows of games, which go together. */
+const ROWS_GAP = 32;
+const rowsHeight = (rows: number[]): number =>
+    rows.reduce(
+        (sum, count, i) =>
+            sum + (i > 0 ? ROWS_GAP : 0) + gamesHeights(count).main,
+        0
+    );
+
 /** Where everything on a profile goes, from what there is of it. */
 export const planProfile = ({
     games,
@@ -177,8 +186,8 @@ export const planProfile = ({
     twoColumns,
     besideGames = false,
 }: {
-    /** How many in the row at the top. */
-    games: number;
+    /** How many in each row at the top. */
+    games: number[];
     /** How tall the About is, with the Wrapped card if there's one. */
     side: number;
     parts: Part[];
@@ -197,9 +206,10 @@ export const planProfile = ({
             hasSide: side > 0,
         };
     // With only an About to go under it, a wide row leaves half a page bare.
-    const wideGames = games >= WIDE_FROM && parts.length > 0 && !besideGames;
+    const wideGames =
+        Math.max(0, ...games) >= WIDE_FROM && parts.length > 0 && !besideGames;
     const columns = balance(parts, {
-        main: !wideGames && games > 0 ? gamesHeights(games).main : 0,
+        main: wideGames ? 0 : rowsHeight(games),
         side,
     });
     return {

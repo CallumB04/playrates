@@ -16,6 +16,7 @@ describe("FavouriteGames", () => {
                     game(5, "Hades"),
                     game(6, "Celeste"),
                 ]}
+                playing={[]}
                 recent={[game(9, "Doom")]}
             />
         );
@@ -33,6 +34,7 @@ describe("FavouriteGames", () => {
             <FavouriteGames
                 username="marlowe"
                 favourites={[]}
+                playing={[]}
                 recent={[game(9, "Doom")]}
             />
         );
@@ -44,7 +46,12 @@ describe("FavouriteGames", () => {
 
     it("says nothing to a visitor with neither, and sends their owner to the library", () => {
         const { container, unmount } = renderWithProviders(
-            <FavouriteGames username="marlowe" favourites={[]} recent={[]} />
+            <FavouriteGames
+                username="marlowe"
+                favourites={[]}
+                playing={[]}
+                recent={[]}
+            />
         );
         expect(container).toBeEmptyDOMElement();
         unmount();
@@ -53,6 +60,7 @@ describe("FavouriteGames", () => {
             <FavouriteGames
                 username="marlowe"
                 favourites={[]}
+                playing={[]}
                 recent={[]}
                 onEdit={vi.fn()}
             />
@@ -60,5 +68,20 @@ describe("FavouriteGames", () => {
         expect(
             screen.getByRole("link", { name: "Browse the library" })
         ).toHaveAttribute("href", "/library");
+    });
+
+    it("keeps what they’re playing apart from what they’ve finished", () => {
+        renderWithProviders(
+            <FavouriteGames
+                username="marlowe"
+                favourites={[]}
+                playing={[game(4, "Hades")]}
+                recent={[game(9, "Doom")]}
+            />
+        );
+        const names = screen
+            .getAllByRole("heading", { level: 2 })
+            .map((h) => h.textContent);
+        expect(names).toEqual(["Currently playing", "Recently played"]);
     });
 });

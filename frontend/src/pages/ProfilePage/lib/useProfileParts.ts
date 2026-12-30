@@ -30,6 +30,7 @@ export const useTopGames = (
     canSee: boolean
 ): {
     favourites: FavouriteGame[];
+    playing: ShelfGame[];
     recent: ShelfGame[];
     isLoading: boolean;
 } => {
@@ -38,18 +39,26 @@ export const useTopGames = (
     const page = { sort: "played" as const, limit: TOP_GAMES };
     const playing = useUserShelf(username, "playing", page, canSee && none);
     const played = useUserShelf(username, "played", page, canSee && none);
-    const recent = useMemo(() => {
+    const { now, recent } = useMemo(() => {
         const latest = [...(playing.data?.data ?? [])].sort((a, b) =>
             b.rollup.updatedAt.localeCompare(a.rollup.updatedAt)
         );
-        const found = new Map<number, ShelfGame>();
-        for (const { game } of [...latest, ...(played.data?.data ?? [])])
-            if (game) found.set(game.id, game);
-        return [...found.values()].slice(0, TOP_GAMES);
+        const gamesOf = (entries: { game: ShelfGame | null }[]) =>
+            entries.flatMap(({ game }) => game ?? []);
+        const now = gamesOf(latest).slice(0, TOP_GAMES);
+        const playingNow = new Set(now.map((game) => game.id));
+        return {
+            now,
+            // One being played again is only in the first.
+            recent: gamesOf(played.data?.data ?? []).filter(
+                (game) => !playingNow.has(game.id)
+            ),
+        };
     }, [playing.data, played.data]);
 
     return {
         favourites: favourites.data ?? [],
+        playing: none ? now : [],
         recent: none ? recent : [],
         isLoading:
             canSee &&

@@ -1,5 +1,9 @@
 import { useState, type FormEvent } from "react";
 import AgreeToTerms from "../../../components/auth/AgreeToTerms";
+import {
+    isFilledEmail,
+    NOT_A_LOGIN,
+} from "../../../components/auth/filledEmail";
 import FormField from "../../../components/auth/FormField";
 import NewsOptIn from "../../../components/auth/NewsOptIn";
 import StepHeading from "../../../components/auth/StepHeading";
@@ -72,11 +76,12 @@ const UsernameStep = ({ onLogOut }: { onLogOut: () => void }) => {
                     label="Username"
                     value={value}
                     onChange={(e) => {
+                        if (isFilledEmail(e)) return;
                         setValue(e.target.value);
                         setError(undefined);
                     }}
                     placeholder="yourname"
-                    autoComplete="off"
+                    {...NOT_A_LOGIN}
                     autoCapitalize="none"
                     spellCheck={false}
                     error={fieldError}

@@ -17,7 +17,9 @@ import SuggestedGames from "./SuggestedGames";
 interface FavouriteGamesProps {
     username: string;
     favourites: CoverGame[];
-    /** What they played last, shown until they've chosen any favourites. */
+    /** What they're playing, then what they played last: shown until they've
+     *  chosen any favourites. */
+    playing: CoverGame[];
     recent: CoverGame[];
     /** Set on your own profile, to open the editor. */
     onEdit?: () => void;
@@ -61,10 +63,12 @@ const Offer = ({ username, taken }: { username: string; taken: number[] }) => {
 };
 
 /** The top of a profile: up to six favourites in the order their owner put
- *  them, or the games they played last until there are some. */
+ *  them; until there are some, what they're playing and what they played
+ *  last. */
 const FavouriteGames = ({
     username,
     favourites,
+    playing,
     recent,
     onEdit,
 }: FavouriteGamesProps) => {
@@ -75,9 +79,16 @@ const FavouriteGames = ({
         if (onEdit && none) setOffered(true);
     }, [onEdit, none]);
 
-    const games = none ? recent : favourites;
-    if (games.length === 0 && !onEdit) return null;
-    if (games.length === 0)
+    const rows = (
+        none
+            ? [
+                  { title: "Currently playing", games: playing },
+                  { title: "Recently played", games: recent },
+              ]
+            : [{ title: "Favourite games", games: favourites }]
+    ).filter(({ games }) => games.length > 0);
+    if (rows.length === 0 && !onEdit) return null;
+    if (rows.length === 0)
         return (
             <EmptyPlate
                 title="Start with a game you’ve played"
@@ -93,33 +104,39 @@ const FavouriteGames = ({
         );
 
     return (
-        <Section
-            id="favourites"
-            title={none ? "Recently played" : "Favourite games"}
-            trailing={
-                onEdit && (
-                    <Button
-                        variant="ghost"
-                        size="sm"
-                        onClick={onEdit}
-                        className="max-sm:min-h-11"
-                    >
-                        {!none && <Pencil size={14} aria-hidden />}
-                        {none ? "Choose favourites" : "Edit"}
-                    </Button>
-                )
-            }
-        >
-            <CoverRow games={games} priority />
-            {onEdit &&
-                (none || offered) &&
-                favourites.length < MAX_FAVOURITE_GAMES && (
-                    <Offer
-                        username={username}
-                        taken={favourites.map((game) => game.id)}
-                    />
-                )}
-        </Section>
+        <div id="favourites" className="flex scroll-mt-24 flex-col gap-8">
+            {rows.map(({ title, games }, i) => (
+                <Section
+                    key={title}
+                    title={title}
+                    trailing={
+                        onEdit &&
+                        i === 0 && (
+                            <Button
+                                variant="ghost"
+                                size="sm"
+                                onClick={onEdit}
+                                className="max-sm:min-h-11"
+                            >
+                                {!none && <Pencil size={14} aria-hidden />}
+                                {none ? "Choose favourites" : "Edit"}
+                            </Button>
+                        )
+                    }
+                >
+                    <CoverRow games={games} priority={i === 0} />
+                    {onEdit &&
+                        i === rows.length - 1 &&
+                        (none || offered) &&
+                        favourites.length < MAX_FAVOURITE_GAMES && (
+                            <Offer
+                                username={username}
+                                taken={favourites.map((game) => game.id)}
+                            />
+                        )}
+                </Section>
+            ))}
+        </div>
     );
 };
 

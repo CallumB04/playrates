@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { useNavigate, useSearchParams } from "react-router-dom";
-import { Ban, Flag, Image as ImageIcon, Pencil, Settings } from "lucide-react";
+import { useSearchParams } from "react-router-dom";
+import { Ban, Flag, Image as ImageIcon, Pencil } from "lucide-react";
 import ReportDialog from "../../components/ReportDialog";
 import MoreMenu from "../../components/ui/MoreMenu";
 import { useLogFlow } from "../../components/gamelog/useLogFlow";
@@ -62,7 +62,6 @@ const ProfilePage = ({ username: targetUsername, tab }: ProfilePageProps) => {
     const { openSignup } = useAccountForm();
     const notify = useNotify();
     const flow = useLogFlow();
-    const navigate = useNavigate();
     const [params] = useSearchParams();
     const deepLinkedLog = params.get("log");
 
@@ -221,7 +220,11 @@ const ProfilePage = ({ username: targetUsername, tab }: ProfilePageProps) => {
             ? ("waiting" as const)
             : profileArt(
                   targetUser.background,
-                  [...topGames.favourites, ...topGames.recent],
+                  [
+                      ...topGames.favourites,
+                      ...topGames.playing,
+                      ...topGames.recent,
+                  ],
                   seesAdult
               );
     const friendsSince =
@@ -238,23 +241,17 @@ const ProfilePage = ({ username: targetUsername, tab }: ProfilePageProps) => {
                 <Pencil size={17} aria-hidden />
                 Edit profile
             </Button>
-            <ShareCardButton username={targetUser.username} />
-            <MoreMenu
-                label="More for your profile"
+            <Button
+                variant="secondary"
                 size="touch"
-                items={[
-                    {
-                        label: "Background",
-                        icon: <ImageIcon size={15} aria-hidden />,
-                        onSelect: () => setModal({ kind: "background" }),
-                    },
-                    {
-                        label: "Settings",
-                        icon: <Settings size={15} aria-hidden />,
-                        onSelect: () => navigate("/settings"),
-                    },
-                ]}
-            />
+                aria-label="Change your background"
+                title="Change your background"
+                onClick={() => setModal({ kind: "background" })}
+                className="size-12 shrink-0 px-0!"
+            >
+                <ImageIcon size={18} aria-hidden />
+            </Button>
+            <ShareCardButton username={targetUser.username} />
         </>
     );
     const theirActions = (

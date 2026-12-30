@@ -27,22 +27,23 @@ export const ticketsOf = (n: number): string =>
 export const giveawayInvitePath = (slug: string): string =>
     `${eventPath(slug)}?invite=1`;
 
-const invitedKey = (slug: string) => `pr_giveaway_invite:${slug}`;
+const invitedKey = (slug: string, userId: string) =>
+    `pr_giveaway_invite:${slug}:${userId}`;
 
-/** Whether the page opens on the invite: the first time this device sees
- *  this giveaway. */
-export const inviteDue = (slug: string): boolean => {
+/** Whether the page opens on the invite: the first time this member sees
+ *  this giveaway here. By member, as two can share a browser. */
+export const inviteDue = (slug: string, userId: string): boolean => {
     try {
-        return localStorage.getItem(invitedKey(slug)) === null;
+        return localStorage.getItem(invitedKey(slug, userId)) === null;
     } catch {
         // Private browsing can't remember, and every time is too often.
         return false;
     }
 };
 
-export const noteInvite = (slug: string): void => {
+export const noteInvite = (slug: string, userId: string): void => {
     try {
-        localStorage.setItem(invitedKey(slug), "1");
+        localStorage.setItem(invitedKey(slug, userId), "1");
     } catch {
         // As above.
     }

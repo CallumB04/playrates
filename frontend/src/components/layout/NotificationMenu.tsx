@@ -15,7 +15,11 @@ import { useNotifications } from "../../hooks/queries/useNotifications";
 import { cn } from "../../lib/cn";
 import { BREAKPOINT, useMediaQuery } from "../../hooks/useMediaQuery";
 import { useDismiss } from "../../hooks/useDismiss";
-import { bellAsked, bellOpened } from "../../lib/bellAfterWelcome";
+import {
+    bellAsked,
+    bellOpened,
+    onBellReleased,
+} from "../../lib/bellAfterWelcome";
 import { whenIdle } from "../../lib/whenIdle";
 import { useMenuTheme } from "../../hooks/useMenuTheme";
 
@@ -63,12 +67,21 @@ const NotificationMenu = () => {
     // Straight from the welcome, it opens itself, the once.
     const loaded = !!data;
     useEffect(() => {
-        if (!loaded || !bellAsked()) return;
-        const timer = setTimeout(() => {
-            bellOpened();
-            setOpen(true);
-        }, OPENS_AFTER);
-        return () => clearTimeout(timer);
+        if (!loaded) return;
+        let timer: ReturnType<typeof setTimeout> | undefined;
+        const openSoon = () => {
+            if (!bellAsked()) return;
+            timer = setTimeout(() => {
+                bellOpened();
+                setOpen(true);
+            }, OPENS_AFTER);
+        };
+        openSoon();
+        const stop = onBellReleased(openSoon);
+        return () => {
+            stop();
+            clearTimeout(timer);
+        };
     }, [loaded]);
 
     // Undo on a cleared notification is pressed in a toast, outside the

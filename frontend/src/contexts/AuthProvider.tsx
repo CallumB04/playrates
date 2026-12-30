@@ -53,6 +53,14 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
                     "",
                     redirectError.cleanUrl
                 );
+                /* Google's answer can arrive twice, and the second is turned
+                   away after the first has signed them in. Settings is told
+                   either way: there it's a member confirming who they are. */
+                if (
+                    data.session &&
+                    !window.location.pathname.startsWith("/settings")
+                )
+                    return;
                 notify(
                     redirectError.cancelled
                         ? "Log-in cancelled"

@@ -11,6 +11,7 @@ import {
 } from "../../../hooks/queries/useGameLogs";
 import { retryUntilSaved } from "../../../lib/retryUntilSaved";
 import { useJourney, type PickedGame } from "./journeyContext";
+import { noteSpun } from "./spunGame";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 /** Saved a few at a time: twenty at once is a lot to ask of the database
@@ -153,6 +154,13 @@ export const useWelcomeShelf = (list: OnboardingList) => {
         play: async (logId: number) => {
             if (preview) return;
             await patch.mutateAsync({ logId, input: { status: "playing" } });
+            noteSpun(logId);
+        },
+
+        /** Back onto the shelf from being played. */
+        putBack: async (logId: number) => {
+            if (preview) return;
+            await patch.mutateAsync({ logId, input: { status: list } });
         },
     };
 };

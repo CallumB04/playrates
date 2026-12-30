@@ -492,7 +492,12 @@ const EventsPanel = ({ onNavigate }: PanelProps) => {
                             media={
                                 <>
                                     {lead.giveaway ? (
-                                        <GiveawayArt />
+                                        <GiveawayArt
+                                            prizes={[
+                                                lead.giveaway.drawPrize,
+                                                lead.giveaway.invitePrize,
+                                            ]}
+                                        />
                                     ) : (
                                         <Art url={lead.artworkUrl} />
                                     )}

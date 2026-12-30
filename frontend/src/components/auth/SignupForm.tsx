@@ -4,6 +4,7 @@ import { PasswordSchema, UsernameSchema } from "@playrates/shared";
 import { checkUsernameAvailable } from "../../api";
 import { useAuth } from "../../contexts/AuthContext";
 import { useNotify } from "../../contexts/NotificationContext";
+import { isFilledEmail, NOT_A_LOGIN } from "./filledEmail";
 import FormField from "./FormField";
 import OAuthButtons from "./OAuthButtons";
 import PasswordField from "./PasswordField";
@@ -114,7 +115,11 @@ const SignupForm = ({ onSignedUp, autoFocus = true }: SignupFormProps) => {
                 name="username"
                 type="text"
                 placeholder="yourname"
-                autoComplete="username"
+                // They log in with their email, so that's what is saved.
+                {...NOT_A_LOGIN}
+                onChange={(e) => {
+                    if (isFilledEmail(e)) e.target.value = "";
+                }}
                 required
                 autoFocus={autoFocus}
                 error={errors.username}

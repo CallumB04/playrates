@@ -10,7 +10,7 @@ import { renderWithProviders } from "../../../test/renderWithProviders";
 import GiveawayPage from "./GiveawayPage";
 
 const state = vi.hoisted(() => ({
-    user: null as null | { username: string; accent: string },
+    user: null as null | { id: string; username: string; accent: string },
     mine: null as GiveawayStanding | null,
     signup: vi.fn(),
     invite: vi.fn(),
@@ -106,7 +106,7 @@ describe("a giveaway that's on", () => {
     });
 
     it("gives your tickets and your place", () => {
-        state.user = { username: "dee", accent: "violet" };
+        state.user = { id: "u-1", username: "dee", accent: "violet" };
         state.mine = {
             tickets: 2,
             friends: 1,
@@ -129,7 +129,7 @@ describe("a giveaway that's on", () => {
     });
 
     it("knows your line from someone's you're level with", () => {
-        state.user = { username: "dee", accent: "violet" };
+        state.user = { id: "u-1", username: "dee", accent: "violet" };
         state.mine = {
             tickets: 7,
             friends: 6,
@@ -151,7 +151,7 @@ describe("a giveaway that's on", () => {
     });
 
     it("says so to an account that isn't in the draw, and keeps its place", () => {
-        state.user = { username: "kat", accent: "violet" };
+        state.user = { id: "u-1", username: "kat", accent: "violet" };
         state.mine = {
             tickets: 4,
             friends: 3,
@@ -170,16 +170,24 @@ describe("a giveaway that's on", () => {
     });
 
     it("opens on the invite the first time, and never again", () => {
-        state.user = { username: "dee", accent: "violet" };
+        state.user = { id: "u-1", username: "dee", accent: "violet" };
         show(giveaway()).unmount();
         expect(state.invite).toHaveBeenCalledTimes(1);
         show(giveaway());
         expect(state.invite).toHaveBeenCalledTimes(1);
     });
 
+    it("opens on it for each member of a shared browser", () => {
+        state.user = { id: "u-1", username: "dee", accent: "violet" };
+        show(giveaway()).unmount();
+        state.user = { id: "u-2", username: "kit", accent: "violet" };
+        show(giveaway());
+        expect(state.invite).toHaveBeenCalledTimes(2);
+    });
+
     it("opens the invite for whoever pressed a button for it, every time", () => {
-        localStorage.setItem("pr_giveaway_invite:g", "1");
-        state.user = { username: "dee", accent: "violet" };
+        localStorage.setItem("pr_giveaway_invite:g:u-1", "1");
+        state.user = { id: "u-1", username: "dee", accent: "violet" };
         show(giveaway(), undefined, "/events/g?invite");
         expect(state.invite).toHaveBeenCalledTimes(1);
     });
@@ -272,7 +280,7 @@ describe("a giveaway that's over", () => {
 
     it("keeps the leaderboard to its first three", () => {
         localStorage.setItem(`pr_wheel:${DRAWN_AT}`, "1");
-        state.user = { username: "dee", accent: "violet" };
+        state.user = { id: "u-1", username: "dee", accent: "violet" };
         state.mine = {
             tickets: 2,
             friends: 1,

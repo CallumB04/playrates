@@ -63,6 +63,7 @@ describe("favourites nobody has chosen", () => {
             <FavouriteGames
                 username="devuser"
                 favourites={[]}
+                playing={[]}
                 recent={[buildGame({ id: 1, title: "Game 1" })]}
                 onEdit={() => {}}
             />

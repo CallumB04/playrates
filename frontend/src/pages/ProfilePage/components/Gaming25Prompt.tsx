@@ -36,8 +36,9 @@ const Gaming25Prompt = ({
         <Link
             to={gaming25Path(username)}
             aria-label="Make your Gaming 25"
+            // No heading of its own, so the room left for one is taken back.
             className={cardClass(
-                "dark group relative isolate flex min-h-28 flex-col justify-between gap-4 overflow-hidden px-5 py-4 text-content lift hover:-translate-y-px focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand sm:flex-row sm:items-center",
+                "dark group relative isolate flex min-h-28 flex-col justify-between gap-4 overflow-hidden px-5 py-4 text-content lift hover:-translate-y-px focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand sm:flex-row sm:items-center lg:-mt-7",
                 { padding: "none" }
             )}
         >
