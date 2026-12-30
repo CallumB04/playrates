@@ -1322,7 +1322,7 @@ export const createInMemoryRepos = (
       async findByIds(ids) {
         return state.games.filter((g) => ids.includes(g.id)).map(withPlatforms);
       },
-      async shelf({ hours, releasedBefore }, limit) {
+      async shelf({ hours, releasedBefore }, limit, exceptIgdbIds) {
         return state.games
           .filter((g) => {
             const beat = (g.time_to_beat_sort ?? 0) / 3600;
@@ -1333,6 +1333,7 @@ export const createInMemoryRepos = (
               g.esrb_rating !== "Adults Only" &&
               g.pegi_rating !== "18" &&
               g.single_player !== false &&
+              !exceptIgdbIds.includes(g.igdb_id ?? 0) &&
               (!hours ||
                 (beat >= hours.from && (!hours.to || beat <= hours.to))) &&
               (!releasedBefore ||

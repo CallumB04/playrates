@@ -90,12 +90,17 @@ const PEGI_AGES: Record<string, string> = {
   EIGHTEEN: "18",
 };
 
-/** IGDB's id for playing alone. The others are kinds of playing together. */
+/** IGDB's ids for how a game is played. */
 const SINGLE_PLAYER = 1;
+const ONLINE_ONLY = [5, 6]; // MMO and battle royale, played alone or not
 
-/** Whether it's only played alone; null where IGDB doesn't say. */
+/** Whether it can be played alone and isn't an MMO or a battle royale, so a
+ *  game with a co-op or versus mode still counts. Null where IGDB doesn't say. */
 const singlePlayer = ({ game_modes: modes }: IgdbGame): boolean | null =>
-  modes?.length ? modes.every((mode) => mode === SINGLE_PLAYER) : null;
+  modes?.length
+    ? modes.includes(SINGLE_PLAYER) &&
+      !modes.some((mode) => ONLINE_ONLY.includes(mode))
+    : null;
 
 const pegiRating = (game: IgdbGame): string | null => {
   const rating = game.age_ratings?.find((r) => r.organization === PEGI)

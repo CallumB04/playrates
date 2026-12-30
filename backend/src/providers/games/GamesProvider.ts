@@ -39,7 +39,8 @@ export interface ExternalGame {
   esrbRating: string | null;
   /** PEGI's age: "3", "7", "12", "16" or "18". */
   pegiRating?: string | null;
-  /** Only played alone. Null where the source doesn't say. */
+  /** Can be played alone, and isn't an MMO or a battle royale. Null where
+   *  the source doesn't say. */
   singlePlayer?: boolean | null;
   hasSexualContent: boolean;
   /** Professional reviews, averaged, 0-100. */
@@ -103,6 +104,9 @@ export interface GamesProvider {
   fromSteam(appids: number[]): Promise<Map<number, number>>;
   /** Many games by upstream id, filter or not, as getById. */
   getByIds(externalIds: number[]): Promise<ExternalGame[]>;
+  /** Upstream ids of the games on Switch 2 whose entry there, or their
+   *  Switch 2 edition's, has changed since. */
+  onSwitch2Since(since: Date): Promise<number[]>;
   /** Every game's time to beat the provider has. */
   allTimesToBeat(): Promise<ExternalTimeToBeat[]>;
   /** The times it has for these games; one without any is left out. */
@@ -136,6 +140,9 @@ export const nullGamesProvider: GamesProvider = {
     return new Map();
   },
   async getByIds() {
+    return [];
+  },
+  async onSwitch2Since() {
     return [];
   },
   async allTimesToBeat() {

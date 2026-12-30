@@ -208,11 +208,13 @@ describe("toExternalGame", () => {
     ).toBeNull();
   });
 
-  it("knows a game only played alone from one played with others", () => {
+  it("knows a game that can be played alone from an MMO or a battle royale", () => {
     const alone = (game_modes?: number[]) =>
       toExternalGame({ ...witcher, game_modes }).singlePlayer;
     expect(alone([1])).toBe(true);
+    expect(alone([1, 2, 3, 4])).toBe(true);
     expect(alone([1, 2, 6])).toBe(false);
+    expect(alone([1, 5])).toBe(false);
     expect(alone([2, 5])).toBe(false);
     expect(alone([])).toBeNull();
     expect(alone()).toBeNull();

@@ -278,6 +278,45 @@ describe("IGDB provider", () => {
     expect(found?.altCovers.map((c) => c.imageId)).toEqual(["co656x"]);
   });
 
+  it("knows a Switch 2 edition's console before IGDB fills it in", async () => {
+    const api = upstream(
+      [
+        () => Response.json([{ ...game(1), platforms: [130] }]),
+        () =>
+          Response.json([
+            { parent_game: 1, name: "Game 1 - Nintendo Switch 2 Edition" },
+          ]),
+      ],
+      true,
+    );
+    const igdb = createIgdbProvider("id", "secret", api.fetchImpl);
+
+    expect((await igdb.getById(1))?.systemSlugs).toEqual([
+      "nintendo-switch",
+      "nintendo-switch-2",
+    ]);
+  });
+
+  it("names the original where it's a Switch 2 edition that changed", async () => {
+    const api = upstream([
+      () =>
+        Response.json([
+          { id: 5, name: "Peak" },
+          {
+            id: 6,
+            name: "Pikmin 4: Nintendo Switch 2 Edition",
+            parent_game: 4,
+          },
+          // A remake is a game of its own, whatever it was made from.
+          { id: 8, name: "Old Game Remake", parent_game: 7 },
+        ]),
+    ]);
+    const igdb = createIgdbProvider("id", "secret", api.fetchImpl);
+
+    expect(await igdb.onSwitch2Since(new Date(1_000_000))).toEqual([5, 4, 8]);
+    expect(api.queries[0]!.body).toContain("updated_at >= 1000;");
+  });
+
   it("leaves a Switch edition of another game out of search and the catalogue", async () => {
     const api = upstream([() => Response.json([]), () => Response.json([])]);
     const igdb = createIgdbProvider("id", "secret", api.fetchImpl);

@@ -101,6 +101,7 @@ export const GAME_FIELDS = [
 const SWITCH_EDITION = /\bSwitch(?: 2)? Edition\b/i;
 const NAMED_SWITCH_EDITION =
   '(name ~ *"Switch Edition"* | name ~ *"Switch 2 Edition"*)';
+const NAMED_SWITCH_2 = /\bSwitch 2\b/i;
 const NOT_SWITCH_EDITION =
   '(parent_game = null | (name !~ *"Switch Edition"* & name !~ *"Switch 2 Edition"*))';
 
@@ -111,6 +112,9 @@ const NOT_SWITCH_EDITION =
  * a tile without one is a grey box.
  */
 export const CATALOGUE_FILTER = `game_type = (0,4,8,9,10) & version_parent = null & cover != null & ${NOT_SWITCH_EDITION}`;
+
+/** IGDB's platform id. */
+const NINTENDO_SWITCH_2 = 508;
 
 /** IGDB's own page visits, as its popularity data counts them. */
 const VISITS = 1;
@@ -339,7 +343,7 @@ export const createIgdbProvider = (
         }[]
       >(
         "games",
-        `fields version_parent,parent_game,version_title,name,platforms,cover.image_id; where (version_parent = (${ids}) & cover != null) | (parent_game = (${ids}) & game_type = (10,11) & ${NAMED_SWITCH_EDITION}); sort id asc; limit ${MAX_LIMIT}; offset ${offset};`,
+        `fields version_parent,parent_game,version_title,name,platforms,cover.image_id; where (version_parent = (${ids}) & cover != null) | (parent_game = (${ids}) & game_type = (10,11,13) & ${NAMED_SWITCH_EDITION}); sort id asc; limit ${MAX_LIMIT}; offset ${offset};`,
         patience,
       );
       for (const e of editions) {
@@ -348,7 +352,9 @@ export const createIgdbProvider = (
         if (SWITCH_EDITION.test(e.name)) {
           switchPlatforms.set(parent, [
             ...(switchPlatforms.get(parent) ?? []),
-            ...(e.platforms ?? []),
+            // Some are listed before IGDB has filled in the console.
+            ...(e.platforms ??
+              (NAMED_SWITCH_2.test(e.name) ? [NINTENDO_SWITCH_2] : [])),
           ]);
         }
         if (e.version_parent === undefined || !e.cover) continue;
@@ -502,6 +508,27 @@ export const createIgdbProvider = (
         );
       }
       return withEditions(all);
+    },
+
+    async onSwitch2Since(since) {
+      const ids = new Set<number>();
+      const from = Math.floor(since.getTime() / 1000);
+      for (let offset = 0; ; offset += MAX_LIMIT) {
+        const rows = await query<
+          { id: number; name: string; parent_game?: number }[]
+        >(
+          "games",
+          `fields name,parent_game; where (platforms = (${NINTENDO_SWITCH_2}) | name ~ *"Switch 2 Edition"*) & updated_at >= ${from}; sort id asc; limit ${MAX_LIMIT}; offset ${offset};`,
+        );
+        for (const row of rows) {
+          ids.add(
+            SWITCH_EDITION.test(row.name)
+              ? (row.parent_game ?? row.id)
+              : row.id,
+          );
+        }
+        if (rows.length < MAX_LIMIT) return [...ids];
+      }
     },
 
     async allTimesToBeat() {

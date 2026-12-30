@@ -69,6 +69,21 @@ const MIN_ON_SHELF = 8;
 const ON_SHELF = 12;
 const SHELVES_KEPT_MS = 30 * 60_000;
 
+/** By IGDB id. Online games IGDB lists just as it does Stardew Valley, with
+ *  a mode to play alone, and one that isn't for a row a 13-year-old sees. */
+const NOT_ON_SHELVES = [
+  17269, // Roblox
+  11198, // Rocket League
+  3278, // Garry's Mod
+  159096, // eFootball
+  340595, // Heartopia
+  10233, // Brawlhalla
+  119313, // Fall Guys
+  119277, // Genshin Impact
+  9728, // Trove
+  55935, // Doki Doki Literature Club!: suicide and horror, and no age rating
+];
+
 const shelfPicks = (now: Date): Record<GameShelfKey, ShelfPick> => ({
   weekend: { hours: { from: 2, to: 10 } },
   worlds: { hours: { from: 40 } },
@@ -128,7 +143,9 @@ export const createGamesService = (
     const picks = shelfPicks(new Date());
     const found = await Promise.all(
       // Enough spare for the games an earlier shelf has taken.
-      GAME_SHELVES.map((key) => repo.shelf(picks[key], ON_SHELF * 3)),
+      GAME_SHELVES.map((key) =>
+        repo.shelf(picks[key], ON_SHELF * 3, NOT_ON_SHELVES),
+      ),
     );
     const shown = new Set<number>();
     return GAME_SHELVES.flatMap((key, i): GameShelf[] => {

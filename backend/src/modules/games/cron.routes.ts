@@ -15,6 +15,7 @@ import type { GamesRepository } from "./games.repository.js";
 import { refreshTimesToBeat } from "./timeToBeat.js";
 import { refreshTrending } from "./trending.js";
 import { refreshUpcomingReleases } from "./releaseDates.js";
+import { addSwitch2 } from "./switch2.js";
 
 interface Deps {
   provider: GamesProvider;
@@ -117,12 +118,16 @@ export const createCronRouter = ({
       "Upcoming release dates",
       refreshUpcomingReleases(provider, repo),
     );
+    const switch2 = await part(
+      "Games new to Switch 2",
+      addSwitch2(provider, repo, new Date()),
+    );
     const day = new Date().toISOString().slice(0, 10);
     const wishlist = await part(
       "Wishlist release emails",
       emails.sendWishlistReleases(day),
     );
-    await finish({ ...releases, wishlist });
+    await finish({ ...releases, switch2, wishlist });
   });
 
   router.get("/times-to-beat", async (req, res) => {

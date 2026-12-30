@@ -56,12 +56,24 @@ describe("the library's shelves", () => {
     ["sexually explicit", { has_sexual_content: true }],
     ["rated for adults in America", { esrb_rating: "Mature" }],
     ["rated 18 in Europe", { pegi_rating: "18" }],
-    ["played with others", { single_player: false }],
+    ["only played online", { single_player: false }],
     ["without a cover", { cover_url: null, box_art_url: null }],
   ])("never shows a game that is %s", async (_why, over) => {
     const found = await shelves(
       eight(1, { release_date: "1998-11-21", ...over }),
     );
     expect(keys(found)).toEqual([]);
+  });
+
+  it.each([
+    ["Roblox, which IGDB says can be played alone", 17269],
+    ["Doki Doki Literature Club!, which has no age rating", 55935],
+  ])("leaves out %s", async (_what, igdbId) => {
+    const games = eight(1, { release_date: "1998-11-21" });
+    const left = buildGame({ ...games[0]!, id: 99, igdb_id: igdbId });
+    const found = await shelves([left, ...games]);
+    expect(found.body.data[0]!.games.map((g) => g.id)).toEqual(
+      games.map((g) => g.id),
+    );
   });
 });

@@ -55,7 +55,11 @@ export interface GamesRepository {
     approximate?: boolean;
   }>;
   /** The best known games that fit, with nothing rated for adults. */
-  shelf(pick: ShelfPick, limit: number): Promise<GameRowWithPlatforms[]>;
+  shelf(
+    pick: ShelfPick,
+    limit: number,
+    exceptIgdbIds: readonly number[],
+  ): Promise<GameRowWithPlatforms[]>;
   /** Ranked best first. `exact` is how many matched outright rather than
    *  by being close to what was typed. */
   searchLocal(
@@ -390,7 +394,7 @@ export const createGamesRepository = (db: Db): GamesRepository => {
       return (data as GameRowWithPlatforms | null) ?? null;
     },
 
-    async shelf({ hours, releasedBefore }, limit) {
+    async shelf({ hours, releasedBefore }, limit, exceptIgdbIds) {
       let builder = db
         .from("games")
         .select("id")
@@ -399,7 +403,8 @@ export const createGamesRepository = (db: Db): GamesRepository => {
         .or('esrb_rating.is.null,esrb_rating.not.in.("Mature","Adults Only")')
         .or("pegi_rating.is.null,pegi_rating.neq.18")
         // How long an online game takes says little: it never ends.
-        .not("single_player", "is", false);
+        .not("single_player", "is", false)
+        .or(`igdb_id.is.null,igdb_id.not.in.(${exceptIgdbIds.join(",")})`);
       if (hours) {
         builder = builder.gte("time_to_beat_sort", hours.from * 3600);
         if (hours.to) {

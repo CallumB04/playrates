@@ -116,6 +116,7 @@ describe("when a job fails", () => {
 
     expect(response.status).toBe(500);
     expect(response.body).toEqual({
+      switch2: 0,
       wishlist: { sent: 1 },
       failed: ["Upcoming release dates"],
     });
@@ -353,6 +354,39 @@ describe("times to beat from IGDB", () => {
       expect(times.body.timeToBeat).toBeNull();
       expect(igdb.timesToBeatOf).toHaveBeenCalledTimes(2);
     });
+  });
+});
+
+describe("games new to Switch 2", () => {
+  it("adds the console to a game already here, and writes no other", async () => {
+    const at = (id: number, systemSlugs: string[]) => ({
+      ...buildExternalGame(id, `Game ${id}`),
+      platformSlugs: ["nintendo-switch"],
+      systemSlugs,
+    });
+    const getByIds = vi.fn(async (ids: number[]) =>
+      ids.map((id) => at(id, ["nintendo-switch", "nintendo-switch-2"])),
+    );
+    const { app, repos } = buildTestApp({
+      seed: { ...seed(), games: [] },
+      provider: {
+        ...provider([]),
+        getByIds,
+        // 30 isn't in the catalogue, and isn't brought in by this.
+        onSwitch2Since: vi.fn(async () => [10, 20, 30]),
+      },
+    });
+    await repos.games.upsertMany([
+      at(10, ["nintendo-switch"]),
+      at(20, ["nintendo-switch-2"]),
+    ]);
+
+    const response = await run(app, undefined, "releases");
+
+    expect(response.body).toMatchObject({ switch2: 1 });
+    expect(getByIds).toHaveBeenLastCalledWith([10]);
+    const [game] = await repos.games.listByIgdbIds([10], true);
+    expect(JSON.stringify(game)).toContain("nintendo-switch-2");
   });
 });
 
