@@ -17,6 +17,7 @@ import {
 } from "../../../lib/format";
 import HeroArt from "../../HomePage/components/HeroArt";
 import { toneFor, type HeroGame } from "../../HomePage/lib/heroArt";
+import { PROFILE_ART, PROFILE_TOP } from "../lib/profileTop";
 
 interface ProfileHeaderProps {
     profile: Profile;
@@ -137,15 +138,17 @@ const ProfileHeader = ({
     return (
         <section
             className={cn(
-                "flex flex-col justify-end pb-2 text-content",
-                game || waiting
-                    ? "min-h-[352px] lg:min-h-[424px]"
-                    : "pt-8 lg:pt-16",
+                "flex flex-col pb-2 text-content",
+                game || waiting ? PROFILE_TOP : "pt-8 lg:pt-16",
                 dark && "dark"
             )}
         >
             {game || waiting ? (
-                <HeroArt game={game} waiting={waiting} />
+                <HeroArt
+                    game={game}
+                    waiting={waiting}
+                    className={PROFILE_ART}
+                />
             ) : (
                 <AccentGlow accent={profile.accent} />
             )}
