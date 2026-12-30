@@ -57,6 +57,8 @@ const TILE =
 const FAN_BOX =
     "relative mx-auto mb-3 hidden aspect-[100/86] w-[54%] sm:block lg:order-last lg:mx-0 lg:mb-0 lg:h-25 lg:w-auto lg:shrink-0";
 const LABEL = "text-body-sm font-semibold sm:text-name";
+const FIGURE =
+    "block font-display text-[1.375rem] leading-none font-semibold tracking-[-0.03em] tabular-nums sm:text-[1.75rem] lg:text-[2.25rem]";
 
 /** The shelf's own art, faintest where the words stand. Never so faint that
  *  a dark picture is lost. */
@@ -151,7 +153,7 @@ const Tile = ({
             to={shelfPath(username, shelf)}
             aria-label={
                 empty
-                    ? `${label}: ${offer}`
+                    ? `${label} 0: ${offer}`
                     : figure
                       ? `${label} ${figure}`
                       : label
@@ -172,8 +174,11 @@ const Tile = ({
                         <Plus className="size-4 sm:size-5.5" aria-hidden />
                     </span>
                     <span className="min-w-0">
-                        <span className={cn(LABEL, "block")}>{label}</span>
-                        <span className="mt-1.5 hidden max-w-[12em] font-display text-section text-balance lg:block">
+                        <span className={FIGURE}>0</span>
+                        <span className={cn(LABEL, "mt-1.5 block")}>
+                            {label}
+                        </span>
+                        <span className="mt-0.5 hidden text-body-sm lg:block">
                             {offer}
                         </span>
                     </span>
@@ -184,9 +189,7 @@ const Tile = ({
                     <Fan games={games} />
                     <span className="min-w-0">
                         {figure ? (
-                            <span className="block font-display text-[1.375rem] leading-none font-semibold tracking-[-0.03em] tabular-nums sm:text-[1.75rem] lg:text-[2.25rem]">
-                                {figure}
-                            </span>
+                            <span className={FIGURE}>{figure}</span>
                         ) : (
                             <Skeleton className="h-6 w-8 lg:h-9 lg:w-14" />
                         )}
