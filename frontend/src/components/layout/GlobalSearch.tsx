@@ -15,6 +15,7 @@ import { exactFirst } from "../../lib/exactFirst";
 import { releaseYear } from "../../lib/format";
 import { cn } from "../../lib/cn";
 import { useDismiss } from "../../hooks/useDismiss";
+import { useMenuTheme } from "../../hooks/useMenuTheme";
 
 /** Three per section: enough to recognise a hit, short enough to scan. */
 const PER_SECTION = 3;
@@ -41,6 +42,7 @@ const GlobalSearch = ({ variant = "bar", onClose }: GlobalSearchProps) => {
     const navigate = useNavigate();
     const isOverlay = variant === "overlay";
     const [term, setTerm] = useState("");
+    const menuTheme = useMenuTheme();
     const [open, setOpen] = useState(isOverlay);
     const listId = useId();
 
@@ -380,7 +382,10 @@ const GlobalSearch = ({ variant = "bar", onClose }: GlobalSearchProps) => {
             {showList && (
                 <div
                     className={popoverClass(
-                        "absolute top-[calc(100%+0.4rem)] right-0 left-0 z-40 max-h-96 overflow-y-auto p-1"
+                        cn(
+                            "absolute top-[calc(100%+0.4rem)] right-0 left-0 z-40 max-h-96 overflow-y-auto p-1",
+                            menuTheme
+                        )
                     )}
                 >
                     {results}

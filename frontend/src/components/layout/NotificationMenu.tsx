@@ -17,6 +17,7 @@ import { BREAKPOINT, useMediaQuery } from "../../hooks/useMediaQuery";
 import { useDismiss } from "../../hooks/useDismiss";
 import { bellAsked, bellOpened } from "../../lib/bellAfterWelcome";
 import { whenIdle } from "../../lib/whenIdle";
+import { useMenuTheme } from "../../hooks/useMenuTheme";
 
 /* Every kind of notification has its own way to draw, which adds up. Only
    wanted once the bell is opened, and fetched when the page is idle so it
@@ -43,6 +44,7 @@ const BADGE_CAP = 9;
  */
 const NotificationMenu = () => {
     const [open, setOpen] = useState(false);
+    const menuTheme = useMenuTheme();
     // Over the page in the bell's place, as it's a list to work through.
     const [requests, setRequests] = useState(false);
     const wrapRef = useRef<HTMLDivElement>(null);
@@ -148,7 +150,10 @@ const NotificationMenu = () => {
                         role="dialog"
                         aria-labelledby={titleId}
                         className={popoverClass(
-                            "absolute top-[calc(100%+0.6rem)] right-0 z-40 w-[24rem] p-3 [--pop-origin:top_right]",
+                            cn(
+                                "absolute top-[calc(100%+0.6rem)] right-0 z-40 w-[24rem] p-3 [--pop-origin:top_right]",
+                                menuTheme
+                            ),
                             "menu"
                         )}
                     >

@@ -17,6 +17,7 @@ import { isCurrent } from "../../../lib/navMatch";
 import { whenIdle } from "../../../lib/whenIdle";
 import { BREAKPOINT, useMediaQuery } from "../../../hooks/useMediaQuery";
 import { NAV_ITEMS, slideFrom, type NavMenuKey } from "./navMenus";
+import { useMenuTheme } from "../../../hooks/useMenuTheme";
 
 const loadPanels = () => import("./MenuPanels");
 const MenuPanel = lazy(loadPanels);
@@ -37,6 +38,7 @@ const NavMenus = () => {
     const location = useLocation();
     const wide = useMediaQuery(BREAKPOINT.lg);
     const [open, setOpen] = useState<NavMenuKey | null>(null);
+    const menuTheme = useMenuTheme();
     // The last menu shown, kept while the panel fades out.
     const [shown, setShown] = useState<NavMenuKey | null>(null);
     const [slide, setSlide] = useState<"left" | "right" | null>(null);
@@ -229,6 +231,7 @@ const NavMenus = () => {
                         style={size}
                         className={cn(
                             "relative origin-top-left overflow-hidden rounded-lg border border-subtle bg-surface-raised shadow-modal duration-300 ease-[var(--ease-glide)] motion-reduce:transition-none",
+                            menuTheme,
                             slide
                                 ? "transition-[opacity,scale,translate,width,height]"
                                 : "transition-[opacity,scale,translate]",

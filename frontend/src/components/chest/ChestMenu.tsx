@@ -7,6 +7,7 @@ import { BREAKPOINT, useMediaQuery } from "../../hooks/useMediaQuery";
 import { useDismiss } from "../../hooks/useDismiss";
 import { whenIdle } from "../../lib/whenIdle";
 import ChestGlyph from "./ChestGlyph";
+import { useMenuTheme } from "../../hooks/useMenuTheme";
 
 // The drawn chest and its opening only matter once it's pressed.
 const loadPanel = () => import("./ChestPanel");
@@ -22,6 +23,7 @@ const PanelLoading = () => <div aria-busy className="min-h-32" />;
 const ChestMenu = () => {
     const { data: chest } = useDailyChest();
     const [open, setOpen] = useState(false);
+    const menuTheme = useMenuTheme();
     const wrapRef = useRef<HTMLDivElement>(null);
     const isPhone = !useMediaQuery(BREAKPOINT.sm);
     const titleId = useId();
@@ -92,7 +94,10 @@ const ChestMenu = () => {
                         role="dialog"
                         aria-labelledby={titleId}
                         className={popoverClass(
-                            "absolute top-[calc(100%+0.6rem)] right-0 z-40 w-[20rem] p-4 [--pop-origin:top_right]",
+                            cn(
+                                "absolute top-[calc(100%+0.6rem)] right-0 z-40 w-[20rem] p-4 [--pop-origin:top_right]",
+                                menuTheme
+                            ),
                             "menu"
                         )}
                     >

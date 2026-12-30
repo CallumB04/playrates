@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { Search } from "lucide-react";
 import { useAuth } from "../../contexts/AuthContext";
@@ -31,11 +31,9 @@ const Header = () => {
 
     // Over the art at the top of a member's Home, shop or People, or of a
     // profile or the community: no bar, and the art's own light or dark words.
-    const ref = useRef<HTMLElement>(null);
     // A game, review or event with a picture at its top is the same.
     const backdrop = useBackdropShown();
     const bare = useBareHeader(
-        ref,
         backdrop ||
             (["/", "/shop", "/people"].includes(location.pathname)
                 ? !!session
@@ -58,15 +56,20 @@ const Header = () => {
     return (
         <>
             <header
-                ref={ref}
                 className={cn(
-                    "relative z-40 w-full border-b tall:sticky tall:top-0",
-                    bare
-                        ? "border-transparent"
-                        : "border-subtle bg-surface/75 backdrop-blur-lg",
+                    "relative z-40 w-full border-b border-transparent tall:sticky tall:top-0",
                     bare && tone === "dark" && "dark text-content"
                 )}
             >
+                {/* The bar on its own layer, so it fades in and out whole,
+                    blur and all. */}
+                <div
+                    aria-hidden
+                    className={cn(
+                        "absolute inset-x-0 top-0 -bottom-px -z-10 border-b border-subtle bg-surface/75 backdrop-blur-lg transition-opacity duration-300 ease-out motion-reduce:transition-none",
+                        bare && "opacity-0"
+                    )}
+                />
                 <div
                     className={cn(
                         "mx-auto flex h-navbar w-full max-w-[1240px] items-center justify-between gap-3 px-5 sm:gap-6 sm:px-8 lg:px-12",

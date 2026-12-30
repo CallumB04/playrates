@@ -25,6 +25,7 @@ import { cn } from "../../lib/cn";
 import { shelfPath } from "../../lib/profilePaths";
 import { useDismiss } from "../../hooks/useDismiss";
 import { MENU_ITEM as ITEM } from "./menuItem";
+import { useMenuTheme } from "../../hooks/useMenuTheme";
 
 /** Your level, how far into it, and your tokens: the way to /progress. */
 const ProgressRow = ({ onNavigate }: { onNavigate: () => void }) => {
@@ -69,6 +70,7 @@ const AccountMenu = ({
     // Outside the menu, so what they open outlives the menu closing.
     const invite = useInviteFor(user);
     const [open, setOpen] = useState(false);
+    const menuTheme = useMenuTheme();
     const wrapRef = useRef<HTMLDivElement>(null);
     const { theme, toggleTheme } = useTheme();
 
@@ -127,7 +129,8 @@ const AccountMenu = ({
                             "absolute top-[calc(100%+0.6rem)] right-0 z-40 w-60 p-1.5 [--pop-origin:top_right]",
                             /* In the sticky header the page cannot scroll to
                                a tall menu, so on a phone it scrolls itself. */
-                            "max-sm:max-h-[calc(100dvh-5.5rem)] max-sm:overflow-y-auto"
+                            "max-sm:max-h-[calc(100dvh-5.5rem)] max-sm:overflow-y-auto",
+                            menuTheme
                         ),
                         "menu"
                     )}
