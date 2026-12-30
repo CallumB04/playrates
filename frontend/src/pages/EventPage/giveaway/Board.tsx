@@ -94,22 +94,24 @@ const Board = ({
         <>
             <ol
                 className={cn(
-                    "grid gap-x-6 gap-y-5",
+                    "grid gap-x-6 gap-y-4 sm:gap-y-5",
                     // One under another until there's room for their names.
                     topOnly ? "lg:grid-cols-3" : "xl:grid-cols-3"
                 )}
             >
                 {lines.slice(0, 3).map((row, i) => (
-                    <li key={i} className="flex items-center gap-4">
+                    <li key={i} className="flex items-center gap-3 sm:gap-4">
                         <span
                             className={cn(
-                                "cap-box w-7 shrink-0 text-center font-display text-[2.25rem] leading-none font-semibold tabular-nums lg:w-9 lg:text-[3rem]",
+                                "cap-box w-6 shrink-0 text-center font-display text-[1.75rem] leading-none font-semibold tabular-nums sm:w-7 sm:text-[2.25rem] lg:w-9 lg:text-[3rem]",
                                 MEDALS[row.rank - 1]
                             )}
                         >
                             {row.rank}
                         </span>
-                        <Face row={row} big />
+                        <span className="shrink-0 *:size-12! sm:*:size-16!">
+                            <Face row={row} big />
+                        </span>
                         <span className="min-w-0">
                             <span className="block truncate font-display text-name font-semibold text-content">
                                 <Name row={row} you={i === yours} />
@@ -124,7 +126,7 @@ const Board = ({
             {rest.length > 0 && (
                 <ol
                     start={rest[0]!.rank}
-                    className="mt-7 grid gap-x-12 lg:grid-flow-col lg:grid-cols-2 lg:grid-rows-(--rows)"
+                    className="mt-5 grid gap-x-12 sm:mt-7 xl:grid-flow-col xl:grid-cols-2 xl:grid-rows-(--rows)"
                     style={
                         {
                             "--rows": `repeat(${Math.ceil(rest.length / 2)}, auto)`,
@@ -140,7 +142,7 @@ const Board = ({
                                     "-mx-3 rounded-md bg-brand-subtle px-3"
                             )}
                         >
-                            <span className="w-7 shrink-0 text-center font-display text-name text-content-muted tabular-nums lg:w-9">
+                            <span className="w-6 shrink-0 text-center font-display text-name text-content-muted tabular-nums sm:w-7 lg:w-9">
                                 {row.rank}
                             </span>
                             <Face row={row} />
@@ -149,7 +151,7 @@ const Board = ({
                                     <span className="truncate text-name text-content">
                                         <Name row={row} you={i + 3 === yours} />
                                     </span>
-                                    <span className="shrink-0 text-body-sm text-content-secondary tabular-nums">
+                                    <span className="shrink-0 text-label-sm text-content-secondary tabular-nums sm:text-body-sm">
                                         {friendsOf(row.friends)}
                                     </span>
                                 </span>

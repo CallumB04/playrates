@@ -121,7 +121,7 @@ const Timer = ({
             label="Ends in"
             size="xl"
             className={cn(
-                "shrink-0 border-strong! bg-surface! *:py-3.5 sm:*:min-w-28",
+                "shrink-0 border-strong! bg-surface! *:py-3 sm:*:min-w-24",
                 className
             )}
         />
@@ -212,7 +212,7 @@ const Open = ({
             </header>
             {invite.sheet}
             <Prize id="giveaway-draw" amount={giveaway.drawPrize}>
-                <div className="flex items-center justify-between gap-10">
+                <div className="flex items-start justify-between gap-10">
                     <Entrants id="giveaway-draw" count={giveaway.entrants} />
                     <Timer left={left} className="max-xl:hidden" />
                 </div>
@@ -220,7 +220,7 @@ const Open = ({
             <Prize id="giveaway-board" amount={giveaway.invitePrize}>
                 <h2
                     id="giveaway-board"
-                    className="mb-6 font-display text-title text-balance text-content"
+                    className="mb-5 font-display text-section text-content sm:mb-6 sm:text-[2rem] sm:leading-tight"
                 >
                     Most friends invited
                 </h2>
@@ -230,7 +230,8 @@ const Open = ({
     );
 };
 
-/** One of the two prizes: its card, and where it stands. */
+/** One of the two prizes: its card, and where it stands. On a phone the two
+ *  are a panel each, the gift card its top, or one prize runs into the next. */
 const Prize = ({
     id,
     amount,
@@ -243,10 +244,10 @@ const Prize = ({
 }) => (
     <section
         aria-labelledby={id}
-        className="grid gap-x-8 gap-y-6 sm:grid-cols-[13rem_minmax(0,1fr)] lg:grid-cols-[16rem_minmax(0,1fr)] lg:gap-x-14"
+        className="grid gap-x-8 max-sm:overflow-hidden max-sm:rounded-lg max-sm:border max-sm:border-subtle max-sm:bg-surface-raised sm:grid-cols-[13rem_minmax(0,1fr)] lg:grid-cols-[16rem_minmax(0,1fr)] lg:gap-x-14"
     >
-        <GiftCard amount={amount} />
-        <div className="min-w-0 self-center">{children}</div>
+        <GiftCard amount={amount} banner />
+        <div className="min-w-0 max-sm:p-4 max-sm:pb-5">{children}</div>
     </section>
 );
 
@@ -383,7 +384,7 @@ const Over = ({
                 <section aria-labelledby="giveaway-board">
                     <h2
                         id="giveaway-board"
-                        className="mb-6 font-display text-section text-content sm:text-title"
+                        className="mb-6 font-display text-section text-content sm:text-[2rem] sm:leading-tight"
                     >
                         Top 3 for friends invited
                     </h2>

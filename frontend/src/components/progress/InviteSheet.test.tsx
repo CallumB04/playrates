@@ -15,16 +15,14 @@ beforeEach(() => {
 
 describe("InviteSheet", () => {
     it("says what a ticket could win while there's a giveaway, and only then", () => {
-        state.offer = { giveaway: { drawPrize: 20 } };
+        state.offer = { giveaway: { drawPrize: 20, invitePrize: 10 } };
         const { unmount } = renderWithProviders(
             <InviteSheet username="bee" onClose={() => {}} />
         );
         expect(
             screen.getByRole("dialog", { name: "Invite friends for tickets" })
-        ).toHaveTextContent("a chance to win a £20 Steam gift card");
-        expect(screen.getByText("ticket").parentElement).toHaveTextContent(
-            "1ticket"
-        );
+        ).toHaveTextContent("a chance to win a £20 or £10 Steam gift card");
+        expect(screen.getByText("1 ticket")).toBeInTheDocument();
         unmount();
 
         state.offer = null;

@@ -1,5 +1,5 @@
 import { Link } from "react-router-dom";
-import { UserPlus } from "lucide-react";
+import { Clock, Ticket, UserPlus } from "lucide-react";
 import {
     eventPath,
     GIVEAWAY_INVITE,
@@ -11,9 +11,12 @@ import GiftCard from "../../../components/giveaway/GiftCard";
 import GiveawayGround from "../../../components/giveaway/GiveawayGround";
 import { buttonClass } from "../../../components/ui/buttonClass";
 import { useAuth } from "../../../contexts/AuthContext";
-import { useTicketOffer } from "../../../hooks/queries/useGiveaway";
+import {
+    useMyTickets,
+    useTicketOffer,
+} from "../../../hooks/queries/useGiveaway";
 import { cn } from "../../../lib/cn";
-import { giveawayInvitePath, timeLeft } from "../../../lib/giveaway";
+import { giveawayInvitePath, ticketsOf, timeLeft } from "../../../lib/giveaway";
 
 const WHITE = "border-white bg-white font-semibold text-(--ink-950)";
 const CLEAR =
@@ -28,6 +31,8 @@ const GiveawayPoster = ({ event }: { event: EventSummary }) => {
     const { user } = useAuth();
     const now = useNow();
     const offered = useTicketOffer();
+    const { data: mine } = useMyTickets(event.slug);
+    const holds = !!user && !!mine && !mine.excluded;
     const path = eventPath(event.slug);
     const { drawPrize, invitePrize } = event.giveaway!;
     const live = event.timing === "live";
@@ -56,12 +61,21 @@ const GiveawayPoster = ({ event }: { event: EventSummary }) => {
                 >
                     {event.name}
                 </h2>
-                <p className="mt-3 max-w-[38ch] text-body text-balance lg:text-[1.25rem] lg:leading-relaxed">
+                <p className="mt-3 text-body lg:text-[1.25rem] lg:leading-relaxed">
                     Every friend you invite is another ticket.
                 </p>
                 {live ? (
-                    <p className="mt-3 text-name font-semibold text-(--gold-400) tabular-nums">
-                        {timeLeft(event.endsAt!, now)}
+                    <p className="mt-4 flex flex-wrap gap-x-5 gap-y-1.5 text-name font-semibold text-(--gold-400) tabular-nums">
+                        {holds && (
+                            <span className="inline-flex items-center gap-2">
+                                <Ticket size={19} aria-hidden />
+                                You have {ticketsOf(mine.tickets)}
+                            </span>
+                        )}
+                        <span className="inline-flex items-center gap-2">
+                            <Clock size={18} aria-hidden />
+                            {timeLeft(event.endsAt!, now)}
+                        </span>
                     </p>
                 ) : (
                     <Countdown event={event} className="mt-5 self-start" />

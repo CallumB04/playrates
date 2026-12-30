@@ -146,7 +146,7 @@ const NotificationItem = ({
                         : undefined
                 }
                 className={cn(
-                    "relative rounded-md p-3 transition-colors",
+                    "relative rounded-md p-3 transition-colors [--mark:2.25rem] has-[[data-cover]]:[--mark:3rem]",
                     // Three signs at once, so it reads as new at a glance:
                     // a wash, a dot and heavier names. The colour is the
                     // mark's to say, so these are the same on every row.
@@ -165,7 +165,7 @@ const NotificationItem = ({
                     disabled={preview || setRead.isPending}
                     onClick={toggleRead}
                     className={cn(
-                        "group/dot absolute top-3 left-3 z-10 size-9 cursor-pointer rounded-sm",
+                        "group/dot absolute top-3 left-3 z-10 h-(--mark) w-9 cursor-pointer rounded-sm",
                         "before:absolute before:-inset-1 before:content-['']",
                         "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand disabled:cursor-default"
                     )}
@@ -180,7 +180,7 @@ const NotificationItem = ({
                     />
                 </button>
                 {/* Marks are drawn at 40px, and sit here a little smaller. */}
-                <div className="absolute top-3 left-3 size-9">
+                <div className="absolute top-3 left-3 h-(--mark) w-9">
                     <div className="flex size-10 origin-top-left scale-90">
                         {leading}
                     </div>

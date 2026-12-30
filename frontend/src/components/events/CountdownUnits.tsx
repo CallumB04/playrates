@@ -5,7 +5,7 @@ import { plural } from "../../lib/format";
 const NUMBER = {
     md: "text-xl sm:text-2xl",
     lg: "text-2xl sm:text-4xl",
-    xl: "text-[2rem] sm:text-[3rem]",
+    xl: "text-[2rem] sm:text-[2.375rem]",
 } as const;
 
 export type CountdownSize = keyof typeof NUMBER;

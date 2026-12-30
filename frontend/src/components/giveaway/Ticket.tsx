@@ -11,14 +11,11 @@ const CUT =
 const Ticket = ({
     count,
     stub,
-    small = false,
     className,
 }: {
     count: number;
     /** On the part that tears off: whose it is. */
     stub?: string;
-    /** An inch or so across: the word has to be read at that size. */
-    small?: boolean;
     className?: string;
 }) => (
     <div className={cn("@container", className)}>
@@ -33,12 +30,7 @@ const Ticket = ({
                     className="brand-ground-gold [--mark-deep:#fbc12a]! [--mark-light:#ffd04a]!"
                 />
             </span>
-            <p
-                className={cn(
-                    "flex w-[74%] items-center justify-center font-display leading-none font-semibold",
-                    small ? "gap-[6cqw]" : "gap-[3.5cqw]"
-                )}
-            >
+            <p className="flex w-[74%] items-center justify-center gap-[3.5cqw] font-display leading-none font-semibold">
                 <span
                     className="cap-box tracking-[-0.05em] tabular-nums"
                     // Four figures still fit beside the word.
@@ -48,7 +40,7 @@ const Ticket = ({
                 >
                     {formatCount(count)}
                 </span>
-                <span className={small ? "text-[15cqw]" : "text-[8cqw]"}>
+                <span className="text-[8cqw]">
                     {count === 1 ? "ticket" : "tickets"}
                 </span>
             </p>

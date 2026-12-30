@@ -897,8 +897,8 @@ export const WrappedReadyContent = ({
     );
 };
 
-/** The game it is about, where the row has no one to show. Square, as every
- *  mark is, so the words beside it line up from row to row. */
+/** The game it is about, where the row has no one to show. A cover is taller
+ *  than the other marks, so it says so, and the row makes room. */
 export const CoverLeading = ({
     notification,
 }: {
@@ -907,17 +907,20 @@ export const CoverLeading = ({
         gameTitle: string | null;
         hidden?: boolean;
     };
-}) =>
-    notification.hidden ? (
-        <HiddenCover className="size-10 shrink-0" />
-    ) : (
-        <GameCover
-            sizes="40px"
-            coverUrl={notification.coverUrl}
-            title={notification.gameTitle ?? ""}
-            className="size-10 shrink-0 overflow-hidden rounded-sm"
-        />
-    );
+}) => (
+    <span data-cover className="block w-10 shrink-0">
+        {notification.hidden ? (
+            <HiddenCover className="aspect-3/4 w-full" />
+        ) : (
+            <GameCover
+                sizes="40px"
+                coverUrl={notification.coverUrl}
+                title={notification.gameTitle ?? ""}
+                className="aspect-3/4 w-full overflow-hidden rounded-xs"
+            />
+        )}
+    </span>
+);
 
 export const UnknownContent = () => (
     <>

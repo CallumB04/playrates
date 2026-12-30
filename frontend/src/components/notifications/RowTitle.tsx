@@ -16,7 +16,7 @@ const RowTitle = ({
 }) => {
     const at = useContext(RowTime);
     return (
-        <div className="pr-7 pl-12">
+        <div className="min-h-(--mark) pr-7 pl-12">
             <p
                 ref={ref}
                 className={cn(

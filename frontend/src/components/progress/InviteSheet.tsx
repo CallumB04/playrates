@@ -1,9 +1,8 @@
 import { useId, type ReactNode } from "react";
-import { GIVEAWAY_INVITE, giftCard, REFERRAL } from "@playrates/shared";
-import { Sparkles } from "lucide-react";
+import { GIVEAWAY_INVITE, giftCard, pounds, REFERRAL } from "@playrates/shared";
+import { Sparkles, Ticket } from "lucide-react";
 import Popup from "../ui/Popup";
 import GiveawayGround from "../giveaway/GiveawayGround";
-import Ticket from "../giveaway/Ticket";
 import { CopyLink, ShareTargets } from "../share/ShareParts";
 import { useTicketOffer } from "../../hooks/queries/useGiveaway";
 import { TokenCoin } from "./TokenAmount";
@@ -43,17 +42,17 @@ const InviteSheet = ({
             titleId={titleId}
             width="w-full sm:max-w-[480px]"
             hero={
-                <div className="dark relative isolate overflow-hidden px-5 pt-9 pb-6 text-white sm:px-7 sm:pt-8 sm:pr-16 sm:pb-7">
+                <div className="dark relative isolate overflow-hidden px-5 pt-9 pb-6 text-white sm:px-7 sm:pt-8 sm:pb-7">
                     <GiveawayGround cell={84} />
                     <h2
                         id={titleId}
-                        className="font-display text-section leading-tight text-balance sm:text-2xl"
+                        className="font-display text-section leading-tight sm:pr-10 sm:text-2xl"
                     >
                         {live ? GIVEAWAY_INVITE : "Invite friends"}
                     </h2>
-                    <p className="mt-1.5 text-body-sm text-balance sm:text-body">
+                    <p className="mt-1.5 text-body-sm sm:text-body">
                         {live
-                            ? `Every ticket is a chance to win a ${giftCard(live.giveaway.drawPrize)}.`
+                            ? `Every friend you invite is a chance to win a ${pounds(live.giveaway.drawPrize)} or ${giftCard(live.giveaway.invitePrize)}.`
                             : "Send your link to a friend you play with."}
                     </p>
                 </div>
@@ -64,9 +63,13 @@ const InviteSheet = ({
             </p>
             <ul className="mt-4 flex items-center justify-around gap-3 rounded-md bg-surface-sunken px-3 py-5 sm:px-5">
                 {live && (
-                    <li className="w-22 shrink-0 sm:w-28">
-                        <Ticket count={1} small />
-                    </li>
+                    <Line
+                        icon={
+                            <Ticket size={22} className="text-accent-content" />
+                        }
+                    >
+                        1 ticket
+                    </Line>
                 )}
                 <Line
                     icon={

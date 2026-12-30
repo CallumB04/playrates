@@ -63,7 +63,7 @@ const Entrants = ({ id, count }: { id: string; count: number }) => {
             >
                 <span
                     aria-hidden
-                    className="flex gap-1.5 text-[2.75rem] leading-none font-semibold tabular-nums sm:text-[3.25rem] lg:text-[4rem]"
+                    className="flex gap-1.5 text-[2.375rem] leading-none font-semibold tabular-nums sm:text-[2.75rem] lg:text-[3.25rem]"
                 >
                     {digits.map((digit, i) => (
                         <Drum
@@ -78,7 +78,7 @@ const Entrants = ({ id, count }: { id: string; count: number }) => {
                 </span>
                 <span
                     aria-hidden
-                    className="text-section whitespace-nowrap sm:text-title"
+                    className="text-section whitespace-nowrap sm:text-[2rem]"
                 >
                     {people} entered
                 </span>
