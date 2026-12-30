@@ -1,6 +1,9 @@
 import { useMemo } from "react";
 import Field from "../ui/Field";
 import { Input, NumberInput } from "../ui/Input";
+import Progress from "../ui/Progress";
+import { cn } from "../../lib/cn";
+import { completionTone } from "../../lib/completionTone";
 import {
     achievementFraction,
     fieldsFor,
@@ -9,7 +12,6 @@ import {
     type LogAction,
     type LogDraft,
 } from "./logEditorReducer";
-import AchievementRing from "./AchievementRing";
 import LogPlatform, { type LogPlatformProps } from "./LogPlatform";
 import TodayButton from "./TodayButton";
 
@@ -19,8 +21,6 @@ interface LogDetailsProps {
     /** Null where the platform isn't asked for here. */
     platform: Omit<LogPlatformProps, "value"> | null;
 }
-
-const count = (typed: string) => Number(typed) || 0;
 
 /** The hours, dates, platform and achievements of a log. */
 const LogDetails = ({ draft, dispatch, platform }: LogDetailsProps) => {
@@ -153,12 +153,24 @@ const LogDetails = ({ draft, dispatch, platform }: LogDetailsProps) => {
                 {platform && <LogPlatform value={draft.system} {...platform} />}
 
                 {fields.has("achievements") && (
-                    <div className="flex items-center justify-between gap-4">
-                        <div>
-                            <span className="mb-2 block text-label text-content-muted">
+                    <div>
+                        <div className="mb-2 flex items-baseline justify-between text-label">
+                            <span className="text-content-muted">
                                 Achievements
                             </span>
-                            <div className="flex items-center gap-2.5">
+                            {progress !== null && (
+                                <span
+                                    className={cn(
+                                        "font-semibold tabular-nums",
+                                        completionTone(progress).text
+                                    )}
+                                >
+                                    {Math.round(Math.min(1, progress) * 100)}%
+                                </span>
+                            )}
+                        </div>
+                        <div className="flex flex-wrap items-center gap-x-2.5 gap-y-3.5 sm:flex-nowrap">
+                            <div className="flex w-full items-center gap-2.5 sm:w-auto">
                                 <NumberInput
                                     min={0}
                                     aria-label="Achievements completed"
@@ -171,7 +183,7 @@ const LogDetails = ({ draft, dispatch, platform }: LogDetailsProps) => {
                                             value: e.target.value,
                                         })
                                     }
-                                    className="w-22! shrink-0"
+                                    className="sm:w-22! sm:shrink-0"
                                 />
                                 <span className="font-mono text-label text-content-muted">
                                     of
@@ -188,16 +200,19 @@ const LogDetails = ({ draft, dispatch, platform }: LogDetailsProps) => {
                                             value: e.target.value,
                                         })
                                     }
-                                    className="w-22! shrink-0"
+                                    className="sm:w-22! sm:shrink-0"
                                 />
                             </div>
+                            <Progress
+                                size="lg"
+                                value={progress ?? 0}
+                                label="Achievement progress"
+                                fillClassName={
+                                    completionTone(progress ?? 0).fill
+                                }
+                                className="w-full bg-(--border-strong)! sm:ml-1.5 sm:w-auto sm:flex-1"
+                            />
                         </div>
-                        <AchievementRing
-                            done={count(draft.achievementsCompleted)}
-                            total={count(draft.achievementsTotal)}
-                            unknown={progress === null}
-                            size={72}
-                        />
                     </div>
                 )}
             </div>
