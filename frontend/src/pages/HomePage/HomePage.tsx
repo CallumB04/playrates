@@ -148,12 +148,7 @@ const HomePage = () => {
                     <Suspense fallback={null}>
                         <GiveawayCard />
                     </Suspense>
-                    <WrappedCard
-                        username={user.username}
-                        isOwner
-                        band
-                        quiet={giveawayOn}
-                    />
+                    <WrappedCard username={user.username} isOwner band />
                     <EventCard quiet={giveawayOn} />
                 </div>
             ) : authLoading ? (

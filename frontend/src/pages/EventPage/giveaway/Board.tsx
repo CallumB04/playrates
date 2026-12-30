@@ -54,9 +54,12 @@ const friendsOf = (n: number) => `${formatCount(n)} ${plural(n, "friend")}`;
 const Board = ({
     giveaway,
     mine,
+    topOnly = false,
 }: {
     giveaway: GiveawayDetail;
     mine: GiveawayStanding | null;
+    /** The first three and no more, once it's over. */
+    topOnly?: boolean;
 }) => {
     const { user } = useAuth();
     const rows = giveaway.board;
@@ -77,8 +80,8 @@ const Board = ({
                   },
               }
             : null;
-    const lines = below ? [...rows, below] : rows;
-    const rest = lines.slice(3);
+    const lines = below && !topOnly ? [...rows, below] : rows;
+    const rest = topOnly ? [] : lines.slice(3);
 
     if (rows.length === 0) {
         return (
@@ -89,7 +92,13 @@ const Board = ({
     }
     return (
         <>
-            <ol className="grid gap-x-6 gap-y-5 sm:grid-cols-3">
+            <ol
+                className={cn(
+                    "grid gap-x-6 gap-y-5",
+                    // One under another until there's room for their names.
+                    topOnly ? "lg:grid-cols-3" : "xl:grid-cols-3"
+                )}
+            >
                 {lines.slice(0, 3).map((row, i) => (
                     <li key={i} className="flex items-center gap-4">
                         <span

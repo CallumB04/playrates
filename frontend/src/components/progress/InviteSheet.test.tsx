@@ -22,7 +22,7 @@ describe("InviteSheet", () => {
         expect(
             screen.getByRole("dialog", { name: "Invite friends for tickets" })
         ).toHaveTextContent("a chance to win a £20 Steam gift card");
-        expect(screen.getAllByText("1 ticket")).toHaveLength(2);
+        expect(screen.getByText("1 ticket")).toBeInTheDocument();
         unmount();
 
         state.offer = null;
@@ -32,14 +32,12 @@ describe("InviteSheet", () => {
         ).not.toHaveTextContent(/ticket/i);
     });
 
-    it("says what an invite is worth to each of you, from the rules", () => {
+    it("says what an invite is worth to you, from the rules, and not what they get", () => {
         renderWithProviders(<InviteSheet username="bee" onClose={() => {}} />);
-        const you = screen.getByText("You get").parentElement!;
-        expect(you).toHaveTextContent(`${REFERRAL.inviterXp} XP`);
-        expect(you).toHaveTextContent(`${REFERRAL.inviterTokens} tokens`);
-        const them = screen.getByText("They get").parentElement!;
-        expect(them).toHaveTextContent(`${REFERRAL.welcomeXp} XP`);
-        expect(them).toHaveTextContent(`${REFERRAL.welcomeTokens} tokens`);
+        const sheet = screen.getByRole("dialog");
+        expect(sheet).toHaveTextContent(`${REFERRAL.inviterXp} XP`);
+        expect(sheet).toHaveTextContent(`${REFERRAL.inviterTokens} tokens`);
+        expect(sheet).not.toHaveTextContent(`${REFERRAL.welcomeXp} XP`);
     });
 
     // The Player card is shared from the profile; this is the link alone.

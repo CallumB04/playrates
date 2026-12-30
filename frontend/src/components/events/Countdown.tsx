@@ -1,13 +1,9 @@
 import { eventEnd, type EventTiming } from "@playrates/shared";
 import { cn } from "../../lib/cn";
 import { countdownParts } from "../../lib/events";
-import { formatWeekdayTime, plural } from "../../lib/format";
+import { formatWeekdayTime } from "../../lib/format";
+import CountdownUnits, { type CountdownSize } from "./CountdownUnits";
 import { useNow } from "./useNow";
-
-const NUMBER = {
-    md: "text-xl sm:text-2xl",
-    lg: "text-2xl sm:text-4xl",
-} as const;
 
 /**
  * The time to an event, ticking: days, hours, minutes and seconds in one
@@ -20,7 +16,7 @@ const Countdown = ({
     className,
 }: {
     event: { startsAt: string; endsAt: string | null; timing: EventTiming };
-    size?: keyof typeof NUMBER;
+    size?: CountdownSize;
     className?: string;
 }) => {
     const now = useNow();
@@ -68,41 +64,13 @@ const Countdown = ({
         );
     }
 
-    const units = [
-        { value: left.days, label: plural(left.days, "day") },
-        { value: left.hours, label: "hrs" },
-        { value: left.minutes, label: "min" },
-        { value: left.seconds, label: "sec" },
-    ];
     return (
-        <div
-            role="timer"
-            aria-label={`Starts in ${left.days} days, ${left.hours} hours and ${left.minutes} minutes`}
-            className={cn(
-                "inline-flex divide-x divide-subtle overflow-hidden rounded-md border border-subtle bg-surface/60 backdrop-blur-md",
-                className
-            )}
-        >
-            {units.map((unit) => (
-                <span
-                    key={unit.label}
-                    aria-hidden
-                    className="flex min-w-12 flex-1 basis-0 flex-col items-center px-2.5 py-2 sm:min-w-16 sm:px-3.5"
-                >
-                    <span
-                        className={cn(
-                            "font-display leading-none text-content tabular-nums",
-                            NUMBER[size]
-                        )}
-                    >
-                        {String(unit.value).padStart(2, "0")}
-                    </span>
-                    <span className="mt-1.5 text-label-sm leading-none text-content-muted">
-                        {unit.label}
-                    </span>
-                </span>
-            ))}
-        </div>
+        <CountdownUnits
+            left={left}
+            label="Starts in"
+            size={size}
+            className={className}
+        />
     );
 };
 

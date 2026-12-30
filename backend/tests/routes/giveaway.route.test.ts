@@ -118,8 +118,19 @@ describe("a giveaway's page", () => {
       tickets: null,
       drawnAt: null,
       winners: { draw: null, invites: [] },
-      faces: [],
     });
+  });
+
+  it("shows faces from the crowd while it's on, but nobody whose profile isn't open", async () => {
+    const { page } = setup();
+
+    const faces = (await page()).giveaway.faces.map(
+      (f: { username: string }) => f.username,
+    );
+
+    expect(faces).toContain("friend6");
+    expect(faces).not.toContain("quiet");
+    expect(faces).not.toContain("calbgyn");
   });
 
   it("keeps a private member's place on the leaderboard without naming them", async () => {

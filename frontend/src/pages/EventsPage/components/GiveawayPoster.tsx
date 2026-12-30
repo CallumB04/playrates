@@ -4,6 +4,7 @@ import {
     eventPath,
     GIVEAWAY_INVITE,
     giftCard,
+    pounds,
     type EventSummary,
 } from "@playrates/shared";
 import Countdown from "../../../components/events/Countdown";
@@ -30,6 +31,7 @@ const GiveawayPoster = ({ event }: { event: EventSummary }) => {
     const now = useNow();
     const offered = useTicketOffer();
     const path = eventPath(event.slug);
+    const { drawPrize, invitePrize } = event.giveaway!;
     const live = event.timing === "live";
     const inviting = live && !!user && !!offered;
     return (
@@ -47,7 +49,7 @@ const GiveawayPoster = ({ event }: { event: EventSummary }) => {
             />
             <Ticket
                 count={1}
-                className="pointer-events-none w-44 sm:w-60 lg:order-last lg:w-full lg:rotate-3"
+                className="pointer-events-none w-44 sm:w-60 lg:order-last lg:w-full"
             />
             <div className="pointer-events-none flex flex-col">
                 <h2
@@ -56,9 +58,10 @@ const GiveawayPoster = ({ event }: { event: EventSummary }) => {
                 >
                     {event.name}
                 </h2>
-                <p className="mt-3 max-w-[36ch] text-body text-pretty lg:text-[1.25rem] lg:leading-relaxed">
-                    Every friend you invite is another ticket to win a{" "}
-                    {giftCard(event.giveaway!.drawPrize)}.
+                <p className="mt-3 max-w-[38ch] text-body text-balance lg:text-[1.25rem] lg:leading-relaxed">
+                    Every friend you invite is another ticket for the{" "}
+                    {giftCard(drawPrize)}, and whoever invites the most gets a{" "}
+                    {pounds(invitePrize)} one.
                 </p>
                 {live ? (
                     <p className="mt-3 text-name font-semibold text-(--gold-400) tabular-nums">

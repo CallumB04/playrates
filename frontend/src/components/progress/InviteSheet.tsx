@@ -7,54 +7,20 @@ import Ticket from "../giveaway/Ticket";
 import { CopyLink, ShareTargets } from "../share/ShareParts";
 import { useTicketOffer } from "../../hooks/queries/useGiveaway";
 import { TokenCoin } from "./TokenAmount";
+import { cn } from "../../lib/cn";
 import { inviteUrl } from "./inviteUrl";
 
 const Line = ({ icon, children }: { icon: ReactNode; children: ReactNode }) => (
-    <li className="flex items-center gap-2.5 text-body-sm font-semibold text-content tabular-nums">
-        <span aria-hidden className="grid size-5 shrink-0 place-items-center">
+    <li className="flex items-center gap-3 text-name font-semibold whitespace-nowrap text-content tabular-nums">
+        <span aria-hidden className="grid size-6 shrink-0 place-items-center">
             {icon}
         </span>
         {children}
     </li>
 );
 
-const Gets = ({
-    who,
-    ticket,
-    xp,
-    tokens,
-}: {
-    who: string;
-    ticket: boolean;
-    xp: number;
-    tokens: number;
-}) => (
-    <div className="rounded-md bg-surface-sunken p-4">
-        <h3 className="font-display text-name font-semibold text-content">
-            {who}
-        </h3>
-        <ul className="mt-3 flex flex-col gap-2.5">
-            {ticket && (
-                <Line
-                    icon={
-                        <TicketIcon size={19} className="text-accent-content" />
-                    }
-                >
-                    1 ticket
-                </Line>
-            )}
-            <Line icon={<Sparkles size={18} className="text-accent-content" />}>
-                {xp} XP
-            </Line>
-            <Line icon={<TokenCoin className="size-[18px]" />}>
-                {tokens} tokens
-            </Line>
-        </ul>
-    </div>
-);
-
 /**
- * Your invite: what it's worth to you both, and the link to send. Only the
+ * Your invite: what it's worth to you, and the link to send. Only the
  * link: a picture to post is the Player card's, on your profile. The
  * numbers come from the rules, so they can't drift from them, and tickets
  * are in it only while there's a giveaway to win.
@@ -78,47 +44,63 @@ const InviteSheet = ({
             titleId={titleId}
             width="w-full sm:max-w-[480px]"
             hero={
-                <div className="dark relative isolate flex items-center gap-5 overflow-hidden px-5 pt-9 pb-6 text-white sm:px-7 sm:pt-8 sm:pr-16 sm:pb-7">
+                <div className="dark relative isolate overflow-hidden px-5 pt-9 pb-6 text-white sm:px-7 sm:pt-8 sm:pr-16 sm:pb-7">
                     <GiveawayGround cell={84} />
-                    {live && (
-                        <Ticket
-                            count={1}
-                            className="w-28 shrink-0 -rotate-6 sm:w-32"
-                        />
-                    )}
-                    <div className="min-w-0">
-                        <h2
-                            id={titleId}
-                            className="font-display text-section leading-tight text-balance sm:text-2xl"
-                        >
-                            {live ? GIVEAWAY_INVITE : "Invite friends"}
-                        </h2>
-                        {live && (
-                            <p className="mt-1.5 text-body-sm text-pretty">
-                                Every ticket is a chance to win a{" "}
-                                {giftCard(live.giveaway.drawPrize)}.
-                            </p>
-                        )}
-                    </div>
+                    <h2
+                        id={titleId}
+                        className="font-display text-section leading-tight text-balance sm:text-2xl"
+                    >
+                        {live ? GIVEAWAY_INVITE : "Invite friends"}
+                    </h2>
+                    <p className="mt-1.5 text-body-sm text-balance sm:text-body">
+                        {live
+                            ? `Every ticket is a chance to win a ${giftCard(live.giveaway.drawPrize)}.`
+                            : "Send your link to a friend you play with."}
+                    </p>
                 </div>
             }
         >
             <p className="pt-5 text-body text-content sm:pt-6">
-                Send your link to a friend. When they join:
+                When a friend joins with your link, you get:
             </p>
-            <div className="mt-5 grid grid-cols-2 gap-3">
-                <Gets
-                    who="You get"
-                    ticket={!!live}
-                    xp={REFERRAL.inviterXp}
-                    tokens={REFERRAL.inviterTokens}
-                />
-                <Gets
-                    who="They get"
-                    ticket={!!live}
-                    xp={REFERRAL.welcomeXp}
-                    tokens={REFERRAL.welcomeTokens}
-                />
+            <div className="mt-4 flex items-center justify-between gap-5 rounded-md bg-surface-sunken p-5">
+                <ul
+                    className={cn(
+                        "flex",
+                        live ? "flex-col gap-3.5" : "flex-1 justify-around"
+                    )}
+                >
+                    {live && (
+                        <Line
+                            icon={
+                                <TicketIcon
+                                    size={22}
+                                    className="text-accent-content"
+                                />
+                            }
+                        >
+                            1 ticket
+                        </Line>
+                    )}
+                    <Line
+                        icon={
+                            <Sparkles
+                                size={21}
+                                className="text-accent-content"
+                            />
+                        }
+                    >
+                        {REFERRAL.inviterXp} XP
+                    </Line>
+                    <Line icon={<TokenCoin className="size-[21px]" />}>
+                        {REFERRAL.inviterTokens} tokens
+                    </Line>
+                </ul>
+                {live && (
+                    <div aria-hidden className="w-40 sm:w-52">
+                        <Ticket count={1} />
+                    </div>
+                )}
             </div>
             <CopyLink url={url} variant="primary" className="mt-6" />
             <ShareTargets

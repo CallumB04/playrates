@@ -22,6 +22,7 @@ import { BrandBackdrop } from "../../../components/layout/PageBackdrop";
 import GiftCard from "../../../components/giveaway/GiftCard";
 import Ticket from "../../../components/giveaway/Ticket";
 import { useInviteFor } from "../../../components/progress/useInviteFor";
+import CountdownUnits from "../../../components/events/CountdownUnits";
 import { useNow } from "../../../components/events/useNow";
 import Breadcrumbs from "../../../components/ui/Breadcrumbs";
 import Button from "../../../components/ui/Button";
@@ -29,7 +30,7 @@ import Popup from "../../../components/ui/Popup";
 import { useAccountForm } from "../../../contexts/AccountFormContext";
 import { useAuth } from "../../../contexts/AuthContext";
 import { useMyTickets } from "../../../hooks/queries/useGiveaway";
-import { cn } from "../../../lib/cn";
+import { countdownParts } from "../../../lib/events";
 import { formatCount, formatWeekdayTime, plural } from "../../../lib/format";
 import {
     inviteDue,
@@ -41,6 +42,7 @@ import {
 } from "../../../lib/giveaway";
 import { profilePath } from "../../../lib/profilePaths";
 import Board from "./Board";
+import Entrants from "./Entrants";
 import Wheel from "./Wheel";
 import WinnerFace from "./WinnerFace";
 
@@ -126,6 +128,7 @@ const Open = ({
         if (params.has("invite")) setParams({}, { replace: true });
     }
     const now = useNow();
+    const left = countdownParts(event.endsAt!, now);
     const out = !!user && !!mine?.excluded;
     return (
         <>
@@ -166,7 +169,7 @@ const Open = ({
                         <Rules event={event} />
                     </div>
                 </div>
-                <div className="w-full max-w-52 sm:max-w-64 lg:max-w-[21rem] lg:justify-self-end">
+                <div className="w-full sm:max-w-80 lg:max-w-[21rem] lg:justify-self-end">
                     <Ticket
                         count={out ? 0 : (mine?.tickets ?? 1)}
                         stub={user?.username ?? "You"}
@@ -180,99 +183,120 @@ const Open = ({
                 </div>
             </header>
             {invite.sheet}
-            <Prize
-                id="giveaway-draw"
-                amount={giveaway.drawPrize}
-                title={`${formatCount(giveaway.entrants)} ${plural(giveaway.entrants, "person", "people")} entered`}
-                line="One ticket is picked at random"
-            />
-            <Prize
-                id="giveaway-board"
-                amount={giveaway.invitePrize}
-                title="Most friends invited"
-            >
+            <Prize id="giveaway-draw" amount={giveaway.drawPrize}>
+                <div className="flex flex-col gap-8 xl:flex-row xl:items-center xl:justify-between xl:gap-10">
+                    <Entrants
+                        id="giveaway-draw"
+                        count={giveaway.entrants}
+                        faces={giveaway.faces}
+                    />
+                    {left && (
+                        <div className="xl:shrink-0">
+                            <p className="text-body-sm text-content-secondary sm:text-body">
+                                One ticket is picked at random in
+                            </p>
+                            <CountdownUnits
+                                left={left}
+                                label="Ends in"
+                                size="xl"
+                                className="mt-3 w-full border-strong! bg-surface! *:py-3.5 sm:w-auto sm:*:min-w-28"
+                            />
+                        </div>
+                    )}
+                </div>
+            </Prize>
+            <Prize id="giveaway-board" amount={giveaway.invitePrize}>
+                <h2
+                    id="giveaway-board"
+                    className="mb-6 font-display text-title text-balance text-content"
+                >
+                    Most friends invited
+                </h2>
                 <Board giveaway={giveaway} mine={mine ?? null} />
             </Prize>
         </>
     );
 };
 
-/** One of the two prizes: its card, how it's won, and where it stands. */
+/** One of the two prizes: its card, and where it stands. */
 const Prize = ({
+    id,
+    amount,
+    children,
+}: {
+    /** Its heading's. */
+    id: string;
+    amount: number;
+    children: ReactNode;
+}) => (
+    <section
+        aria-labelledby={id}
+        className="grid gap-x-8 gap-y-6 sm:grid-cols-[13rem_minmax(0,1fr)] lg:grid-cols-[16rem_minmax(0,1fr)] lg:gap-x-14"
+    >
+        <GiftCard amount={amount} />
+        <div className="min-w-0 self-center">{children}</div>
+    </section>
+);
+
+/** A prize once it's won: its card, and who has it. */
+const Won = ({
     id,
     amount,
     title,
     line,
-    children,
+    winners,
 }: {
     id: string;
     amount: number;
-    title: ReactNode;
-    line?: ReactNode;
-    children?: ReactNode;
+    title: string;
+    line?: string | false;
+    winners: { winner: GiveawayWinner; how?: string }[];
 }) => (
     <section
         aria-labelledby={id}
-        className={cn(
-            "grid grid-cols-[8.5rem_minmax(0,1fr)] items-center gap-x-5 gap-y-7 sm:grid-cols-[13rem_minmax(0,1fr)] sm:gap-x-8 lg:grid-cols-[16rem_minmax(0,1fr)] lg:gap-x-14",
-            // The card beside all of it, rather than the title alone.
-            !!children && "lg:grid-rows-[auto_1fr] lg:items-start"
-        )}
+        className="grid grid-cols-[9rem_minmax(0,1fr)] items-center gap-x-5 sm:grid-cols-[13rem_minmax(0,1fr)] sm:gap-x-7"
     >
-        <GiftCard
-            amount={amount}
-            className={children ? "lg:row-span-2" : undefined}
-        />
-        <div>
-            <h2
-                id={id}
-                className="font-display text-section text-balance text-content sm:text-title"
-            >
+        <GiftCard amount={amount} />
+        <div className="min-w-0">
+            <h2 id={id} className="text-body-sm text-content-secondary">
                 {title}
             </h2>
+            <ul className="mt-3 flex flex-col gap-3">
+                {winners.map(({ winner: { person }, how }, i) => (
+                    <li key={i} className="flex items-center gap-3">
+                        <span className="shrink-0 *:size-11! sm:*:size-14!">
+                            <WinnerFace person={person} variant="review" />
+                        </span>
+                        <span className="min-w-0">
+                            <span className="block font-display text-name font-semibold wrap-anywhere text-accent-content sm:text-section">
+                                {person.open && person.username ? (
+                                    <Link
+                                        to={profilePath(person.username)}
+                                        className="hover:underline"
+                                    >
+                                        {person.username}
+                                    </Link>
+                                ) : (
+                                    (person.username ?? "A member")
+                                )}
+                            </span>
+                            {how && (
+                                <span className="block text-body-sm text-content-secondary">
+                                    {how}
+                                </span>
+                            )}
+                        </span>
+                    </li>
+                ))}
+            </ul>
             {line && (
-                <p className="mt-1.5 text-body-sm text-pretty text-content-secondary sm:text-body">
+                <p className="mt-3 text-body-sm text-content-secondary">
                     {line}
                 </p>
             )}
         </div>
-        {children && (
-            <div className="col-span-full lg:col-span-1 lg:col-start-2">
-                {children}
-            </div>
-        )}
     </section>
 );
-
-const Won = ({ winner, how }: { winner: GiveawayWinner; how?: string }) => {
-    const { person } = winner;
-    return (
-        <div className="flex items-center gap-4 lg:gap-6">
-            <div className="shrink-0 *:size-20! lg:*:size-28!">
-                <WinnerFace person={person} variant="match" />
-            </div>
-            <div className="min-w-0">
-                <h3 className="font-display text-title wrap-anywhere text-accent-content">
-                    {person.open && person.username ? (
-                        <Link
-                            to={profilePath(person.username)}
-                            className="hover:underline"
-                        >
-                            {person.username}
-                        </Link>
-                    ) : (
-                        (person.username ?? "A member")
-                    )}
-                </h3>
-                {how && (
-                    <p className="mt-1 text-body-sm text-content-secondary lg:text-body">
-                        {how}
-                    </p>
-                )}
-            </div>
-        </div>
-    );
-};
 
 const Over = ({
     event,
@@ -313,43 +337,50 @@ const Over = ({
                     <Rules event={event} />
                 </div>
             </header>
-            <Prize
-                id="giveaway-draw"
-                amount={giveaway.drawPrize}
-                title="Picked at random"
-                line={
-                    giveaway.tickets !== null &&
-                    `From ${ticketsOf(giveaway.tickets)}`
-                }
-            >
-                {draw && <Won winner={draw} />}
-            </Prize>
-            <Prize
-                id="giveaway-board"
-                amount={giveaway.invitePrize}
-                title="Most friends invited"
-                line={
-                    invites.length > 1 &&
-                    `Level at the top, so they get a ${giftCard(giveaway.invitePrize)} each`
-                }
-            >
-                <div className="flex flex-col gap-9">
-                    {invites.length > 0 && (
-                        <div className="flex flex-wrap gap-x-14 gap-y-6">
-                            {invites.map((winner, i) => (
-                                <Won
-                                    key={i}
-                                    winner={winner}
-                                    how={`${formatCount(winner.friends)} ${plural(winner.friends, "friend")}`}
-                                />
-                            ))}
-                        </div>
-                    )}
-                    <div>
-                        <Board giveaway={giveaway} mine={mine ?? null} />
-                    </div>
-                </div>
-            </Prize>
+            <div className="grid gap-x-12 gap-y-8 lg:grid-cols-2">
+                <Won
+                    id="giveaway-draw"
+                    amount={giveaway.drawPrize}
+                    title="Picked at random"
+                    winners={
+                        draw
+                            ? [
+                                  {
+                                      winner: draw,
+                                      how:
+                                          giveaway.tickets === null
+                                              ? undefined
+                                              : `From ${ticketsOf(giveaway.tickets)}`,
+                                  },
+                              ]
+                            : []
+                    }
+                />
+                <Won
+                    id="giveaway-invites"
+                    amount={giveaway.invitePrize}
+                    title="Most friends invited"
+                    line={
+                        invites.length > 1 &&
+                        `Level, so they get a ${giftCard(giveaway.invitePrize)} each`
+                    }
+                    winners={invites.map((winner) => ({
+                        winner,
+                        how: `${formatCount(winner.friends)} ${plural(winner.friends, "friend")}`,
+                    }))}
+                />
+            </div>
+            {giveaway.board.length > 0 && (
+                <section aria-labelledby="giveaway-board">
+                    <h2
+                        id="giveaway-board"
+                        className="mb-6 font-display text-section text-content sm:text-title"
+                    >
+                        Top 3 for friends invited
+                    </h2>
+                    <Board giveaway={giveaway} mine={mine ?? null} topOnly />
+                </section>
+            )}
         </>
     );
 };
@@ -357,8 +388,8 @@ const Over = ({
 /**
  * A giveaway's page: what it is and your ticket, then a section for each
  * prize, the draw with how many are in it and the friends invited with who
- * has the most. Once it's over each has its winner, and for a few days the
- * page opens on the wheel.
+ * has the most. Once it's over the winners are at the top, and for a few
+ * days the page opens on the wheel.
  */
 const GiveawayPage = ({
     event,

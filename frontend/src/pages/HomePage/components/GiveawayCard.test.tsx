@@ -20,7 +20,7 @@ const event = (days: number, drawnAt: string | null = null) => ({
     slug: "100-users-giveaway",
     name: "100 users giveaway",
     endsAt: new Date(Date.now() + days * DAY).toISOString(),
-    giveaway: { entrants: 140, drawnAt },
+    giveaway: { entrants: 140, drawPrize: 20, invitePrize: 10, drawnAt },
 });
 
 beforeEach(() => {
@@ -43,6 +43,11 @@ describe("GiveawayCard", () => {
         );
         expect(screen.getByText("Ends in 4 days")).toBeInTheDocument();
         expect(screen.queryByText(/140/)).not.toBeInTheDocument();
+        for (const prize of ["£20", "£10"]) {
+            expect(
+                screen.getByRole("img", { name: `${prize} Steam gift card` })
+            ).toBeInTheDocument();
+        }
         expect(
             screen.getByRole("link", { name: "100 users giveaway" })
         ).toHaveAttribute("href", "/events/100-users-giveaway");

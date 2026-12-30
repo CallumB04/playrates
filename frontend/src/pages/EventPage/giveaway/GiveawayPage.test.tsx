@@ -93,7 +93,10 @@ describe("a giveaway that's on", () => {
         expect(screen.getByText(/Ends in 12 days/)).toBeInTheDocument();
         expect(
             screen.getByRole("region", { name: "140 people entered" })
-        ).toHaveTextContent("One ticket is picked at random");
+        ).toHaveTextContent("One ticket is picked at random in");
+        expect(
+            screen.getByRole("timer", { name: /^Ends in 12 days, 1[12] hours/ })
+        ).toBeInTheDocument();
         expect(state.invite).not.toHaveBeenCalled();
         fireEvent.click(screen.getByRole("button", { name: "Join PlayRates" }));
         expect(state.signup).toHaveBeenCalled();
@@ -225,7 +228,9 @@ describe("a giveaway that's over", () => {
     it("names a private winner without a way to their profile", () => {
         const { unmount } = show(drawn(), iso(-20));
         fireEvent.click(screen.getByRole("button", { name: "Skip" }));
-        expect(screen.getByRole("heading", { name: "bo" })).toBeInTheDocument();
+        expect(
+            screen.getByRole("region", { name: "Picked at random" })
+        ).toHaveTextContent("boFrom 171 tickets");
         expect(
             screen.queryByRole("link", { name: "bo" })
         ).not.toBeInTheDocument();
@@ -257,9 +262,32 @@ describe("a giveaway that's over", () => {
         );
         for (const name of ["ana", "cy"]) {
             expect(
-                within(section).getByRole("heading", { name })
+                within(section).getByRole("link", { name })
             ).toBeInTheDocument();
         }
+    });
+
+    it("keeps the leaderboard to its first three", () => {
+        localStorage.setItem(`pr_wheel:${DRAWN_AT}`, "1");
+        state.user = { username: "dee", accent: "violet" };
+        state.mine = {
+            tickets: 2,
+            friends: 1,
+            rank: 4,
+            place: 4,
+            excluded: false,
+        };
+        const board = ["ana", "bo", "cy", "dee", "eve"].map((name, i) => ({
+            rank: i + 1,
+            friends: 9 - i,
+            person: person(name),
+        }));
+        show({ ...drawn(), board }, iso(-20));
+        const top = screen.getByRole("region", {
+            name: "Top 3 for friends invited",
+        });
+        expect(within(top).getAllByRole("listitem")).toHaveLength(3);
+        expect(within(top).queryByText("You")).not.toBeInTheDocument();
     });
 
     it("says it's picking until the winners are in", () => {

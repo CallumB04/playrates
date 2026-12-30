@@ -296,7 +296,7 @@ export const createGiveawayService = ({
       const summary = await summaryOf(event, row, at);
       const [board, entries] = await Promise.all([
         repo.board(event.id, GIVEAWAY_BOARD_SIZE),
-        summary.drawnAt ? repo.entries(event.id) : Promise.resolve([]),
+        repo.entries(event.id),
       ]);
       // A few over, as some won't be open to everyone.
       const crowd = entries
@@ -335,6 +335,8 @@ export const createGiveawayService = ({
               const profile = byId.get(id);
               return profile && isOpen(profile) ? [toPerson(profile)] : [];
             })
+            // Real pictures before initials.
+            .sort((a, b) => Number(!!b.avatarUrl) - Number(!!a.avatarUrl))
             .slice(0, GIVEAWAY_FACES),
         },
       };
