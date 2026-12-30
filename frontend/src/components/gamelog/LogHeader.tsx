@@ -42,19 +42,24 @@ const LogHeader = ({
     const art = wide ? game.artworkUrl : game?.coverUrl;
 
     return (
-        <header className="dark relative isolate flex min-h-[316px] flex-col justify-end overflow-hidden bg-surface-raised px-5 pt-10 pb-2 text-content sm:min-h-[316px] sm:px-7 sm:pt-14 sm:pb-6 [@media(min-height:740px)]:max-sm:min-h-[352px] [@media(min-height:800px)]:sm:min-h-[336px]">
-            {art && (
-                <img
-                    src={igdbSized(art, wide ? "1080p" : "cover_big")}
-                    alt=""
-                    className={cn(
-                        "absolute inset-0 -z-20 size-full object-cover object-[50%_25%]",
-                        // A cover is too narrow to fill it crisply.
-                        !wide && "scale-125 blur-2xl"
-                    )}
-                />
-            )}
-            <span aria-hidden className="absolute inset-0 -z-10 art-shade" />
+        <header className="dark relative isolate flex min-h-[316px] flex-col justify-end px-5 pt-10 pb-2 text-content sm:min-h-[316px] sm:px-7 sm:pt-14 sm:pb-6 [@media(min-height:740px)]:max-sm:min-h-[352px] [@media(min-height:800px)]:sm:min-h-[336px]">
+            <div
+                aria-hidden
+                className="pointer-events-none absolute inset-0 popup-day -z-10 overflow-hidden bg-surface-raised"
+            >
+                {art && (
+                    <img
+                        src={igdbSized(art, wide ? "1080p" : "cover_big")}
+                        alt=""
+                        className={cn(
+                            "absolute inset-0 size-full object-cover object-[50%_25%]",
+                            // A cover is too narrow to fill it crisply.
+                            !wide && "scale-125 blur-2xl"
+                        )}
+                    />
+                )}
+                <span className="absolute inset-0 art-shade" />
+            </div>
             <div className="grid grid-cols-[auto_minmax(0,1fr)] items-end gap-x-4 gap-y-4 sm:grid-rows-[1fr_auto] sm:gap-x-8">
                 <GameCover
                     coverUrl={game?.coverUrl ?? null}

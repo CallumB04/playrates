@@ -1132,9 +1132,34 @@
     }
 }
 
+/* A popup's picture by day: it thins to nothing as a page's does, below the
+   words on it, so it runs on a little under what follows. */
+@utility popup-day {
+    --fade: 2.625rem;
+
+    @media (width >= 40rem) {
+        --fade: 3.75rem;
+    }
+
+    :root:not(.dark) & {
+        bottom: -2.25rem;
+        mask-image: linear-gradient(
+            to bottom,
+            black calc(100% - var(--fade)),
+            rgb(0 0 0 / 0.93) calc(100% - var(--fade) * 0.87),
+            rgb(0 0 0 / 0.75) calc(100% - var(--fade) * 0.7),
+            rgb(0 0 0 / 0.5) calc(100% - var(--fade) * 0.53),
+            rgb(0 0 0 / 0.25) calc(100% - var(--fade) * 0.37),
+            rgb(0 0 0 / 0.09) calc(100% - var(--fade) * 0.2),
+            rgb(0 0 0 / 0.02) calc(100% - var(--fade) * 0.07),
+            transparent
+        );
+    }
+}
+
 /* Behind white words on a picture. By night it deepens into the dark popup
-   under it; by day that was a shadow over the picture's flat edge, so it's
-   one even tint. */
+   under it; by day that was a shadow over the picture's foot, so it's one
+   even tint. */
 @utility art-shade {
     background: rgb(from var(--ink-900) r g b / 0.58);
 

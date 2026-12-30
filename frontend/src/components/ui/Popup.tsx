@@ -152,7 +152,10 @@ const Frame = ({
                     )}
                 </div>
             )}
-            {hero && tabs && <div className="px-5 sm:px-7">{tabs}</div>}
+            {/* Over the hero, whose art can run on a little under what follows. */}
+            {hero && tabs && (
+                <div className="relative px-5 sm:px-7">{tabs}</div>
+            )}
             {!hero && (
                 <header
                     className={cn(
@@ -231,6 +234,7 @@ const Frame = ({
                 <div
                     className={cn(
                         "px-5 sm:px-7",
+                        !!hero && "relative",
                         !!tabs && "border-t border-subtle",
                         long ? "py-5" : "pb-5",
                         full && "flex-1"
