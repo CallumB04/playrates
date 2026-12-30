@@ -397,7 +397,9 @@ export const createGamesRepository = (db: Db): GamesRepository => {
         .eq("has_sexual_content", false)
         .or("box_art_url.not.is.null,cover_url.not.is.null")
         .or('esrb_rating.is.null,esrb_rating.not.in.("Mature","Adults Only")')
-        .or("pegi_rating.is.null,pegi_rating.neq.18");
+        .or("pegi_rating.is.null,pegi_rating.neq.18")
+        // How long an online game takes says little: it never ends.
+        .not("single_player", "is", false);
       if (hours) {
         builder = builder.gte("time_to_beat_sort", hours.from * 3600);
         if (hours.to) {

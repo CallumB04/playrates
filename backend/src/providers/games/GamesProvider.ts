@@ -39,6 +39,8 @@ export interface ExternalGame {
   esrbRating: string | null;
   /** PEGI's age: "3", "7", "12", "16" or "18". */
   pegiRating?: string | null;
+  /** Only played alone. Null where the source doesn't say. */
+  singlePlayer?: boolean | null;
   hasSexualContent: boolean;
   /** Professional reviews, averaged, 0-100. */
   criticScore: number | null;

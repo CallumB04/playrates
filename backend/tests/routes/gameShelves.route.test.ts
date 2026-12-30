@@ -56,6 +56,7 @@ describe("the library's shelves", () => {
     ["sexually explicit", { has_sexual_content: true }],
     ["rated for adults in America", { esrb_rating: "Mature" }],
     ["rated 18 in Europe", { pegi_rating: "18" }],
+    ["played with others", { single_player: false }],
     ["without a cover", { cover_url: null, box_art_url: null }],
   ])("never shows a game that is %s", async (_why, over) => {
     const found = await shelves(

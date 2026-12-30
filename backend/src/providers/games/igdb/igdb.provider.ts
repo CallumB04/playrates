@@ -76,6 +76,7 @@ export const GAME_FIELDS = [
   "genres.slug",
   "genres.name",
   "themes",
+  "game_modes",
   "involved_companies.company.name",
   "involved_companies.developer",
   "involved_companies.publisher",

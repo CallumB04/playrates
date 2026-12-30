@@ -22,6 +22,7 @@ export interface IgdbGame {
   platforms?: number[];
   genres?: { slug: string; name: string }[];
   themes?: number[];
+  game_modes?: number[];
   involved_companies?: {
     company?: { name: string };
     developer?: boolean;
@@ -88,6 +89,13 @@ const PEGI_AGES: Record<string, string> = {
   SIXTEEN: "16",
   EIGHTEEN: "18",
 };
+
+/** IGDB's id for playing alone. The others are kinds of playing together. */
+const SINGLE_PLAYER = 1;
+
+/** Whether it's only played alone; null where IGDB doesn't say. */
+const singlePlayer = ({ game_modes: modes }: IgdbGame): boolean | null =>
+  modes?.length ? modes.every((mode) => mode === SINGLE_PLAYER) : null;
 
 const pegiRating = (game: IgdbGame): string | null => {
   const rating = game.age_ratings?.find((r) => r.organization === PEGI)
@@ -267,6 +275,7 @@ export const toExternalGame = (
       game.websites?.find((w) => w.type === OFFICIAL_WEBSITE)?.url ?? null,
     esrbRating: esrbRating(game),
     pegiRating: pegiRating(game),
+    singlePlayer: singlePlayer(game),
     hasSexualContent: isSexualContent(
       game.name,
       (game.themes ?? []).includes(EROTIC_THEME),

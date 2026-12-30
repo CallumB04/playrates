@@ -140,6 +140,8 @@ export interface GameRow {
   esrb_rating: string | null;
   /** PEGI's age, "3" to "18". Optional for rows read before it was added. */
   pegi_rating?: string | null;
+  /** Only played alone. Null where IGDB doesn't say. */
+  single_player?: boolean | null;
   is_trending: boolean;
   /** Where IGDB put it among what is trending; null when it isn't. */
   trending_rank: number | null;

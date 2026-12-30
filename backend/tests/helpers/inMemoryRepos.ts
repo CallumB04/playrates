@@ -1332,6 +1332,7 @@ export const createInMemoryRepos = (
               g.esrb_rating !== "Mature" &&
               g.esrb_rating !== "Adults Only" &&
               g.pegi_rating !== "18" &&
+              g.single_player !== false &&
               (!hours ||
                 (beat >= hours.from && (!hours.to || beat <= hours.to))) &&
               (!releasedBefore ||

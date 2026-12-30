@@ -25,6 +25,7 @@ export const toRow = (g: ExternalGame, now: string) => ({
   esrb_rating: g.esrbRating,
   // Left alone where the source didn't say, as the description is.
   ...(g.pegiRating !== undefined ? { pegi_rating: g.pegiRating } : {}),
+  ...(g.singlePlayer !== undefined ? { single_player: g.singlePlayer } : {}),
   critic_score: g.criticScore,
   igdb_rating_count: g.igdbRatingCount,
   similar_igdb_ids: g.similarIds,

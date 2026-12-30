@@ -208,6 +208,16 @@ describe("toExternalGame", () => {
     ).toBeNull();
   });
 
+  it("knows a game only played alone from one played with others", () => {
+    const alone = (game_modes?: number[]) =>
+      toExternalGame({ ...witcher, game_modes }).singlePlayer;
+    expect(alone([1])).toBe(true);
+    expect(alone([1, 2, 6])).toBe(false);
+    expect(alone([2, 5])).toBe(false);
+    expect(alone([])).toBeNull();
+    expect(alone()).toBeNull();
+  });
+
   it("flags a game with IGDB's Erotic theme", () => {
     expect(toExternalGame({ ...witcher, themes: [42] }).hasSexualContent).toBe(
       true,
