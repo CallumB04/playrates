@@ -3,7 +3,6 @@ import { screen } from "@testing-library/react";
 import type { TrendingThread } from "@playrates/shared";
 import { renderWithProviders } from "../../test/renderWithProviders";
 import TrendingList from "./TrendingList";
-import TrendingHero from "./TrendingHero";
 
 /* A thread that only fills a quiet fortnight: busy once, nothing lately. */
 const thread = (over: Partial<TrendingThread> = {}): TrendingThread => ({
@@ -35,12 +34,6 @@ describe("trending threads", () => {
     it("count every message in a card, not just the fortnight's", () => {
         renderWithProviders(<TrendingList threads={[thread()]} />);
         expect(screen.getByRole("listitem")).toHaveTextContent("42messages");
-    });
-
-    it("count every message on the leader too", () => {
-        renderWithProviders(<TrendingHero thread={thread()} />);
-        expect(screen.getByText("42")).toBeInTheDocument();
-        expect(screen.getByText("messages")).toBeInTheDocument();
     });
 
     it("say message for one", () => {

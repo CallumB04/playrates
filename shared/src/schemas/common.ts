@@ -65,6 +65,8 @@ export interface Paginated<T> {
     total: number;
     /** Nothing matched the search outright; these are the nearest titles. */
     approximate?: boolean;
+    /** A quick search found few enough that IGDB may know of more. */
+    thin?: boolean;
   };
 }
 

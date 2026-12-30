@@ -38,7 +38,7 @@ const Row = ({ item }: { item: FriendActivity }) => {
     const presentation = isDisplayStatus(display)
         ? STATUS_PRESENTATION[display]
         : null;
-    const Icon = presentation?.icon;
+    const Icon = presentation?.mark;
     const playedOn = usePlayedOn()({
         system: item.system,
         platform: null,
@@ -121,12 +121,15 @@ const FriendFeed = ({
             <h2 className="font-display text-section text-content">
                 Friend activity
             </h2>
-            <Link
-                to={`/user/${username}`}
-                className="text-label text-content-muted lift hover:text-brand-text"
-            >
-                All friends
-            </Link>
+            <span className="flex items-center gap-5">
+                {items.length > 0 && <InviteButton>Invite</InviteButton>}
+                <Link
+                    to={`/user/${username}`}
+                    className="text-label text-content-muted lift hover:text-brand-text"
+                >
+                    All friends
+                </Link>
+            </span>
         </header>
 
         <div className={cn("flex flex-col gap-0.5", !isLoading && "stagger")}>

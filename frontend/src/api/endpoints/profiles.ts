@@ -20,10 +20,12 @@ export const fetchProfileByUsername = async (
 };
 
 export const searchProfiles = async (
-    search: string
+    search: string,
+    signal?: AbortSignal
 ): Promise<Paginated<Profile>> => {
     const { data } = await api.get<Paginated<Profile>>("/profiles", {
         params: { search },
+        signal,
     });
     return data;
 };

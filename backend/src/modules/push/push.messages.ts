@@ -9,6 +9,7 @@ export const PUSHED: ReadonlySet<NotificationKind> = new Set([
   "community_reply",
   "gift_received",
   "streak_at_risk",
+  "game_out",
 ]);
 
 export const isReminder = (kind: NotificationKind) => kind === "streak_at_risk";
@@ -91,6 +92,21 @@ export const pushMessage = (
             : "Log, rate, review or post anything to keep it.",
         url: "/progress#streak",
         tag: "streak",
+      };
+    }
+
+    // Only what they asked for: a series is our guess, so it stays in the
+    // bell.
+    case "game_out": {
+      const gameId = num(data.gameId);
+      const gameTitle = str(data.gameTitle);
+      if (gameId === null || !gameTitle || data.about !== "wishlist")
+        return null;
+      return {
+        title: `${gameTitle} is out today`,
+        body: "It’s on your wishlist.",
+        url: `/game/${gameId}`,
+        tag: `game_out:${gameId}`,
       };
     }
 

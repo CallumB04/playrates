@@ -1,10 +1,15 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { oneLineSize } from "../../src/modules/share/cards.js";
 import request from "supertest";
 import sharp from "sharp";
 import { buildTestApp, USER_A, USER_B } from "../helpers/buildTestApp.js";
 import type { ListRow } from "../helpers/inMemoryLists.js";
 import {
   baseSeed,
+  buildAwardCategory,
+  buildAwardNominee,
+  buildAwardShow,
+  buildEvent,
   buildGame,
   buildGameLog,
   buildProfile,
@@ -193,6 +198,110 @@ describe("a link's card", () => {
       "https://images.igdb.com/igdb/image/upload/t_cover_big/co1.jpg",
     );
   }, 20_000);
+});
+
+describe("events and community topics", () => {
+  const games = Array.from({ length: 12 }, (_, i) =>
+    buildGame({
+      id: i + 1,
+      slug: `game-${i + 1}`,
+      title: `Game ${i + 1}`,
+      has_sexual_content: i === 0,
+      box_art_url: `https://images.igdb.com/igdb/image/upload/t_cover_big_2x/co${i + 1}.jpg`,
+      banner_url: `https://images.igdb.com/igdb/image/upload/t_1080p/sc${i + 1}.jpg`,
+    }),
+  );
+  const show = (event: Parameters<typeof buildEvent>[0] = {}) =>
+    setup({
+      games,
+      gameLogs: [],
+      reviews: [],
+      gameListItems: [],
+      events: [buildEvent(event)],
+      awardShows: [buildAwardShow()],
+      awardCategories: [buildAwardCategory()],
+      awardNominees: games.map((g, i) =>
+        buildAwardNominee({ id: 100 + i, game_id: g.id, position: i }),
+      ),
+    });
+
+  it("draws an event with one of its games, never an adult one", async () => {
+    offline();
+    expect((await card(show(), "event/the-game-awards-2026.jpg")).status).toBe(
+      200,
+    );
+    // Asked for twice, as a picture that doesn't come is.
+    expect(new Set(fetched)).toEqual(
+      new Set(["https://images.igdb.com/igdb/image/upload/t_1080p/sc2.jpg"]),
+    );
+  }, 20_000);
+
+  it("draws every event with the latest one's covers, an adult game's left out", async () => {
+    offline();
+    expect((await card(show(), "events.jpg")).status).toBe(200);
+    expect(fetched.some((url) => url.endsWith("/co2.jpg"))).toBe(true);
+    expect(fetched.some((url) => url.endsWith("/co1.jpg"))).toBe(false);
+  }, 20_000);
+
+  it("keeps an event's name to one line, however long it is", () => {
+    expect(oneLineSize("Summer Showcase")).toBe(92);
+    const long = "The Golden Joystick Awards Ceremony 2026";
+    expect(oneLineSize(long) * long.length * 0.6).toBeLessThanOrEqual(1056);
+  });
+
+  it("draws no draft, and no event there isn't", async () => {
+    offline();
+    const app = show({ published_at: null });
+    expect((await card(app, "event/the-game-awards-2026.jpg")).status).toBe(
+      404,
+    );
+    expect((await card(app, "event/nothing.jpg")).status).toBe(404);
+    // The page of every event still has one, with no games on it.
+    expect((await card(app, "events.jpg")).status).toBe(200);
+  }, 20_000);
+
+  it("draws a topic with no games of its own on the logo's pattern", async () => {
+    offline();
+    const app = setup();
+    expect((await card(app, "topic/retro.jpg")).status).toBe(200);
+    expect(fetched).toEqual([]);
+    expect((await card(app, "topic/nothing.jpg")).status).toBe(404);
+  }, 20_000);
+
+  it("previews each page with its own picture, at the version it has", async () => {
+    offline();
+    const app = show();
+    for (const [page, at] of [
+      ["/events", "/api/v1/share/events.jpg"],
+      [
+        "/events/the-game-awards-2026",
+        "/api/v1/share/event/the-game-awards-2026.jpg",
+      ],
+      ["/community/topic/lfg", "/api/v1/share/topic/lfg.jpg"],
+    ]) {
+      const html = (await request(app).get(page!)).text;
+      expect(html).toContain('content="summary_large_image"');
+      const url = new URL(
+        html.match(/<meta property="og:image" content="([^"]+)"/)![1]!,
+      );
+      expect(url.pathname).toBe(at);
+      expect(
+        (await request(app).get(`${url.pathname}${url.search}`)).status,
+      ).toBe(200);
+    }
+  }, 20_000);
+
+  it("shows the site's picture in full on its main pages, and not on private ones", async () => {
+    const app = setup();
+    const kind = async (path: string) =>
+      (await request(app).get(path)).text.match(
+        /name="twitter:card" content="([^"]+)"/,
+      )?.[1];
+    expect(await kind("/library")).toBe("summary_large_image");
+    expect(await kind("/community")).toBe("summary_large_image");
+    expect(await kind("/settings")).toBe("summary");
+    expect(await kind("/nowhere")).toBe("summary");
+  });
 });
 
 describe("the pages that preview with them", () => {

@@ -3,19 +3,7 @@ import { screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { renderWithProviders } from "../../test/renderWithProviders";
 import { buildProfile } from "../../test/msw/handlers";
-import { setupSteps } from "../../lib/setupChecklist";
 import MoreSheet from "./MoreSheet";
-
-const steps = setupSteps("devuser", {
-    picture: false,
-    bio: true,
-    log: true,
-    rate: false,
-    review: false,
-    favourites: false,
-    friend: false,
-    post: false,
-});
 
 const sheet = (props: Partial<Parameters<typeof MoreSheet>[0]> = {}) => {
     const on = {
@@ -25,9 +13,7 @@ const sheet = (props: Partial<Parameters<typeof MoreSheet>[0]> = {}) => {
         onSignUp: vi.fn(),
         onSignOut: vi.fn(),
     };
-    renderWithProviders(
-        <MoreSheet user={buildProfile()} setup={null} {...on} {...props} />
-    );
+    renderWithProviders(<MoreSheet user={buildProfile()} {...on} {...props} />);
     return on;
 };
 
@@ -84,19 +70,6 @@ describe("MoreSheet", () => {
     it("says nothing about admin to anyone else", () => {
         sheet();
         expect(screen.queryByRole("link", { name: "Admin" })).toBeNull();
-    });
-
-    /* Open from the start it pushed Log out below a phone's fold. */
-    it("folds Get started into one row until asked", async () => {
-        sheet({ setup: steps });
-        const row = screen.getByRole("button", { name: /Get started/ });
-        expect(row).toHaveAttribute("aria-expanded", "false");
-        expect(screen.queryByText("Add a profile picture")).toBeNull();
-
-        await userEvent.click(row);
-        expect(
-            screen.getByRole("button", { name: "Add a profile picture" })
-        ).toBeInTheDocument();
     });
 
     it("signs out, closing first", async () => {

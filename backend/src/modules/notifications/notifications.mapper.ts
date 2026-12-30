@@ -3,6 +3,7 @@ import {
   replyReasonOf,
   type AnnouncementTone,
   type AppNotification,
+  type FirstStep,
   type FriendRelation,
 } from "@playrates/shared";
 import { toFriendUser } from "../friends/friends.mapper.js";
@@ -36,10 +37,49 @@ export const listUpvotesKey = (listId: number): string =>
 export const gaming25LovesKey = (ownerId: string): string =>
   `gaming_25_loves:${ownerId}`;
 
+/** One row, raised again in place at the next five. */
+export const gaming25NudgeKey = "gaming_25_nudge";
+
 const num = (value: unknown): number | null =>
   typeof value === "number" && Number.isFinite(value) ? value : null;
 const str = (value: unknown): string | null =>
   typeof value === "string" ? value : null;
+
+/** A first two weeks' nudge as it was raised, or null where it's missing
+ *  what it needs, or is about something this build doesn't know. */
+const firstStepOf = (data: Record<string, unknown>): FirstStep | null => {
+  const gameId = num(data.gameId);
+  const gameTitle = str(data.gameTitle);
+  const game =
+    gameId !== null && gameTitle
+      ? { gameId, gameTitle, coverUrl: str(data.coverUrl) }
+      : null;
+  const games = num(data.games);
+  const releaseDate = str(data.releaseDate);
+  switch (data.about) {
+    case "rate":
+      return game && { about: "rate", ...game };
+    case "review":
+      return game && { about: "review", ...game };
+    case "wishlist":
+      return game && releaseDate
+        ? { about: "wishlist", ...game, releaseDate }
+        : null;
+    case "log":
+    case "spin":
+      return games === null ? null : { about: data.about, games };
+    case "backlog":
+    case "find":
+    case "favourites":
+    case "friends":
+    case "look":
+    case "lists":
+    case "tasks":
+      return { about: data.about };
+    default:
+      return null;
+  }
+};
 
 /** Resolves the caller's current relationship with an actor. Supplied by the
  *  service so the mapper stays pure. */
@@ -196,7 +236,12 @@ export const toNotification = (
     case "referral_joined": {
       const username = str(row.data.username);
       if (!username) return { ...base, kind: "unknown" };
-      return { ...base, kind: "referral_joined", username };
+      return {
+        ...base,
+        kind: "referral_joined",
+        actor: row.actor ? toFriendUser(row.actor, now) : null,
+        username,
+      };
     }
 
     case "referral_active": {
@@ -281,6 +326,12 @@ export const toNotification = (
       return { ...base, kind: "gaming_25_love_milestone", username, milestone };
     }
 
+    case "gaming_25_nudge": {
+      const games = num(row.data.games);
+      if (games === null) return { ...base, kind: "unknown" };
+      return { ...base, kind: "gaming_25_nudge", games };
+    }
+
     case "tasks_ending": {
       const period = str(row.data.period);
       const done = num(row.data.done);
@@ -300,10 +351,86 @@ export const toNotification = (
     case "feedback_ask":
       return { ...base, kind: "feedback_ask" };
 
+    case "first_steps": {
+      const step = firstStepOf(row.data);
+      return step
+        ? { ...base, kind: "first_steps", step }
+        : { ...base, kind: "unknown" };
+    }
+
+    case "game_out": {
+      const gameId = num(row.data.gameId);
+      const gameTitle = str(row.data.gameTitle);
+      if (gameId === null || !gameTitle) return { ...base, kind: "unknown" };
+      return {
+        ...base,
+        kind: "game_out",
+        gameId,
+        gameTitle,
+        coverUrl: str(row.data.coverUrl),
+        finished: str(row.data.finished),
+      };
+    }
+
+    case "badge_earned": {
+      const badge = str(row.data.badge);
+      const metal = num(row.data.metal);
+      if (!badge || metal === null) return { ...base, kind: "unknown" };
+      return { ...base, kind: "badge_earned", badge, metal };
+    }
+
     case "wrapped_ready": {
       const year = num(row.data.year);
       if (year === null) return { ...base, kind: "unknown" };
       return { ...base, kind: "wrapped_ready", year };
+    }
+
+    case "giveaway_started":
+    case "giveaway_friends":
+    case "giveaway_ending":
+    case "giveaway_results":
+    case "giveaway_won": {
+      const slug = str(row.data.slug);
+      const name = str(row.data.name);
+      const drawPrize = num(row.data.drawPrize);
+      const invitePrize = num(row.data.invitePrize);
+      if (!slug || !name || drawPrize === null || invitePrize === null) {
+        return { ...base, kind: "unknown" };
+      }
+      const about = { ...base, slug, name, drawPrize, invitePrize };
+      switch (row.kind) {
+        case "giveaway_friends": {
+          const count = num(row.data.count);
+          const tickets = num(row.data.tickets);
+          if (count === null || tickets === null) {
+            return { ...base, kind: "unknown" };
+          }
+          const names = Array.isArray(row.data.names) ? row.data.names : [];
+          return {
+            ...about,
+            kind: "giveaway_friends",
+            count,
+            tickets,
+            names: names.flatMap((n) => str(n) ?? []),
+          };
+        }
+        case "giveaway_ending": {
+          const days = num(row.data.days);
+          const endsAt = str(row.data.endsAt);
+          if (days === null || !endsAt) return { ...base, kind: "unknown" };
+          return { ...about, kind: "giveaway_ending", days, endsAt };
+        }
+        case "giveaway_won":
+          return {
+            ...about,
+            kind: "giveaway_won",
+            prize: row.data.prize === "invites" ? "invites" : "draw",
+          };
+        case "giveaway_results":
+          return { ...about, kind: "giveaway_results" };
+        default:
+          return { ...about, kind: "giveaway_started" };
+      }
     }
 
     case "announcement": {

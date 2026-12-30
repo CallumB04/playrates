@@ -1,4 +1,10 @@
-import type { AdminAttention, AdminHealth } from "@playrates/shared";
+import {
+    DATABASE_WARN_AT,
+    type AdminAttention,
+    type AdminHealth,
+} from "@playrates/shared";
+import { threadPath } from "../../../components/community/paths";
+import { plural, relativeTime } from "../../../lib/format";
 import {
     headline,
     systemStates,
@@ -37,24 +43,24 @@ export const attentionWords = (section: AttentionSection, n: number) => {
 
 /** One thing on the overview that wants the admin. */
 export interface NeedsYouItem {
-    key: AttentionSection | "systems" | "wrapped";
+    key: AttentionSection | "systems" | "wrapped" | "database" | "threads";
     /** How many, set beside the words; none for a system's state. */
     count?: number;
     text: string;
-    detail?: string;
-    /** Where it's dealt with. A system's state opens the health popup. */
+    /** Where it's dealt with. A system's state opens the health popup, and
+     *  what a row gathers opens as a list. */
     to?: string;
+    items?: { key: number; text: string; detail: string; to: string }[];
     /** For a system, how bad. */
     state?: Exclude<SystemState, "up">;
 }
 
-const plural = (n: number, one: string, many: string) => (n === 1 ? one : many);
-
 /**
- * What wants the admin, worst first: a system in trouble, errors, reports,
- * feedback, then patch notes and the year's Wrapped to send. Empty when
- * nothing does. Errors are left out of the systems' state since they have a
- * row of their own.
+ * What wants the admin, worst first: a system in trouble, the database
+ * filling up, errors, reports, feedback, threads nobody has answered, then
+ * patch notes and the year's Wrapped to send. Only what can be done
+ * something about today, a line each. Empty when nothing does. Errors are
+ * left out of the systems' state since they have a line of their own.
  */
 export const needsYou = (
     attention: AdminAttention | undefined,
@@ -65,73 +71,80 @@ export const needsYou = (
         const states = { ...systemStates(health), errors: "up" as const };
         const lead = headline(states);
         if (lead.state !== "up") {
-            items.push({ key: "systems", text: lead.text, state: lead.state });
+            items.push({
+                key: "systems",
+                text: lead.short ?? lead.text.replace(/\.$/, ""),
+                state: lead.state,
+            });
         }
     }
     if (!attention) return items;
 
-    const { serverErrors: api, clientErrors: browsers } = attention;
-    const errors = api + browsers;
-    if (errors > 0) {
+    if (attention.databaseFull) {
         items.push({
-            key: "health",
-            count: errors,
-            text: `${plural(errors, "error", "errors")} in the last day`,
-            detail:
-                api > 0 && browsers > 0
-                    ? `${api} from the API, ${browsers} in browsers`
-                    : api > 0
-                      ? "From the API"
-                      : "In browsers",
+            key: "database",
+            text: `Database ${Math.floor(attention.databaseFull * 100)}% full`,
             to: "/admin/health",
+            state:
+                attention.databaseFull >= DATABASE_WARN_AT[1] ? "down" : "slow",
         });
     }
-    if (attention.reports > 0) {
+
+    const counted = (
+        key: NeedsYouItem["key"],
+        count: number | undefined,
+        text: string,
+        to: string
+    ) => {
+        if (count) items.push({ key, count, text, to });
+    };
+    const errors = attention.serverErrors + attention.clientErrors;
+    counted(
+        "health",
+        errors,
+        `${plural(errors, "error")} in the last day`,
+        "/admin/health"
+    );
+    counted(
+        "reports",
+        attention.reports,
+        `${plural(attention.reports, "report")} to look at`,
+        "/admin/reports"
+    );
+    counted(
+        "feedback",
+        attention.feedback,
+        `${plural(attention.feedback ?? 0, "message")} of feedback`,
+        "/admin/feedback"
+    );
+    const threads = attention.threads ?? [];
+    if (threads.length > 0) {
+        const count = attention.threadCount ?? threads.length;
         items.push({
-            key: "reports",
-            count: attention.reports,
-            text: plural(
-                attention.reports,
-                "report to look at",
-                "reports to look at"
-            ),
-            to: "/admin/reports",
+            key: "threads",
+            count,
+            text: `${plural(count, "post")} with no replies`,
+            items: threads.map((t) => ({
+                key: t.id,
+                text: t.title,
+                detail: `${t.author}, ${relativeTime(t.createdAt)}`,
+                to: threadPath(t.id),
+            })),
         });
     }
-    if (attention.feedback) {
-        items.push({
-            key: "feedback",
-            count: attention.feedback,
-            text: plural(
-                attention.feedback,
-                "piece of feedback to read",
-                "pieces of feedback to read"
-            ),
-            to: "/admin/feedback",
-        });
-    }
-    if (attention.patchNotes > 0) {
-        items.push({
-            key: "announcements",
-            count: attention.patchNotes,
-            text: plural(
-                attention.patchNotes,
-                "patch notes entry to send",
-                "patch notes entries to send"
-            ),
-            to: "/admin/announcements?view=patch-notes",
-        });
-    }
-    // From 1 December until it's published, every year.
-    if (attention.wrapped) {
-        const { year, open } = attention.wrapped;
+    counted(
+        "announcements",
+        attention.patchNotes,
+        "patch notes to send",
+        "/admin/announcements?view=patch-notes"
+    );
+    // The tab counts it from 1 December; it can be published from the 10th.
+    if (attention.wrapped?.open) {
         items.push({
             key: "wrapped",
-            text: `PlayRates Wrapped ${year} isn’t out yet`,
-            detail: open
-                ? "Only admins can see it until it’s published"
-                : "It can be published from 10 December",
+            text: `Wrapped ${attention.wrapped.year} to publish`,
             to: "/admin/announcements?view=wrapped",
+            state: "slow",
         });
     }
     return items;

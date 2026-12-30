@@ -16,8 +16,6 @@ vi.mock("../../contexts/AuthContext", () => ({
 vi.mock("../../contexts/AccountFormContext", () => ({
     useAccountForm: () => ({ openLogin, openSignup: vi.fn() }),
 }));
-// Setup is the sheet's own test; here it is finished.
-vi.mock("../../hooks/useSetupSteps", () => ({ useSetupSteps: () => [] }));
 
 const bar = (route = "/") => {
     renderWithProviders(<TabBar />, { route });

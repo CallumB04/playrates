@@ -38,6 +38,10 @@
         {
             "path": "/api/cron?job=nudges",
             "schedule": "0 17 * * *"
+        },
+        {
+            "path": "/api/cron?job=giveaway",
+            "schedule": "0 * * * *"
         }
     ],
     "rewrites": [

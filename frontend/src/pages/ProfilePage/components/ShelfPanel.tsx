@@ -1,6 +1,5 @@
 import { Link } from "react-router-dom";
 import { Dices } from "lucide-react";
-import { cardClass } from "../../../components/ui/cardClass";
 import type { ShelfEntry } from "@playrates/shared";
 import type { GameLogSort, Platform } from "@playrates/shared";
 import type { GameStatus } from "../../../constants/gameStatus";
@@ -19,6 +18,9 @@ import DrawerTabs from "./DrawerTabs";
 import ShelfTile from "./ShelfTile";
 import ListFoot from "./ListFoot";
 import type { ReactNode } from "react";
+import { useBacklogToStart } from "../../../hooks/queries/useSuggestions";
+import { useStartFromBacklog } from "../lib/useStartFromBacklog";
+import SuggestedGames from "./SuggestedGames";
 
 interface ShelfPanelProps {
     active: GameStatus;
@@ -45,32 +47,76 @@ interface ShelfPanelProps {
     search?: string;
 }
 
-// Every empty shelf sends you somewhere.
-const EMPTY_COPY: Record<
-    GameStatus,
-    { title: string; body: string; cta: string }
-> = {
-    played: {
-        title: "No played games yet",
-        body: "Games you mark as played appear here.",
-        cta: "Find a game to log",
-    },
-    playing: {
-        title: "Nothing in progress",
-        body: "Games you mark as playing appear here.",
-        cta: "Browse the library",
-    },
-    backlog: {
-        title: "Your backlog is empty",
-        body: "Games you add to your backlog appear here.",
-        cta: "Browse the library",
-    },
-    wishlist: {
-        title: "Your wishlist is empty",
-        body: "Games you add to your wishlist appear here.",
-        cta: "Browse the library",
-    },
+const EMPTY_TITLE: Record<GameStatus, string> = {
+    played: "No played games yet",
+    playing: "Nothing in progress",
+    backlog: "Your backlog is empty",
+    wishlist: "Your wishlist is empty",
 };
+
+/** An empty shelf of someone else's. */
+const THEIR_EMPTY_TITLE: Record<GameStatus, string> = {
+    played: "No played games yet",
+    playing: "Not playing anything",
+    backlog: "Nothing in their backlog",
+    wishlist: "Nothing on their wishlist",
+};
+
+const GRID =
+    "grid grid-cols-2 gap-x-3.5 gap-y-5 sm:grid-cols-4 sm:gap-x-4 sm:gap-y-6 md:grid-cols-5 xl:grid-cols-7";
+
+/** An empty Playing shelf with a backlog behind it: start one of those, or
+ *  have one picked. */
+const StartOne = () => {
+    const games = useBacklogToStart();
+    const start = useStartFromBacklog();
+    return (
+        <div className="flex w-full flex-col items-center gap-6">
+            {games.length > 0 && (
+                <SuggestedGames
+                    centred
+                    title="Any of these you’d like to start?"
+                    games={games}
+                    label={(title) => `Start playing ${title}`}
+                    onPick={start}
+                />
+            )}
+            <PickNextButton>
+                {(open) => (
+                    <Button onClick={open} className="w-full sm:w-auto">
+                        <Dices size={16} aria-hidden />
+                        Pick one for me
+                    </Button>
+                )}
+            </PickNextButton>
+        </div>
+    );
+};
+
+/** One plain way on from a shelf with nothing on it. */
+const ToTheLibrary = ({ imports }: { imports: boolean }) => (
+    <div className="flex w-full flex-col justify-center gap-2 sm:flex-row">
+        <Link
+            to="/library"
+            className={buttonClass("primary", "w-full sm:w-auto")}
+        >
+            Browse the library
+        </Link>
+        {imports && (
+            <ImportGamesButton>
+                {(open) => (
+                    <Button
+                        variant="secondary"
+                        onClick={open}
+                        className="w-full sm:w-auto"
+                    >
+                        Import games
+                    </Button>
+                )}
+            </ImportGamesButton>
+        )}
+    </div>
+);
 
 /** The picker over the art of the backlog's most hyped games: the shelf's
  *  own entries come without their art, and in whatever order it's sorted. */
@@ -110,9 +156,8 @@ const ShelfPanel = ({
     filtered = false,
     search,
 }: ShelfPanelProps) => {
-    const empty = EMPTY_COPY[active];
     // An empty Playing shelf, with games waiting to be started.
-    const pickFromBacklog = active === "playing" && (counts.backlog ?? 0) > 0;
+    const startFromBacklog = active === "playing" && (counts.backlog ?? 0) > 0;
 
     return (
         <section>
@@ -133,13 +178,9 @@ const ShelfPanel = ({
                     </div>
                 )}
 
-            <div
-                className={cardClass(list ? "mt-3 p-1.5 sm:p-2" : "mt-3 p-5", {
-                    padding: "none",
-                })}
-            >
+            <div className="mt-5">
                 {isLoading ? (
-                    <div className="grid grid-cols-2 gap-x-3.5 gap-y-4 sm:grid-cols-4 md:grid-cols-5 xl:grid-cols-7">
+                    <div className={GRID}>
                         {Array.from(
                             { length: Math.min(perPage, 14) },
                             (_, i) => (
@@ -163,70 +204,28 @@ const ShelfPanel = ({
                     />
                 ) : entries.length === 0 ? (
                     <EmptyPlate
-                        title={empty.title}
-                        body={isMyAccount ? empty.body : "Nothing here yet."}
+                        title={
+                            (isMyAccount ? EMPTY_TITLE : THEIR_EMPTY_TITLE)[
+                                active
+                            ]
+                        }
                         action={
                             isMyAccount ? (
-                                <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row">
-                                    {pickFromBacklog && (
-                                        <PickNextButton>
-                                            {(open) => (
-                                                <Button
-                                                    onClick={open}
-                                                    className="w-full sm:w-auto"
-                                                >
-                                                    <Dices
-                                                        size={16}
-                                                        aria-hidden
-                                                    />
-                                                    Pick my next game
-                                                </Button>
-                                            )}
-                                        </PickNextButton>
-                                    )}
-                                    {/* The picker draws from the backlog,
-                                        so it's the other way in. */}
-                                    {pickFromBacklog ? (
-                                        <Button
-                                            variant="secondary"
-                                            onClick={() => onSelect("backlog")}
-                                            className="w-full sm:w-auto"
-                                        >
-                                            View backlog
-                                        </Button>
-                                    ) : (
-                                        <Link
-                                            to="/library"
-                                            className={buttonClass(
-                                                "primary",
-                                                "w-full sm:w-auto"
-                                            )}
-                                        >
-                                            {empty.cta}
-                                        </Link>
-                                    )}
-                                    {/* Nothing imports as playing. */}
-                                    {active !== "playing" && (
-                                        <ImportGamesButton>
-                                            {(open) => (
-                                                <Button
-                                                    variant="secondary"
-                                                    onClick={open}
-                                                    className="w-full sm:w-auto"
-                                                >
-                                                    Import games
-                                                </Button>
-                                            )}
-                                        </ImportGamesButton>
-                                    )}
-                                </div>
+                                startFromBacklog ? (
+                                    <StartOne />
+                                ) : (
+                                    // Nothing imports as playing.
+                                    <ToTheLibrary
+                                        imports={active !== "playing"}
+                                    />
+                                )
                             ) : undefined
                         }
                     />
                 ) : list ? (
                     list
                 ) : (
-                    <div className="grid stagger grid-cols-2 gap-x-3.5 gap-y-4 sm:grid-cols-4 md:grid-cols-5 xl:grid-cols-7">
+                    <div className={`${GRID} stagger`}>
                         {entries.map((entry) => (
                             <ShelfTile
                                 key={entry.gameId}

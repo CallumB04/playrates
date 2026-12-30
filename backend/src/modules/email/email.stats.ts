@@ -11,6 +11,15 @@ const isoDay = (at: number) => new Date(at).toISOString().slice(0, 10);
 export const emailStatsStart = (now: Date): string =>
   `${isoDay(now.getTime() - (EMAIL_STATS_DAYS - 1) * DAY_MS)}T00:00:00.000Z`;
 
+const own = (rows: EmailSendTotalRow[]) => rows.filter((r) => r.transactional);
+
+/** PlayRates' own emails among these, by how they went. */
+export const ownTotals = (rows: EmailSendTotalRow[]): EmailStats["last24h"] => {
+  const totals = { sent: 0, capped: 0, failed: 0 };
+  for (const row of own(rows)) totals[row.status] += row.recipients;
+  return totals;
+};
+
 /**
  * The admin's figures, from the log's totals by day (`days`) and since
  * 24 hours ago (`window`), and what Resend says it sent.
@@ -28,10 +37,7 @@ export const toEmailStats = ({
   newsSubscribers: number;
   now: Date;
 }): EmailStats => {
-  const own = (rows: EmailSendTotalRow[]) => rows.filter((r) => r.transactional);
-
-  const last24h = { sent: 0, capped: 0, failed: 0 };
-  for (const row of own(window)) last24h[row.status] += row.recipients;
+  const last24h = ownTotals(window);
 
   const byDay = new Map<string, EmailDay>();
   const chart = Array.from({ length: EMAIL_STATS_DAYS }, (_, i) => {

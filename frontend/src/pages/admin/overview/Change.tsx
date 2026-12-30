@@ -7,9 +7,13 @@ import { changeWords } from "../lib/plot";
 export const Change = ({
     figure,
     previous,
+    brief = false,
 }: {
     figure: AdminPeriodFigure;
     previous: string;
+    /** On a phone, only the figure is drawn: for a tile too narrow for the
+     *  words, under a period that says them. */
+    brief?: boolean;
 }) => {
     const { figure: text, words, tone } = changeWords(figure, previous);
     if (!text) return <>{words}</>;
@@ -23,7 +27,7 @@ export const Change = ({
             >
                 {text}
             </span>{" "}
-            {words}
+            <span className={cn(brief && "max-sm:sr-only")}>{words}</span>
         </>
     );
 };

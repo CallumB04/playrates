@@ -45,10 +45,10 @@ const ProgressHeader = ({ data }: { data: Progress }) => {
                     </AvatarFrame>
                     <div className="min-w-0 flex-1">
                         <h1 className="flex items-baseline gap-2 font-display leading-none font-bold text-content">
-                            <span className="text-[22px] text-content-secondary sm:text-[28px]">
+                            <span className="text-xl text-content-secondary sm:text-2xl">
                                 Level
                             </span>
-                            <span className="text-[44px] tracking-tight sm:text-[64px]">
+                            <span className="text-5xl leading-none tracking-tight sm:text-6xl sm:leading-none">
                                 {data.level.level}
                             </span>
                         </h1>
@@ -61,7 +61,7 @@ const ProgressHeader = ({ data }: { data: Progress }) => {
                             </div>
                         </div>
                         {reward && (
-                            <p className="mt-1 text-label-sm text-content-muted">
+                            <p className="mt-1.5 text-body-sm text-content-secondary">
                                 Level {reward.level} unlocks {reward.phrase}
                             </p>
                         )}
@@ -97,7 +97,7 @@ const ProgressHeader = ({ data }: { data: Progress }) => {
                 />
                 <Figure
                     icon={
-                        <Flame size={14} aria-hidden className="text-flame" />
+                        <Flame size={14} aria-hidden className="text-accent" />
                     }
                     label="Streak"
                     longLabel="Week streak"
@@ -105,11 +105,7 @@ const ProgressHeader = ({ data }: { data: Progress }) => {
                 />
                 <Figure
                     icon={
-                        <Award
-                            size={14}
-                            aria-hidden
-                            className="text-brand-text"
-                        />
+                        <Award size={14} aria-hidden className="text-accent" />
                     }
                     label="Badges"
                     value={
@@ -157,7 +153,7 @@ const Figure = ({
 }) => {
     const body = (
         <>
-            <span className="flex items-center gap-1.5 text-label-sm text-content-muted group-hover:text-content-secondary lg:text-label">
+            <span className="flex items-center gap-1.5 text-label text-content-secondary group-hover:text-content">
                 {icon}
                 {longLabel ? (
                     <>
@@ -168,7 +164,7 @@ const Figure = ({
                     label
                 )}
             </span>
-            <span className="font-mono text-lg leading-none font-medium text-content tabular-nums sm:text-xl lg:text-[28px]">
+            <span className="font-display text-figure-lg text-content tabular-nums">
                 {value}
             </span>
         </>

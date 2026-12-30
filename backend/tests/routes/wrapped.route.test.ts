@@ -94,6 +94,10 @@ const PUBLISHED = { [wrappedPublishedKey(2026)]: "2026-12-10T09:00:00.000Z" };
 const seed = (overrides: object = {}) => ({
   ...baseSeed(),
   settings: PUBLISHED,
+  wrappedShares: [
+    { user_id: USER_A, year: 2026 },
+    { user_id: USER_B, year: 2026 },
+  ],
   games,
   platformSystems: [
     buildPlatformSystem(),
@@ -540,7 +544,8 @@ describe("the Wrapped picture", () => {
     const res = await request(app).get(stale.headers.location!).buffer(true);
     expect(res.status).toBe(200);
     expect(res.headers["content-type"]).toBe("image/png");
-    expect(res.headers["cache-control"]).toContain("immutable");
+    // Not for good, as its owner may stop sharing it.
+    expect(res.headers["cache-control"]).toContain("max-age=300");
     expect(res.headers["cross-origin-resource-policy"]).toBe("cross-origin");
     expect((res.body as Buffer).subarray(0, 4)).toEqual(PNG);
     expect(fetched).toContain(
@@ -653,13 +658,16 @@ describe("before it's published", () => {
     ).toBe(404);
   });
 
-  it("is there for an admin, to look it over", async () => {
+  it("is there for an admin to look over, as its owner's switch allows", async () => {
     const app = unpublished(true);
-    const res = await request(app)
+    const own = await request(app)
+      .get("/api/v1/users/frienduser/wrapped/2026")
+      .set("Authorization", authHeader(USER_B));
+    expect(own.status).toBe(200);
+    const other = await request(app)
       .get(URL_2026)
       .set("Authorization", authHeader(USER_B));
-    expect(res.status).toBe(200);
-    expect(res.body.eligible).toBe(true);
+    expect(other.status).toBe(200);
   });
 
   it("draws no picture for a member or a visitor, and previews no link", async () => {
@@ -684,18 +692,13 @@ describe("an admin's picture before it's published", () => {
         seed: seed({
           settings: {},
           profiles: [
-            buildProfile({ profile_visibility: visibility }),
-            buildProfile({
-              id: USER_B,
-              username: "frienduser",
-              is_admin: true,
-            }),
+            buildProfile({ profile_visibility: visibility, is_admin: true }),
           ],
         }),
       }).app,
     )
       .get("/api/v1/wrapped/devuser/2026/image.png?v=1")
-      .set("Authorization", authHeader(USER_B))
+      .set("Authorization", authHeader(USER_A))
       .buffer(true);
 
   it("is drawn, and kept by no cache", async () => {
@@ -762,4 +765,92 @@ describe("its page's head", () => {
       expect((await request(app).get(path)).status, path).toBe(404);
     }
   });
+});
+
+describe("sharing it", () => {
+  const app = (over: Parameters<typeof seed>[0] = {}) =>
+    buildTestApp({
+      seed: seed({
+        wrappedShares: [],
+        friendships: [buildFriendship({ status: "accepted" })],
+        ...over,
+      }),
+    }).app;
+  type App = ReturnType<typeof app>;
+  const get = (to: App, path = URL_2026, as?: string) => {
+    const req = request(to).get(path);
+    return as ? req.set("Authorization", authHeader(as)) : req;
+  };
+  const share = (to: App, shared: unknown, as?: string, year = 2026) => {
+    const req = request(to).put(`/api/v1/me/wrapped/${year}/sharing`);
+    return (as ? req.set("Authorization", authHeader(as)) : req).send({
+      shared,
+    });
+  };
+
+  it("is its owner's alone until they turn it on, friends included", async () => {
+    const to = app();
+    const own = await get(to, URL_2026, USER_A);
+    expect(own.status).toBe(200);
+    expect(own.body.shared).toBe(false);
+    for (const viewer of [undefined, USER_B]) {
+      const refused = await get(to, URL_2026, viewer);
+      expect(refused.status).toBe(403);
+      expect(refused.body.error.code).toBe("wrapped_private");
+      expect(JSON.stringify(refused.body)).not.toContain("Game 1");
+    }
+  });
+
+  it("opens to others once it's on, and closes again", async () => {
+    const to = app();
+    expect((await share(to, true, USER_A)).body).toEqual({ shared: true });
+    const seen = await get(to);
+    expect(seen.status).toBe(200);
+    // Whether it's shared is its owner's business.
+    expect(seen.body).not.toHaveProperty("shared");
+    expect((await get(to, URL_2026, USER_A)).body.shared).toBe(true);
+
+    await share(to, false, USER_A);
+    expect((await get(to)).status).toBe(403);
+  });
+
+  it("still goes by the profile once it's shared", async () => {
+    const to = app({
+      profiles: [
+        buildProfile({ profile_visibility: "friends" }),
+        buildProfile({ id: USER_B, username: "frienduser" }),
+      ],
+    });
+    await share(to, true, USER_A);
+    expect((await get(to, URL_2026, USER_B)).status).toBe(200);
+    expect((await get(to)).body.error.code).toBe("profile_private");
+  });
+
+  it("shares only your own, signed in, for a year that's out", async () => {
+    const to = app();
+    expect((await share(to, true)).status).toBe(401);
+    await share(to, true, USER_B);
+    expect((await get(to)).status).toBe(403);
+    expect((await share(to, true, USER_A, 2027)).status).toBe(404);
+    expect((await share(to, "yes", USER_A)).status).toBe(422);
+    expect((await share(app({ settings: {} }), true, USER_A)).status).toBe(404);
+  });
+
+  it("draws its picture for nobody but its owner, kept by no cache, and previews nothing", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => new Response("", { status: 404 })),
+    );
+    const to = app();
+    const picture = "/api/v1/wrapped/devuser/2026/image.png?layout=wide";
+    expect((await get(to, picture)).status).toBe(404);
+    expect((await get(to, picture, USER_B)).status).toBe(404);
+    const own = await get(to, picture, USER_A);
+    expect(own.status).toBe(200);
+    expect(own.headers["cache-control"]).toBe("private, no-store");
+
+    const page = await get(to, "/user/devuser/wrapped/2026");
+    expect(page.text).toContain("og-default.jpg");
+    expect(page.text).not.toContain("35 hours");
+  }, 20_000);
 });

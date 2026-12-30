@@ -88,6 +88,9 @@ export const createProfilesService = (
   emails: ProfileEmailHooks = NO_EMAIL_HOOKS,
   admins: ProfileAdminHooks = NO_ADMIN_HOOKS,
   blocks: Pick<BlocksRepository, "has" | "hiddenFrom"> = NO_BLOCKS,
+  /** Waited for, so what it leaves in the bell is there as the welcome
+   *  hands over to it. Never fails the welcome. */
+  welcomed: (userId: string) => Promise<void> = () => Promise.resolve(),
 ) => ({
   /** The caller's own, so it carries their settings. */
   async getById(id: string): Promise<MyProfile> {
@@ -244,7 +247,14 @@ export const createProfilesService = (
     }
     if (input.birthDate !== undefined) patch.birth_date = input.birthDate;
     if (input.timezone !== undefined) patch.timezone = input.timezone;
-    if (input.hideOnline !== undefined) patch.hide_online = input.hideOnline;
+    if (input.hideOnline !== undefined) {
+      patch.hide_online = input.hideOnline;
+      patch.online_to_friends = false;
+    }
+    if (input.onlineVisibility !== undefined) {
+      patch.hide_online = input.onlineVisibility !== "everyone";
+      patch.online_to_friends = input.onlineVisibility === "friends";
+    }
     if (input.showOnLeaderboards !== undefined) {
       patch.show_on_leaderboards = input.showOnLeaderboards;
     }
@@ -338,6 +348,16 @@ export const createProfilesService = (
     if (!(await backgrounds.owns(callerId, url))) {
       throw new AppError(402, "insufficient_tokens", "Buy that picture first");
     }
+    return this.wearBackground(callerId, gameId, url, position);
+  },
+
+  /** Puts a picture on, once whoever calls this has checked it's theirs. */
+  async wearBackground(
+    callerId: string,
+    gameId: number,
+    url: string,
+    position?: number | null,
+  ): Promise<MyProfile> {
     return toMyProfile(
       await repo.update(callerId, {
         background_url: url,
@@ -369,6 +389,7 @@ export const createProfilesService = (
     // Every sign-up path ends here, email, Google and Discord alike.
     emails.afterOnboarding(callerId);
     admins.afterJoined(updated.username);
+    await welcomed(callerId);
     return updated;
   },
 

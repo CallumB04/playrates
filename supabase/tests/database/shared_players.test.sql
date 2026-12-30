@@ -10,6 +10,8 @@ insert into auth.users (id, email, raw_user_meta_data) values
     ('a7300000-0000-4000-8000-000000000002', 'sp2@test.test', '{"username":"sp_open"}'),
     ('a7400000-0000-4000-8000-000000000003', 'sp3@test.test', '{"username":"sp_closed"}'),
     ('a7500000-0000-4000-8000-000000000004', 'sp4@test.test', '{"username":"sp_adult"}');
+update profiles set profile_visibility = 'everyone'
+where id::text like 'a7_00000-0000-4000-8000-%';
 update profiles set profile_visibility = 'private'
 where id = 'a7400000-0000-4000-8000-000000000003';
 

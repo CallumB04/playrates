@@ -3,14 +3,19 @@ import {
     ArrowBigUp,
     Bell,
     Flame,
+    Gamepad2,
     Gift,
+    Grid3x3,
     Heart,
     MessageSquareHeart,
-    MessageSquareReply,
+    MessageSquare,
     ListChecks,
+    Medal,
     MessagesSquare,
     PartyPopper,
     Sparkles,
+    Ticket,
+    Trophy,
     UserCheck,
     UserPlus,
     type LucideIcon,
@@ -19,19 +24,24 @@ import type { AppNotification } from "@playrates/shared";
 import { ANNOUNCEMENT_PRESENTATION } from "./announcementTones";
 import type { NotificationTone } from "./notificationTones";
 import {
+    AcceptedFace,
     ActorFace,
     AnnouncementContent,
     AnnouncementMark,
+    BadgeEarnedContent,
+    BadgeLeading,
     CommunityActivityContent,
     CommunityReplyContent,
     CoverLeading,
     FriendAcceptedContent,
     FriendRequestContent,
     Gaming25MilestoneContent,
+    Gaming25NudgeContent,
     GiftFace,
     GiftReceivedContent,
     ListMilestoneContent,
     MessageMilestoneContent,
+    ReplyFace,
     ReferralActiveContent,
     ReferralFace,
     ReferralJoinedContent,
@@ -40,10 +50,14 @@ import {
     TaskNearlyDoneContent,
     TasksEndingContent,
     FeedbackAskContent,
+    FirstStepsContent,
+    FirstStepsLeading,
+    GameOutContent,
     UnknownContent,
     WelcomeContent,
     WrappedReadyContent,
 } from "./NotificationContents";
+import { GiveawayContent } from "./GiveawayContents";
 
 export interface ContentProps<T extends AppNotification> {
     notification: T;
@@ -72,90 +86,114 @@ export const NOTIFICATION_RENDERERS: {
 } = {
     welcome: {
         icon: PartyPopper,
-        tone: "brand",
+        tone: "purple",
         Content: WelcomeContent,
     },
     friend_request: {
         icon: UserPlus,
-        tone: "brand",
+        tone: "green",
         Content: FriendRequestContent,
         Leading: ActorFace,
     },
     friend_accepted: {
         icon: UserCheck,
-        tone: "brand",
+        tone: "green",
         Content: FriendAcceptedContent,
-        Leading: ActorFace,
+        Leading: AcceptedFace,
     },
     community_reply: {
-        icon: MessageSquareReply,
-        tone: "brand",
+        icon: MessageSquare,
+        tone: "blue",
         Content: CommunityReplyContent,
-        Leading: ActorFace,
+        Leading: ReplyFace,
     },
     community_thread_activity: {
         icon: MessagesSquare,
-        tone: "brand",
+        tone: "blue",
         Content: CommunityActivityContent,
         Leading: CoverLeading,
     },
     community_upvote_milestone: {
         icon: ArrowBigUp,
-        tone: "brand",
+        tone: "purple",
         Content: MessageMilestoneContent,
     },
     review_upvote_milestone: {
         icon: ArrowBigUp,
-        tone: "brand",
+        tone: "purple",
         Content: ReviewMilestoneContent,
         Leading: CoverLeading,
     },
     list_upvote_milestone: {
         icon: Heart,
-        tone: "love",
+        tone: "red",
         Content: ListMilestoneContent,
     },
     gaming_25_love_milestone: {
         icon: Heart,
-        tone: "love",
+        tone: "red",
         Content: Gaming25MilestoneContent,
     },
     referral_joined: {
         icon: UserPlus,
-        tone: "brand",
+        tone: "green",
         Content: ReferralJoinedContent,
+        Leading: ReferralFace,
     },
     gift_received: {
         icon: Gift,
-        tone: "brand",
+        tone: "purple",
         Content: GiftReceivedContent,
         Leading: GiftFace,
     },
     referral_active: {
         icon: UserPlus,
-        tone: "brand",
+        tone: "green",
         Content: ReferralActiveContent,
         Leading: ReferralFace,
     },
     streak_at_risk: {
         icon: Flame,
-        tone: "accent",
+        tone: "orange",
         Content: StreakAtRiskContent,
     },
     task_nearly_done: {
         icon: ListChecks,
-        tone: "brand",
+        tone: "gold",
         Content: TaskNearlyDoneContent,
     },
     tasks_ending: {
         icon: ListChecks,
-        tone: "brand",
+        tone: "gold",
         Content: TasksEndingContent,
+    },
+    gaming_25_nudge: {
+        icon: Grid3x3,
+        tone: "purple",
+        Content: Gaming25NudgeContent,
     },
     feedback_ask: {
         icon: MessageSquareHeart,
-        tone: "brand",
+        tone: "pink",
         Content: FeedbackAskContent,
+    },
+    first_steps: {
+        icon: Gamepad2,
+        tone: "orange",
+        Content: FirstStepsContent,
+        Leading: FirstStepsLeading,
+    },
+    game_out: {
+        icon: Gamepad2,
+        tone: "pink",
+        Content: GameOutContent,
+        Leading: CoverLeading,
+    },
+    badge_earned: {
+        icon: Medal,
+        tone: "gold",
+        Content: BadgeEarnedContent,
+        Leading: BadgeLeading,
     },
     announcement: {
         icon: ANNOUNCEMENT_PRESENTATION.update.icon,
@@ -168,9 +206,39 @@ export const NOTIFICATION_RENDERERS: {
         tone: "gold",
         Content: WrappedReadyContent,
     },
+    giveaway_started: {
+        icon: Ticket,
+        tone: "gold",
+        Content: GiveawayContent,
+    },
+    giveaway_friends: {
+        icon: Ticket,
+        tone: "gold",
+        Content: GiveawayContent,
+    },
+    giveaway_ending: {
+        icon: Ticket,
+        tone: "gold",
+        Content: GiveawayContent,
+    },
+    giveaway_results: {
+        icon: Trophy,
+        tone: "gold",
+        Content: GiveawayContent,
+    },
+    giveaway_won: {
+        icon: Trophy,
+        tone: "gold",
+        Content: GiveawayContent,
+    },
     unknown: {
         icon: Bell,
         tone: "neutral",
         Content: UnknownContent,
     },
 };
+
+/** A kind the API knows and this tab doesn't yet falls back to a plain row. */
+export const rendererFor = (kind: string): Renderer<AppNotification> =>
+    (NOTIFICATION_RENDERERS[kind as AppNotification["kind"]] ??
+        NOTIFICATION_RENDERERS.unknown) as Renderer<AppNotification>;

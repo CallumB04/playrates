@@ -3,7 +3,8 @@ import { popoverClass } from "../ui/popover";
 import { useNavigate } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { Search } from "lucide-react";
-import { queryKeys, searchGames, searchProfiles } from "../../api";
+import { queryKeys, searchProfiles } from "../../api";
+import { useGameTypeahead } from "../../hooks/queries/useGames";
 import { useAuth } from "../../contexts/AuthContext";
 import { useDebouncedValue } from "../../hooks/useDebouncedValue";
 import GameCover from "../game/GameCover";
@@ -54,16 +55,11 @@ const GlobalSearch = ({ variant = "bar", onClose }: GlobalSearchProps) => {
        already-public pages, so they are offered to everyone. */
     const { user } = useAuth();
 
-    const { data: games, isFetching: gamesFetching } = useQuery({
-        queryKey: queryKeys.games.search(debounced),
-        queryFn: () => searchGames(debounced, PER_SECTION),
-        enabled: hasTerm && !!user,
-        staleTime: 30_000,
-    });
+    const games = useGameTypeahead(debounced, PER_SECTION, hasTerm && !!user);
 
     const { data: people, isFetching: peopleFetching } = useQuery({
         queryKey: queryKeys.profiles.search(debounced),
-        queryFn: () => searchProfiles(debounced),
+        queryFn: ({ signal }) => searchProfiles(debounced, signal),
         enabled: hasTerm,
         staleTime: 30_000,
     });
@@ -100,14 +96,12 @@ const GlobalSearch = ({ variant = "bar", onClose }: GlobalSearchProps) => {
 
     /* The previous term's results stay on screen while the new request is out,
        so "nothing found" has to wait for the request, not an empty list. */
-    const searching = gamesFetching || peopleFetching;
+    const searching = games.isFetching || peopleFetching;
     // The rows on screen are for an older term until the searches catch up.
-    const settled = debounced === term.trim() && !searching;
+    const settled =
+        debounced === term.trim() && games.answered && !peopleFetching;
 
-    const gameRows = exactFirst(games?.data ?? [], debounced).slice(
-        0,
-        PER_SECTION
-    );
+    const gameRows = exactFirst(games.games, debounced).slice(0, PER_SECTION);
     const peopleRows = (people?.data ?? []).slice(0, PER_SECTION);
     const libraryTo = `/library?q=${encodeURIComponent(debounced)}`;
 
@@ -261,7 +255,7 @@ const GlobalSearch = ({ variant = "bar", onClose }: GlobalSearchProps) => {
                 />
             ) : (
                 !isOverlay && (
-                    <kbd className="rounded-xs border border-subtle px-1.5 font-mono text-[10px] text-content-muted">
+                    <kbd className="rounded-xs border border-subtle px-1.5 font-mono text-stamp text-content-muted">
                         /
                     </kbd>
                 )

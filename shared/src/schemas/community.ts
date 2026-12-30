@@ -1,6 +1,7 @@
 import { z } from "zod";
 import type { ReactionCount, ReactionKey, ReactionState } from "./reactions.js";
 import { PaginationSchema } from "./common.js";
+import type { ArtTone } from "./game.js";
 import type { ProfileAccent } from "./profileAccent.js";
 import { RichTextDocSchema, type RichTextDoc } from "./richText.js";
 import type { PatchNote } from "./patchNotes.js";
@@ -135,6 +136,12 @@ export type ThreadSubject =
         /** Wide art for a card's backdrop, the cover where it has none.
          *  Absent from an API older than it. */
         artworkUrl?: string | null;
+        /** Whether that art is dark or light. On trending threads, once
+         *  it's been read. */
+        artTone?: ArtTone;
+        /** Rated for adults, so its wide art may not suit everyone who's
+         *  shown it unasked. On trending threads only. */
+        mature?: boolean;
         /** Its page asks search engines not to list it, as the game's does. */
         hasSexualContent: boolean;
       };
@@ -156,6 +163,9 @@ export interface ThreadCard {
   contributors: ThreadContributor[];
   /** Messages in the trending window. */
   recentMessageCount: number;
+  /** How its opening message starts, spoilers hidden. On the lists of
+   *  threads only, and absent from an API older than it. */
+  excerpt?: string;
 }
 
 export interface TrendingThread extends ThreadCard {

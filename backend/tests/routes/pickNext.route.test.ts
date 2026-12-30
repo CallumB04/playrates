@@ -92,12 +92,24 @@ describe("the games to pick what to play next from", () => {
         game: expect.objectContaining({ id: 1, slug: "hades", title: "Hades" }),
         hype: 5,
         backlogLogId: 2,
+        // Every one of them, so the backlog can be narrowed to a platform.
+        backlogLogs: [
+          expect.objectContaining({ id: 1, hype: 2 }),
+          expect.objectContaining({
+            id: 2,
+            hype: 5,
+            system: expect.any(String),
+          }),
+        ],
+        systems: ["steam"],
         sources: [{ kind: "backlog" }],
       },
       {
         game: expect.objectContaining({ id: 2, title: "Celeste" }),
         hype: null,
         backlogLogId: 3,
+        backlogLogs: [expect.objectContaining({ id: 3, hype: null })],
+        systems: [],
         sources: [{ kind: "backlog" }],
       },
     ]);
@@ -116,6 +128,21 @@ describe("the games to pick what to play next from", () => {
       backlogLogId: null,
       sources: [{ kind: "list", id: 1, name: "Replays" }],
     });
+  });
+
+  it("says which of the platforms they play on each game is out on", async () => {
+    const { app } = buildTestApp({
+      seed: {
+        ...seed(),
+        gameSystems: [
+          { game_id: 4, system_slug: "nintendo-switch" },
+          { game_id: 4, system_slug: "atari-2600" },
+        ],
+      },
+    });
+    const { body } = await get(app, "?lists=1");
+    expect(body.data[2].game.title).toBe("Portal");
+    expect(body.data[2].systems).toEqual(["nintendo-switch"]);
   });
 
   it("picks from the lists alone when the backlog is left out", async () => {

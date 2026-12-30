@@ -6,6 +6,7 @@ import {
 } from "./common.js";
 import type { FriendRelation, FriendUser } from "./friend.js";
 import type { AnnouncementTone } from "./admin.js";
+import type { GiveawayPrize } from "./giveaway.js";
 
 /** Every kind the API will hand out. A client that doesn't know one renders
  *  its fallback rather than breaking, so this can grow ahead of the UI. */
@@ -19,6 +20,7 @@ export const NOTIFICATION_KINDS = [
   "review_upvote_milestone",
   "list_upvote_milestone",
   "gaming_25_love_milestone",
+  "gaming_25_nudge",
   "referral_joined",
   "referral_active",
   "gift_received",
@@ -26,8 +28,16 @@ export const NOTIFICATION_KINDS = [
   "task_nearly_done",
   "tasks_ending",
   "feedback_ask",
+  "first_steps",
+  "game_out",
+  "badge_earned",
   "announcement",
   "wrapped_ready",
+  "giveaway_started",
+  "giveaway_friends",
+  "giveaway_ending",
+  "giveaway_results",
+  "giveaway_won",
 ] as const;
 
 /** The upvote counts that are worth telling someone about. */
@@ -66,6 +76,44 @@ export interface FriendRequestNotification extends NotificationBase {
 export interface FriendAcceptedNotification extends NotificationBase {
   kind: "friend_accepted";
   actor: FriendUser;
+}
+
+/** What every word from a giveaway carries: which one, and its prizes. */
+interface GiveawayNotificationBase extends NotificationBase {
+  slug: string;
+  name: string;
+  drawPrize: number;
+  invitePrize: number;
+}
+
+/** You have a ticket: when it starts, or when you join. */
+export interface GiveawayStartedNotification extends GiveawayNotificationBase {
+  kind: "giveaway_started";
+}
+
+/** Friends joined with your link: one row, counting up while unread. */
+export interface GiveawayFriendsNotification extends GiveawayNotificationBase {
+  kind: "giveaway_friends";
+  count: number;
+  /** The newest few, by name. */
+  names: string[];
+  /** How many they had once the last of them joined. */
+  tickets: number;
+}
+
+export interface GiveawayEndingNotification extends GiveawayNotificationBase {
+  kind: "giveaway_ending";
+  days: number;
+  endsAt: string;
+}
+
+export interface GiveawayResultsNotification extends GiveawayNotificationBase {
+  kind: "giveaway_results";
+}
+
+export interface GiveawayWonNotification extends GiveawayNotificationBase {
+  kind: "giveaway_won";
+  prize: GiveawayPrize;
 }
 
 /** Why a reply reached you: it answered you, it's in your thread, or it's
@@ -157,9 +205,18 @@ export interface Gaming25LoveMilestoneNotification extends NotificationBase {
   milestone: number;
 }
 
+/** Games played since they last changed their Gaming 25, and whether any
+ *  of them belongs in it. */
+export interface Gaming25NudgeNotification extends NotificationBase {
+  kind: "gaming_25_nudge";
+  games: number;
+}
+
 /** Someone you invited signed up and said so. */
 export interface ReferralJoinedNotification extends NotificationBase {
   kind: "referral_joined";
+  /** Null once they've left; absent from an API older than it. */
+  actor?: FriendUser | null;
   username: string;
 }
 
@@ -212,6 +269,64 @@ export interface FeedbackAskNotification extends NotificationBase {
   kind: "feedback_ask";
 }
 
+/** A game out today: one they wishlisted, or in a series they've finished
+ *  one of. */
+export interface GameOutNotification extends NotificationBase {
+  kind: "game_out";
+  gameId: number;
+  gameTitle: string;
+  coverUrl: string | null;
+  /** The one they finished, or null for a wishlisted game. */
+  finished: string | null;
+}
+
+/** A badge, or a badge's next metal. */
+export interface BadgeEarnedNotification extends NotificationBase {
+  kind: "badge_earned";
+  /** The badge's key. */
+  badge: string;
+  metal: number;
+}
+
+/** One of the few nudges of someone's first four weeks: something they came
+ *  to do and haven't, with what they've done so far to say it by. */
+export type FirstStep =
+  | {
+      about: "rate";
+      gameId: number;
+      gameTitle: string;
+      coverUrl: string | null;
+    }
+  | { about: "log"; games: number }
+  | { about: "backlog" }
+  | { about: "spin"; games: number }
+  | { about: "find" }
+  | {
+      about: "wishlist";
+      gameId: number;
+      gameTitle: string;
+      coverUrl: string | null;
+      /** To the day: YYYY-MM-DD, gone by or not far off. */
+      releaseDate: string;
+    }
+  /** One they rated highly and haven't reviewed. */
+  | {
+      about: "review";
+      gameId: number;
+      gameTitle: string;
+      coverUrl: string | null;
+    }
+  | { about: "favourites" }
+  | { about: "friends" }
+  | { about: "look" }
+  | { about: "lists" }
+  | { about: "tasks" };
+
+export interface FirstStepsNotification extends NotificationBase {
+  kind: "first_steps";
+  step: FirstStep;
+}
+
 /** A friend bought you something from the shop. */
 export interface GiftReceivedNotification extends NotificationBase {
   kind: "gift_received";
@@ -262,6 +377,7 @@ export type AppNotification =
   | ReviewUpvoteMilestoneNotification
   | ListUpvoteMilestoneNotification
   | Gaming25LoveMilestoneNotification
+  | Gaming25NudgeNotification
   | ReferralJoinedNotification
   | ReferralActiveNotification
   | GiftReceivedNotification
@@ -269,8 +385,16 @@ export type AppNotification =
   | TaskNearlyDoneNotification
   | TasksEndingNotification
   | FeedbackAskNotification
+  | FirstStepsNotification
+  | GameOutNotification
+  | BadgeEarnedNotification
   | AnnouncementNotification
   | WrappedReadyNotification
+  | GiveawayStartedNotification
+  | GiveawayFriendsNotification
+  | GiveawayEndingNotification
+  | GiveawayResultsNotification
+  | GiveawayWonNotification
   | UnknownNotification;
 
 export const NotificationQuerySchema = PaginationSchema.extend({
@@ -342,7 +466,8 @@ export interface NotificationFeed extends Paginated<AppNotification> {
 /**
  * Which row of the bell a notification sits in. People doing the same
  * thing on the same day read as one line: friends accepting, or replies in
- * one thread. Everything else stands alone. `day` is the date in the
+ * one thread. So do a day's badges, and every friend request waiting,
+ * whatever day it came. Everything else stands alone. `day` is the date in the
  * member's own time zone, so the bell and its badge agree on what a day is.
  */
 export const notificationGroupKey = (
@@ -351,6 +476,8 @@ export const notificationGroupKey = (
     kind: string;
     threadId?: number | null;
     reason?: string | null;
+    /** A friend request nobody has answered yet. */
+    awaiting?: boolean;
   },
   day: string,
 ): string => {
@@ -360,6 +487,10 @@ export const notificationGroupKey = (
     case "community_reply":
       // Grouped only with the same reason, as each words it differently.
       return `reply:${n.threadId}:${n.reason ?? "reply"}:${day}`;
+    case "badge_earned":
+      return `badges:${day}`;
+    case "friend_request":
+      return n.awaiting ? "requests" : `one:${n.id}`;
     default:
       return `one:${n.id}`;
   }

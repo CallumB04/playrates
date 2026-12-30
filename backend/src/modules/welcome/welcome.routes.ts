@@ -63,6 +63,39 @@ export const createAdminWelcomeRouter = ({
       const { id } = req.valid!.params as z.infer<
         typeof AdminUserIdParamSchema
       >;
+      res.json(await service.oldPath(id));
+    },
+  );
+
+  return router;
+};
+
+/** Mounted at /admin/onboarding, behind the admin gate. */
+export const createAdminOnboardingRouter = ({
+  service,
+}: {
+  service: WelcomeService;
+}): Router => {
+  const router = Router();
+
+  router.get(
+    "/",
+    validate({ query: AdminRangeQuerySchema }),
+    async (req, res) => {
+      const { range } = req.valid!.query as z.infer<
+        typeof AdminRangeQuerySchema
+      >;
+      res.json(await service.onboarding(range));
+    },
+  );
+
+  router.get(
+    "/:id",
+    validate({ params: AdminUserIdParamSchema }),
+    async (req, res) => {
+      const { id } = req.valid!.params as z.infer<
+        typeof AdminUserIdParamSchema
+      >;
       res.json(await service.path(id));
     },
   );

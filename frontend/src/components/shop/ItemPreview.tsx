@@ -169,7 +169,7 @@ const NamePreview = ({
     return (
         <span
             className={cn(
-                "max-w-full truncate px-3 font-display font-semibold text-content",
+                "max-w-full truncate px-1 font-display font-semibold text-content",
                 className
             )}
         >
@@ -216,7 +216,7 @@ export const ItemThumb = ({
                     theme={look.theme}
                     username={user.username}
                     avatarUrl={user.avatarUrl}
-                    level={data?.level.level ?? 1}
+                    level={data?.level.level ?? user.level}
                     size="thumb"
                     className="w-20 shadow-lifted"
                 />
@@ -454,8 +454,8 @@ export const ItemStage = ({ item }: { item: ShopEntry }) => {
                             className={cn(
                                 "grid size-12 place-items-center rounded-md",
                                 isNew
-                                    ? "bg-brand text-content-on-solid shadow-glow"
-                                    : "bg-brand-subtle text-brand-text"
+                                    ? "earned-fill text-accent-ink"
+                                    : "bg-accent-quiet text-accent-content"
                             )}
                         >
                             <ShieldCheck size={22} aria-hidden />

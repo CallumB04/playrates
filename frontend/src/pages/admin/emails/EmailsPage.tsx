@@ -239,10 +239,7 @@ const EmailsPage = () => {
     const [month, setMonth] = useState(false);
     return (
         <>
-            <AdminPageHeader
-                title="Emails"
-                description="What PlayRates has emailed, and how close it is to the limits of Resend’s free plan."
-            />
+            <AdminPageHeader title="Emails" />
             {stats ? (
                 <div className="flex flex-col gap-10">
                     <Today stats={stats} />

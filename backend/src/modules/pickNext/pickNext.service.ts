@@ -11,6 +11,7 @@ const LOOKUP_BATCH = 200;
 interface Entry {
   hype: number | null;
   backlogLogId: number | null;
+  backlogLogs: NonNullable<PickCandidate["backlogLogs"]>;
   sources: PickSource[];
 }
 
@@ -47,6 +48,9 @@ export const createPickNextService = ({
       profiles.findById(userId),
     ]);
 
+    // Only what they play on, so a list doesn't offer every console its
+    // games ever came out for.
+    const owned = new Set(logs.flatMap((l) => l.system_slug ?? []));
     const playing = new Set(
       logs.filter((l) => l.status === "playing").map((l) => l.game_id),
     );
@@ -55,6 +59,7 @@ export const createPickNextService = ({
       const found = entries.get(gameId) ?? {
         hype: null,
         backlogLogId: null,
+        backlogLogs: [],
         sources: [],
       };
       entries.set(gameId, found);
@@ -66,6 +71,11 @@ export const createPickNextService = ({
         if (log.status !== "backlog" || playing.has(log.game_id)) continue;
         const e = entry(log.game_id);
         if (e.sources.length === 0) e.sources.push({ kind: "backlog" });
+        e.backlogLogs.push({
+          id: log.id,
+          system: log.system_slug,
+          hype: log.hype,
+        });
         // A game on the backlog for two consoles goes by its most hyped.
         if (e.backlogLogId === null || (log.hype ?? 0) > (e.hype ?? 0)) {
           e.backlogLogId = log.id;
@@ -115,6 +125,10 @@ export const createPickNextService = ({
           },
           hype: e.hype,
           backlogLogId: e.backlogLogId,
+          backlogLogs: e.backlogLogs,
+          systems: (row.game_systems ?? [])
+            .map((s) => s.system_slug)
+            .filter((slug) => owned.has(slug)),
           sources: e.sources,
         },
       ];

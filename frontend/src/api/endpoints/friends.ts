@@ -6,6 +6,7 @@ import type {
     TasteMatch,
     SharedPlayer,
     Paginated,
+    PeopleLikeYou,
 } from "@playrates/shared";
 import { api } from "../client";
 
@@ -42,6 +43,10 @@ export const fetchUserFriends = async (
 
 export const fetchTasteMatches = async (): Promise<TasteMatch[]> =>
     (await api.get<{ data: TasteMatch[] }>("/me/friends/matches")).data.data;
+
+/** The People page in one answer: matches, the closest first, and who's new. */
+export const fetchPeople = async (): Promise<PeopleLikeYou> =>
+    (await api.get<PeopleLikeYou>("/me/friends/people")).data;
 
 export const fetchSharedPlayers = async (): Promise<SharedPlayer[]> =>
     (await api.get<{ data: SharedPlayer[] }>("/me/friends/shared")).data.data;

@@ -1,3 +1,4 @@
+import { ChevronDown } from "lucide-react";
 import {
     displayStatusFor,
     GAME_STATUSES,
@@ -6,97 +7,78 @@ import {
     type GameStatus,
     type PlayedStatus,
 } from "../../constants/gameStatus";
-import { ChevronDown } from "lucide-react";
 import { cn } from "../../lib/cn";
 import Dropdown from "../ui/Dropdown";
 import { PLAYED_OPTIONS } from "./playedOptions";
 
-/* Selected fills with its own hue and lifts; the fill itself is the status's
-   chip. Only the focus ring lives here — complete class strings, because
-   Tailwind emits what it finds literally. */
-const RING: Record<DisplayStatus, string> = {
-    played: "focus-visible:outline-status-played",
-    playing: "focus-visible:outline-status-playing",
-    backlog: "focus-visible:outline-status-backlog",
-    wishlist: "focus-visible:outline-status-wishlist",
-    finished: "focus-visible:outline-status-finished",
-    mastered: "focus-visible:outline-status-mastered",
-    shelved: "focus-visible:outline-status-shelved",
-    retired: "focus-visible:outline-status-retired",
-};
+const plateClass = (status: DisplayStatus, selected: boolean) =>
+    cn(
+        "relative flex h-17 w-full min-w-0 cursor-pointer flex-col items-center justify-center gap-1.5 rounded-md text-label lift sm:h-13 sm:flex-row sm:gap-2.5 sm:text-body",
+        "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand",
+        selected
+            ? STATUS_PRESENTATION[status].fill
+            : "bg-surface-sunken text-content hover:bg-surface-active"
+    );
 
-const RESTING =
-    "border-subtle bg-surface-raised text-content-secondary hover:border-strong hover:text-content";
-
-const BASE =
-    "lift group relative flex items-center gap-2.5 rounded-md border px-3 py-2.5 text-left focus-visible:outline-2 focus-visible:outline-offset-2";
-
-/** The disc behind the icon. Filled when chosen, so the row has a focal point. */
-const Disc = ({
+/** The mark keeps its status's hue until the whole plate takes it. */
+const Mark = ({
     status,
     selected,
-    size = 30,
 }: {
     status: DisplayStatus;
     selected: boolean;
-    size?: number;
 }) => {
-    const { icon: Icon, markTone, accent } = STATUS_PRESENTATION[status];
+    const { mark: Icon, markTone } = STATUS_PRESENTATION[status];
     return (
-        <span
-            style={{ width: size, height: size }}
-            className={cn(
-                "grid place-items-center rounded-full transition-colors duration-200",
-                selected
-                    ? cn(accent, "text-white shadow-glow")
-                    : "bg-surface-sunken text-content-muted group-hover:bg-surface-hover",
-                !selected && markTone
-            )}
-        >
-            <Icon size={size * 0.45} strokeWidth={2.2} aria-hidden />
-        </span>
+        <Icon
+            width={20}
+            height={20}
+            aria-hidden
+            className={cn("shrink-0", !selected && markTone)}
+        />
     );
 };
 
+/** Where the game stands, in one row at any width. */
 export const StatusPlates = ({
     value,
     onChange,
     playedStatus,
     onPlayedStatusChange,
 }: {
-    value: GameStatus;
+    /** Null until one is chosen. */
+    value: GameStatus | null;
     onChange: (status: GameStatus) => void;
     playedStatus: PlayedStatus | null;
     onPlayedStatusChange: (status: PlayedStatus | null) => void;
 }) => (
     <fieldset>
-        <legend className="mb-2.5 text-label text-content-muted">Status</legend>
-        <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
+        <legend className="sr-only">Status</legend>
+        <div className="grid grid-cols-4 gap-2 sm:gap-2.5">
             {GAME_STATUSES.map((status) => {
                 const { label } = STATUS_PRESENTATION[status];
                 const selected = status === value;
 
-                /* Played is a menu whether or not it is chosen, its chevron
-                   always showing: as a plain plate until chosen, testers never
-                   learned the endings existed. One press chooses Played and
-                   opens the menu on it, ticked, so leaving it there is
-                   plainly an answer. Chosen, it wears the ending, the way a
-                   badge for that log would. */
+                /* Played is a menu whether or not it's chosen, its arrow
+                   always showing: as a plain plate until chosen, testers
+                   never learned the endings existed. One press chooses
+                   Played and opens the menu on it, so leaving it there is
+                   plainly an answer, and the endings as plates of their own
+                   made it look like one was missing. Chosen, it wears the
+                   ending, as the badge for that log will. */
                 if (status === "played") {
                     const shown = selected
                         ? displayStatusFor("played", playedStatus)
                         : "played";
-                    const ending = selected && playedStatus;
-
                     return (
                         <Dropdown
                             key={status}
                             options={PLAYED_OPTIONS}
                             value={selected ? (playedStatus ?? "") : ""}
                             aria-label={
-                                ending
-                                    ? `Played, ${STATUS_PRESENTATION[ending].label}`
-                                    : "Played"
+                                shown === "played"
+                                    ? label
+                                    : `${label}, ${STATUS_PRESENTATION[shown].label}`
                             }
                             onOpen={() => {
                                 if (!selected) onChange("played");
@@ -106,36 +88,27 @@ export const StatusPlates = ({
                                     (next || null) as PlayedStatus | null
                                 )
                             }
-                            triggerClassName={cn(
-                                BASE,
-                                "w-full",
-                                RING[shown],
-                                selected
-                                    ? cn(
-                                          STATUS_PRESENTATION[shown].chip,
-                                          "shadow-plate"
-                                      )
-                                    : RESTING
-                            )}
-                            renderTrigger={(chosen, open) => (
+                            menuClassName="w-60"
+                            triggerClassName={plateClass(shown, selected)}
+                            renderTrigger={(_, open) => (
                                 <>
-                                    <Disc status={shown} selected={selected} />
-                                    <span className="min-w-0 flex-1 truncate text-body-sm font-medium">
-                                        {selected
-                                            ? (chosen?.label ?? label)
-                                            : label}
+                                    <Mark status={shown} selected={selected} />
+                                    <span className="flex max-w-full min-w-0 items-center gap-1.5">
+                                        <span className="truncate">
+                                            {STATUS_PRESENTATION[shown].label}
+                                        </span>
+                                        <ChevronDown
+                                            aria-hidden
+                                            strokeWidth={2.4}
+                                            className={cn(
+                                                // In the corner on a phone, or Mastered fills the plate.
+                                                "absolute top-2 right-2 size-3.5 shrink-0 transition-transform duration-200 sm:static sm:size-4",
+                                                !selected &&
+                                                    "text-content-muted",
+                                                open && "rotate-180"
+                                            )}
+                                        />
                                     </span>
-                                    <ChevronDown
-                                        size={16}
-                                        aria-hidden
-                                        className={cn(
-                                            "shrink-0 transition-transform duration-200",
-                                            selected
-                                                ? "text-content-secondary"
-                                                : "text-content-muted group-hover:text-content-secondary",
-                                            open && "rotate-180"
-                                        )}
-                                    />
                                 </>
                             )}
                         />
@@ -147,22 +120,13 @@ export const StatusPlates = ({
                         key={status}
                         type="button"
                         aria-pressed={selected}
-                        onClick={() => onChange(status)}
-                        className={cn(
-                            BASE,
-                            RING[status],
-                            selected
-                                ? cn(
-                                      STATUS_PRESENTATION[status].chip,
-                                      "shadow-plate"
-                                  )
-                                : RESTING
-                        )}
+                        onClick={() => {
+                            if (!selected) onChange(status);
+                        }}
+                        className={plateClass(status, selected)}
                     >
-                        <Disc status={status} selected={selected} />
-                        <span className="min-w-0 truncate text-body-sm font-medium">
-                            {label}
-                        </span>
+                        <Mark status={status} selected={selected} />
+                        <span className="max-w-full truncate">{label}</span>
                     </button>
                 );
             })}

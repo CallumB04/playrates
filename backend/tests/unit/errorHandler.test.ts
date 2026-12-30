@@ -9,7 +9,12 @@ import { AppError } from "../../src/lib/AppError.js";
 const runHandler = async (
   error: unknown,
   handler = errorHandler,
-  url: { baseUrl?: string; path?: string; originalUrl?: string } = {},
+  url: {
+    baseUrl?: string;
+    path?: string;
+    originalUrl?: string;
+    query?: Record<string, unknown>;
+  } = {},
 ) => {
   const json = vi.fn();
   // Typed params, or the mock's call tuple is [] and calls[0][0] won't index.
@@ -20,6 +25,7 @@ const runHandler = async (
     path: "/test",
     method: "GET",
     originalUrl: "/test?x=1",
+    query: {},
     log: undefined,
     ...url,
   } as unknown as Request;
@@ -98,6 +104,25 @@ describe("error handler", () => {
     expect((await runHandler(AppError.notFound())).body.error.requestId).toBe(
       "req-1",
     );
+  });
+
+  it("records what a failed game search was for, and never a person's name", async () => {
+    const sink = vi.fn(async (_event: { message: string }) => undefined);
+    const fail = (baseUrl: string, path: string, query: object) =>
+      runHandler(new Error("timeout"), createErrorHandler(sink as never), {
+        baseUrl,
+        path,
+        query: { ...query },
+      });
+    await fail("/api/v1/games", "/search", { q: "cs:go" });
+    await fail("/api/v1/games", "/", { search: "re 4" });
+    await fail("/api/v1/profiles", "/", { search: "sam" });
+
+    expect(sink.mock.calls.map(([event]) => event.message)).toEqual([
+      "timeout · searched for “cs:go”",
+      "timeout · searched for “re 4”",
+      "timeout",
+    ]);
   });
 
   it("records a 5xx with the original message, for the admin error feed", async () => {

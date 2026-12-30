@@ -19,7 +19,7 @@ interface StatusBadgeProps {
 }
 
 const SIZE: Record<StatusBadgeSize, string> = {
-    stamp: "gap-1.5 text-[10px] font-semibold",
+    stamp: "gap-1.5 text-stamp font-semibold",
     base: "gap-1.5 text-xs",
 };
 
@@ -42,7 +42,7 @@ const StatusBadge = ({
 }: StatusBadgeProps) => {
     const {
         label,
-        icon: Mark,
+        mark: Mark,
         markTone,
         onMediaTone,
     } = STATUS_PRESENTATION[status];
@@ -73,7 +73,6 @@ const StatusBadge = ({
         >
             <Mark
                 size={size === "stamp" ? 11 : 13}
-                strokeWidth={2.25}
                 aria-hidden
                 className={cn("shrink-0", onMedia && onMediaTone)}
             />

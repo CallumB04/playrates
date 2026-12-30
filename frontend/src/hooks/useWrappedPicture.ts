@@ -10,14 +10,16 @@ interface WrappedPicture {
 
 /**
  * The picture to share, fetched as the story opens: drawn on demand, it
- * took seconds to arrive when asked for at the end. An admin's is asked for
- * with their sign-in, since before the year is published only they get one.
+ * took seconds to arrive when asked for at the end. An owner's or an admin's
+ * is asked for with their sign-in, since one not shared is the owner's
+ * alone, and before the year is published only an admin gets one.
  */
 export const useWrappedPicture = (
     wrapped: Wrapped,
     isPublic: boolean,
-    isAdmin: boolean
+    signedAs: boolean
 ): WrappedPicture => {
+    const { username, year } = wrapped;
     const plain = wrappedImageUrl(wrapped, "story");
     const [mine, setMine] = useState<({ of: string } & WrappedPicture) | null>(
         null
@@ -25,13 +27,13 @@ export const useWrappedPicture = (
 
     useEffect(() => {
         if (!isPublic) return;
-        if (!isAdmin) {
+        if (!signedAs) {
             new Image().src = plain;
             return;
         }
         const leaving = new AbortController();
         let made: string | undefined;
-        fetchWrappedPicture(wrapped, leaving.signal).then(
+        fetchWrappedPicture({ username, year }, leaving.signal).then(
             (blob) => {
                 if (leaving.signal.aborted) return;
                 made = URL.createObjectURL(blob);
@@ -46,9 +48,9 @@ export const useWrappedPicture = (
             leaving.abort();
             if (made) URL.revokeObjectURL(made);
         };
-    }, [wrapped, plain, isPublic, isAdmin]);
+    }, [username, year, plain, isPublic, signedAs]);
 
-    if (!isPublic || !isAdmin) return { url: plain };
+    if (!isPublic || !signedAs) return { url: plain };
     return mine?.of === plain
         ? { url: mine.url, blob: mine.blob }
         : { url: undefined };

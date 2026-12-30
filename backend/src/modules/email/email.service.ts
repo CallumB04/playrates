@@ -26,7 +26,7 @@ import {
 } from "./email.events.js";
 import type { GamesRepository } from "../games/games.repository.js";
 import type { EmailRepository, NewEmailMessage } from "./email.repository.js";
-import { emailStatsStart, toEmailStats } from "./email.stats.js";
+import { emailStatsStart, ownTotals, toEmailStats } from "./email.stats.js";
 import {
   RESEND_BATCH_MAX,
   type EmailMessage,
@@ -41,6 +41,7 @@ import {
   type EmailLinks,
   type RenderedEmail,
 } from "./email.templates.js";
+import { giveawayNewsEmail, type GiveawayNews } from "./giveaway.templates.js";
 import { readUnsubscribeToken, signUnsubscribeToken } from "./email.tokens.js";
 import {
   deliveryOf,
@@ -78,7 +79,8 @@ export type NewsContent =
       note?: Parameters<typeof patchNotesEmail>[0]["note"];
       link: string;
     }
-  | { kind: "wrapped"; year: number; site: SiteWrapped };
+  | { kind: "wrapped"; year: number; site: SiteWrapped }
+  | GiveawayNews;
 
 export interface EmailServiceDeps {
   repo: EmailRepository;
@@ -129,7 +131,9 @@ const renderNews = (content: NewsContent, links: EmailLinks): RenderedEmail =>
     ? announcementEmail(content, links)
     : content.kind === "wrapped"
       ? wrappedNewsEmail(content, links)
-      : patchNotesEmail(content, links);
+      : content.kind === "giveaway"
+        ? giveawayNewsEmail(content, links)
+        : patchNotesEmail(content, links);
 
 export const createEmailService = ({
   repo,
@@ -376,7 +380,11 @@ export const createEmailService = ({
       if (!category) return false;
       const [member] = await repo.memberEmails([draft.userId]);
       if (!member) return false;
-      if (!emailAllowed(resolveEmailPrefs(member.email_prefs), category)) {
+      // A winner is told whatever their switches say: it's how they claim it.
+      if (
+        draft.kind !== "giveaway_won" &&
+        !emailAllowed(resolveEmailPrefs(member.email_prefs), category)
+      ) {
         return false;
       }
       const target = addressed(draft.userId, category);
@@ -411,7 +419,10 @@ export const createEmailService = ({
       const ref = draft.dedupeKey ?? `${draft.kind}:${Date.now()}`;
       // A milestone is reached once; taking a vote back and giving it again
       // shouldn't send it twice, however far apart.
-      const window = category === "milestones" ? null : EVENT_WINDOW_MS;
+      const window =
+        category === "milestones" || draft.kind.startsWith("giveaway_")
+          ? null
+          : EVENT_WINDOW_MS;
       if (!(await repo.claim(draft.userId, draft.kind, ref, window))) {
         return false;
       }
@@ -504,51 +515,6 @@ export const createEmailService = ({
           };
         }),
       );
-      return { sent };
-    },
-
-    /** The reminders the nudge job just put in the bell, to those who
-     *  asked for them by email. Each goes once per member and period, so
-     *  the daily run can pass them all again. */
-    async sendReminders(
-      drafts: NotificationDraft[],
-    ): Promise<{ sent: number }> {
-      const wanted = drafts.filter(
-        (d) => EMAIL_CATEGORY_OF[d.kind] === "reminders",
-      );
-      if (wanted.length === 0) return { sent: 0 };
-      const members = new Map(
-        (await repo.memberEmails([...new Set(wanted.map((d) => d.userId))]))
-          .filter((m) =>
-            emailAllowed(resolveEmailPrefs(m.email_prefs), "reminders"),
-          )
-          .map((m) => [m.id, m]),
-      );
-
-      let sent = 0;
-      for (const kind of ["streak_at_risk"] as const) {
-        const items: Queued[] = [];
-        for (const draft of wanted) {
-          const member = members.get(draft.userId);
-          if (draft.kind !== kind || !member) continue;
-          const target = addressed(member.id, "reminders");
-          if (!target) return { sent };
-          const email = eventEmail(
-            kind,
-            draft.data ?? {},
-            { username: member.username, avatar_url: null },
-            null,
-            target.links,
-          );
-          if (!email) continue;
-          items.push({
-            userId: member.id,
-            ref: draft.dedupeKey ?? kind,
-            message: message(member.email, email, target.headers),
-          });
-        }
-        sent += await sendOnce(kind, items);
-      }
       return { sent };
     },
 
@@ -681,6 +647,17 @@ export const createEmailService = ({
       return { emailed: true, broadcastId: null };
     },
 
+    /** The email as it would look, sent to no one. */
+    previewNews(content: NewsContent): { subject: string; html: string } {
+      const { subject, html } = renderNews(content, {
+        site: settings.site,
+        assets: settings.assets,
+        unsubscribe: settingsUrl,
+        settings: settingsUrl,
+      });
+      return { subject, html };
+    },
+
     /** The same news email, to one address only: the admin's proof. Its
      *  way out goes to Settings, as there's no broadcast behind it. */
     async sendNewsTest(
@@ -737,6 +714,13 @@ export const createEmailService = ({
         newsSubscribers: subscribers.length,
         now,
       });
+    },
+
+    /** PlayRates' own emails in the last 24 hours, without asking Resend. */
+    async lastDay(now = new Date()): Promise<EmailStats["last24h"]> {
+      return ownTotals(
+        await repo.sendTotals(new Date(now.getTime() - DAY_MS).toISOString()),
+      );
     },
 
     async unsubscribeStatus(token: string): Promise<UnsubscribeStatus> {
@@ -816,10 +800,6 @@ export const createEmailService = ({
     afterRaise(draft: NotificationDraft): void {
       if (!EMAIL_CATEGORY_OF[draft.kind]) return;
       later(draft.kind, () => service.sendEvent(draft));
-    },
-
-    afterRaiseOnce(drafts: NotificationDraft[]): void {
-      later("reminders", () => service.sendReminders(drafts));
     },
 
     afterOnboarding(userId: string): void {

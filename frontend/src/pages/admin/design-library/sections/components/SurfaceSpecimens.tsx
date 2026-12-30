@@ -27,7 +27,7 @@ const UNLOGGED: TileAction[] = [
     {
         key: "backlog",
         label: "Add to backlog",
-        icon: STATUS_PRESENTATION.backlog.icon,
+        icon: STATUS_PRESENTATION.backlog.mark,
         onSelect: aMoment,
         doneLabel: "In your backlog",
         doneTone: STATUS_PRESENTATION.backlog.onMediaTone,
@@ -35,7 +35,7 @@ const UNLOGGED: TileAction[] = [
     {
         key: "wishlist",
         label: "Add to wishlist",
-        icon: STATUS_PRESENTATION.wishlist.icon,
+        icon: STATUS_PRESENTATION.wishlist.mark,
         onSelect: aMoment,
         doneLabel: "On your wishlist",
         doneTone: STATUS_PRESENTATION.wishlist.onMediaTone,

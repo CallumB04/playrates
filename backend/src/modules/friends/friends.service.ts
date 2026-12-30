@@ -1,11 +1,14 @@
 import {
   canSeeProfile,
+  levelFor,
   relationFor,
+  type ActiveMember,
   type BlockedUser,
   type FriendActivity,
   type FriendEdge,
   type GameFan,
   type NewMember,
+  type PeopleLikeYou,
   type SharedPlayer,
   type TasteMatch,
   type FriendRelation,
@@ -27,9 +30,11 @@ import {
 import type { NotificationsRepository } from "../notifications/notifications.repository.js";
 import { toFriendUser } from "./friends.mapper.js";
 import { createArtworkLookup } from "../games/artwork.js";
+import { keptTone } from "../games/artTone.js";
+import { toGame } from "../games/games.mapper.js";
 import type { GamesRepository } from "../games/games.repository.js";
 import type { ProfileGate } from "../profiles/profileGate.js";
-import type { ProfileRow } from "../../types/database.types.js";
+import type { GameRow, ProfileRow } from "../../types/database.types.js";
 import type {
   FriendProfileRow,
   FriendshipWithUsers,
@@ -44,6 +49,8 @@ import type { BlocksRepository } from "./blocks.repository.js";
 const toEdge = (
   row: FriendshipWithUsers,
   viewerId: string,
+  /** Whether it's them asking, so a friend's friends-only presence shows. */
+  own = true,
 ): FriendEdge | null => {
   const otherRow = row.user_a_id === viewerId ? row.user_b : row.user_a;
   if (!otherRow) return null;
@@ -55,7 +62,7 @@ const toEdge = (
       row.requested_by,
       viewerId,
     ),
-    user: toFriendUser(otherRow),
+    user: toFriendUser(otherRow, Date.now(), own && row.status === "accepted"),
     createdAt: row.created_at,
   };
 };
@@ -64,6 +71,9 @@ const TASTE_MATCHES_SHOWN = 12;
 const GAME_FANS_SHOWN = 8;
 const SHARED_PLAYERS_SHOWN = 6;
 const NEW_MEMBERS_SHOWN = 6;
+/** One across the top and four rows of three. */
+const PEOPLE_SHOWN = 13;
+const ACTIVE_SHOWN = 6;
 const WEEK_MS = 7 * 24 * 60 * 60 * 1000;
 
 export const createFriendsService = (
@@ -73,6 +83,8 @@ export const createFriendsService = (
   gate: ProfileGate,
   games: Pick<GamesRepository, "findByIds">,
   blocks: BlocksRepository,
+  /** Works out whether a picture is dark or pale, for next time. */
+  readTones: (games: GameRow[]) => void = () => {},
 ) => {
   const artworkFor = createArtworkLookup(games);
 
@@ -113,10 +125,12 @@ export const createFriendsService = (
     async listForUser(
       userId: string,
       status?: FriendRelation,
+      /** Off for someone else's list, whose friends aren't the viewer's. */
+      own = true,
     ): Promise<FriendEdge[]> {
       const rows = await repo.listForUser(userId);
       const edges = rows
-        .map((row) => toEdge(row, userId))
+        .map((row) => toEdge(row, userId, own))
         .filter((e): e is FriendEdge => e !== null);
 
       return status ? edges.filter((e) => e.status === status) : edges;
@@ -128,8 +142,9 @@ export const createFriendsService = (
       status?: FriendRelation,
     ): Promise<FriendEdge[]> {
       const profile = await gate(username, viewerId);
-      const edges = await this.listForUser(profile.id, status);
-      if (viewerId === profile.id) return edges;
+      const own = viewerId === profile.id;
+      const edges = await this.listForUser(profile.id, status, own);
+      if (own) return edges;
       const hidden = viewerId
         ? await blocks.hiddenFrom(viewerId)
         : new Set<string>();
@@ -151,10 +166,7 @@ export const createFriendsService = (
         to,
         await canSeeExplicit(viewerId),
       );
-      const [art, hiding] = await Promise.all([
-        artworkFor(rows.map((row) => row.game_id)),
-        profiles.hidingOnline(rows.map((row) => row.user_id)),
-      ]);
+      const art = await artworkFor(rows.map((row) => row.game_id));
 
       return paginate(
         rows.map((row) => ({
@@ -165,8 +177,8 @@ export const createFriendsService = (
             avatarUrl: row.actor_avatar_url,
             accent: toAccent(row.actor_accent),
             bio: "",
-            online:
-              !hiding.has(row.user_id) && isOnline(row.actor_last_seen_at),
+            // The view leaves the time out for a friend who hides it.
+            online: isOnline(row.actor_last_seen_at),
           },
           game: {
             id: row.game_id,
@@ -222,6 +234,100 @@ export const createFriendsService = (
             ? [
                 {
                   id: game.id,
+                  title: game.title,
+                  coverUrl: game.box_art_url ?? game.cover_url,
+                },
+              ]
+            : [];
+        }),
+      }));
+    },
+
+    /** The People page in one answer. */
+    async peopleLikeYou(callerId: string): Promise<PeopleLikeYou> {
+      const [found, newMembers] = await Promise.all([
+        repo.peopleLikeYou(callerId, PEOPLE_SHOWN),
+        this.newMembers(callerId),
+      ]);
+      const [rows, gameRows] = await Promise.all([
+        withPresence(found),
+        games.findByIds([
+          ...new Set(
+            found.flatMap((r) =>
+              r.art_game_id ? [...r.game_ids, r.art_game_id] : r.game_ids,
+            ),
+          ),
+        ]),
+      ]);
+      const byId = new Map(gameRows.map((g) => [g.id, g]));
+      /* Chosen by how close and on how many games; shown closest first, so
+         nobody under the first has a higher figure. */
+      rows.sort((a, b) => (b.agreement ?? -1) - (a.agreement ?? -1));
+      const top = byId.get(rows[0]?.art_game_id ?? 0);
+      if (top) readTones([top]);
+
+      return {
+        people: rows.map((row) => {
+          const art = byId.get(row.art_game_id ?? 0);
+          return {
+            user: toFriendUser(row),
+            shared: row.shared,
+            agreement: row.agreement,
+            games: row.game_ids.flatMap((id) => {
+              const game = byId.get(id);
+              return game
+                ? [
+                    {
+                      id,
+                      title: game.title,
+                      coverUrl: game.box_art_url ?? game.cover_url,
+                    },
+                  ]
+                : [];
+            }),
+            art: art
+              ? {
+                  id: art.id,
+                  title: art.title,
+                  coverUrl: art.box_art_url ?? art.cover_url,
+                  artworkUrl: toGame(art).artworkUrl,
+                  artTone: keptTone(art),
+                }
+              : null,
+          };
+        }),
+        newMembers,
+        ...(rows.some((r) => r.agreement !== null)
+          ? {}
+          : { active: await this.activeMembers(callerId, rows) }),
+      };
+    },
+
+    /** Who does the most here, but for anyone the page names already. */
+    async activeMembers(
+      callerId: string,
+      named: { id: string }[],
+    ): Promise<ActiveMember[]> {
+      const known = new Set(named.map((r) => r.id));
+      const found = (
+        await repo.activeMembers(callerId, ACTIVE_SHOWN + known.size)
+      )
+        .filter((row) => !known.has(row.id))
+        .slice(0, ACTIVE_SHOWN);
+      const [rows, gameRows] = await Promise.all([
+        withPresence(found),
+        games.findByIds([...new Set(found.flatMap((r) => r.game_ids))]),
+      ]);
+      const byId = new Map(gameRows.map((g) => [g.id, g]));
+      return rows.map((row) => ({
+        user: toFriendUser(row),
+        level: levelFor(row.xp).level,
+        games: row.game_ids.flatMap((id) => {
+          const game = byId.get(id);
+          return game
+            ? [
+                {
+                  id,
                   title: game.title,
                   coverUrl: game.box_art_url ?? game.cover_url,
                 },

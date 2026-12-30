@@ -1,33 +1,26 @@
-/** The colour a notification wears: its icon, and while it's unread, the
- *  wash behind its row and the dot beside it. */
+/** The solid colour of a notification's mark, and the ink that reads on it.
+ *  Complete class strings, because Tailwind emits what it finds literally. */
 export type NotificationTone =
-    "brand" | "love" | "accent" | "info" | "warning" | "gold" | "neutral";
+    | "purple"
+    | "red"
+    | "orange"
+    | "blue"
+    | "amber"
+    | "gold"
+    | "green"
+    | "teal"
+    | "pink"
+    | "neutral";
 
-export const NOTIFICATION_TONES: Record<
-    NotificationTone,
-    { icon: string; wash: string; dot: string }
-> = {
-    brand: {
-        icon: "text-brand-text",
-        wash: "bg-brand-subtle/60",
-        dot: "bg-brand",
-    },
-    love: { icon: "text-love", wash: "bg-love-quiet/60", dot: "bg-love" },
-    accent: {
-        icon: "text-accent",
-        wash: "bg-accent-quiet/60",
-        dot: "bg-accent",
-    },
-    info: { icon: "text-info", wash: "bg-info-subtle/60", dot: "bg-info" },
-    warning: {
-        icon: "text-warning",
-        wash: "bg-warning-subtle/60",
-        dot: "bg-warning",
-    },
-    gold: { icon: "text-gold", wash: "bg-gold-quiet/60", dot: "bg-gold" },
-    neutral: {
-        icon: "text-content-muted",
-        wash: "bg-surface-sunken/60",
-        dot: "bg-strong",
-    },
+export const NOTIFICATION_TONES: Record<NotificationTone, string> = {
+    purple: "bg-[#7c3aed] text-white",
+    red: "bg-[#e11d48] text-white",
+    orange: "bg-[#ea580c] text-white",
+    blue: "bg-[#2563eb] text-white",
+    amber: "bg-[#b45309] text-white",
+    gold: "bg-[#ffc933] text-[#1e1433]",
+    green: "bg-[#047857] text-white",
+    teal: "bg-[#0e7490] text-white",
+    pink: "bg-[#db2777] text-white",
+    neutral: "bg-surface-active text-content-secondary",
 };

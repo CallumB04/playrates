@@ -22,6 +22,7 @@ const build = (members: string[], { emailed = true, sent = true } = {}) => {
         asked.push({ year, since, minGames });
         return members;
       },
+      openedOwn: async () => [],
       async forYear() {
         throw new Error("not asked when telling everyone");
       },

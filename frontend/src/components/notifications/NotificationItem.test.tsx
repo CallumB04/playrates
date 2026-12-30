@@ -15,7 +15,9 @@ import { server } from "../../test/msw/server";
 import { renderWithProviders } from "../../test/renderWithProviders";
 import { buildFriendEdge, buildProfile } from "../../test/msw/handlers";
 import ToastStack from "../feedback/ToastStack";
+import { LogFlowContext, type LogFlow } from "../gamelog/useLogFlow";
 import NotificationItem from "./NotificationItem";
+import { summaryOf } from "./notificationSummary";
 
 // A friend request's Accept and Decline belong to someone signed in.
 vi.mock("../../contexts/AuthContext", () => ({
@@ -75,7 +77,7 @@ describe("NotificationItem", () => {
         expect(screen.getByText("Welcome to PlayRates")).toBeInTheDocument();
     });
 
-    it("colours its unread dot after its mark, not always purple", () => {
+    it("wears its kind's solid colour on its mark", () => {
         const { container } = renderItem(
             welcome({
                 kind: "list_upvote_milestone",
@@ -84,7 +86,9 @@ describe("NotificationItem", () => {
                 milestone: 10,
             } as Partial<AppNotification>)
         );
-        expect(container.querySelector(".bg-love")).toBeInTheDocument();
+        expect(
+            container.querySelector(".bg-\\[\\#e11d48\\]")
+        ).toBeInTheDocument();
         expect(screen.getByText("Unread")).toHaveClass("sr-only");
     });
 
@@ -96,11 +100,9 @@ describe("NotificationItem", () => {
         expect(screen.getByText("New notification")).toBeInTheDocument();
     });
 
-    /* The unread dot is the sign and the shortcut; the rest waits behind
-       More, so a row carries one quiet control, not two. */
-    /* No read button and no archive: the dot in the margin is the
+    /* No read button and no archive: the mark, with the dot on it, is the
        toggle, and Clear the one control at the end. */
-    it("reads and unreads from the dot in its margin", async () => {
+    it("reads and unreads from its mark", async () => {
         const seen = capturePatch();
         const { unmount } = renderItem(welcome());
         expect(screen.getByRole("button", { name: "Clear" })).toBeEnabled();
@@ -313,6 +315,20 @@ describe("NotificationItem", () => {
         }
     });
 
+    it("asks whether new games belong in their Gaming 25, and opens it", () => {
+        renderItem({
+            ...welcome(),
+            kind: "gaming_25_nudge",
+            games: 5,
+        } as AppNotification);
+        expect(
+            screen.getByText("Time to update your Gaming 25?")
+        ).toBeInTheDocument();
+        expect(
+            screen.getByRole("link", { name: "Open your Gaming 25" })
+        ).toHaveAttribute("href", "/user/devuser/gaming-25");
+    });
+
     it("opens the feedback box from the ask", async () => {
         renderItem({ ...welcome(), kind: "feedback_ask" } as AppNotification);
         const box = renderHook(() => useFeedbackBox());
@@ -321,6 +337,168 @@ describe("NotificationItem", () => {
         );
         expect(box.result.current).not.toBeNull();
         act(() => closeFeedback());
+    });
+
+    it("says a new badge by name and metal, and leads to the badges", () => {
+        renderItem({
+            ...welcome(),
+            kind: "badge_earned",
+            badge: "finisher",
+            metal: 2,
+        } as AppNotification);
+        expect(screen.getByRole("link")).toHaveTextContent(
+            /^New badge: Finisher, Silver.*Finish 25 games$/
+        );
+        expect(screen.getByRole("link")).toHaveAttribute(
+            "href",
+            "/user/devuser/badges"
+        );
+    });
+
+    it("says a day's badges as one row, each named once", () => {
+        const earned = (id: number, badge: string, metal: number) =>
+            ({
+                ...welcome({ id }),
+                kind: "badge_earned",
+                badge,
+                metal,
+            }) as AppNotification;
+        const group = [
+            earned(3, "finisher", 2),
+            earned(2, "finisher", 1),
+            earned(1, "collector", 1),
+        ];
+        renderWithProviders(
+            <ul>
+                <NotificationItem
+                    notification={group[0]!}
+                    group={group}
+                    onNavigate={() => {}}
+                />
+            </ul>
+        );
+        expect(screen.getByText("3 new badges")).toBeInTheDocument();
+        expect(screen.getByText("Finisher and Collector")).toBeInTheDocument();
+        expect(summaryOf(group)).toBe("3 new badges");
+        expect(summaryOf([group[0]!])).toBe("New badge: Finisher, Silver");
+    });
+
+    it("draws a plain row for a kind newer than this tab", () => {
+        renderItem(
+            welcome({
+                kind: "from_the_future",
+            } as unknown as Partial<AppNotification>)
+        );
+        expect(screen.getByText("New notification")).toBeInTheDocument();
+    });
+
+    it.each([
+        [
+            { about: "log", games: 0 },
+            "What have you played?",
+            "Add a game",
+            "/library",
+        ],
+        [
+            { about: "log", games: 2 },
+            "What else have you played?",
+            "Add a game",
+            "/library",
+        ],
+        [
+            { about: "backlog" },
+            "What are you meaning to play?",
+            "Add a game",
+            "/library",
+        ],
+        [
+            { about: "spin", games: 8 },
+            "Can’t decide what to play?",
+            "Pick my next game",
+            "/me/games?type=backlog&edit=pick",
+        ],
+        [
+            { about: "find" },
+            "Looking for something new?",
+            "Find a game",
+            "/library",
+        ],
+        [
+            {
+                about: "wishlist",
+                gameId: 7,
+                gameTitle: "Celeste",
+                coverUrl: null,
+                releaseDate: "2018-01-25",
+            },
+            "Have you played Celeste yet?",
+            "See the game",
+            "/game/7",
+        ],
+        [
+            {
+                about: "wishlist",
+                gameId: 7,
+                gameTitle: "Celeste",
+                coverUrl: null,
+                releaseDate: "2999-01-25",
+            },
+            "Celeste comes out on 25 January",
+            "See the game",
+            "/game/7",
+        ],
+        [
+            { about: "favourites" },
+            "Which games are your favourites?",
+            "Pick favourites",
+            "/me#favourites",
+        ],
+    ])(
+        "sends a first two weeks' nudge where it's done: %j",
+        (step, title, label, href) => {
+            const n = {
+                ...welcome(),
+                kind: "first_steps",
+                step,
+            } as AppNotification;
+            renderItem(n);
+            expect(screen.getByText(title)).toBeInTheDocument();
+            expect(screen.getByRole("link", { name: label })).toHaveAttribute(
+                "href",
+                href
+            );
+            expect(summaryOf([n])).toBe(title);
+        }
+    );
+
+    it("opens the game's log to rate it from a first two weeks' nudge", async () => {
+        const seen = capturePatch();
+        const open = vi.fn();
+        renderWithProviders(
+            <LogFlowContext value={{ open } as unknown as LogFlow}>
+                <NotificationItem
+                    notification={
+                        {
+                            ...welcome(),
+                            kind: "first_steps",
+                            step: {
+                                about: "rate",
+                                gameId: 7,
+                                gameTitle: "Celeste",
+                                coverUrl: null,
+                            },
+                        } as AppNotification
+                    }
+                    onNavigate={vi.fn()}
+                />
+            </LogFlowContext>
+        );
+        expect(
+            screen.getByText("What did you think of Celeste?")
+        ).toBeInTheDocument();
+        await userEvent.click(screen.getByRole("button", { name: "Rate it" }));
+        expect(open).toHaveBeenCalledWith(7);
+        await waitFor(() => expect(seen).toHaveBeenCalledWith({ read: true }));
     });
 
     it("sends a ready Wrapped to the reader's own year", () => {
@@ -497,14 +675,16 @@ describe("NotificationItem", () => {
                 ...overrides,
             }) as AppNotification;
 
-        it("wears its tone on its dot: a heads-up orange, an update purple", () => {
+        it("wears its tone on its mark: a heads-up amber, an update purple", () => {
             const { container, unmount } = renderItem(announcement());
-            expect(container.querySelector(".bg-warning")).toBeInTheDocument();
+            expect(
+                container.querySelector(".bg-\\[\\#b45309\\]")
+            ).toBeInTheDocument();
             unmount();
 
             const update = renderItem(announcement({ tone: "update" }));
             expect(
-                update.container.querySelector(".bg-brand")
+                update.container.querySelector(".bg-\\[\\#7c3aed\\]")
             ).toBeInTheDocument();
         });
 
@@ -512,7 +692,7 @@ describe("NotificationItem", () => {
             const { container } = renderItem(
                 announcement({ readAt: "2026-01-02T00:00:00.000Z" })
             );
-            expect(container.querySelector(".bg-warning")).toBeNull();
+            expect(container.querySelector(".bg-brand")).toBeNull();
         });
 
         it("shows the words it was sent with, and no link without one", () => {
@@ -628,31 +808,6 @@ describe("NotificationItem", () => {
                 },
                 relation,
             } as unknown as Partial<AppNotification>);
-
-        it("can't be cleared or read while it waits on an answer", () => {
-            renderItem(request("request-received"));
-            expect(
-                screen.queryByRole("button", { name: "Clear" })
-            ).not.toBeInTheDocument();
-            expect(
-                screen.queryByRole("button", { name: "Mark as read" })
-            ).not.toBeInTheDocument();
-            expect(screen.getByText("Unread")).toBeInTheDocument();
-        });
-
-        it("names whose request Accept and Decline answer", () => {
-            renderItem(request("request-received"));
-            expect(
-                screen.getByRole("button", {
-                    name: "Accept frostbyte’s request",
-                })
-            ).toBeInTheDocument();
-            expect(
-                screen.getByRole("button", {
-                    name: "Decline frostbyte’s request",
-                })
-            ).toBeInTheDocument();
-        });
 
         it("can be cleared once it has been answered", () => {
             renderItem(request("friend"));

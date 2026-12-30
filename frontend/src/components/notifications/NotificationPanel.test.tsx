@@ -55,9 +55,14 @@ const inbox = (data: AppNotification[], seenAt: string | null = null) => {
     return seen;
 };
 
+const onRequests = vi.fn();
 const panel = () =>
     renderWithProviders(
-        <NotificationPanel onNavigate={() => {}} titleId="t" />
+        <NotificationPanel
+            onNavigate={() => {}}
+            onRequests={onRequests}
+            titleId="t"
+        />
     );
 
 const READ = "2026-01-02T00:00:00.000Z";
@@ -99,7 +104,11 @@ describe("NotificationPanel", () => {
         inbox([welcome({ readAt: READ }), welcome({ id: 2, readAt: READ })]);
         renderWithProviders(
             <>
-                <NotificationPanel onNavigate={() => {}} titleId="t" />
+                <NotificationPanel
+                    onNavigate={() => {}}
+                    onRequests={onRequests}
+                    titleId="t"
+                />
                 <ToastStack />
             </>
         );
@@ -137,7 +146,11 @@ describe("NotificationPanel", () => {
         inbox([welcome({ readAt: READ })]);
         renderWithProviders(
             <>
-                <NotificationPanel onNavigate={() => {}} titleId="t" />
+                <NotificationPanel
+                    onNavigate={() => {}}
+                    onRequests={onRequests}
+                    titleId="t"
+                />
                 <ToastStack />
             </>
         );
@@ -175,6 +188,52 @@ describe("NotificationPanel", () => {
         expect(
             screen.queryByRole("button", { name: "Mark all read" })
         ).toBeNull();
+    });
+
+    const requestFrom = (id: number, username: string) =>
+        welcome({
+            id,
+            kind: "friend_request",
+            relation: "request-received",
+            actor: {
+                id: `u${id}`,
+                username,
+                avatarUrl: null,
+                accent: "indigo",
+            },
+        } as unknown as Partial<AppNotification>);
+
+    it("shows one friend request with its answers, first in the bell", async () => {
+        inbox([requestFrom(3, "frostbyte")]);
+        panel();
+        expect(await screen.findByText("Wants to be friends")).toBeVisible();
+        expect(
+            screen.getByRole("button", { name: "Accept frostbyte’s request" })
+        ).toBeEnabled();
+        expect(
+            screen.getByRole("button", { name: "Decline frostbyte’s request" })
+        ).toBeEnabled();
+        // Nothing to clear or read: the answer is the way out.
+        expect(screen.queryByRole("button", { name: "Clear" })).toBeNull();
+        expect(
+            screen.queryByRole("button", { name: "Mark as read" })
+        ).toBeNull();
+    });
+
+    it("folds several requests into one card, which opens the list", async () => {
+        inbox([
+            requestFrom(3, "frostbyte"),
+            requestFrom(4, "kestrel"),
+            requestFrom(5, "marlowe"),
+        ]);
+        panel();
+        const card = await screen.findByRole("button", {
+            name: /3 friend requests/,
+        });
+        expect(card).toHaveTextContent("frostbyte and 2 others");
+        expect(screen.queryByRole("button", { name: /Accept/ })).toBeNull();
+        await userEvent.click(card);
+        expect(onRequests).toHaveBeenCalledOnce();
     });
 
     it("offers neither with nothing in the inbox", async () => {

@@ -102,10 +102,11 @@ describe("AboutCard", () => {
         expect(container).toBeEmptyDOMElement();
     });
 
-    it("shows its owner every line, and sends them to Settings for who sees it", () => {
+    it("shows its owner only what is filled in, and sends them to Settings for who sees it", () => {
         renderWithProviders(<AboutCard profile={profile} owner={owner()} />);
 
-        expect(screen.getAllByText("Not set")).toHaveLength(2);
+        expect(screen.queryByText("Name")).toBeNull();
+        expect(screen.queryByText("Location")).toBeNull();
         expect(screen.queryByRole("button", { name: /Who sees/ })).toBeNull();
         expect(
             screen.getByRole("link", { name: "Privacy settings" })
@@ -127,18 +128,31 @@ describe("AboutCard", () => {
         ).toBeInTheDocument();
     });
 
-    it("offers its owner the links not filled in yet, which open the editor", async () => {
+    it("asks an owner with no bio for one, which opens the editor", async () => {
         const user = userEvent.setup();
         const onEdit = vi.fn();
         renderWithProviders(
             <AboutCard
-                profile={buildProfile({ about: {} })}
+                profile={buildProfile({ bio: "", about: {} })}
                 owner={owner({ onEdit })}
             />
         );
-        await user.click(screen.getByRole("button", { name: "Steam" }));
-        await user.click(screen.getByRole("button", { name: "Edit profile" }));
+        await user.click(
+            screen.getByRole("button", { name: "Say a little about yourself" })
+        );
+        await user.click(
+            screen.getByRole("button", { name: "Edit your About" })
+        );
         expect(onEdit).toHaveBeenCalledTimes(2);
+    });
+
+    it("says since when the two have been friends", () => {
+        renderWithProviders(
+            <AboutCard profile={profile} friendsSince="2026-08-13T10:00:00Z" />
+        );
+        expect(
+            screen.getByText("Friends since").nextElementSibling
+        ).toHaveTextContent("13 August 2026");
     });
 
     it("says so when a username can't be copied", async () => {

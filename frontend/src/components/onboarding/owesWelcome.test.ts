@@ -4,7 +4,7 @@ import { owesWelcome } from "./owesWelcome";
 const CHOSEN = "2026-09-25T09:00:00.000Z";
 
 describe("owesWelcome", () => {
-    it("greets an account that has never dismissed the welcome", () => {
+    it("greets an account that has never finished the welcome", () => {
         expect(
             owesWelcome({ onboardedAt: null, usernameChosenAt: CHOSEN }, false)
         ).toBe(true);
@@ -29,12 +29,11 @@ describe("owesWelcome", () => {
         ).toBe(false);
     });
 
-    /* A Google or Discord signup picks a name first; two sheets at once
-       would stack on a phone. */
-    it("waits for a username to be chosen", () => {
+    /* A Google or Discord sign-up picks a name first, on the same page. */
+    it("takes an account with no username of its own there too", () => {
         expect(
-            owesWelcome({ onboardedAt: null, usernameChosenAt: null }, false)
-        ).toBe(false);
+            owesWelcome({ onboardedAt: CHOSEN, usernameChosenAt: null }, false)
+        ).toBe(true);
     });
 
     it("greets nobody who is signed out", () => {

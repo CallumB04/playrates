@@ -8,7 +8,7 @@ import { genreIcon } from "../../../lib/genreIcons";
 import { hasFacts, type GameFacts, type NamedSlug } from "../lib/gameFacts";
 
 const Label = ({ children }: { children: ReactNode }) => (
-    <span className="text-label-sm text-content-muted">{children}</span>
+    <span className="text-label text-content-muted">{children}</span>
 );
 
 /** Each one opens the library filtered to it, so a chip is a way onwards
@@ -35,7 +35,7 @@ const ChipRow = ({
                             // The genre's or platform's own page: one a
                             // search engine can follow and list.
                             to={`/games/${param}/${encodeURIComponent(slug)}`}
-                            className={chipClass(false, "gap-1.5 px-3", "tag")}
+                            className={chipClass(false, "gap-1.5 px-3")}
                         >
                             <Icon size={13} aria-hidden className="shrink-0" />
                             {name}
@@ -66,7 +66,7 @@ const GameDetails = ({ facts }: { facts: GameFacts }) => {
         >
             <h2
                 id="game-details"
-                className="font-display text-base font-semibold text-content"
+                className="font-display text-heading text-content"
             >
                 Details
             </h2>
@@ -78,7 +78,7 @@ const GameDetails = ({ facts }: { facts: GameFacts }) => {
                             <dt>
                                 <Label>Released</Label>
                             </dt>
-                            <dd className="text-body-sm font-medium text-content">
+                            <dd className="text-body leading-normal font-medium text-content">
                                 {released}
                             </dd>
                         </div>
@@ -88,7 +88,7 @@ const GameDetails = ({ facts }: { facts: GameFacts }) => {
                             <dt>
                                 <Label>Rated</Label>
                             </dt>
-                            <dd className="text-body-sm font-medium text-content">
+                            <dd className="text-body leading-normal font-medium text-content">
                                 {rated}
                             </dd>
                         </div>
@@ -108,7 +108,7 @@ const GameDetails = ({ facts }: { facts: GameFacts }) => {
             {consoles.length > 0 && (
                 <div className="flex flex-col gap-1">
                     <Label>Consoles</Label>
-                    <ul className="flex flex-wrap gap-x-4 gap-y-3 text-body-sm">
+                    <ul className="flex flex-wrap gap-x-4 gap-y-3 text-body leading-normal">
                         {consoles.map(({ slug, name, platform }) => (
                             <li key={slug}>
                                 <Link
@@ -133,7 +133,7 @@ const GameDetails = ({ facts }: { facts: GameFacts }) => {
             )}
 
             {(developers.length > 0 || publishers.length > 0) && (
-                <p className="flex flex-col gap-1 text-body-sm text-content-secondary">
+                <p className="flex flex-col gap-1.5 text-body leading-normal text-content-secondary">
                     {developers.length > 0 && (
                         <span>
                             By{" "}

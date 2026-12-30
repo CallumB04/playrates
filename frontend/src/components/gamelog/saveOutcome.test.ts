@@ -28,9 +28,9 @@ const finished: Partial<LogDraft> = {
 };
 
 describe("savedMessage", () => {
-    it("says a round number of games", () => {
+    it("leaves a round number of games to the badges", () => {
         const message = savedMessage(saved([tab()], { count: 100 }), onPs5);
-        expect(message).toContain("100");
+        expect(message).toBe("Entry saved");
     });
 
     it("doesn't count another console of a game already logged", () => {
@@ -62,13 +62,14 @@ describe("momentIn", () => {
         expect(moment?.text).toContain("9/10");
     });
 
-    it("offers the round number over the finish", () => {
+    it("offers the finish, not the round number it made", () => {
         const moment = momentIn(
             saved([tab(finished)], { count: 100 }),
             "kai",
             game
         );
-        expect(moment?.text).toContain("100");
+        expect(moment?.text).toContain("I just finished");
+        expect(moment?.text).not.toContain("100");
     });
 
     it("offers nothing for an ordinary save", () => {

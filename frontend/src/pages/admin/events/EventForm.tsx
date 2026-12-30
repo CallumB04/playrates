@@ -57,6 +57,7 @@ const EventForm = ({
     const [about, setAbout] = useState(event?.about ?? "");
     const [organiser, setOrganiser] = useState(event?.organiser ?? "");
     const [organiserUrl, setOrganiserUrl] = useState(event?.organiserUrl ?? "");
+    const [tagline, setTagline] = useState(event?.tagline ?? "");
     const [watchUrl, setWatchUrl] = useState(event?.watchUrl ?? "");
     const [logo, setLogo] = useState<string>(event?.logo ?? NO_LOGO);
     // The zone the times are typed in: yours to start with, and said, so a
@@ -81,11 +82,18 @@ const EventForm = ({
         event?.awards ? toZonedInput(event.awards.picksCloseAt, mine) : ""
     );
 
+    const prizes = event?.giveaway;
+    const [drawPrize, setDrawPrize] = useState(String(prizes?.drawPrize ?? 20));
+    const [invitePrize, setInvitePrize] = useState(
+        String(prizes?.invitePrize ?? 10)
+    );
+
     const start = fromZonedInput(startsAt, zone);
     const parsed = AdminEventInputSchema.safeParse({
         kind,
         name: name.trim(),
         slug: slug || slugify(name),
+        tagline: tagline.trim(),
         about: about.trim(),
         organiser: organiser.trim(),
         organiserUrl: organiserUrl.trim() || null,
@@ -97,6 +105,13 @@ const EventForm = ({
         awards:
             kind === "awards"
                 ? { picksCloseAt: fromZonedInput(closeAt, zone) ?? start }
+                : null,
+        giveaway:
+            kind === "giveaway"
+                ? {
+                      drawPrize: Number(drawPrize),
+                      invitePrize: Number(invitePrize),
+                  }
                 : null,
     });
 
@@ -119,16 +134,18 @@ const EventForm = ({
                         />
                     )}
                 </Field>
-                <Field label="Logo" help="Only logos the site carries.">
-                    {(a11y) => (
-                        <Dropdown
-                            id={a11y.id}
-                            options={LOGO_OPTIONS}
-                            value={logo}
-                            onChange={setLogo}
-                        />
-                    )}
-                </Field>
+                {kind !== "giveaway" && (
+                    <Field label="Logo" help="Only logos the site carries.">
+                        {(a11y) => (
+                            <Dropdown
+                                id={a11y.id}
+                                options={LOGO_OPTIONS}
+                                value={logo}
+                                onChange={setLogo}
+                            />
+                        )}
+                    </Field>
+                )}
                 <Field label="Name">
                     {(a11y) => (
                         <Input
@@ -205,7 +222,11 @@ const EventForm = ({
                 </Field>
                 <Field
                     label="Ends"
-                    help="Leave empty for a show over in an evening."
+                    help={
+                        kind === "giveaway"
+                            ? undefined
+                            : "Leave empty for a show over in an evening."
+                    }
                 >
                     {(a11y) => (
                         <Input
@@ -231,41 +252,95 @@ const EventForm = ({
                         )}
                     </Field>
                 )}
-                <Field label="Run by">
-                    {(a11y) => (
-                        <Input
-                            {...a11y}
-                            value={organiser}
-                            onChange={(e) => setOrganiser(e.target.value)}
-                            placeholder="The Game Awards"
-                            maxLength={120}
-                        />
-                    )}
-                </Field>
-                <Field label="Their site">
-                    {(a11y) => (
-                        <Input
-                            {...a11y}
-                            type="url"
-                            value={organiserUrl}
-                            onChange={(e) => setOrganiserUrl(e.target.value)}
-                            placeholder="https://thegameawards.com"
-                            maxLength={300}
-                        />
-                    )}
-                </Field>
-                <Field label="Where to watch">
-                    {(a11y) => (
-                        <Input
-                            {...a11y}
-                            type="url"
-                            value={watchUrl}
-                            onChange={(e) => setWatchUrl(e.target.value)}
-                            placeholder="https://thegameawards.com"
-                            maxLength={300}
-                        />
-                    )}
-                </Field>
+                {kind === "giveaway" && (
+                    <>
+                        <Field
+                            label="Line under the name"
+                            help="It opens the first email too."
+                            className="sm:col-span-2"
+                        >
+                            {(a11y) => (
+                                <Input
+                                    {...a11y}
+                                    value={tagline}
+                                    onChange={(e) => setTagline(e.target.value)}
+                                    maxLength={160}
+                                />
+                            )}
+                        </Field>
+                        <Field label="Random draw, £">
+                            {(a11y) => (
+                                <Input
+                                    {...a11y}
+                                    type="number"
+                                    min={1}
+                                    value={drawPrize}
+                                    onChange={(e) =>
+                                        setDrawPrize(e.target.value)
+                                    }
+                                />
+                            )}
+                        </Field>
+                        <Field label="Most friends invited, £">
+                            {(a11y) => (
+                                <Input
+                                    {...a11y}
+                                    type="number"
+                                    min={1}
+                                    value={invitePrize}
+                                    onChange={(e) =>
+                                        setInvitePrize(e.target.value)
+                                    }
+                                />
+                            )}
+                        </Field>
+                    </>
+                )}
+                {kind !== "giveaway" && (
+                    <>
+                        <Field label="Run by">
+                            {(a11y) => (
+                                <Input
+                                    {...a11y}
+                                    value={organiser}
+                                    onChange={(e) =>
+                                        setOrganiser(e.target.value)
+                                    }
+                                    placeholder="The Game Awards"
+                                    maxLength={120}
+                                />
+                            )}
+                        </Field>
+                        <Field label="Their site">
+                            {(a11y) => (
+                                <Input
+                                    {...a11y}
+                                    type="url"
+                                    value={organiserUrl}
+                                    onChange={(e) =>
+                                        setOrganiserUrl(e.target.value)
+                                    }
+                                    placeholder="https://thegameawards.com"
+                                    maxLength={300}
+                                />
+                            )}
+                        </Field>
+                        <Field label="Where to watch">
+                            {(a11y) => (
+                                <Input
+                                    {...a11y}
+                                    type="url"
+                                    value={watchUrl}
+                                    onChange={(e) =>
+                                        setWatchUrl(e.target.value)
+                                    }
+                                    placeholder="https://thegameawards.com"
+                                    maxLength={300}
+                                />
+                            )}
+                        </Field>
+                    </>
+                )}
             </div>
             <Button
                 type="submit"

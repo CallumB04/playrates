@@ -28,13 +28,13 @@ const MostLovedGaming25s = () => {
                     <li key={grid.owner.username}>
                         <Link
                             to={gaming25Path(grid.owner.username)}
-                            className="flex items-center gap-2.5 rounded-sm px-3 py-2 lift hover:bg-surface-hover focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand"
+                            className="flex items-center gap-3 rounded-sm px-3 py-2 lift hover:bg-surface-hover focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand"
                         >
                             {grid.centre ? (
                                 <GameCover
                                     coverUrl={grid.centre.coverUrl}
                                     title=""
-                                    className="aspect-3/4 w-8 shrink-0 rounded-xs"
+                                    className="aspect-3/4 w-10 shrink-0 rounded-xs"
                                 />
                             ) : (
                                 <ProfilePicture
@@ -46,10 +46,10 @@ const MostLovedGaming25s = () => {
                                 />
                             )}
                             <span className="min-w-0 flex-1">
-                                <span className="block truncate text-body-sm font-medium text-content">
+                                <span className="block truncate font-display text-body-sm font-semibold text-content">
                                     {grid.owner.username}’s Gaming 25
                                 </span>
-                                <span className="block truncate text-label-sm text-content-muted">
+                                <span className="block truncate text-label text-content-muted">
                                     {grid.centre
                                         ? `Favourite game: ${grid.centre.title}`
                                         : `${grid.pickCount} of ${GAMING_25_SIZE} picked`}

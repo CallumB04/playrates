@@ -1,6 +1,9 @@
 import { Router } from "express";
 import {
   AdminActivityQuerySchema,
+  AdminActivityRunParamSchema,
+  AdminActivityRunQuerySchema,
+  AdminActivityRunsQuerySchema,
   AdminActivityScopeSchema,
   AdminGameEventsQuerySchema,
   AdminEmailMessagesQuerySchema,
@@ -96,6 +99,39 @@ export const createAdminRouter = ({
     },
   );
 
+
+  router.get(
+    "/activity/runs",
+    validate({ query: AdminActivityRunsQuerySchema }),
+    async (req, res) => {
+      res.json(
+        await service.activityRuns(
+          req.valid!.query as z.infer<typeof AdminActivityRunsQuerySchema>,
+        ),
+      );
+    },
+  );
+
+  router.get(
+    "/activity/runs/:id",
+    validate({
+      params: AdminActivityRunParamSchema,
+      query: AdminActivityRunQuerySchema,
+    }),
+    async (req, res) => {
+      const { id } = req.valid!.params as z.infer<
+        typeof AdminActivityRunParamSchema
+      >;
+      res.json(
+        await service.activityRun(
+          id,
+          req.valid!.query as z.infer<typeof AdminActivityRunQuerySchema>,
+        ),
+      );
+    },
+  );
+
+  // One row an event: the page before runs, for a tab still open on it.
   router.get(
     "/activity",
     validate({ query: AdminActivityQuerySchema }),
@@ -314,12 +350,20 @@ export const createAdminRouter = ({
     res.json(await service.cohorts());
   });
 
+  router.get("/glance", async (_req, res) => {
+    res.json(await service.glance());
+  });
+
   router.get("/attention", async (_req, res) => {
     res.json(await service.attention());
   });
 
   router.get("/health", async (_req, res) => {
     res.json(await service.health());
+  });
+
+  router.get("/health/tables", async (_req, res) => {
+    res.json({ data: await service.databaseTables() });
   });
 
   router.get(

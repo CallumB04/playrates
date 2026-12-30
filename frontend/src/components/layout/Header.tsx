@@ -1,6 +1,4 @@
-import { useEffect, useState } from "react";
-import { useSetupSteps } from "../../hooks/useSetupSteps";
-import { unfinished } from "../../lib/setupChecklist";
+import { useEffect, useRef, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { Search } from "lucide-react";
 import { useAuth } from "../../contexts/AuthContext";
@@ -16,18 +14,35 @@ import GlobalSearch from "./GlobalSearch";
 import MobileSearch from "./MobileSearch";
 import { cn } from "../../lib/cn";
 import { useSignOut } from "../../hooks/useSignOut";
+import { useBareHeader } from "../../hooks/useBareHeader";
+import { useBackdropShown, useHeroTone } from "../../lib/heroTone";
+import { isProfilePath } from "../../lib/profilePaths";
 import { BREAKPOINT, useMediaQuery } from "../../hooks/useMediaQuery";
 
 /** Stays at the top at every width, translucent so a page's own colours
  *  (a game's art, say) carry up behind it. */
 const Header = () => {
-    const setup = unfinished(useSetupSteps());
-    const { user, isLoading } = useAuth();
+    const { user, session, isLoading } = useAuth();
     const handleSignOut = useSignOut();
     const { openLogin, openSignup } = useAccountForm();
     const location = useLocation();
 
     const [searchOpen, setSearchOpen] = useState(false);
+
+    // Over the art at the top of a member's Home, shop or People, or of a
+    // profile or the community: no bar, and the art's own light or dark words.
+    const ref = useRef<HTMLElement>(null);
+    // A game, review or event with a picture at its top is the same.
+    const backdrop = useBackdropShown();
+    const bare = useBareHeader(
+        ref,
+        backdrop ||
+            (["/", "/shop", "/people"].includes(location.pathname)
+                ? !!session
+                : isProfilePath(location.pathname) ||
+                  /^\/community(\/topic\/\w+)?\/?$/.test(location.pathname))
+    );
+    const tone = useHeroTone();
 
     // Where the page lands is ScrollRestoration's (AppProviders).
     useEffect(() => {
@@ -42,8 +57,23 @@ const Header = () => {
 
     return (
         <>
-            <header className="relative z-40 w-full border-b border-subtle bg-surface/75 backdrop-blur-lg tall:sticky tall:top-0">
-                <div className="mx-auto flex h-navbar w-full max-w-[1240px] items-center justify-between gap-3 px-5 sm:gap-6 sm:px-8 lg:px-12">
+            <header
+                ref={ref}
+                className={cn(
+                    "relative z-40 w-full border-b tall:sticky tall:top-0",
+                    bare
+                        ? "border-transparent"
+                        : "border-subtle bg-surface/75 backdrop-blur-lg",
+                    bare && tone === "dark" && "dark text-content"
+                )}
+            >
+                <div
+                    className={cn(
+                        "mx-auto flex h-navbar w-full max-w-[1240px] items-center justify-between gap-3 px-5 sm:gap-6 sm:px-8 lg:px-12",
+                        // On a picture the greyer words are lost.
+                        bare && "[--content-secondary:var(--content)]"
+                    )}
+                >
                     <div className="flex items-center gap-2 self-stretch sm:gap-4 lg:gap-6">
                         <Link
                             to="/"
@@ -90,7 +120,6 @@ const Header = () => {
                                     <AccountMenu
                                         user={user}
                                         onSignOut={handleSignOut}
-                                        setup={setup}
                                     />
                                 </span>
                             </>

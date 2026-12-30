@@ -53,7 +53,7 @@ describe("NeedsYou", () => {
             screen.getByRole("link", { name: /1\s*error in the last day/ })
         ).toHaveAttribute("href", "/admin/health");
         expect(
-            screen.getByRole("link", { name: /patch notes entry to send/ })
+            screen.getByRole("link", { name: /patch notes to send/ })
         ).toHaveAttribute("href", "/admin/announcements?view=patch-notes");
     });
 
@@ -62,10 +62,33 @@ describe("NeedsYou", () => {
 
         await user.click(
             await screen.findByRole("button", {
-                name: "Nothing needs you. Everything is answering.",
+                name: "Nothing needs you",
             })
         );
         expect(onHealth).toHaveBeenCalled();
         expect(screen.queryByRole("link")).not.toBeInTheDocument();
+    });
+
+    it("gathers the posts nobody has answered into one row, which opens to them", async () => {
+        const { user } = open({
+            threadCount: 5,
+            threads: [
+                {
+                    id: 3,
+                    title: "Best co-op?",
+                    author: "bee",
+                    createdAt: "2026-11-17T09:00:00Z",
+                },
+            ],
+        });
+        const line = await screen.findByRole("button", {
+            name: /5\s*posts with no replies/,
+        });
+        expect(screen.queryByText("Best co-op?")).not.toBeInTheDocument();
+        await user.click(line);
+        expect(
+            screen.getByRole("link", { name: /Best co-op/ })
+        ).toHaveAttribute("href", "/community/thread/3");
+        expect(screen.getByText("And 4 older")).toBeInTheDocument();
     });
 });

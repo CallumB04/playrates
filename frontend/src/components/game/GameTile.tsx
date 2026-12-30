@@ -11,12 +11,19 @@ import {
 import { Check, EllipsisVertical, Plus } from "lucide-react";
 import { cn } from "../../lib/cn";
 import { TILE_RING, type TileRing } from "./tileRing";
-import type { DisplayStatus } from "../../constants/gameStatus";
+import {
+    STATUS_PRESENTATION,
+    type DisplayStatus,
+} from "../../constants/gameStatus";
 import type { Platform } from "@playrates/shared";
 import GameCover from "./GameCover";
 import { usePrefetchGame } from "../../hooks/queries/useGames";
 import PlatformMarks from "./PlatformMarks";
-import StatusBadge from "../ui/StatusBadge";
+import StatusMark, {
+    MARK_CORNER,
+    MARK_DISC,
+    StatusGlyph,
+} from "../ui/StatusMark";
 import RatingBadge from "../ui/RatingBadge";
 import Popup from "../ui/Popup";
 import Button from "../ui/Button";
@@ -78,9 +85,9 @@ interface GameTileProps {
     /** A muted figure for the right of the line when there is no rating to
      *  show, a release year for instance. */
     footValue?: ReactNode;
-    /** Stamped on the cover when the viewer has logged it. */
+    /** Its mark hangs on the cover's corner: the viewer's own status. */
     status?: DisplayStatus | null;
-    /** A line under the title on hover, e.g. "Your log · 8.5 · 31h". */
+    /** A line under the title, e.g. "Your log · 8.5 · 31h". */
     meta?: string;
     actions?: TileAction[];
     /** Fewer platform marks below `sm`, for grids too narrow to hold
@@ -169,77 +176,297 @@ const GameTile = ({
     const primary = rows[0] ?? icons[0];
     const nameOf = (action: TileAction) =>
         action.name ?? `${action.label}: ${title}`;
+    // Nothing logged and only ways to add it, so it's a plus.
+    const adding = !status && !actions.some((a) => a.key === "view");
     const PrimaryIcon = several
-        ? EllipsisVertical
+        ? adding
+            ? Plus
+            : EllipsisVertical
         : (primary?.standing ?? primary?.icon ?? Plus);
+    /* A cover says its own name, so the words wait for a pointer or focus.
+       With no art there's nothing else to go by, so they stay. */
+    const wordless = !!coverUrl && !busy;
 
     return (
         <div className="group/tile">
-            {/* The cover is the link, and the buttons sit over it beside
+            {/* Holds the corner mark, which hangs outside the cover's clip. */}
+            <div className="relative">
+                {/* The cover is the link, and the buttons sit over it beside
                 the link rather than in it: a button inside a link is
                 announced as both, and pressing it was half a navigation. */}
-            <div
-                className={cn(
-                    "relative aspect-3/4 overflow-hidden rounded-md bg-surface-media shadow-cover transition-shadow duration-500 ease-[var(--ease-glide)] group-hover/tile:shadow-cover-hover",
-                    // Drawn on the frame: the link's own ring would be cut
-                    // off by the frame's rounded clip.
-                    "has-[>a:focus-visible]:outline-2 has-[>a:focus-visible]:outline-offset-2 has-[>a:focus-visible]:outline-brand",
-                    ring && TILE_RING[ring]
-                )}
-            >
-                <Link
-                    to={`/game/${gameId}`}
-                    aria-label={meta ? `${title}, ${meta}` : title}
-                    onMouseEnter={prefetchSoon}
-                    onMouseLeave={cancelPrefetch}
-                    onFocus={prefetchSoon}
-                    onTouchStart={() => void prefetchGame(gameId)}
-                    className="absolute inset-0 block focus-visible:outline-none"
+                <div
+                    className={cn(
+                        "relative aspect-3/4 cover-press overflow-hidden rounded-md bg-surface-media shadow-cover group-hover/tile:shadow-cover-hover",
+                        // Drawn on the frame: the link's own ring would be cut
+                        // off by the frame's rounded clip.
+                        "has-[>a:focus-visible]:outline-2 has-[>a:focus-visible]:outline-offset-2 has-[>a:focus-visible]:outline-brand",
+                        ring && TILE_RING[ring]
+                    )}
                 >
-                    <GameCover
-                        coverUrl={coverUrl}
-                        title={title}
-                        className="size-full"
-                    />
-                    {/* Stood aside while the tile's own buttons are up. */}
-                    {emblem && (
+                    <Link
+                        to={`/game/${gameId}`}
+                        aria-label={[
+                            title,
+                            status && STATUS_PRESENTATION[status].label,
+                            meta,
+                        ]
+                            .filter(Boolean)
+                            .join(", ")}
+                        onMouseEnter={prefetchSoon}
+                        onMouseLeave={cancelPrefetch}
+                        onFocus={prefetchSoon}
+                        onTouchStart={() => void prefetchGame(gameId)}
+                        className="absolute inset-0 block focus-visible:outline-none"
+                    >
+                        <GameCover
+                            coverUrl={coverUrl}
+                            title={title}
+                            className="size-full"
+                        />
+                        {/* Stood aside while the tile's own buttons are up. */}
+                        {emblem && (
+                            <span
+                                aria-hidden
+                                className="pointer-events-none absolute inset-x-0 top-1/2 grid -translate-y-1/2 place-items-center transition-opacity duration-300 group-focus-within/tile:opacity-0 group-hover/tile:opacity-0"
+                            >
+                                {emblem}
+                            </span>
+                        )}
+
+                        {/* A wash on hover, so buttons read against pale box art. */}
+                        {actions.length > 0 && (
+                            <span
+                                aria-hidden
+                                className={cn(
+                                    "absolute inset-0 bg-overlay-tile transition-opacity duration-500 ease-[var(--ease-glide)] group-focus-within/tile:opacity-100 group-hover/tile:opacity-100",
+                                    busy ? "opacity-100" : "opacity-0"
+                                )}
+                            />
+                        )}
+                    </Link>
+                    {/* Clicks pass through to the link beneath, but for the
+                    buttons'. */}
+                    <span
+                        className={cn(
+                            "pointer-events-none absolute inset-x-0 bottom-0 bg-linear-to-t from-overlay-tile via-overlay-tile/80 to-transparent p-2.5 pt-12 [&_button]:pointer-events-auto",
+                            wordless &&
+                                "opacity-0 transition-opacity duration-300 group-focus-within/tile:opacity-100 group-hover/tile:opacity-100"
+                        )}
+                    >
+                        {actions.length > 0 && (
+                            /* 0fr to 1fr animates an auto height, so the actions
+                           make room rather than popping in. */
+                            <span
+                                className={cn(
+                                    "grid transition-[grid-template-rows,margin] duration-500 ease-[var(--ease-glide)] group-focus-within/tile:mb-2 group-focus-within/tile:grid-rows-[1fr] group-hover/tile:mb-2 group-hover/tile:grid-rows-[1fr]",
+                                    // Stays open while a quick-add is out, even if the pointer leaves.
+                                    busy
+                                        ? "mb-2 grid-rows-[1fr]"
+                                        : "mb-0 grid-rows-[0fr]"
+                                )}
+                            >
+                                <span
+                                    className={cn(
+                                        "flex min-h-0 flex-col overflow-hidden transition-[opacity,transform] duration-500 ease-[var(--ease-glide)] group-focus-within/tile:translate-y-0 group-focus-within/tile:opacity-100 group-hover/tile:translate-y-0 group-hover/tile:opacity-100",
+                                        busy
+                                            ? "translate-y-0 opacity-100"
+                                            : "translate-y-1.5 opacity-0"
+                                    )}
+                                >
+                                    {rows.length > 0 && (
+                                        /* Folds away while a quick-add is out: nothing
+                                       else on the tile should be pressable then. */
+                                        <span
+                                            className={cn(
+                                                "grid transition-[grid-template-rows,opacity] duration-300 ease-[var(--ease-glide)]",
+                                                busy
+                                                    ? "grid-rows-[0fr] opacity-0"
+                                                    : "grid-rows-[1fr]"
+                                            )}
+                                            aria-hidden={
+                                                busy ? true : undefined
+                                            }
+                                        >
+                                            <span
+                                                className={cn(
+                                                    "flex min-h-0 flex-col gap-1.5 overflow-hidden",
+                                                    icons.length > 0 && "pb-1.5"
+                                                )}
+                                            >
+                                                {rows.map((action) => (
+                                                    <button
+                                                        key={action.key}
+                                                        type="button"
+                                                        disabled={!!busy}
+                                                        tabIndex={
+                                                            busy
+                                                                ? -1
+                                                                : undefined
+                                                        }
+                                                        aria-label={nameOf(
+                                                            action
+                                                        )}
+                                                        onClick={() =>
+                                                            void action.onSelect()
+                                                        }
+                                                        className={cn(
+                                                            "w-full cursor-pointer rounded-sm border px-2 py-1.5 text-stamp font-medium lift",
+                                                            "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-content-on-media",
+                                                            ACTION_TONE[
+                                                                action.tone ??
+                                                                    "secondary"
+                                                            ]
+                                                        )}
+                                                    >
+                                                        {action.label}
+                                                    </button>
+                                                ))}
+                                            </span>
+                                        </span>
+                                    )}
+
+                                    {icons.length > 0 && (
+                                        <span
+                                            className={cn(
+                                                "flex transition-[gap] duration-300 ease-[var(--ease-glide)]",
+                                                busy ? "gap-0" : "gap-1.5"
+                                            )}
+                                        >
+                                            {icons.map((action) => {
+                                                const Icon = action.icon!;
+                                                const active =
+                                                    busy?.key === action.key;
+                                                const folded =
+                                                    !!busy && !active;
+                                                const done =
+                                                    active &&
+                                                    busy.phase === "done";
+                                                return (
+                                                    <button
+                                                        key={action.key}
+                                                        type="button"
+                                                        title={action.label}
+                                                        aria-label={
+                                                            done
+                                                                ? (action.doneLabel ??
+                                                                  action.label)
+                                                                : nameOf(action)
+                                                        }
+                                                        aria-busy={
+                                                            active && !done
+                                                                ? true
+                                                                : undefined
+                                                        }
+                                                        aria-hidden={
+                                                            folded
+                                                                ? true
+                                                                : undefined
+                                                        }
+                                                        tabIndex={
+                                                            folded
+                                                                ? -1
+                                                                : undefined
+                                                        }
+                                                        disabled={!!busy}
+                                                        onClick={() =>
+                                                            void quickAdd(
+                                                                action
+                                                            )
+                                                        }
+                                                        className={cn(
+                                                            "flex min-w-0 items-center justify-center gap-1.5 overflow-hidden rounded-sm border py-1.5 text-stamp font-medium whitespace-nowrap",
+                                                            "transition-[flex-grow,opacity,background-color,border-color,color,padding] duration-300 ease-[var(--ease-glide)]",
+                                                            "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-content-on-media",
+                                                            // The others give their room to the one pressed.
+                                                            folded
+                                                                ? "flex-[0_1_0%] border-transparent px-0 opacity-0"
+                                                                : "flex-1 px-2",
+                                                            !busy &&
+                                                                cn(
+                                                                    "cursor-pointer lift",
+                                                                    ACTION_TONE[
+                                                                        action.tone ??
+                                                                            "secondary"
+                                                                    ]
+                                                                ),
+                                                            active &&
+                                                                !done &&
+                                                                "sweep cursor-wait border-transparent bg-media-scrim-strong text-content-on-media",
+                                                            done &&
+                                                                "animate-stamp cursor-default border-transparent bg-overlay-chip-light text-content-on-media backdrop-blur-sm"
+                                                        )}
+                                                    >
+                                                        {done ? (
+                                                            <Check
+                                                                size={14}
+                                                                strokeWidth={
+                                                                    2.5
+                                                                }
+                                                                aria-hidden
+                                                                className={cn(
+                                                                    "shrink-0 animate-stamp",
+                                                                    action.doneTone
+                                                                )}
+                                                            />
+                                                        ) : (
+                                                            <Icon
+                                                                size={14}
+                                                                aria-hidden
+                                                                className="shrink-0"
+                                                            />
+                                                        )}
+                                                        {active && (
+                                                            <span
+                                                                key={busy.phase}
+                                                                className="min-w-0 animate-label-in truncate"
+                                                            >
+                                                                {done
+                                                                    ? (action.doneLabel ??
+                                                                      action.label)
+                                                                    : action.label}
+                                                            </span>
+                                                        )}
+                                                    </button>
+                                                );
+                                            })}
+                                        </span>
+                                    )}
+                                </span>
+                            </span>
+                        )}
+
+                        {/* Capped, so a long title never climbs into the
+                        standing button at the top of a phone's cover. */}
                         <span
+                            // The link says it, with the meta.
                             aria-hidden
-                            className="pointer-events-none absolute inset-x-0 top-1/2 grid -translate-y-1/2 place-items-center transition-opacity duration-300 group-focus-within/tile:opacity-0 group-hover/tile:opacity-0"
+                            className={cn(
+                                "line-clamp-2 text-label leading-tight font-medium text-content-on-media",
+                                !shortTitle && "sm:line-clamp-3"
+                            )}
                         >
-                            {emblem}
+                            {title}
                         </span>
-                    )}
-
-                    {/* A wash on hover, so buttons read against pale box art. */}
-                    {actions.length > 0 && (
-                        <span
-                            aria-hidden
-                            className={cn(
-                                "absolute inset-0 bg-overlay-tile transition-opacity duration-500 ease-[var(--ease-glide)] group-focus-within/tile:opacity-100 group-hover/tile:opacity-100",
-                                busy ? "opacity-100" : "opacity-0"
-                            )}
-                        />
-                    )}
-
-                    {status && (
-                        <StatusBadge
-                            status={status}
-                            size="stamp"
-                            onMedia
-                            // Not on a phone, where it ran into the standing button,
-                            // nor under the hover buttons, which rise to meet it.
-                            className={cn(
-                                "absolute top-1.5 right-1.5 transition-opacity duration-300 max-sm:hidden",
-                                actions.length > 0 &&
-                                    "group-focus-within/tile:opacity-0 group-hover/tile:opacity-0",
-                                busy && "opacity-0"
-                            )}
-                        />
-                    )}
-                </Link>
-                {/* The rows below open on hover, which a touch screen can't
-                    ask for, so the loud action gets a standing button. */}
+                        {meta && (
+                            // One line of whole parts: what doesn't fit is left
+                            // off rather than cut to "Your…".
+                            <span
+                                aria-hidden
+                                className="mt-1 flex h-[1lh] flex-wrap gap-x-1 overflow-hidden text-stamp text-content-on-media/70"
+                            >
+                                {meta.split(" · ").map((part, i) => (
+                                    <span key={i} className="whitespace-nowrap">
+                                        {i > 0 && "· "}
+                                        {part}
+                                    </span>
+                                ))}
+                            </span>
+                        )}
+                    </span>
+                </div>
+                {/* The rows above open on hover, which a touch screen can't ask
+                for, so there the mark is the button: it says what's logged,
+                and opens what can be done. */}
                 {primary && (
                     <button
                         type="button"
@@ -253,219 +480,31 @@ const GameTile = ({
                             else void primary.onSelect();
                         }}
                         className={cn(
-                            // A shadow in the cover's corner rather than a
-                            // button on top of it, so the art shows whole.
-                            "absolute top-0 right-0 grid size-11 place-items-start justify-items-end rounded-bl-[44px] p-2",
-                            "bg-[radial-gradient(circle_at_top_right,rgb(0_0_0/0.9),rgb(0_0_0/0.7)_45%,transparent_72%)] text-content-on-media",
+                            MARK_CORNER,
+                            MARK_DISC,
+                            // 44px to press around a 26px disc, reaching in over
+                            // the cover more than out over its neighbour.
+                            "before:absolute before:-top-1.5 before:-right-1.5 before:size-11 before:content-['']",
                             "active:bg-action active:text-action-ink",
-                            "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-content-on-media",
-                            "before:absolute before:-inset-1 before:content-['']",
+                            "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand",
                             "sm:hidden"
                         )}
                     >
-                        <PrimaryIcon size={18} aria-hidden />
+                        {status ? (
+                            <StatusGlyph status={status} />
+                        ) : (
+                            <PrimaryIcon size={15} aria-hidden />
+                        )}
                     </button>
                 )}
-
-                {/* Clicks pass through to the link beneath, but for the
-                    buttons'. */}
-                <span className="pointer-events-none absolute inset-x-0 bottom-0 bg-linear-to-t from-overlay-tile via-overlay-tile/80 to-transparent p-2.5 pt-12 [&_button]:pointer-events-auto">
-                    {actions.length > 0 && (
-                        /* 0fr to 1fr animates an auto height, so the actions
-                           make room rather than popping in. */
-                        <span
-                            className={cn(
-                                "grid transition-[grid-template-rows,margin] duration-500 ease-[var(--ease-glide)] group-focus-within/tile:mb-2 group-focus-within/tile:grid-rows-[1fr] group-hover/tile:mb-2 group-hover/tile:grid-rows-[1fr]",
-                                // Stays open while a quick-add is out, even if the pointer leaves.
-                                busy
-                                    ? "mb-2 grid-rows-[1fr]"
-                                    : "mb-0 grid-rows-[0fr]"
-                            )}
-                        >
-                            <span
-                                className={cn(
-                                    "flex min-h-0 flex-col overflow-hidden transition-[opacity,transform] duration-500 ease-[var(--ease-glide)] group-focus-within/tile:translate-y-0 group-focus-within/tile:opacity-100 group-hover/tile:translate-y-0 group-hover/tile:opacity-100",
-                                    busy
-                                        ? "translate-y-0 opacity-100"
-                                        : "translate-y-1.5 opacity-0"
-                                )}
-                            >
-                                {rows.length > 0 && (
-                                    /* Folds away while a quick-add is out: nothing
-                                       else on the tile should be pressable then. */
-                                    <span
-                                        className={cn(
-                                            "grid transition-[grid-template-rows,opacity] duration-300 ease-[var(--ease-glide)]",
-                                            busy
-                                                ? "grid-rows-[0fr] opacity-0"
-                                                : "grid-rows-[1fr]"
-                                        )}
-                                        aria-hidden={busy ? true : undefined}
-                                    >
-                                        <span
-                                            className={cn(
-                                                "flex min-h-0 flex-col gap-1.5 overflow-hidden",
-                                                icons.length > 0 && "pb-1.5"
-                                            )}
-                                        >
-                                            {rows.map((action) => (
-                                                <button
-                                                    key={action.key}
-                                                    type="button"
-                                                    disabled={!!busy}
-                                                    tabIndex={
-                                                        busy ? -1 : undefined
-                                                    }
-                                                    aria-label={nameOf(action)}
-                                                    onClick={() =>
-                                                        void action.onSelect()
-                                                    }
-                                                    className={cn(
-                                                        "w-full cursor-pointer rounded-sm border px-2 py-1.5 text-[11px] font-medium lift",
-                                                        "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-content-on-media",
-                                                        ACTION_TONE[
-                                                            action.tone ??
-                                                                "secondary"
-                                                        ]
-                                                    )}
-                                                >
-                                                    {action.label}
-                                                </button>
-                                            ))}
-                                        </span>
-                                    </span>
-                                )}
-
-                                {icons.length > 0 && (
-                                    <span
-                                        className={cn(
-                                            "flex transition-[gap] duration-300 ease-[var(--ease-glide)]",
-                                            busy ? "gap-0" : "gap-1.5"
-                                        )}
-                                    >
-                                        {icons.map((action) => {
-                                            const Icon = action.icon!;
-                                            const active =
-                                                busy?.key === action.key;
-                                            const folded = !!busy && !active;
-                                            const done =
-                                                active && busy.phase === "done";
-                                            return (
-                                                <button
-                                                    key={action.key}
-                                                    type="button"
-                                                    title={action.label}
-                                                    aria-label={
-                                                        done
-                                                            ? (action.doneLabel ??
-                                                              action.label)
-                                                            : nameOf(action)
-                                                    }
-                                                    aria-busy={
-                                                        active && !done
-                                                            ? true
-                                                            : undefined
-                                                    }
-                                                    aria-hidden={
-                                                        folded
-                                                            ? true
-                                                            : undefined
-                                                    }
-                                                    tabIndex={
-                                                        folded ? -1 : undefined
-                                                    }
-                                                    disabled={!!busy}
-                                                    onClick={() =>
-                                                        void quickAdd(action)
-                                                    }
-                                                    className={cn(
-                                                        "flex min-w-0 items-center justify-center gap-1.5 overflow-hidden rounded-sm border py-1.5 text-[11px] font-medium whitespace-nowrap",
-                                                        "transition-[flex-grow,opacity,background-color,border-color,color,padding] duration-300 ease-[var(--ease-glide)]",
-                                                        "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-content-on-media",
-                                                        // The others give their room to the one pressed.
-                                                        folded
-                                                            ? "flex-[0_1_0%] border-transparent px-0 opacity-0"
-                                                            : "flex-1 px-2",
-                                                        !busy &&
-                                                            cn(
-                                                                "cursor-pointer lift",
-                                                                ACTION_TONE[
-                                                                    action.tone ??
-                                                                        "secondary"
-                                                                ]
-                                                            ),
-                                                        active &&
-                                                            !done &&
-                                                            "sweep cursor-wait border-transparent bg-media-scrim-strong text-content-on-media",
-                                                        done &&
-                                                            "animate-stamp cursor-default border-transparent bg-overlay-chip-light text-content-on-media backdrop-blur-sm"
-                                                    )}
-                                                >
-                                                    {done ? (
-                                                        <Check
-                                                            size={14}
-                                                            strokeWidth={2.5}
-                                                            aria-hidden
-                                                            className={cn(
-                                                                "shrink-0 animate-stamp",
-                                                                action.doneTone
-                                                            )}
-                                                        />
-                                                    ) : (
-                                                        <Icon
-                                                            size={14}
-                                                            aria-hidden
-                                                            className="shrink-0"
-                                                        />
-                                                    )}
-                                                    {active && (
-                                                        <span
-                                                            key={busy.phase}
-                                                            className="min-w-0 animate-label-in truncate"
-                                                        >
-                                                            {done
-                                                                ? (action.doneLabel ??
-                                                                  action.label)
-                                                                : action.label}
-                                                        </span>
-                                                    )}
-                                                </button>
-                                            );
-                                        })}
-                                    </span>
-                                )}
-                            </span>
-                        </span>
-                    )}
-
-                    {/* Capped, so a long title never climbs into the
-                        standing button at the top of a phone's cover. */}
-                    <span
-                        // The link says it, with the meta.
-                        aria-hidden
-                        className={cn(
-                            "line-clamp-2 text-[13px] leading-tight font-medium text-content-on-media",
-                            !shortTitle && "sm:line-clamp-3"
-                        )}
-                    >
-                        {title}
-                    </span>
-                    {meta && (
-                        // One line of whole parts: what doesn't fit is left
-                        // off rather than cut to "Your…".
-                        <span
-                            aria-hidden
-                            className="mt-1 flex h-[1lh] flex-wrap gap-x-1 overflow-hidden text-[10px] text-content-on-media/70"
-                        >
-                            {meta.split(" · ").map((part, i) => (
-                                <span key={i} className="whitespace-nowrap">
-                                    {i > 0 && "· "}
-                                    {part}
-                                </span>
-                            ))}
-                        </span>
-                    )}
-                </span>
+                {status && (
+                    <StatusMark
+                        status={status}
+                        // The link says it.
+                        named={false}
+                        className={cn(MARK_CORNER, primary && "max-sm:hidden")}
+                    />
+                )}
             </div>
 
             {(platformSlugs || rating !== undefined || footValue) && (

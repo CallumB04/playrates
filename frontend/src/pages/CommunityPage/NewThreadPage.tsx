@@ -243,6 +243,7 @@ const NewThreadPage = () => {
                     {kind === "game" ? (
                         <Field
                             label="Game"
+                            labelHidden
                             error={attempted ? errors.game : undefined}
                         >
                             {(a11y) => (

@@ -59,6 +59,14 @@ export const describeError = (
   return { message: typeof error === "string" ? error : null, stack: null };
 };
 
+/** The game someone was looking for, so a search that fails can be tried
+ *  again. Only games: what's typed to find a person stays out of the log. */
+const gameSearch = (path: string, query: Record<string, unknown>) => {
+  if (!/\/games(\/search)?\/?$/.test(path)) return null;
+  const typed = query.q ?? query.search;
+  return typeof typed === "string" && typed ? typed.slice(0, 80) : null;
+};
+
 export const createErrorHandler =
   (sink: ErrorSink = noopErrorSink): ErrorRequestHandler =>
   async (error, req, res, _next) => {
@@ -71,6 +79,7 @@ export const createErrorHandler =
       /* Recorded before responding: on serverless the instance can be frozen
          the moment the response is sent, taking a pending write with it. */
       const described = describeError(error);
+      const searched = gameSearch(req.baseUrl + req.path, req.query);
       await sink({
         status: appError.status,
         code: appError.code,
@@ -81,7 +90,10 @@ export const createErrorHandler =
           /\/unsubscribe\/[^/]+/,
           "/unsubscribe/:token",
         ),
-        message: described.message ?? appError.message,
+        message: [
+          described.message ?? appError.message,
+          ...(searched ? [`searched for “${searched}”`] : []),
+        ].join(" · "),
         requestId: req.id ?? null,
         userId: req.auth?.userId ?? null,
         stack: described.stack,

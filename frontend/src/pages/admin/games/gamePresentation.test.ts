@@ -1,6 +1,10 @@
 import { describe, expect, it } from "vitest";
 import type { AdminGameEvent } from "@playrates/shared";
-import { gameEventMark, gameEventSummary } from "./gamePresentation";
+import {
+    gameEventMark,
+    gameEventSummary,
+    gameRunSummary,
+} from "./gamePresentation";
 
 const event = (overrides: Partial<AdminGameEvent>): AdminGameEvent => ({
     id: 1,
@@ -102,5 +106,21 @@ describe("gameEventMark", () => {
 
     it("leaves ordinary arrivals alone", () => {
         expect(gameEventMark(event({}))).toBeNull();
+    });
+});
+
+describe("gameRunSummary", () => {
+    it.each([
+        ["game_added", {}, "40+ games arrived in the catalogue"],
+        ["search_pull", {}, "40+ searches asked IGDB"],
+        ["search_pull", { failed: true }, "40+ searches couldn’t reach IGDB"],
+        ["manual_pull", {}, "40+ pulls fetched games from IGDB"],
+        ["manual_pull", { failed: true }, "40+ pulls stopped early"],
+        ["details_resynced", {}, "40+ games were re-synced"],
+        ["details_resynced", { ok: false }, "40+ games couldn’t be re-synced"],
+        ["new_kind", {}, "40+ games new kind"],
+    ])("words many of %s as one", (kind, data, expected) => {
+        const { count, text } = gameRunSummary(event({ kind, data }), "40+");
+        expect(`${count} ${text}`).toBe(expected);
     });
 });

@@ -1,4 +1,5 @@
 import { z } from "zod";
+import type { Game } from "./game.js";
 import type { ProfileAccent } from "./profileAccent.js";
 
 /** The status as the viewer sees it. Stored as one row plus requested_by;
@@ -71,6 +72,41 @@ export interface SharedGame {
   id: number;
   title: string;
   coverUrl: string | null;
+}
+
+/** Someone to add on the People page: an open profile that would take a
+ *  request from the viewer, with nothing between the two of them yet. */
+export interface PersonLikeYou {
+  user: FriendUser;
+  /** Games you both know, up to four of them named. Never an adult one. */
+  shared: number;
+  games: SharedGame[];
+  /** How close your ratings sit, out of 100. Null until there are three
+   *  games you've both rated and they're close. */
+  agreement: number | null;
+  /** The game to stand them on: one you both like, known to be rated for
+   *  teenagers or younger. Null where there's none. */
+  art: Pick<
+    Game,
+    "id" | "title" | "coverUrl" | "artworkUrl" | "artTone"
+  > | null;
+}
+
+/** The People page: the closest match first, then who's new this week. */
+export interface PeopleLikeYou {
+  people: PersonLikeYou[];
+  newMembers: NewMember[];
+  /** Who does the most here, for a member nobody matches yet. Left out once
+   *  somebody does. */
+  active?: ActiveMember[];
+}
+
+/** One of the busiest members this month, whom the viewer could add. */
+export interface ActiveMember {
+  user: FriendUser;
+  level: number;
+  /** Up to three they like best. Never an adult one. */
+  games: SharedGame[];
 }
 
 /** Someone who joined this week, for a newcomer's first day on Find

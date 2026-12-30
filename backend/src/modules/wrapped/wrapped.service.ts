@@ -32,43 +32,63 @@ export const createWrappedService = (
   const isAdmin = async (viewerId?: string) =>
     !!viewerId && !!(await profiles.findById(viewerId))?.is_admin;
 
+  /** Until a year's is published only an admin sees theirs, to look it
+   *  over: to everyone else it isn't there. */
+  const isOut = async (year: number, viewerId?: string) =>
+    isWrappedYear(year, new Date()) &&
+    ((await isWrappedPublished(settings, year)) || (await isAdmin(viewerId)));
+
   return {
-    /** Part of a profile past its card, so the profile's visibility decides.
-     *  Until the year's is published, only an admin sees it, to look it
-     *  over: to everyone else it isn't there. */
+    /** Its owner's alone until they share it. Shared, it's part of a profile
+     *  past its card, so the profile's visibility still decides. */
     async forUsername(
       username: string,
       year: number,
       viewerId?: string,
     ): Promise<Wrapped> {
-      if (!isWrappedYear(year, new Date())) throw AppError.notFound("Wrapped");
-      if (!(await isWrappedPublished(settings, year))) {
-        if (!(await isAdmin(viewerId))) throw AppError.notFound("Wrapped");
-      }
+      if (!(await isOut(year, viewerId))) throw AppError.notFound("Wrapped");
       const profile = await gate(username, viewerId);
+      const isOwner = profile.id === viewerId;
+      const shared = await repo.isShared(profile.id, year);
+      if (!isOwner && !shared) {
+        throw new AppError(
+          403,
+          "wrapped_private",
+          "This Wrapped hasn't been shared",
+        );
+      }
       const figures = await repo.forYear(
         profile.id,
         year,
         await canSeeExplicit(viewerId),
       );
-      return toWrapped(profile.username, year, figures);
+      const wrapped = toWrapped(profile.username, year, figures);
+      return isOwner ? { ...wrapped, shared } : wrapped;
+    },
+
+    async setShared(
+      userId: string,
+      year: number,
+      shared: boolean,
+    ): Promise<void> {
+      if (!(await isOut(year, userId))) throw AppError.notFound("Wrapped");
+      await repo.setShared(userId, year, shared);
     },
 
     /**
-     * A Wrapped anyone may see, for the picture and the link preview: null
-     * behind a private or friends-only profile, since those travel beyond the
-     * site, and null for one too thin to tell. Adult games are always left
-     * out, whoever ends up looking. Before it's published only an admin gets
-     * one, marked a preview so no cache keeps it for anyone else.
+     * A Wrapped as its picture shows it: null behind a private or
+     * friends-only profile, since pictures travel beyond the site, and null
+     * for one too thin to tell. Adult games are always left out, whoever
+     * ends up looking. One not shared is drawn for its owner alone, to save;
+     * that, and one not published yet, is marked a preview so no cache keeps
+     * it for anyone else.
      */
     async publicWrapped(
       username: string,
       year: number,
       viewerId?: string,
     ): Promise<(PublicWrapped & { preview: boolean }) | null> {
-      if (!isWrappedYear(year, new Date())) return null;
-      const preview = !(await isWrappedPublished(settings, year));
-      if (preview && !(await isAdmin(viewerId))) return null;
+      if (!(await isOut(year, viewerId))) return null;
       const profile = await profiles.findByUsername(username);
       if (
         !profile ||
@@ -76,6 +96,8 @@ export const createWrappedService = (
       ) {
         return null;
       }
+      const shared = await repo.isShared(profile.id, year);
+      if (!shared && profile.id !== viewerId) return null;
       const wrapped = toWrapped(
         profile.username,
         year,
@@ -86,7 +108,7 @@ export const createWrappedService = (
       const top = wrapped.topRated[0];
       return {
         wrapped,
-        preview,
+        preview: !shared || !(await isWrappedPublished(settings, year)),
         avatarUrl: profile.avatar_url,
         art: top ? (top.artUrl ?? top.coverUrl) : null,
         cardTheme: CARD_THEME_KEYS.includes(theme) ? theme : "default",

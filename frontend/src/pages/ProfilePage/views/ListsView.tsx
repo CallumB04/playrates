@@ -65,7 +65,7 @@ const ListsView = ({ username, isOwner, canSee }: ListsViewProps) => {
     );
 
     return (
-        <section className="flex flex-col gap-3">
+        <section className="flex flex-col gap-5">
             {!empty && (
                 <div className="flex flex-wrap items-center justify-between gap-2">
                     {lists.length > 0 && (
@@ -84,7 +84,7 @@ const ListsView = ({ username, isOwner, canSee }: ListsViewProps) => {
             )}
 
             {loading ? (
-                <div className="grid gap-3 sm:grid-cols-2">
+                <div className="grid gap-4 sm:grid-cols-2">
                     {Array.from({ length: 4 }, (_, i) => (
                         <Skeleton key={i} className="h-36 rounded-lg" />
                     ))}
@@ -100,7 +100,7 @@ const ListsView = ({ username, isOwner, canSee }: ListsViewProps) => {
                     action={isOwner ? newList : undefined}
                 />
             ) : (
-                <ul className="grid gap-3 sm:grid-cols-2">
+                <ul className="grid gap-4 sm:grid-cols-2">
                     {lists.map((list) => (
                         <li key={list.id}>
                             <ListCard list={list} showVisibility={isOwner} />

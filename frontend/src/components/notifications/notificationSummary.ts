@@ -1,11 +1,19 @@
-import type {
-    AppNotification,
-    CommunityReplyNotification,
-    ReplyReason,
+import {
+    badgeDef,
+    giveawayReminderTitle,
+    pounds,
+    METAL_NAMES,
+    type AppNotification,
+    type BadgeEarnedNotification,
+    type CommunityReplyNotification,
+    type GiveawayReminder,
+    type Metal,
+    type ReplyReason,
 } from "@playrates/shared";
 import { BRAND_NAME } from "../../constants/brand";
 import { formatCount, formatMessageCount, plural } from "../../lib/format";
 import { itemName } from "../shop/shopItems";
+import { firstStepCopy } from "./firstSteps";
 import { namesOf } from "./notificationSections";
 
 const WEEKDAY = new Intl.DateTimeFormat("en-GB", { weekday: "long" });
@@ -29,6 +37,19 @@ export const replyTarget = (n: CommunityReplyNotification): string =>
 /** The first line of a reminder that tasks are about to end. */
 export const tasksEndingLine = (period: "week" | "month"): string =>
     `1 day left to complete your ${period === "week" ? "weekly" : "monthly"} tasks`;
+
+/** "Finisher, Silver", or only its name for a badge with the one metal. */
+export const badgeName = (
+    n: Pick<BadgeEarnedNotification, "badge" | "metal">
+): string => {
+    const badge = badgeDef(n.badge);
+    if (!badge) return "a badge";
+    return badge.tiers.length > 1
+        ? `${badge.name}, ${METAL_NAMES[n.metal as Metal]}`
+        : badge.name;
+};
+
+export const GAMING_25_NUDGE = "Time to update your Gaming 25?";
 
 export const FEEDBACK_ASK = `How are you finding ${BRAND_NAME}?`;
 
@@ -66,12 +87,30 @@ const one = (n: AppNotification): string => {
             return `Nearly there: ${n.label}`;
         case "tasks_ending":
             return tasksEndingLine(n.period);
+        case "gaming_25_nudge":
+            return GAMING_25_NUDGE;
         case "feedback_ask":
             return FEEDBACK_ASK;
+        case "first_steps":
+            return firstStepCopy(n.step).title;
+        case "game_out":
+            return `${n.gameTitle} is out today`;
+        case "badge_earned":
+            return `New badge: ${badgeName(n)}`;
         case "announcement":
             return n.title;
         case "wrapped_ready":
             return `PlayRates Wrapped ${n.year} is ready`;
+        case "giveaway_started":
+            return `You have a free ticket in our ${n.name}`;
+        case "giveaway_friends":
+            return `+${formatCount(n.count)} giveaway ${plural(n.count, "ticket")}`;
+        case "giveaway_ending":
+            return giveawayReminderTitle(n.days as GiveawayReminder);
+        case "giveaway_results":
+            return "The giveaway winners are in";
+        case "giveaway_won":
+            return `You won a ${pounds(n.prize === "draw" ? n.drawPrize : n.invitePrize)} Steam gift card`;
         case "unknown":
             return "New notification";
     }
@@ -95,6 +134,9 @@ export const summaryOf = (items: AppNotification[]): string => {
             ),
         ];
         return `${namesOf(names)} ${replyPhrase(first.reason)}${replyTarget(first)}`;
+    }
+    if (items.length > 1 && first.kind === "badge_earned") {
+        return `${items.length} new badges`;
     }
     return one(first);
 };

@@ -1,9 +1,4 @@
-import type {
-    AdminPeriodFigure,
-    AdminRange,
-    AdminReturn,
-    AdminStaying,
-} from "@playrates/shared";
+import type { AdminRange, AdminReturn, AdminStaying } from "@playrates/shared";
 import type { ReactNode } from "react";
 import { cardClass } from "../../../components/ui/cardClass";
 import { EmptyNote } from "../../../components/ui/EmptyPlate";
@@ -14,19 +9,6 @@ import { formatCount } from "../../../lib/format";
 import { RANGE_LABELS } from "../lib/adminFormat";
 import { pointsChange, rate, reachedCurve } from "../lib/staying";
 import LinePlot from "../components/LinePlot";
-import SectionHeader from "../components/SectionHeader";
-import { Change } from "./Change";
-
-const countChange = (current: number, previous: number): AdminPeriodFigure => ({
-    current,
-    previous,
-    change:
-        previous === 0
-            ? current === 0
-                ? 0
-                : null
-            : (current - previous) / previous,
-});
 
 const Figure = ({
     label,
@@ -105,21 +87,7 @@ const Figures = ({ data, period }: { data: AdminStaying; period: string }) => {
         of: n.joined,
     });
     return (
-        <ol
-            className={cardClass(
-                "grid grid-cols-2 gap-x-4 gap-y-6 sm:grid-cols-3 lg:grid-cols-5"
-            )}
-        >
-            <Figure
-                label="Joined"
-                value={formatCount(current.joined)}
-                note={
-                    <Change
-                        figure={countChange(current.joined, previous.joined)}
-                        previous={period}
-                    />
-                }
-            />
+        <ol className={cardClass("grid grid-cols-2 gap-x-4 gap-y-6")}>
             <RateFigure
                 label="Got started"
                 current={of(current, current.onboarded)}
@@ -238,12 +206,7 @@ const Staying = ({ range }: { range: AdminRange }) => {
         useAdminStaying(range);
     const period = RANGE_LABELS[range];
     return (
-        <section className="flex flex-col gap-4">
-            <SectionHeader
-                title="Do people stay"
-                note={`The people who joined in the last ${period}`}
-                className="mb-0"
-            />
+        <div className="flex flex-col gap-4">
             {isPending ? (
                 <Skeleton className="h-96 rounded-lg" />
             ) : isError || !data ? (
@@ -272,7 +235,7 @@ const Staying = ({ range }: { range: AdminRange }) => {
                     </p>
                 </div>
             )}
-        </section>
+        </div>
     );
 };
 

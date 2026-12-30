@@ -6,11 +6,12 @@ export const RETRY_MS = [2000, 5000, 15_000, 60_000];
 const trying = new Set<string>();
 
 /** A refusal no retry will change: signed out, or the thing has gone. */
-const final = (error: unknown) =>
+export const isFinal = (error: unknown) =>
     error instanceof ApiError &&
     (error.status === 401 ||
         error.status === 403 ||
         error.status === 404 ||
+        error.status === 409 ||
         error.status === 422);
 
 /**
@@ -29,7 +30,7 @@ export const retryUntilSaved = (
         send().then(
             () => trying.delete(key),
             (error: unknown) => {
-                if (final(error)) {
+                if (isFinal(error)) {
                     trying.delete(key);
                     return;
                 }

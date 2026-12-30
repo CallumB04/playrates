@@ -14,11 +14,13 @@ import { useNotifications } from "../../hooks/queries/useNotifications";
 import { useProgress } from "../../hooks/queries/useProgress";
 import { useAtAPause } from "../../hooks/useAtAPause";
 import { useNoDialogOpen } from "../../hooks/useNoDialogOpen";
+import { useWelcomeOpen } from "../../lib/welcomeOpen";
 
 /**
  * Says so in the corner when a game just logged gives a member their Wrapped,
  * beside the bell's own row. Only for one that arrives while they're here,
- * and only at a pause, so it never lands on someone still logging.
+ * and only at a pause, so it never lands on someone still logging or over
+ * the welcome.
  */
 const Watch = ({ username, year }: { username: string; year: number }) => {
     const { data, dataUpdatedAt } = useNotifications(false);
@@ -60,7 +62,8 @@ const Watch = ({ username, year }: { username: string; year: number }) => {
         });
     }, [progressAt, waiting, row, queryClient]);
 
-    const due = waiting && !settled && row !== undefined;
+    const welcoming = useWelcomeOpen();
+    const due = waiting && !settled && row !== undefined && !welcoming;
     const paused = useAtAPause(due);
     const clear = useNoDialogOpen(paused);
     useEffect(() => {

@@ -7,9 +7,7 @@ import {
     useParams,
     useSearchParams,
 } from "react-router-dom";
-import { PenLine, Plus, Search, Users } from "lucide-react";
-import { SiDiscord } from "@icons-pack/react-simple-icons";
-import { DISCORD_INVITE_URL } from "../../constants/brand";
+import { PenLine, Plus, Search } from "lucide-react";
 import { hasContent, readThreadDraft } from "../../lib/drafts";
 import {
     FIXED_PAGES,
@@ -34,18 +32,12 @@ import { useUrlSearchTerm } from "../../hooks/useUrlSearchTerm";
 import { SearchInput } from "../../components/ui/Input";
 import PageHeader from "../../components/ui/PageHeader";
 import Button from "../../components/ui/Button";
-import { buttonClass } from "../../components/ui/buttonClass";
-import { cardClass } from "../../components/ui/cardClass";
 import EmptyPlate from "../../components/ui/EmptyPlate";
 import Pagination from "../../components/ui/Pagination";
 import Dropdown from "../../components/ui/Dropdown";
 import SegmentedChoice from "../../components/ui/SegmentedChoice";
 import Skeleton, { TextSkeleton } from "../../components/ui/Skeleton";
-import ThreadCard from "../../components/community/ThreadCard";
-import TrendingHero from "../../components/community/TrendingHero";
 import SiteLeaderboard from "../../components/community/SiteLeaderboard";
-import TrendingCard from "../../components/community/TrendingCard";
-import PatchNotesCard from "../../components/community/PatchNotesCard";
 import CommunityPulse from "../../components/community/CommunityPulse";
 import PopularLists from "../../components/lists/PopularLists";
 import MostLovedGaming25s from "../../components/gaming25/MostLovedGaming25s";
@@ -54,7 +46,12 @@ import GameCover from "../../components/game/GameCover";
 import ProfilePicture from "../../components/ProfilePicture";
 import { useProfile } from "../../hooks/queries/useProfiles";
 import { THREADS_HASH, newThreadPath } from "../../components/community/paths";
+import { cn } from "../../lib/cn";
 import NotFoundPage from "../NotFoundPage";
+import { InviteCard } from "../../components/progress/Invite";
+import Doors from "./components/Doors";
+import ThreadRow from "./components/ThreadRow";
+import TrendingTop, { TrendingTopSkeleton } from "./components/TrendingTop";
 
 const PER_PAGE = 20;
 
@@ -148,7 +145,7 @@ const CommunityPage = () => {
     // Three, not one: the same list the home page shows, from the same cache.
     const { data: trending, isLoading: trendingLoading } =
         useTrendingThreads(3);
-    const { data: patchNotes, isLoading: patchNotesLoading } = usePatchNotes();
+    const { data: patchNotes } = usePatchNotes();
 
     /* A link to one category (the menu's, a thread's) is to its threads,
        which start below trending. Not on Back, which returns to where the
@@ -188,125 +185,111 @@ const CommunityPage = () => {
     const draft = user && kept && hasContent(kept) ? kept : null;
 
     // The whole site's, whatever the list under it is narrowed to.
-    const [top, ...runnersUp] = trending ?? [];
+    const trends = trending ?? [];
+    const quiet = !trendingLoading && trends.length === 0;
     const rows = threads?.data ?? [];
 
     if (unknownTopic) return <NotFoundPage />;
 
     return (
-        <div className="flex flex-col gap-6">
-            <PageHeader
-                title="Community"
-                actions={
-                    <>
-                        <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-row-reverse">
+        <div className={cn("flex flex-col gap-9", !quiet && "lg:gap-20")}>
+            {quiet ? (
+                <PageHeader title="Community" />
+            ) : (
+                <h1 className="sr-only">Community</h1>
+            )}
+            {trendingLoading && <TrendingTopSkeleton />}
+            {trends.length > 0 && <TrendingTop threads={trends} />}
+
+            {/* One column that may shrink: left to size itself, the column took
+                its widest child's width and ran 10px past a 375px screen. */}
+            <div className="grid grid-cols-1 items-start gap-9 lg:grid-cols-[minmax(0,1fr)_280px] lg:gap-14">
+                <div className="flex min-w-0 flex-col gap-9">
+                    <Doors
+                        notes={patchNotes}
+                        invite
+                        className="flex lg:hidden"
+                    />
+
+                    <section
+                        ref={list}
+                        className="flex scroll-mt-24 flex-col gap-5"
+                    >
+                        <div className="flex items-center justify-between gap-3">
+                            <h2 className="font-display text-section text-content">
+                                Threads
+                            </h2>
                             <Button
+                                variant={quiet ? "primary" : "secondary"}
                                 onClick={startThread}
-                                className="col-span-2 w-full sm:w-auto"
                             >
                                 <Plus size={16} aria-hidden />
                                 Start a thread
                             </Button>
-                            <a
-                                href={DISCORD_INVITE_URL}
-                                target="_blank"
-                                rel="noreferrer noopener"
-                                className={buttonClass(
-                                    "secondary",
-                                    "w-full sm:w-auto"
-                                )}
-                            >
-                                <SiDiscord size={16} aria-hidden />
-                                Join the Discord
-                            </a>
-                            <Link
-                                to="/people"
-                                className={buttonClass(
-                                    "secondary",
-                                    "w-full sm:w-auto"
-                                )}
-                            >
-                                <Users size={16} aria-hidden />
-                                Find people
-                            </Link>
                         </div>
-                        {/* An unfinished thread is easier to come back to when it's
-                        pointed at, right where a new one would start. */}
+                        {/* An unfinished thread is easier to come back to when
+                            it's pointed at, right where a new one starts. */}
                         {draft && (
                             <Link
                                 to="/community/new"
-                                className="inline-flex min-h-11 items-center justify-center gap-1.5 text-label text-brand-text hover:underline sm:min-h-0"
+                                className="-mt-3 inline-flex min-h-11 max-w-full items-center gap-1.5 self-end text-label text-brand-text hover:underline sm:min-h-0"
                             >
-                                <PenLine size={13} aria-hidden />
-                                Finish your draft
+                                <PenLine
+                                    size={13}
+                                    aria-hidden
+                                    className="shrink-0"
+                                />
+                                <span className="shrink-0">
+                                    Finish your draft
+                                </span>
                                 {draft.title.trim() && (
-                                    <span className="max-w-[24ch] truncate text-content-muted">
+                                    <span className="truncate text-content-muted">
                                         “{draft.title.trim()}”
                                     </span>
                                 )}
                             </Link>
                         )}
-                    </>
-                }
-            />
 
-            {/* Its own height, or it lands late and pushes the page down. */}
-            {patchNotesLoading && <Skeleton className="h-14.5 lg:hidden" />}
-            {patchNotes && (
-                <PatchNotesCard
-                    summary={patchNotes}
-                    variant="banner"
-                    className="lg:hidden"
-                />
-            )}
-
-            {/* One column that may shrink: left to size itself, the column took
-                its widest child's width and ran 10px past a 375px screen. */}
-            <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(0,1fr)_280px]">
-                <div className="flex min-w-0 flex-col gap-6">
-                    {/* Its outline while it loads, so the threads below
-                        don't start where it's about to be. */}
-                    {trendingLoading && (
-                        <div
-                            aria-busy
-                            className={cardClass("flex gap-4 p-4 sm:p-5", {
-                                padding: "none",
-                            })}
-                        >
-                            <Skeleton className="aspect-3/4 w-16 shrink-0 sm:w-22" />
-                            <div className="flex min-w-0 flex-1 flex-col gap-2.5">
-                                <Skeleton round className="h-6 w-28" />
-                                <Skeleton className="h-3 w-24" />
-                                <TextSkeleton lines={2} />
+                        <div className="flex flex-wrap gap-2 sm:gap-3">
+                            <div className="relative min-w-0 flex-1 max-sm:basis-full">
+                                <Search
+                                    size={16}
+                                    aria-hidden
+                                    className="pointer-events-none absolute top-1/2 left-3.5 -translate-y-1/2 text-content-secondary"
+                                />
+                                <SearchInput
+                                    aria-label="Search threads"
+                                    placeholder="Search threads"
+                                    value={term}
+                                    onChange={(event) =>
+                                        setTerm(event.target.value)
+                                    }
+                                />
                             </div>
+                            <Dropdown
+                                lead="Category"
+                                aria-label={`Category: ${categoryName ?? "All"}`}
+                                options={CATEGORIES}
+                                value={category ?? ""}
+                                onChange={showCategory}
+                                className="min-w-0 max-sm:flex-1 sm:w-56 max-sm:[&>button]:h-full"
+                                menuClassName="w-60"
+                            />
+                            <SegmentedChoice
+                                segments={SORTS}
+                                value={sort}
+                                onChange={(next) =>
+                                    update({
+                                        sort: next === "new" ? "new" : null,
+                                        page: null,
+                                    })
+                                }
+                                label="Sort threads"
+                            />
                         </div>
-                    )}
-                    {top && (
-                        <div className="flex flex-col gap-3">
-                            <TrendingHero thread={top} />
-                            {runnersUp.length > 0 && (
-                                <div className="grid gap-3 sm:grid-cols-2">
-                                    {runnersUp.map((thread, i) => (
-                                        <TrendingCard
-                                            key={thread.id}
-                                            thread={thread}
-                                            tone={i === 0 ? "info" : "success"}
-                                        />
-                                    ))}
-                                </div>
-                            )}
-                        </div>
-                    )}
 
-                    <section
-                        ref={list}
-                        className="flex scroll-mt-24 flex-col gap-3"
-                    >
-                        <div className="flex flex-wrap items-center justify-between gap-3">
-                            <div className="flex min-w-0 flex-wrap items-center gap-2">
-                                <h2 className="font-display text-section text-content">
-                                    Threads
-                                </h2>
+                        {(gameId || participant) && (
+                            <div className="flex flex-wrap items-center gap-2">
                                 {gameId && (
                                     <FilterPill
                                         leading={
@@ -345,47 +328,26 @@ const CommunityPage = () => {
                                     />
                                 )}
                             </div>
-                            <SegmentedChoice
-                                segments={SORTS}
-                                value={sort}
-                                onChange={(next) =>
-                                    update({
-                                        sort: next === "new" ? "new" : null,
-                                        page: null,
-                                    })
-                                }
-                                label="Sort threads"
-                            />
-                        </div>
-
-                        <div className="flex flex-col gap-2 sm:flex-row">
-                            <div className="relative min-w-0 flex-1">
-                                <Search
-                                    size={15}
-                                    aria-hidden
-                                    className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-content-muted"
-                                />
-                                <SearchInput
-                                    aria-label="Search threads"
-                                    placeholder="Search threads and messages"
-                                    value={term}
-                                    onChange={(event) =>
-                                        setTerm(event.target.value)
-                                    }
-                                />
-                            </div>
-                            <Dropdown
-                                lead="Category"
-                                aria-label={`Category: ${categoryName ?? "All"}`}
-                                options={CATEGORIES}
-                                value={category ?? ""}
-                                onChange={showCategory}
-                                className="shrink-0 sm:w-68"
-                            />
-                        </div>
+                        )}
 
                         {isLoading ? (
-                            <TextSkeleton lines={8} />
+                            <div
+                                aria-busy
+                                className="flex flex-col gap-10 pt-2"
+                            >
+                                {[0, 1, 2, 3].map((i) => (
+                                    <div
+                                        key={i}
+                                        className="flex gap-4 sm:gap-7"
+                                    >
+                                        <div className="flex flex-1 flex-col gap-4">
+                                            <Skeleton className="h-8 w-40" />
+                                            <TextSkeleton lines={3} />
+                                        </div>
+                                        <Skeleton className="aspect-3/4 w-[84px] shrink-0 sm:w-[120px]" />
+                                    </div>
+                                ))}
+                            </div>
                         ) : rows.length === 0 ? (
                             <EmptyPlate
                                 title={q ? "No matches" : "No threads yet"}
@@ -401,7 +363,6 @@ const CommunityPage = () => {
                                               : "No threads yet. Pick a game and start one."
                                 }
                                 action={
-                                    // The header's button is the primary one.
                                     <Button
                                         variant="secondary"
                                         onClick={startThread}
@@ -411,19 +372,11 @@ const CommunityPage = () => {
                                 }
                             />
                         ) : (
-                            <div
-                                className={cardClass(
-                                    "stagger divide-y divide-subtle overflow-hidden p-1",
-                                    { padding: "none" }
-                                )}
-                            >
+                            <div className="flex flex-col gap-10 pt-2 lg:gap-12">
                                 {rows.map((thread) => (
-                                    <ThreadCard
+                                    <ThreadRow
                                         key={thread.id}
                                         thread={thread}
-                                        nameSubject={
-                                            !category || category === "games"
-                                        }
                                     />
                                 ))}
                             </div>
@@ -433,19 +386,10 @@ const CommunityPage = () => {
                     </section>
                 </div>
 
-                {/* Beside the list from lg; on a phone, after it, where the
-                    patch notes are already the banner at the top. */}
-                <aside className="flex flex-col gap-4">
-                    {patchNotesLoading && (
-                        <Skeleton className="hidden h-55.5 lg:block" />
-                    )}
-                    {patchNotes && (
-                        <PatchNotesCard
-                            summary={patchNotes}
-                            variant="aside"
-                            className="hidden lg:block"
-                        />
-                    )}
+                {/* Beside the list from lg; on a phone, after it. */}
+                <aside className="flex min-w-0 flex-col gap-4">
+                    <Doors notes={patchNotes} className="hidden lg:flex" />
+                    <InviteCard className="max-lg:hidden" />
                     <SiteLeaderboard />
                     <CommunityPulse
                         games={talkedAbout ?? []}

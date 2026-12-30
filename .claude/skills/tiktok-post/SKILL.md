@@ -24,7 +24,7 @@ wants:
   views and 11 comments on its first day, against about 800 for the posts
   before it. Beginner tips, tips for beating a game or a boss, tips about
   one thing in a game ("5 things you're doing wrong in..."). No top-X
-  lists. Each slide needs something to show; a topic with nothing to
+  lists, and no general gaming tips: every post is about one game. Each slide needs something to show; a topic with nothing to
   picture is the wrong topic.
 - **Callum checks the content first.** Before gathering a single picture,
   send him the hook, every tip (title and line) and every aside and
@@ -84,7 +84,7 @@ Then:
 ## 1. Topic
 
 Read `reference/topics.md`. It has what performs, what each tip has to pass,
-general gaming tips, big release days and how a batch is drafted.
+big release days and how a batch is drafted.
 
 ```bash
 npm run tiktok:next

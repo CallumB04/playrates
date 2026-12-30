@@ -22,7 +22,7 @@ const Draft = ({ draft }: { draft: PatchNoteDraft }) => {
         <li className="border-t border-subtle py-3 first:border-t-0 first:pt-0 last:pb-0">
             <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
                 <div className="min-w-0">
-                    <h3 className="font-display text-base font-semibold text-content">
+                    <h3 className="font-display text-name text-content">
                         {note.title}
                     </h3>
                     <p className="text-label-sm text-content-muted">

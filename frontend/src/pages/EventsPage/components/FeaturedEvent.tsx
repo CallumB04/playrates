@@ -7,6 +7,7 @@ import { buttonClass } from "../../../components/ui/buttonClass";
 import { eventAction } from "../../../lib/events";
 import { cn } from "../../../lib/cn";
 import EventArt from "./EventArt";
+import GiveawayPoster from "./GiveawayPoster";
 import PosterLogo from "./PosterLogo";
 
 /**
@@ -15,6 +16,7 @@ import PosterLogo from "./PosterLogo";
  * watching it is the thing to press.
  */
 const FeaturedEvent = ({ event }: { event: EventSummary }) => {
+    if (event.giveaway) return <GiveawayPoster event={event} />;
     const live = event.timing === "live";
     const watchFirst = live && event.watchUrl !== null;
     return (

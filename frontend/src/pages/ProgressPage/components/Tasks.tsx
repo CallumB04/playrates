@@ -42,9 +42,9 @@ const TaskGroup = ({
     swapsLeft?: number;
 }) => (
     <section>
-        <h3 className="flex items-baseline justify-between gap-3 text-label">
-            <span className="font-semibold text-content">{title}</span>
-            <span className="font-mono text-label-sm text-content-muted">
+        <h3 className="flex items-baseline justify-between gap-3">
+            <span className="font-display text-name text-content">{title}</span>
+            <span className="font-mono text-label text-content-muted">
                 {days} {plural(days, "day")} left
             </span>
         </h3>
@@ -68,28 +68,28 @@ const TaskRow = ({
     const swap = useSwapQuest();
     const to = !q.done && user ? questPath(q.key, user.username) : null;
     return (
-        <li className="relative flex min-h-14 items-center gap-3 py-2.5">
+        <li className="relative flex min-h-16 items-center gap-3.5 py-3">
             <span
                 className={cn(
-                    "grid size-5 shrink-0 place-items-center rounded-full",
+                    "grid size-7 shrink-0 place-items-center rounded-full",
                     q.done ? "bg-action text-action-ink" : "ring-1 ring-strong"
                 )}
             >
-                {q.done && <Check size={12} strokeWidth={3} aria-hidden />}
+                {q.done && <Check size={15} strokeWidth={3} aria-hidden />}
             </span>
             <span className="min-w-0 flex-1">
                 {/* The whole row goes there; the name is the link. */}
                 {to ? (
                     <Link
                         to={to}
-                        className="block text-body-sm text-content before:absolute before:inset-0 before:content-[''] hover:underline sm:truncate"
+                        className="block font-display text-name font-medium text-content before:absolute before:inset-0 before:content-[''] hover:underline sm:truncate"
                     >
                         {q.label}
                     </Link>
                 ) : (
                     <span
                         className={cn(
-                            "block text-body-sm text-content sm:truncate",
+                            "block font-display text-name font-medium text-content sm:truncate",
                             q.done && "text-content-muted line-through"
                         )}
                     >
@@ -97,7 +97,7 @@ const TaskRow = ({
                     </span>
                 )}
                 <span className="mt-1.5 flex items-center gap-2">
-                    <span className="h-1 w-24 overflow-hidden rounded-full bg-surface-sunken">
+                    <span className="h-1.5 w-28 overflow-hidden rounded-full bg-surface-sunken sm:w-40">
                         <span
                             className={cn(
                                 "block h-full rounded-full",
@@ -106,7 +106,7 @@ const TaskRow = ({
                             style={{ width: `${(q.count / q.target) * 100}%` }}
                         />
                     </span>
-                    <span className="font-mono text-[11px] text-content-muted tabular-nums">
+                    <span className="font-mono text-label text-content-muted tabular-nums">
                         {q.count}/{q.target}
                     </span>
                 </span>
@@ -119,14 +119,14 @@ const TaskRow = ({
             >
                 <span
                     className={cn(
-                        "text-label font-semibold",
-                        !q.done && "text-brand-text"
+                        "text-body-sm font-semibold",
+                        !q.done && "text-accent-content"
                     )}
                 >
                     +{q.xp} XP
                 </span>
                 <span
-                    className="inline-flex items-center gap-1 text-label-sm"
+                    className="inline-flex items-center gap-1 text-label"
                     aria-label={`and ${q.tokens} tokens`}
                 >
                     +{q.tokens}

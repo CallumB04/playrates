@@ -4,6 +4,8 @@ import type {
   AwardsSummary,
   EventKind,
   GameEventEntry,
+  GiveawayDetail,
+  GiveawaySummary,
   ShowcaseDetail,
   ShowcaseSummary,
 } from "@playrates/shared";
@@ -16,12 +18,17 @@ export interface KindCard {
   artworks: string[];
   awards: AwardsSummary | null;
   showcase: ShowcaseSummary | null;
+  giveaway: GiveawaySummary | null;
 }
 
 /** And to the event's own page. */
-export interface KindDetail extends Omit<KindCard, "awards" | "showcase"> {
+export interface KindDetail extends Omit<
+  KindCard,
+  "awards" | "showcase" | "giveaway"
+> {
   awards: AwardsDetail | null;
   showcase: ShowcaseDetail | null;
+  giveaway: GiveawayDetail | null;
 }
 
 /** What a game did at one of a kind's events, by the event's id. */
@@ -33,6 +40,7 @@ export const NO_CARD: KindCard = {
   artworks: [],
   awards: null,
   showcase: null,
+  giveaway: null,
 };
 
 /**

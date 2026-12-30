@@ -3,7 +3,7 @@ import { ListChecks, ListPlus, Plus } from "lucide-react";
 import type { Game, GameLogSummary, LogBundle } from "@playrates/shared";
 import MyLogsPlate from "../../../components/gamelog/MyLogsPlate";
 import CoverCarousel from "./CoverCarousel";
-import StatusBadge from "../../../components/ui/StatusBadge";
+import StatusMark from "../../../components/ui/StatusMark";
 import Button from "../../../components/ui/Button";
 import {
     STATUS_PRESENTATION,
@@ -86,12 +86,11 @@ const GameCoverPlate = ({
                     title={game.title}
                     overlay={
                         status && (
-                            <StatusBadge
+                            <StatusMark
+                                // The stamp plays again when it changes.
+                                key={status}
                                 status={status}
-                                size="stamp"
-                                onMedia
-                                animateOnChange
-                                className="absolute top-3 right-3"
+                                className="absolute top-3 right-3 animate-stamp"
                             />
                         )
                     }
@@ -167,7 +166,7 @@ const GameCoverPlate = ({
             {isSignedIn && !log && !logLoading && (
                 <div className="flex gap-2">
                     {QUICK.map((status) => {
-                        const { label, icon: Icon } =
+                        const { label, mark: Icon } =
                             STATUS_PRESENTATION[status];
                         return (
                             <button

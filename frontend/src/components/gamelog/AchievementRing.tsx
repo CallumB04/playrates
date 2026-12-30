@@ -1,3 +1,4 @@
+import { Trophy } from "lucide-react";
 import { useId } from "react";
 import { completionTone } from "../../lib/completionTone";
 
@@ -8,6 +9,8 @@ interface AchievementRingProps {
     /** No figure inside and no glow, and a band thick enough to read at
      *  the size of a word: beside a figure that already says it. */
     bare?: boolean;
+    /** No total yet, so an empty ring round a trophy rather than a 0%. */
+    unknown?: boolean;
 }
 
 /**
@@ -20,6 +23,7 @@ const AchievementRing = ({
     total,
     size = 76,
     bare = false,
+    unknown = false,
 }: AchievementRingProps) => {
     const pct = total > 0 ? Math.min(1, done / total) : 0;
     // Bare, a broader band than the ring's, as it sits at the size of a word.
@@ -99,13 +103,23 @@ const AchievementRing = ({
                     strokeLinecap={bare ? "butt" : "round"}
                     strokeDasharray={circumference}
                     strokeDashoffset={circumference * (1 - pct)}
+                    // A round cap draws a dot even for nothing.
+                    opacity={pct === 0 ? 0 : 1}
                     filter={bare ? undefined : `url(#${glow})`}
                     className="transition-[stroke-dashoffset] duration-700 ease-[var(--ease-glide)]"
                 />
             </svg>
             {!bare && (
                 <span className="absolute font-mono text-figure-row text-content">
-                    {Math.round(pct * 100)}%
+                    {unknown ? (
+                        <Trophy
+                            size={22}
+                            aria-hidden
+                            className="text-content-muted"
+                        />
+                    ) : (
+                        `${Math.round(pct * 100)}%`
+                    )}
                 </span>
             )}
         </div>

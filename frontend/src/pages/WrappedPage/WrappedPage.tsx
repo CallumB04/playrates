@@ -1,3 +1,4 @@
+import { useEffect } from "react";
 import { Link, useParams } from "react-router-dom";
 import { ArrowLeft, ArrowRight } from "lucide-react";
 import { WRAPPED_FIRST_YEAR, WRAPPED_MIN_GAMES } from "@playrates/shared";
@@ -9,9 +10,11 @@ import { useFriendRelation } from "../../hooks/queries/useFriends";
 import { useWrapped } from "../../hooks/queries/useWrapped";
 import { usePageMeta } from "../../hooks/usePageMeta";
 import PageShell from "../../components/layout/PageShell";
+import EmptyPlate from "../../components/ui/EmptyPlate";
 import LoadFailed from "../../components/ui/LoadFailed";
 import { Skeleton } from "../../components/ui/Skeleton";
 import { buttonClass } from "../../components/ui/buttonClass";
+import { recordUse } from "../../lib/featureUse";
 import { profilePath } from "../../lib/profilePaths";
 import { PrivateProfile } from "../ProfilePage/components/PrivateProfile";
 import WrappedStory from "./components/WrappedStory";
@@ -36,6 +39,12 @@ const WrappedPage = () => {
     const name = profile?.username ?? username;
     const isOwner = !!user && user.username === name;
 
+    const reader = user?.id;
+    const shown = !!wrapped?.eligible;
+    useEffect(() => {
+        if (reader && shown) recordUse({ feature: "wrapped", username, year });
+    }, [reader, shown, username, year]);
+
     usePageMeta({
         title: `${name}’s PlayRates Wrapped ${yearParam}`,
         noindex: true,
@@ -49,7 +58,15 @@ const WrappedPage = () => {
         );
     }
     if (statusOf(error) === 403) {
-        return <PrivateWrapped username={name} />;
+        return (
+            <PrivateWrapped
+                username={name}
+                unshared={
+                    error instanceof ApiError &&
+                    error.code === "wrapped_private"
+                }
+            />
+        );
     }
 
     const stage = {
@@ -134,8 +151,15 @@ const WrappedPage = () => {
     );
 };
 
-/** Refused for a hidden profile: said as the profile itself says it. */
-const PrivateWrapped = ({ username }: { username: string }) => {
+/** Refused: its owner keeps it to themself, or for a hidden profile, said as
+ *  the profile itself says it. */
+const PrivateWrapped = ({
+    username,
+    unshared,
+}: {
+    username: string;
+    unshared: boolean;
+}) => {
     const { user } = useAuth();
     const { data: profile } = useProfile(username);
     const { relation } = useFriendRelation(profile?.id);
@@ -150,14 +174,23 @@ const PrivateWrapped = ({ username }: { username: string }) => {
                 <ArrowLeft size={16} aria-hidden />
                 Back to {username}’s profile
             </Link>
-            <PrivateProfile
-                username={username}
-                // Refused, so it isn't open to everyone, whatever an older
-                // copy of the profile says.
-                visibility={visibility === "friends" ? "friends" : "private"}
-                signedIn={!!user}
-                relation={relation}
-            />
+            {unshared ? (
+                <EmptyPlate
+                    title={`${username} hasn’t shared their Wrapped`}
+                    body="Only they can see it."
+                />
+            ) : (
+                <PrivateProfile
+                    username={username}
+                    // Refused, so it isn't open to everyone, whatever an older
+                    // copy of the profile says.
+                    visibility={
+                        visibility === "friends" ? "friends" : "private"
+                    }
+                    signedIn={!!user}
+                    relation={relation}
+                />
+            )}
         </PageShell>
     );
 };

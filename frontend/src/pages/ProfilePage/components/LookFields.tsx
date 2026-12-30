@@ -82,7 +82,7 @@ const Choice = ({
     >
         {children}
         {caption && (
-            <span className="text-[10px] leading-none text-content-muted">
+            <span className="text-stamp leading-none text-content-muted">
                 {caption}
             </span>
         )}
@@ -109,11 +109,13 @@ const LookFields = ({
     // What the stored choice comes to: none, a frame, or the level's best.
     const worn =
         choice.frame === NO_FRAME ? null : (choice.frame ?? levelFrame(level));
+    // Favourites open every profile, so they've no place to choose.
+    const movable = order.filter((section) => section !== "favourites");
     const move = (from: number, by: number) => {
-        const next = [...order];
+        const next = [...movable];
         const [section] = next.splice(from, 1);
         next.splice(from + by, 0, section!);
-        onOrder(next);
+        onOrder(["favourites", ...next]);
     };
     const avatar = (
         <ProfilePicture
@@ -243,7 +245,7 @@ const LookFields = ({
 
             <Group label="Order of your profile">
                 <ol className="flex flex-col divide-y divide-subtle rounded-md border border-subtle">
-                    {order.map((section, i) => (
+                    {movable.map((section, i) => (
                         <li
                             key={section}
                             className="flex min-h-11 items-center gap-2 px-3 py-1"
@@ -265,7 +267,7 @@ const LookFields = ({
                             </button>
                             <button
                                 type="button"
-                                disabled={i === order.length - 1}
+                                disabled={i === movable.length - 1}
                                 onClick={() => move(i, 1)}
                                 aria-label={`Move ${SECTION_LABELS[section]} down`}
                                 className="grid size-9 cursor-pointer place-items-center rounded-sm text-content-secondary hover:bg-surface-hover hover:text-content disabled:cursor-not-allowed disabled:opacity-30"

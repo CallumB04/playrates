@@ -28,6 +28,7 @@ import { formatDate } from "../../../lib/format";
 import AdminPageHeader from "../components/AdminPageHeader";
 import EventForm from "./EventForm";
 import CategoryPanel from "./CategoryPanel";
+import GiveawayPanel from "./GiveawayPanel";
 import RevealsPanel from "./RevealsPanel";
 import { announceHref, moved, slugify, statusLabel } from "./lib/eventAdmin";
 
@@ -133,6 +134,12 @@ const Editor = ({ id }: { id: number }) => {
                             {event.showcase &&
                                 ` · ${event.showcase.revealCount} reveals`}
                         </p>
+                        {event.giveaway && !event.publishedAt && (
+                            <p className="mt-1 text-body-sm text-content-secondary">
+                                Publishing puts it on the site. No one is told
+                                until you press Tell everyone.
+                            </p>
+                        )}
                     </div>
                     <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
                         <Toggle
@@ -163,17 +170,20 @@ const Editor = ({ id }: { id: number }) => {
                                     View
                                     <ExternalLink size={14} aria-hidden />
                                 </Link>
-                                <Link
-                                    to={announceHref(event)}
-                                    className={buttonClass(
-                                        "primary",
-                                        "w-full sm:w-auto",
-                                        "sm"
-                                    )}
-                                >
-                                    <Megaphone size={14} aria-hidden />
-                                    Announce
-                                </Link>
+                                {/* A giveaway has its own, with its emails. */}
+                                {!event.giveaway && (
+                                    <Link
+                                        to={announceHref(event)}
+                                        className={buttonClass(
+                                            "primary",
+                                            "w-full sm:w-auto",
+                                            "sm"
+                                        )}
+                                    >
+                                        <Megaphone size={14} aria-hidden />
+                                        Announce
+                                    </Link>
+                                )}
                             </>
                         )}
                     </div>
@@ -210,6 +220,9 @@ const Editor = ({ id }: { id: number }) => {
                 />
             ))}
             {event.awards && <AddCategory event={event} />}
+            {event.giveaway && (
+                <GiveawayPanel event={event} giveaway={event.giveaway} />
+            )}
             {event.showcase && (
                 <RevealsPanel event={event} showcase={event.showcase} />
             )}
@@ -234,7 +247,6 @@ const EventsAdminPage = () => {
         <>
             <AdminPageHeader
                 title="Events"
-                description="Make an event, fill in its part (an awards night’s categories, a showcase’s reveals) and publish it when it’s ready."
                 actions={
                     <Button
                         variant="secondary"

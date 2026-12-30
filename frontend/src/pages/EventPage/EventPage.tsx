@@ -1,3 +1,4 @@
+import { lazy } from "react";
 import { useParams } from "react-router-dom";
 import { eventWords } from "@playrates/shared";
 import { isNotFound } from "../../api";
@@ -14,6 +15,8 @@ import NotFoundPage from "../NotFoundPage";
 import EventHero from "./components/EventHero";
 import AwardsSection from "./awards/AwardsSection";
 import ShowcaseSection from "./showcase/ShowcaseSection";
+
+const GiveawayPage = lazy(() => import("./giveaway/GiveawayPage"));
 
 /**
  * An event's page: the frame every event shares, with its kind's own part
@@ -50,6 +53,11 @@ const EventPage = () => {
                 </div>
             </section>
         );
+    }
+
+    // Its page is one thing from top to bottom, with a top of its own.
+    if (event.giveaway) {
+        return <GiveawayPage event={event} giveaway={event.giveaway} />;
     }
 
     return (

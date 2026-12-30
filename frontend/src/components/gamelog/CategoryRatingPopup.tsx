@@ -79,7 +79,9 @@ const CategoryRatingPopup = ({
             eyebrow={gameTitle}
             art={art}
             cover={cover}
-            blurb="Score each out of 10. Their average can be your rating."
+            blurb={
+                "Score each out of 10. Their average can be your\u00a0rating."
+            }
             width="w-full sm:max-w-lg"
             long
             footer={

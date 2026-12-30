@@ -6,7 +6,7 @@ import { cn } from "../../lib/cn";
 
 interface HypeMeterProps {
     value: number | null;
-    /** Named in the question, while it loads too. */
+    /** Named in the question a screen reader hears, while it loads too. */
     gameTitle?: string;
     onChange: (value: number | null) => void;
     disabled?: boolean;
@@ -14,9 +14,9 @@ interface HypeMeterProps {
 }
 
 /**
- * Five flames for how much you want to play a game on your backlog. Each is
- * a finger's width on a phone, so a tap is enough; pressing the same one
- * again puts them all out.
+ * Five flames for how much you want to play a game on your backlog, over its
+ * art where a played one has its rating. Each is a finger's width on a phone,
+ * so a tap is enough; pressing the same one again puts them all out.
  */
 const HypeMeter = ({
     value,
@@ -59,61 +59,52 @@ const HypeMeter = ({
     };
 
     return (
-        <div className={cn("flex flex-col gap-2.5", className)}>
-            <span className="text-label text-content-muted">{question}</span>
-
-            <div
-                role="slider"
-                aria-label={question}
-                aria-valuemin={0}
-                aria-valuemax={HYPE_MAX}
-                aria-valuenow={value ?? 0}
-                aria-valuetext={value === null ? "No hype" : hypeLabel(value)}
-                aria-disabled={disabled || undefined}
-                tabIndex={disabled ? -1 : 0}
-                onKeyDown={onKeyDown}
-                onPointerLeave={() => setHover(null)}
-                className={cn(
-                    "flex w-max gap-1 rounded-sm",
-                    "focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-brand",
-                    disabled && "pointer-events-none opacity-60"
-                )}
-            >
-                {HYPE_LEVELS.map((level) => {
-                    const lit = level <= shown;
-                    return (
-                        <button
-                            key={level}
-                            type="button"
-                            tabIndex={-1}
-                            aria-label={hypeLabel(level)}
-                            onPointerEnter={(event) =>
-                                event.pointerType === "mouse" && setHover(level)
-                            }
-                            onClick={() => set(level)}
-                            className={cn(
-                                "grid size-12 cursor-pointer place-items-center rounded-md transition-colors duration-150 sm:size-10",
-                                lit
-                                    ? "bg-flame-quiet text-flame"
-                                    : "text-content-muted/60 hover:bg-surface-hover"
-                            )}
-                        >
-                            <Flame
-                                aria-hidden
-                                strokeWidth={lit ? 1.75 : 1.5}
-                                className={cn(
-                                    "size-7 sm:size-6",
-                                    lit && "fill-current"
-                                )}
-                            />
-                        </button>
-                    );
-                })}
-            </div>
-
-            <p className="text-label-sm text-content-muted">
-                Press the same flame again to clear it.
-            </p>
+        <div
+            role="slider"
+            aria-label={question}
+            aria-valuemin={0}
+            aria-valuemax={HYPE_MAX}
+            aria-valuenow={value ?? 0}
+            aria-valuetext={value === null ? "No hype" : hypeLabel(value)}
+            aria-disabled={disabled || undefined}
+            tabIndex={disabled ? -1 : 0}
+            onKeyDown={onKeyDown}
+            onPointerLeave={() => setHover(null)}
+            className={cn(
+                "flex gap-1.5 rounded-sm",
+                "focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-brand",
+                disabled && "pointer-events-none opacity-60",
+                className
+            )}
+        >
+            {HYPE_LEVELS.map((level) => {
+                const lit = level <= shown;
+                return (
+                    <button
+                        key={level}
+                        type="button"
+                        tabIndex={-1}
+                        aria-label={hypeLabel(level)}
+                        onPointerEnter={(event) =>
+                            event.pointerType === "mouse" && setHover(level)
+                        }
+                        onClick={() => set(level)}
+                        className={cn(
+                            "grid h-14 flex-1 cursor-pointer place-items-center rounded-md transition-colors duration-150",
+                            lit
+                                ? "bg-flame/25 text-flame"
+                                : "bg-white/12 text-white/60 hover:bg-white/20"
+                        )}
+                    >
+                        <Flame
+                            aria-hidden
+                            size={26}
+                            strokeWidth={lit ? 1.75 : 1.5}
+                            className={cn(lit && "fill-current")}
+                        />
+                    </button>
+                );
+            })}
         </div>
     );
 };

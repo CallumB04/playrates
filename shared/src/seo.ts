@@ -93,6 +93,33 @@ export const profileDescription = (username: string, bio: string): string =>
     ? truncateDescription(bio)
     : `${username}’s games on ${SITE_NAME}.`;
 
+/* IGDB's own names stop reading once "games" follows them. */
+const GENRE_LABELS: Record<string, string> = {
+  adventure: "Adventure",
+  "card-and-board-game": "Card and board",
+  "hack-and-slash-beat-em-up": "Hack and slash",
+  indie: "Indie",
+  platform: "Platform",
+  puzzle: "Puzzle",
+  "quiz-trivia": "Quiz",
+  racing: "Racing",
+  "real-time-strategy-rts": "Real-time strategy",
+  "role-playing-rpg": "Role-playing",
+  shooter: "Shooter",
+  simulator: "Simulation",
+  sport: "Sports",
+  strategy: "Strategy",
+  "turn-based-strategy-tbs": "Turn-based strategy",
+  "visual-novel": "Visual novel",
+};
+
+/** A genre as it's said before "games": its own name where that reads. */
+export function genreLabel(slug: string, name: string): string;
+export function genreLabel(slug: string, name?: string): string | undefined;
+export function genreLabel(slug: string, name?: string) {
+  return Object.hasOwn(GENRE_LABELS, slug) ? GENRE_LABELS[slug] : name;
+}
+
 /** What a page with no data of its own says in its head: the same words
  *  the app sets once it loads, so the server's copy and the app's agree. */
 export interface FixedPageMeta {
@@ -108,7 +135,7 @@ export const FIXED_PAGES: Record<string, FixedPageMeta> = {
   "/library": {
     title: "Library",
     description:
-      "Every game on PlayRates, from this year’s releases to the classics: search them, sort by critics or players, and filter by genre, platform and year.",
+      "Every game on PlayRates, from this year’s releases to the classics: search them, sort by critics or players, and browse them by genre and platform.",
   },
   "/community": {
     title: "Community",
@@ -136,6 +163,7 @@ export const FIXED_PAGES: Record<string, FixedPageMeta> = {
   "/join": { title: "Create your account", noindex: true },
   "/join/confirmed": { title: "Email confirmed", noindex: true },
   "/login": { title: "Log in", noindex: true },
+  "/welcome": { title: "Welcome", noindex: true },
   "/unsubscribe": { title: "Unsubscribe", noindex: true },
   // Your own profile, by no name: the app sends you to it.
   "/user": { title: null, noindex: true },

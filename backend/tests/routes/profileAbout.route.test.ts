@@ -63,6 +63,28 @@ describe("a profile's About fields, by who is looking", () => {
     expect(response.body.about).toEqual({ firstName: "Dev" });
   });
 
+  it("keeps a first name off a private profile unless its owner shows it", async () => {
+    const aboutWith = async (about_visibility: Record<string, string>) => {
+      const { app } = buildTestApp({
+        seed: {
+          ...baseSeed(),
+          profiles: [
+            buildProfile({
+              first_name: "Dev",
+              profile_visibility: "private",
+              about_visibility,
+            }),
+          ],
+        },
+      });
+      return (await request(app).get("/api/v1/profiles/devuser")).body.about;
+    };
+    expect(await aboutWith({})).toEqual({});
+    expect(await aboutWith({ firstName: "everyone" })).toEqual({
+      firstName: "Dev",
+    });
+  });
+
   it("shows a friend the fields kept to friends too", async () => {
     expect(await aboutAs(USER_B, true)).toEqual({
       pronouns: "they/them",

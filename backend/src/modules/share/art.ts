@@ -32,19 +32,24 @@ interface Size {
 /**
  * Each card theme as a picture wears it: its accent on the level, the
  * avatar's ring and the ratings, and a faint wash of its colour over the
- * art. The default is the brand's own iris, with no wash.
+ * art. The default is the brand's own iris, with no wash and its level in
+ * the site's gold; a theme someone chose keeps its own colour throughout.
  */
 export const ACCENTS: Record<
   CardThemeKey,
-  { accent: string; tint?: [number, number, number] }
+  { accent: string; level?: string; tint?: [number, number, number] }
 > = {
-  default: { accent: "#a08bff" },
+  default: { accent: "#a08bff", level: "#ffc933" },
   gold: { accent: GOLD, tint: [242, 201, 76] },
   holo: { accent: "#9fe8ff", tint: [120, 220, 255] },
   retro: { accent: "#ff8438", tint: [255, 132, 56] },
   night: { accent: "#7fa8ff", tint: [70, 120, 255] },
   synthwave: { accent: "#ff5fd9", tint: [255, 70, 200] },
 };
+
+/** The colour a theme puts someone's level in. */
+export const levelColour = (theme: CardThemeKey): string =>
+  ACCENTS[theme].level ?? ACCENTS[theme].accent;
 
 /** A cover placed on the ground, for the walls of covers. */
 export interface Placed {
@@ -59,8 +64,12 @@ export interface GroundOptions {
   /** A game's wide art, cropped to fill; or a wall of covers on ink. */
   art?: string | null;
   wall?: Placed[];
+  /** The logo repeated, for what has no game's art to stand on. */
+  pattern?: boolean;
   /** How far the art is darkened, 0 to 1. */
   dim?: number;
+  /** Where the art starts from the left, plain ink before it. */
+  artFrom?: number;
   tint?: [number, number, number];
   /** The shading over it: towards the right, or downwards, each stop
    *  an offset (0 to 1) and how much of the ink lies there. */
@@ -101,6 +110,29 @@ const shadeSvg = ({ width, height }: Size, shade: GroundOptions["shade"]) => {
   );
 };
 
+// As frontend/src/components/ui/BrandPattern.tsx draws it on brand-ground.
+const CELL = 150;
+const PATTERN = { ground: "#6a44f0", deep: "#5a35dc", light: "#8465f7" };
+const patternSvg = ({ width, height }: Size) => {
+  const { ring, dot } = LOGO_MARK;
+  const marks: string[] = [];
+  for (let row = 0; row * CELL < height; row++) {
+    for (let column = 0; column * CELL < width; column++) {
+      const turns = (column + row) % 4;
+      const lit = column === 5 && row === 1;
+      const tone = turns % 2 ? PATTERN.light : PATTERN.deep;
+      const x = (column + 0.5) * CELL;
+      const y = (row + 0.5) * CELL;
+      marks.push(
+        `<g transform="translate(${x} ${y}) rotate(${turns * 90}) scale(${(0.787 * CELL) / 240}) translate(-98 -119)"><path d="${ring}" fill="${lit ? "#ffffff" : tone}"/><circle cx="${dot.x}" cy="${dot.y}" r="${dot.r}" fill="${lit ? "#ffc933" : tone}"/></g>`,
+      );
+    }
+  }
+  return Buffer.from(
+    `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}"><rect width="100%" height="100%" fill="${PATTERN.ground}"/>${marks.join("")}</svg>`,
+  );
+};
+
 const rounded = (width: number, height: number, radius: number) =>
   Buffer.from(
     `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}"><rect width="${width}" height="${height}" rx="${radius}" ry="${radius}"/></svg>`,
@@ -133,13 +165,14 @@ export const ground = async (
     ? await fetchPicture(options.art, fetchImpl, "1080p")
     : null;
   if (art) {
+    const left = options.artFrom ?? 0;
     try {
-      base = sharp(
-        await sharp(art.bytes)
-          .resize(size.width, size.height, { fit: "cover" })
-          .modulate({ brightness: 1 - (options.dim ?? 0.5), saturation: 0.9 })
-          .toBuffer(),
-      );
+      const drawn = await sharp(art.bytes)
+        .resize(size.width - left, size.height, { fit: "cover" })
+        .modulate({ brightness: 1 - (options.dim ?? 0.5), saturation: 0.9 })
+        .toBuffer();
+      if (left > 0) layers.push({ input: drawn, left, top: 0 });
+      else base = sharp(drawn);
     } catch {
       // Not a picture after all: the ink stays.
     }
@@ -158,6 +191,10 @@ export const ground = async (
         .toBuffer(),
       blend: "soft-light",
     });
+  }
+
+  if (options.pattern) {
+    layers.push({ input: patternSvg(size), left: 0, top: 0 });
   }
 
   const covers = await Promise.all(
@@ -310,8 +347,14 @@ export const score = (figure: string, accent: string, size: number) =>
   );
 
 /** A figure and what it counts. */
-export const stat = (figure: string, label: string, size = 44) =>
-  el("div", { flexDirection: "column", gap: 4 }, [
+export const stat = (
+  figure: string,
+  label: string,
+  size = 44,
+  /** For an equal share of its row, centred in it. */
+  column?: { flex: number; alignItems: string },
+) =>
+  el("div", { flexDirection: "column", gap: 4, ...column }, [
     el(
       "div",
       {
@@ -491,15 +534,15 @@ export const avatar = (
         username.slice(0, 1).toUpperCase(),
       );
 
-/** A level, as a tag in the theme's accent. */
-export const levelTag = (level: number, accent: string, size = 24) =>
+/** A level, as a tag in the theme's level colour. */
+export const levelTag = (level: number, theme: CardThemeKey, size = 24) =>
   el(
     "div",
     {
       fontSize: size,
       fontWeight: 700,
       color: INK,
-      backgroundColor: accent,
+      backgroundColor: levelColour(theme),
       paddingTop: size * 0.25,
       paddingBottom: size * 0.25,
       paddingLeft: size * 0.5,

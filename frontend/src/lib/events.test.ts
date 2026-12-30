@@ -79,6 +79,7 @@ const event = (categories: AwardCategory[] | null): EventDetail => ({
     artworkUrl: null,
     artworks: [],
     showcase: null,
+    giveaway: null,
     awards: categories && {
         phase: "open",
         picksCloseAt: "2026-12-11T03:30:00Z",

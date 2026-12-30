@@ -17,6 +17,12 @@ export const SOURCE_WORDS: Record<string, string> = {
     admin: "by you",
 };
 
+/** Where many at once are worded differently from one. */
+export const RUN_SOURCE_WORDS: Record<string, string> = {
+    search: "from searches",
+    page_view: "when someone opened them",
+};
+
 /** The one mark a line carries: it failed, or it was put on the trending
  *  rail, the one change of yours people will notice. */
 export const gameEventMark = (
@@ -121,4 +127,46 @@ export const gameEventSummary = (
         default:
             return { title, text: event.kind.replace(/_/g, " ") };
     }
+};
+
+const RUN_WORDS: Record<string, string> = {
+    game_added: "arrived in the catalogue",
+    igdb_import: "were imported from IGDB by their ids",
+    cover_updated: "got artwork",
+    box_art_updated: "got a cover",
+    description_pulled: "got a description",
+    release_date_changed: "moved their release",
+    title_changed: "were renamed",
+    details_resynced: "were re-synced",
+    details_backfill_failed: "couldn’t fetch their details",
+    trending_set: "went on the trending rail",
+    trending_cleared: "came off the trending rail",
+};
+
+/** One line for many of the same event: "12 games arrived in the
+ *  catalogue". `n` is a count as it's shown, such as "40+". */
+export const gameRunSummary = (
+    event: AdminGameEvent,
+    n: string
+): { count: string; text: string } => {
+    const failed = event.data.failed === true;
+    switch (event.kind) {
+        case "search_pull":
+            return {
+                count: `${n} searches`,
+                text: failed ? "couldn’t reach IGDB" : "asked IGDB",
+            };
+        case "manual_pull":
+            return {
+                count: `${n} pulls`,
+                text: failed ? "stopped early" : "fetched games from IGDB",
+            };
+        case "details_resynced":
+            if (event.data.ok === false)
+                return { count: `${n} games`, text: "couldn’t be re-synced" };
+    }
+    return {
+        count: `${n} games`,
+        text: RUN_WORDS[event.kind] ?? event.kind.replace(/_/g, " "),
+    };
 };

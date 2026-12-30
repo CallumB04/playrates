@@ -229,12 +229,12 @@ const ShowcaseSection = ({
     return (
         <section
             aria-labelledby="running-order"
-            className="flex flex-col gap-6"
+            className="flex flex-col gap-4"
         >
             <header>
                 <h2
                     id="running-order"
-                    className="font-display text-display text-content"
+                    className="font-display text-section text-content"
                 >
                     Every reveal
                 </h2>

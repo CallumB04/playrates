@@ -29,6 +29,10 @@ export const createEventsRouter = ({
     res.json(await service.current());
   });
 
+  router.get("/giveaway", async (_req, res) => {
+    res.json(await service.giveaway());
+  });
+
   router.get(
     "/:slug",
     validate({ params: EventSlugParamSchema }),

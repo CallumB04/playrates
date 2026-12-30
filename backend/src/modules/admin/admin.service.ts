@@ -10,9 +10,14 @@ import type {
   ActivityPeriod,
   AdminActivityCounts,
   AdminActivityQuery,
+  AdminActivityRun,
+  AdminActivityRunQuery,
+  AdminActivityRunsQuery,
   AdminActivityScope,
   AdminAttention,
   AdminGameEventsQuery,
+  AdminGlance,
+  AdminDatabaseTable,
   AdminHealth,
   AdminImportResult,
   AdminMetric,
@@ -33,15 +38,22 @@ import type { GamesProvider } from "../../providers/games/GamesProvider.js";
 import type { GamesRepository } from "../games/games.repository.js";
 import type { GamesService } from "../games/games.service.js";
 import type { NotificationsRepository } from "../notifications/notifications.repository.js";
+import type { WrappedRepository } from "../wrapped/wrapped.repository.js";
 import type { AdminRepository } from "./admin.repository.js";
 import type { FeedbackRepository } from "../feedback/feedback.repository.js";
 import type { EmailService, NewsContent } from "../email/email.service.js";
 import type { Logger } from "../../lib/logger.js";
 import {
+  DATABASE_DAYS,
+  databaseFull,
+  toDatabaseSize,
+} from "./databaseSize.js";
+import {
   isoDay,
   IGDB_USAGE_DAYS,
   rangeWindow,
   toActivityEvent,
+  toActivityRun,
   toAnnouncement,
   toCursorPage,
   toGameEvent,
@@ -80,6 +92,12 @@ const CURVE_DAYS: Record<AdminRange, number> = {
 };
 const ACTIVE_DAYS_SHOWN = 84;
 
+/** A thread this old has been let go; past it the list would only nag. */
+const UNANSWERED_DAYS = 14;
+const UNANSWERED_SHOWN = 20;
+/** Past these a table is too small to matter. */
+const TABLES_SHOWN = 7;
+
 /** Everything behind /admin. requireAdmin has already run by the time any of
  *  this is reached, so nothing here checks the caller again. */
 export const createAdminService = (deps: {
@@ -95,8 +113,10 @@ export const createAdminService = (deps: {
     | "sendNewsTest"
     | "newsRecipientCount"
     | "stats"
+    | "lastDay"
     | "messages"
   >;
+  wrapped: Pick<WrappedRepository, "openedOwn">;
   /** The admin's own address, for a test when the token didn't carry it. */
   emailOf: (userId: string) => Promise<string | null>;
   logger: Pick<Logger, "error">;
@@ -110,6 +130,27 @@ export const createAdminService = (deps: {
           now().getTime() - ACTIVITY_PERIODS[period] * DAY_MS,
         ).toISOString()
       : undefined;
+
+  const known = (counts: Record<string, number>): AdminActivityCounts =>
+    Object.fromEntries(
+      ACTIVITY_KINDS.filter((k) => counts[k]).map((k) => [k, counts[k]]),
+    );
+
+  /** Never the reason the rest of Health, or what needs them, doesn't load. */
+  const databaseSize = async (at: Date) => {
+    try {
+      const [bytes, days] = await Promise.all([
+        repo.databaseBytes(),
+        repo.databaseSizes(
+          isoDay(new Date(at.getTime() - DATABASE_DAYS * DAY_MS)),
+        ),
+      ]);
+      return toDatabaseSize(bytes, days, at);
+    } catch (error) {
+      deps.logger.error({ err: error }, "database size failed");
+      return null;
+    }
+  };
 
   /** The news email after the in-app one has gone. A failure here leaves
    *  the announcement sent and simply not marked emailed. */
@@ -239,6 +280,35 @@ export const createAdminService = (deps: {
       return toCursorPage(rows, query.limit, toActivityEvent);
     },
 
+    /** The activity with each person's day of one kind of thing as one. */
+    async activityRuns({ period, ...query }: AdminActivityRunsQuery): Promise<{
+      data: AdminActivityRun[];
+      nextBefore: number | null;
+    }> {
+      const rows = await repo.activityRuns({
+        ...query,
+        since: sinceOf(period),
+      });
+      const page = rows.slice(0, query.limit);
+      return {
+        data: page.flatMap(toActivityRun),
+        nextBefore:
+          rows.length > query.limit ? (page.at(-1)?.latest_id ?? null) : null,
+      };
+    },
+
+    async activityRun(
+      latestId: number,
+      { period, ...query }: AdminActivityRunQuery,
+    ) {
+      const rows = await repo.activityRun(latestId, {
+        ...query,
+        since: sinceOf(period),
+      });
+      return toCursorPage(rows, query.limit, toActivityEvent);
+    },
+
+
     /** Only kinds the log knows: an old one no longer listed isn't counted. */
     async activityCounts({
       period,
@@ -248,18 +318,20 @@ export const createAdminService = (deps: {
         ...scope,
         since: sinceOf(period),
       });
-      return Object.fromEntries(
-        ACTIVITY_KINDS.filter((k) => counts[k]).map((k) => [k, counts[k]]),
-      );
+      return known(counts);
     },
 
     async users(query: AdminUsersQuery) {
       const pagination = { page: query.page, limit: query.limit };
       const { from, to } = toRange(pagination);
       const { rows, total } = await repo.users(query, from, to);
+      const steps = await repo.joinSteps(rows.map((row) => row.id));
       const at = now().getTime();
       return paginate(
-        rows.map((row) => toUserSummary(row, at)),
+        rows.map((row) => ({
+          ...toUserSummary(row, at),
+          ...steps.get(row.id),
+        })),
         pagination,
         total,
       );
@@ -452,14 +524,15 @@ export const createAdminService = (deps: {
       }
 
       // Everything below reads the database, so it only runs if that is up.
-      const [usage, errors] = database.ok
+      const [usage, errors, size] = database.ok
         ? await Promise.all([
             igdbUsage(),
             repo.serverErrorStats(
               new Date(checkedAt.getTime() - DAY_MS).toISOString(),
             ),
+            databaseSize(checkedAt),
           ])
-        : [null, { count: 0, lastAt: null }];
+        : [null, { count: 0, lastAt: null }, null];
 
       return {
         checkedAt: checkedAt.toISOString(),
@@ -470,7 +543,7 @@ export const createAdminService = (deps: {
           region: process.env.VERCEL_REGION ?? null,
           node: process.version,
         },
-        database,
+        database: { ...database, size },
         igdb: {
           configured: provider.isConfigured,
           todayRequests: usage?.todayRequests ?? 0,
@@ -480,6 +553,47 @@ export const createAdminService = (deps: {
           lastError: usage?.lastError ?? null,
         },
         errors: { last24h: errors.count, lastAt: errors.lastAt },
+      };
+    },
+
+    async databaseTables(): Promise<AdminDatabaseTable[]> {
+      return (await repo.databaseTables(TABLES_SHOWN)).map((t) => ({
+        name: t.name,
+        bytes: Number(t.bytes),
+        indexBytes: Number(t.index_bytes),
+        rows: Number(t.row_count),
+      }));
+    },
+
+    async glance(): Promise<AdminGlance> {
+      const at = now();
+      const season = wrappedSeasonAt(at);
+      const [sent, latest, publishedAt, opened] = await Promise.all([
+        emails.lastDay(at),
+        repo.latestAnnouncement(),
+        season === null
+          ? null
+          : repo.getSetting<string>(wrappedPublishedKey(season)),
+        season === null ? [] : deps.wrapped.openedOwn(season),
+      ]);
+      const announcement = latest && toAnnouncement(latest);
+      return {
+        emails: sent,
+        announcement: announcement && {
+          title: announcement.title,
+          createdAt: announcement.createdAt,
+          recipientCount: announcement.recipientCount,
+          readCount: announcement.readCount,
+        },
+        wrapped:
+          season === null
+            ? null
+            : {
+                year: season,
+                open: wrappedYearAt(at) === season,
+                published: publishedAt !== null,
+                opened: opened.length,
+              },
       };
     },
 
@@ -495,6 +609,8 @@ export const createAdminService = (deps: {
         entries,
         sent,
         wrappedSent,
+        threads,
+        size,
       ] = await Promise.all([
         repo.openReportCount(),
         deps.feedback.unreadCount(),
@@ -505,6 +621,11 @@ export const createAdminService = (deps: {
         season === null
           ? null
           : repo.getSetting<string>(wrappedPublishedKey(season)),
+        repo.unansweredThreads(
+          new Date(at.getTime() - UNANSWERED_DAYS * DAY_MS).toISOString(),
+          UNANSWERED_SHOWN,
+        ),
+        databaseSize(at),
       ]);
       return {
         reports,
@@ -520,6 +641,14 @@ export const createAdminService = (deps: {
           season !== null && wrappedSent === null
             ? { year: season, open: wrappedYearAt(at) === season }
             : null,
+        threads: threads.rows.map(({ id, title, author, created_at }) => ({
+          id,
+          title,
+          author,
+          createdAt: created_at,
+        })),
+        threadCount: threads.total,
+        databaseFull: size && databaseFull(size.bytes),
       };
     },
 

@@ -182,13 +182,16 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
                   }
                 : null,
 
-            async signUp(email, password, username, captchaToken, news) {
+            async signUp(email, password, username, captchaToken, emails) {
                 const { data, error } = await supabase.auth.signUp({
                     email,
                     password,
                     options: {
                         // read by the handle_new_user trigger to seed the profile
-                        data: { username, news: news === true },
+                        data: {
+                            username,
+                            news: emails?.news === true,
+                        },
                         captchaToken,
                         emailRedirectTo: confirmedUrl(),
                     },

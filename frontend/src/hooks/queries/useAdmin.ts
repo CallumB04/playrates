@@ -16,7 +16,8 @@ import type {
     SendAnnouncementInput,
 } from "@playrates/shared";
 import {
-    fetchAdminActivity,
+    fetchAdminActivityRun,
+    fetchAdminActivityRuns,
     fetchAdminActivityCounts,
     fetchAdminAttention,
     fetchAdminWrapped,
@@ -24,6 +25,7 @@ import {
     publishWrapped,
     fetchAdminGameEvents,
     fetchAdminEmailMessages,
+    fetchAdminGlance,
     fetchAdminHealth,
     fetchAdminMetric,
     fetchAdminOverview,
@@ -31,8 +33,10 @@ import {
     fetchAdminStaying,
     fetchAdminUser,
     fetchAdminUsers,
+    fetchAdminOnboarding,
     fetchAdminWelcome,
     fetchWelcomePath,
+    fetchDatabaseTables,
     fetchAdminReports,
     resolveReport,
     fetchAnnouncements,
@@ -75,6 +79,14 @@ export const useAdminStaying = (range: AdminRange) =>
         placeholderData: keepPreviousData,
     });
 
+export const useAdminOnboarding = (range: AdminRange) =>
+    useQuery({
+        queryKey: queryKeys.admin.onboarding(range),
+        queryFn: () => fetchAdminOnboarding(range),
+        placeholderData: keepPreviousData,
+    });
+
+/** The welcome there was before v1.2.2. */
 export const useAdminWelcome = (range: AdminRange) =>
     useQuery({
         queryKey: queryKeys.admin.welcome(range),
@@ -112,10 +124,24 @@ export const useAdminActivityCounts = (scope: AdminActivityScope) =>
         placeholderData: keepPreviousData,
     });
 
-export const useAdminActivity = (filters: AdminActivityFilters) =>
+export const useAdminActivityRun = (
+    latestId: number,
+    { gameId, period }: AdminActivityScope,
+    enabled: boolean
+) =>
+    useInfiniteQuery({
+        queryKey: queryKeys.admin.activityRun(latestId, { gameId, period }),
+        queryFn: ({ pageParam }) =>
+            fetchAdminActivityRun(latestId, { gameId, period }, pageParam),
+        initialPageParam: undefined as number | undefined,
+        getNextPageParam: (last) => last.nextBefore ?? undefined,
+        enabled,
+    });
+
+export const useAdminActivityRuns = (filters: AdminActivityFilters) =>
     useInfiniteQuery({
         queryKey: queryKeys.admin.activity({ ...filters }),
-        queryFn: ({ pageParam }) => fetchAdminActivity(filters, pageParam),
+        queryFn: ({ pageParam }) => fetchAdminActivityRuns(filters, pageParam),
         initialPageParam: undefined as number | undefined,
         getNextPageParam: (last) => last.nextBefore ?? undefined,
         placeholderData: keepPreviousData,
@@ -364,13 +390,31 @@ export const useAdminAttention = () =>
         refetchInterval: 60_000,
     });
 
+export const useAdminGlance = () =>
+    useQuery({
+        queryKey: queryKeys.admin.glance,
+        queryFn: fetchAdminGlance,
+        // Sending something changes it from another page.
+        staleTime: 0,
+    });
+
 export const useAdminHealth = () =>
     useQuery({
         queryKey: queryKeys.admin.health,
         queryFn: fetchAdminHealth,
-        // a status page should not show a minute-old "up"
-        staleTime: 0,
+        // a status page should not show a minute-old "up"; the few seconds
+        // are so two parts of one page ask once
+        staleTime: 10_000,
         refetchInterval: 60_000,
+    });
+
+/** Slow to work out and slow to change, so kept for ten minutes and only
+ *  asked for by the page that shows it. */
+export const useDatabaseTables = () =>
+    useQuery({
+        queryKey: queryKeys.admin.databaseTables,
+        queryFn: fetchDatabaseTables,
+        staleTime: 10 * 60_000,
     });
 
 export const useServerErrors = () =>

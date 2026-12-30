@@ -80,7 +80,7 @@ describe("changeWords", () => {
 
 describe("addedIn", () => {
     it("never puts a plus on a zero", () => {
-        expect(addedIn(0, "30 days")).toBe("none in 30 days");
+        expect(addedIn(0, "30 days")).toBe("None in 30 days");
         expect(addedIn(1200, "30 days")).toBe("+1,200 in 30 days");
     });
 });

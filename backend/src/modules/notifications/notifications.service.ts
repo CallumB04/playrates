@@ -196,6 +196,8 @@ export const createNotificationsService = (
                 kind: n.kind,
                 threadId: n.thread_id,
                 reason: n.reason,
+                awaiting:
+                  !!n.actor_id && relationOf(n.actor_id) === "request-received",
               },
               dayIn(n.created_at, timezone),
             ),

@@ -6,8 +6,8 @@ const on = (key: string, draft: Partial<LogTab["draft"]> = {}): LogTab => ({
     ...newTab(),
     key,
     logId: 1,
-    original: { ...emptyDraft, system: "ps5" },
-    draft: { ...emptyDraft, system: "ps5", ...draft },
+    original: { ...emptyDraft, status: "played", system: "ps5" },
+    draft: { ...emptyDraft, status: "played", system: "ps5", ...draft },
 });
 
 describe("firstProblem", () => {
@@ -23,7 +23,7 @@ describe("firstProblem", () => {
         const tabs = [on("a"), on("b", { hoursPlayed: "ages" })];
         expect(firstProblem(tabs, tabs)).toMatchObject({
             key: "b",
-            about: "draft",
+            about: "details",
         });
     });
 

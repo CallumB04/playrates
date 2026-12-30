@@ -13,12 +13,6 @@ import { formatCount } from "../../../lib/format";
 import { profilePath } from "../../../lib/profilePaths";
 import { topWithYou } from "../lib/topWithYou";
 
-const BOARD_LABELS: Record<LeaderboardPeriod, string> = {
-    week: "XP this week",
-    month: "XP this month",
-    all: "XP all time",
-};
-
 const FriendsLeaderboard = () => {
     const [period, setPeriod] = useState<LeaderboardPeriod>("week");
     const { data: rows, isLoading } = useLeaderboard(period);
@@ -53,10 +47,6 @@ const FriendsLeaderboard = () => {
                 </div>
             ) : (
                 <>
-                    <p className="flex justify-between px-3 pb-1 text-[11px] text-content-muted">
-                        <span>Ranked by XP earned</span>
-                        <span>{BOARD_LABELS[period]}</span>
-                    </p>
                     <ol>
                         {shown.map((r) => (
                             <li key={r.username}>
@@ -83,13 +73,13 @@ const FriendsLeaderboard = () => {
                                     </span>
                                     <AvatarFrame frame={r.frame} size="sm">
                                         <ProfilePicture
-                                            variant="tab"
+                                            variant="nav"
                                             file={r.avatarUrl ?? ""}
                                             username={r.username}
                                             link={false}
                                         />
                                     </AvatarFrame>
-                                    <span className="min-w-0 flex-1 truncate text-body-sm text-content">
+                                    <span className="min-w-0 flex-1 truncate font-display text-body-sm font-semibold text-content">
                                         {r.isYou ? (
                                             "You"
                                         ) : (
@@ -100,13 +90,13 @@ const FriendsLeaderboard = () => {
                                                 {r.username}
                                             </NameText>
                                         )}
-                                        <span className="ml-1.5 font-mono text-label-sm text-content-muted">
+                                        <span className="ml-1.5 font-mono text-label-sm font-normal text-content-muted">
                                             Lv {r.level}
                                         </span>
                                     </span>
-                                    <span className="font-mono text-label font-semibold text-content tabular-nums">
+                                    <span className="font-mono text-label font-semibold text-accent-content tabular-nums">
                                         {formatCount(r.xp)}
-                                        <span className="ml-0.5 text-label-sm font-normal text-content-muted">
+                                        <span className="ml-0.5 text-label-sm font-normal">
                                             XP
                                         </span>
                                     </span>

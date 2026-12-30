@@ -15,3 +15,8 @@ export const listPath = (username: string, listId: number) =>
 /** Someone's Gaming 25, which lives under them but isn't a tab. */
 export const gaming25Path = (username: string) =>
     `${profilePath(username)}/gaming-25`;
+
+/** A profile, one of its tabs or its Gaming 25: each opens on art that
+ *  runs up under the header. Wrapped has a screen of its own. */
+export const isProfilePath = (pathname: string): boolean =>
+    /^\/user\/[^/]+(\/(?!wrapped)[^/]+)?\/?$/.test(pathname);

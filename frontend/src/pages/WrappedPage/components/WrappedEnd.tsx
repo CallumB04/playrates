@@ -6,6 +6,7 @@ import { useAccountForm } from "../../../contexts/AccountFormContext";
 import Button from "../../../components/ui/Button";
 import { buttonClass } from "../../../components/ui/buttonClass";
 import GameCover from "../../../components/game/GameCover";
+import Toggle from "../../../components/ui/Toggle";
 import Wordmark from "../../../components/ui/Wordmark";
 import { cn } from "../../../lib/cn";
 import { formatCount, formatRating } from "../../../lib/format";
@@ -17,6 +18,8 @@ interface WrappedEndProps {
     avatarUrl?: string | null;
     isOwner: boolean;
     onShare: () => void;
+    /** Lets others see it, or stops them. */
+    onShared: (shared: boolean) => void;
 }
 
 /** The picture's own pixels (it's 1080 wide) as a share of this card's
@@ -44,7 +47,7 @@ const YearCard = ({
             aria-hidden
             // Sized to its own width, as the picture is: from the screen's
             // height, its figures were cut short on a wide one.
-            className="@container relative isolate aspect-9/16 h-[min(62dvh,600px)] w-auto shrink-0 self-center overflow-hidden rounded-lg bg-(--ink-950) text-(--ink-50) shadow-lifted ring-1 ring-white/10 sm:self-auto"
+            className="@container relative isolate aspect-9/16 h-full w-auto shrink-0 overflow-hidden rounded-lg bg-(--ink-950) text-(--ink-50) shadow-lifted ring-1 ring-white/10 sm:h-[min(62dvh,600px)]"
         >
             {art && (
                 <img
@@ -216,29 +219,35 @@ const WrappedEnd = ({
     avatarUrl,
     isOwner,
     onShare,
+    onShared,
 }: WrappedEndProps) => {
     const { user } = useAuth();
     const { openSignup } = useAccountForm();
     const whose = isOwner ? "your" : `${w.username}’s`;
 
     return (
-        <div className="flex flex-col gap-6 sm:flex-row sm:items-center sm:gap-10">
-            <YearCard wrapped={w} avatarUrl={avatarUrl} />
-            <div className="flex flex-col gap-5">
-                <div className="flex flex-col gap-2">
-                    <h2 className="font-display text-[clamp(2.25rem,8vw,3.5rem)] leading-[0.95] font-semibold tracking-[-0.03em] text-content">
+        <div className="flex gap-5 max-sm:h-full max-sm:flex-col sm:items-center sm:gap-10">
+            {/* On a phone the card takes the height the rest leaves, so the
+                whole slide is one screen. */}
+            <div className="flex justify-center max-sm:min-h-0 max-sm:flex-1 sm:shrink-0">
+                <YearCard wrapped={w} avatarUrl={avatarUrl} />
+            </div>
+            <div className="flex flex-col gap-4 sm:gap-5">
+                <div className="flex flex-col gap-1.5 max-sm:text-center sm:gap-2">
+                    <h2 className="font-display text-title font-semibold text-content sm:text-[clamp(2.25rem,8vw,3.5rem)] sm:leading-[0.95] sm:tracking-[-0.03em]">
                         That was {whose} {w.year}
                     </h2>
                     {isOwner && (
-                        <p className="text-body text-content-secondary sm:text-lg">
+                        <p className="text-body-sm text-content-secondary max-sm:text-balance sm:text-lg max-sm:[@media(height<45rem)]:hidden">
                             Thank you for using PlayRates this year. See you in{" "}
                             {w.year + 1}.
                         </p>
                     )}
                 </div>
                 {/* The year in three figures, for anyone who skipped to
-                    the end. */}
-                <dl className="flex gap-8">
+                    the end. A phone has them on the card alone, which a
+                    screen reader doesn't read. */}
+                <dl className="flex gap-8 max-sm:sr-only">
                     {[
                         { label: "Games", value: formatCount(w.gamesLogged) },
                         {
@@ -263,18 +272,23 @@ const WrappedEnd = ({
                         </div>
                     ))}
                 </dl>
-                <div className="flex flex-col gap-2.5 sm:w-64">
-                    <Button size="touch" onClick={onShare} className="w-full">
-                        <Share2 size={16} aria-hidden />
-                        Share
-                    </Button>
+                {/* An API older than the switch doesn't say. */}
+                {isOwner && w.shared !== undefined && (
+                    <Toggle
+                        checked={w.shared}
+                        onChange={onShared}
+                        label="Let others see my Wrapped"
+                        className="max-sm:self-center"
+                    />
+                )}
+                <div className="grid gap-2.5 sm:w-96 sm:grid-cols-2">
                     {!isOwner &&
                         (user ? (
                             <Link
                                 to={wrappedPath(user.username, w.year)}
                                 className={buttonClass(
-                                    "secondary",
-                                    "w-full",
+                                    "primary",
+                                    "col-span-full",
                                     "touch"
                                 )}
                             >
@@ -283,24 +297,33 @@ const WrappedEnd = ({
                             </Link>
                         ) : (
                             <Button
-                                variant="secondary"
                                 size="touch"
                                 onClick={openSignup}
-                                className="w-full"
+                                className="col-span-full"
                             >
                                 Sign up to make yours
                                 <ArrowRight size={16} aria-hidden />
                             </Button>
                         ))}
-                    {/* Solid, as the buttons above it: a see-through one
-                        didn't line up with them. */}
+                    <Button
+                        variant={isOwner ? "primary" : "secondary"}
+                        size="touch"
+                        onClick={onShare}
+                    >
+                        <Share2 size={16} aria-hidden />
+                        Share
+                    </Button>
+                    {/* Solid, as the button beside it: a see-through one
+                        didn't line up with it. */}
                     <Link
                         to={profilePath(w.username)}
-                        className={buttonClass("secondary", "w-full", "touch")}
+                        className={buttonClass(
+                            "secondary",
+                            "min-w-0 px-2! whitespace-nowrap",
+                            "touch"
+                        )}
                     >
-                        {isOwner
-                            ? "Back to your profile"
-                            : `See ${w.username}’s profile`}
+                        {isOwner ? "Back to your profile" : "See their profile"}
                     </Link>
                 </div>
             </div>

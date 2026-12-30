@@ -1,12 +1,10 @@
 import { useState, type FormEvent, type ReactNode } from "react";
-import { Link, useNavigate, useSearchParams } from "react-router-dom";
-import { Check, MailWarning } from "lucide-react";
-import type { MyProfile } from "@playrates/shared";
+import { Link, Navigate, useNavigate, useSearchParams } from "react-router-dom";
+import { MailWarning } from "lucide-react";
 import { useAuth } from "../../contexts/AuthContext";
 import { useNotify } from "../../contexts/NotificationContext";
 import { usePageMeta } from "../../hooks/usePageMeta";
 import Button from "../../components/ui/Button";
-import ProfilePicture from "../../components/ProfilePicture";
 import { buttonClass } from "../../components/ui/buttonClass";
 import Skeleton, { TextSkeleton } from "../../components/ui/Skeleton";
 import FormField from "../../components/auth/FormField";
@@ -14,11 +12,6 @@ import CheckInbox from "../../components/auth/CheckInbox";
 import { useCaptcha } from "../../components/auth/useCaptcha";
 import SwitchLink from "./components/SwitchLink";
 import StepHeading from "../../components/auth/StepHeading";
-import StepBar from "../../components/journey/StepBar";
-import {
-    TRACK_ICONS,
-    TRACK_LABELS,
-} from "../../components/onboarding/welcome/steps";
 
 /** A round mark over a step that went wrong. */
 const ProblemMark = ({ children }: { children: ReactNode }) => (
@@ -31,51 +24,6 @@ const ProblemMark = ({ children }: { children: ReactNode }) => (
 );
 
 const LogIn = () => <SwitchLink to="/login">Log in</SwitchLink>;
-
-/** Confirmed and signed in: who you are now, and one way on, into the
- *  welcome. No way round it to the library: everyone starts set up. */
-const Confirmed = ({ user }: { user: MyProfile }) => {
-    const navigate = useNavigate();
-    return (
-        <div className="flex flex-col">
-            <span className="relative mb-6 self-start">
-                <ProfilePicture
-                    variant="review"
-                    file={user.avatarUrl ?? ""}
-                    username={user.username}
-                    accent={user.accent}
-                    link={false}
-                />
-                <span
-                    aria-hidden
-                    className="absolute -right-1.5 -bottom-1.5 grid size-7 animate-confirm place-items-center rounded-full bg-success text-content-on-solid ring-4 ring-surface"
-                >
-                    <Check size={15} strokeWidth={3} />
-                </span>
-            </span>
-            <StepHeading
-                title={`You’re in, ${user.firstName || user.username}`}
-                aside="Your email’s confirmed. Next, add a picture and the games you’ve played, or skip either for now."
-            />
-            {/* The welcome's bar, the first step already filled: signing up
-                was it, so what's left looks shorter than it did. */}
-            <StepBar
-                label="Your welcome"
-                steps={TRACK_LABELS}
-                icons={TRACK_ICONS}
-                done={1}
-                className="mt-8"
-            />
-            <Button
-                size="lg"
-                onClick={() => navigate("/")}
-                className="mt-6 w-full"
-            >
-                Get started
-            </Button>
-        </div>
-    );
-};
 
 /** The link ran out, was used, or didn't work: a new one, right here. */
 const Problem = ({ expired }: { expired: boolean }) => {
@@ -189,8 +137,8 @@ const NothingHere = () => (
 );
 
 /**
- * Where the link in a confirmation email ends up: signed in and welcomed,
- * or, if the link ran out or failed, a new one sent from right here.
+ * Where a confirmation link that ran out or failed ends up, with a new one
+ * sent from right here. One that worked goes on to the welcome.
  */
 const JoinConfirmedPage = () => {
     usePageMeta({ title: "Email confirmed", noindex: true });
@@ -211,7 +159,7 @@ const JoinConfirmedPage = () => {
                     </div>
                 </div>
             ) : user ? (
-                <Confirmed user={user} />
+                <Navigate to="/welcome" replace />
             ) : (
                 <NothingHere />
             )}

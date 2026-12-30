@@ -1,8 +1,10 @@
 import type { ReactNode } from "react";
-import { Gift, Share2, UserPlus } from "lucide-react";
-import { REFERRAL } from "@playrates/shared";
-import AsideCard from "../ui/AsideCard";
+import { Sparkles, Ticket, UserPlus } from "lucide-react";
+import { GIVEAWAY_INVITE, REFERRAL } from "@playrates/shared";
 import Button from "../ui/Button";
+import { CardHeader } from "../ui/Card";
+import { cardClass } from "../ui/cardClass";
+import { useTicketOffer } from "../../hooks/queries/useGiveaway";
 import { TokenCoin } from "./TokenAmount";
 import { useAuth } from "../../contexts/AuthContext";
 import { cn } from "../../lib/cn";
@@ -10,41 +12,60 @@ import { useInviteFor } from "./useInviteFor";
 
 const useInvite = () => useInviteFor(useAuth().user);
 
-const Reward = ({ children }: { children: ReactNode }) => (
-    <span className="inline-flex items-center gap-1.5 rounded-md bg-surface-raised/70 px-2.5 py-1.5 font-mono text-label font-bold text-content tabular-nums ring-1 ring-subtle">
+const Reward = ({
+    icon,
+    children,
+}: {
+    icon: ReactNode;
+    children: ReactNode;
+}) => (
+    <li className="flex flex-1 flex-col items-center gap-2 text-body-sm font-semibold whitespace-nowrap text-content tabular-nums">
+        <span aria-hidden className="grid h-6 place-items-center">
+            {icon}
+        </span>
         {children}
-    </span>
+    </li>
 );
 
-/** The side column's invitation, on the progress page: what a friend is
- *  worth, at a glance. */
+/** The side column's invitation, on the progress and community pages: what
+ *  a friend is worth to you, at a glance. */
 export const InviteCard = ({ className }: { className?: string }) => {
     const { ready, open, sheet } = useInvite();
+    const live = useTicketOffer();
     if (!ready) return null;
     return (
-        <AsideCard title="Invite friends" tone="feature" className={className}>
-            <p className="text-label-sm text-content-secondary">
-                Each friend who joins with your link
+        <section className={cardClass(className)}>
+            <CardHeader>Invite friends</CardHeader>
+            <p className="mt-1.5 text-body-sm text-content-secondary">
+                You get this for each one who joins:
             </p>
-            <div className="mt-2 flex flex-wrap gap-2">
-                <Reward>+{REFERRAL.inviterXp} XP</Reward>
-                <Reward>
-                    +{REFERRAL.inviterTokens}
-                    <TokenCoin className="size-4" />
+            <ul className="mt-5 flex">
+                {live && (
+                    <Reward
+                        icon={
+                            <Ticket size={24} className="text-accent-content" />
+                        }
+                    >
+                        1 ticket
+                    </Reward>
+                )}
+                <Reward
+                    icon={
+                        <Sparkles size={22} className="text-accent-content" />
+                    }
+                >
+                    {REFERRAL.inviterXp} XP
                 </Reward>
-            </div>
-            <p className="mt-2 inline-flex items-center gap-1.5 text-label-sm text-content-muted">
-                <Gift size={13} aria-hidden />
-                They get +{REFERRAL.welcomeXp} XP and +{REFERRAL.welcomeTokens}
-                <TokenCoin className="size-3.5" />
-                <span className="sr-only">tokens</span> too
-            </p>
-            <Button size="touch" onClick={open} className="mt-3 w-full">
-                <Share2 size={16} aria-hidden />
-                Share your invite
+                <Reward icon={<TokenCoin className="size-[22px]" />}>
+                    {REFERRAL.inviterTokens} tokens
+                </Reward>
+            </ul>
+            <Button size="touch" onClick={open} className="mt-6 w-full">
+                <UserPlus size={17} aria-hidden />
+                {live ? GIVEAWAY_INVITE : "Invite friends"}
             </Button>
             {sheet}
-        </AsideCard>
+        </section>
     );
 };
 

@@ -1,15 +1,33 @@
-import { useRef, useState, type ReactNode } from "react";
+import { useContext, useRef, useState, type ReactNode } from "react";
 import { Link } from "react-router-dom";
-import { Gift, UserPlus } from "lucide-react";
+import {
+    Bookmark,
+    ChevronRight,
+    Dices,
+    Gamepad2,
+    Gift,
+    Heart,
+    ListChecks,
+    ListOrdered,
+    Medal,
+    MessageSquare,
+    Search,
+    Sparkles,
+    Star,
+    UserCheck,
+    UserPlus,
+    Users,
+    type LucideIcon,
+} from "lucide-react";
 import type {
     AnnouncementNotification,
-    AppNotification,
     CommunityReplyNotification,
     CommunityThreadActivityNotification,
     CommunityUpvoteMilestoneNotification,
     ReviewUpvoteMilestoneNotification,
     ListUpvoteMilestoneNotification,
     Gaming25LoveMilestoneNotification,
+    Gaming25NudgeNotification,
     ReferralJoinedNotification,
     ReferralActiveNotification,
     StreakAtRiskNotification,
@@ -22,29 +40,46 @@ import type {
     FriendUser,
     WelcomeNotification,
     WrappedReadyNotification,
+    FirstStepsNotification,
+    GameOutNotification,
+    BadgeEarnedNotification,
 } from "@playrates/shared";
-import { wrappedPath } from "@playrates/shared";
-import Button from "../ui/Button";
+import {
+    badgeDef,
+    badgeText,
+    wrappedPath,
+    type FirstStep,
+    type Metal,
+} from "@playrates/shared";
 import {
     BRAND_NAME,
     BRAND_PITCH,
     DISCORD_INVITE_URL,
 } from "../../constants/brand";
 import ProfilePicture from "../ProfilePicture";
+import RowTitle from "./RowTitle";
+import { BODY, useOpen } from "./contentParts";
 import { useAuth } from "../../contexts/AuthContext";
 import { giftPath, itemName } from "../shop/shopItems";
+import BadgeMedal from "../progress/BadgeMedal";
 import { TokenCoin } from "../progress/TokenAmount";
 import { openFeedback } from "../../lib/feedbackBox";
 import { questPath } from "../../lib/questPath";
-import { useFriendRelation } from "../../hooks/queries/useFriends";
-import { usePatchNotification } from "../../hooks/queries/useNotificationActions";
+import { LogFlowContext } from "../gamelog/useLogFlow";
 import GameCover from "../game/GameCover";
 import { HiddenCover } from "../game/HiddenGame";
 import { threadPath } from "../community/paths";
-import { gaming25Path } from "../../lib/profilePaths";
-import { formatCount, formatMessageCount, plural } from "../../lib/format";
+import { gaming25Path, profilePath } from "../../lib/profilePaths";
+import {
+    formatCount,
+    formatCountOf,
+    formatMessageCount,
+    plural,
+} from "../../lib/format";
 import { friendRequestState } from "./friendRequestState";
-import IconMark from "./IconMark";
+import { firstStepCopy } from "./firstSteps";
+import IconMark, { MarkedFace } from "./IconMark";
+import type { NotificationTone } from "./notificationTones";
 import AnnouncementBody from "./AnnouncementBody";
 import ShowMoreToggle from "../ui/ShowMoreToggle";
 import { useClamped } from "../../hooks/useClamped";
@@ -52,14 +87,44 @@ import { cn } from "../../lib/cn";
 import { announcementLook } from "./announcementTones";
 import type { ContentProps } from "./registry";
 import {
+    badgeName,
     FEEDBACK_ASK,
+    GAMING_25_NUDGE,
     replyPhrase,
     replyTarget,
     tasksEndingLine,
 } from "./notificationSummary";
 
-const TITLE = "text-body-sm font-medium text-content";
-const BODY = "mt-0.5 text-body-sm text-content-secondary";
+/** What to do about it, as words: a real button is only for an answer. */
+const NEXT =
+    "relative mt-1.5 inline-flex cursor-pointer items-center gap-0.5 rounded-xs text-body-sm font-semibold text-brand-text before:absolute before:-inset-x-1 before:-inset-y-2 before:content-[''] hover:underline focus-visible:outline-2 focus-visible:outline-brand";
+
+const Next = ({
+    to,
+    onClick,
+    children,
+}: {
+    /** None for something that opens over the page. */
+    to?: string | null;
+    onClick: () => void;
+    children: string;
+}) => {
+    const words = (
+        <>
+            {children}
+            <ChevronRight size={15} aria-hidden />
+        </>
+    );
+    return to ? (
+        <Link to={to} onClick={onClick} className={NEXT}>
+            {words}
+        </Link>
+    ) : (
+        <button type="button" onClick={onClick} className={NEXT}>
+            {words}
+        </button>
+    );
+};
 
 /** The row's link, or none for one about an adult game the reader hasn't
  *  chosen to see: the page it would open is missing to them. */
@@ -93,7 +158,7 @@ export const WelcomeContent = ({
     onNavigate,
 }: ContentProps<WelcomeNotification>) => (
     <>
-        <p className={TITLE}>Welcome to {BRAND_NAME}</p>
+        <RowTitle>Welcome to {BRAND_NAME}</RowTitle>
         <p className={BODY}>
             {BRAND_PITCH.map((part) =>
                 part.to ? (
@@ -126,49 +191,27 @@ export const WelcomeContent = ({
     </>
 );
 
+/** What became of a request, once it's answered. One still waiting is a card
+ *  of its own: see FriendRequestCard. */
 export const FriendRequestContent = ({
     notification,
     onNavigate,
 }: ContentProps<FriendRequestNotification>) => {
-    const { actor, relation } = notification;
-    const { accept, remove, isPending } = useFriendRelation(actor.id);
-    const state = friendRequestState(relation);
-
+    const state = friendRequestState(notification.relation);
     return (
         <>
-            <p className={TITLE}>
-                <ActorLink actor={actor} onNavigate={onNavigate} />{" "}
+            <RowTitle>
+                <ActorLink actor={notification.actor} onNavigate={onNavigate} />{" "}
                 <span className="font-normal text-content-secondary">
                     sent you a friend request
                 </span>
-            </p>
-
-            {state.actionable ? (
-                <div className="mt-2 flex gap-2">
-                    <Button
-                        onClick={() => accept.mutate()}
-                        disabled={isPending}
-                        aria-label={`Accept ${actor.username}’s request`}
-                    >
-                        Accept
-                    </Button>
-                    <Button
-                        variant="ghost"
-                        onClick={() => remove.mutate()}
-                        disabled={isPending}
-                        aria-label={`Decline ${actor.username}’s request`}
-                    >
-                        Decline
-                    </Button>
-                </div>
-            ) : (
-                <p className={BODY}>{state.note}</p>
-            )}
+            </RowTitle>
+            {!state.actionable && <p className={BODY}>{state.note}</p>}
         </>
     );
 };
 
-const ActorLink = ({
+export const ActorLink = ({
     actor,
     onNavigate,
 }: {
@@ -188,12 +231,12 @@ export const FriendAcceptedContent = ({
     notification,
     onNavigate,
 }: ContentProps<FriendAcceptedNotification>) => (
-    <p className={TITLE}>
+    <RowTitle>
         <ActorLink actor={notification.actor} onNavigate={onNavigate} />{" "}
         <span className="font-normal text-content-secondary">
             accepted your friend request
         </span>
-    </p>
+    </RowTitle>
 );
 
 /** Whoever the notification is about, where it is about someone. */
@@ -211,29 +254,38 @@ export const ActorFace = ({
     />
 );
 
+/** Corner marks say what someone's face is there for. */
+export const AcceptedFace = (props: {
+    notification: FriendAcceptedNotification;
+}) => (
+    <MarkedFace icon={UserCheck} tone="green">
+        <ActorFace {...props} />
+    </MarkedFace>
+);
+
+export const ReplyFace = (props: {
+    notification: CommunityReplyNotification;
+}) => (
+    <MarkedFace icon={MessageSquare} tone="blue">
+        <ActorFace {...props} />
+    </MarkedFace>
+);
+
 /** The sender's face, or the gift itself once their account is gone. */
 export const GiftFace = ({
-    notification,
+    notification: { actor },
 }: {
     notification: GiftReceivedNotification;
 }) =>
-    notification.actor ? (
-        <ActorFace notification={{ actor: notification.actor }} />
+    actor ? (
+        <MarkedFace icon={Gift} tone="purple">
+            <ActorFace notification={{ actor }} />
+        </MarkedFace>
     ) : (
-        <IconMark icon={Gift} tone="brand" />
+        <IconMark icon={Gift} tone="purple" />
     );
 
 /** Opening a community notification is reading it. */
-const useOpen = (notification: AppNotification, onNavigate: () => void) => {
-    const patch = usePatchNotification();
-    return () => {
-        if (notification.readAt === null) {
-            patch.mutate({ id: notification.id, patch: { read: true } });
-        }
-        onNavigate();
-    };
-};
-
 export const CommunityReplyContent = ({
     notification,
     onNavigate,
@@ -245,7 +297,7 @@ export const CommunityReplyContent = ({
             to={`${threadPath(notification.threadId)}#message-${notification.messageId}`}
             onClick={open}
         >
-            <p className={TITLE}>
+            <RowTitle>
                 <span className="group-hover:underline">
                     {notification.actor.username}
                 </span>{" "}
@@ -253,7 +305,7 @@ export const CommunityReplyContent = ({
                     {replyPhrase(notification.reason)}
                 </span>
                 {replyTarget(notification)}
-            </p>
+            </RowTitle>
             {notification.excerpt && (
                 <p className={`${BODY} line-clamp-2`}>
                     “{notification.excerpt}”
@@ -275,7 +327,7 @@ export const CommunityActivityContent = ({
             to={threadPath(notification.threadId)}
             onClick={open}
         >
-            <p className={TITLE}>
+            <RowTitle>
                 <span className="group-hover:underline">
                     {formatMessageCount(count)} new{" "}
                     {notification.following
@@ -287,7 +339,7 @@ export const CommunityActivityContent = ({
                         ? "in a thread you follow"
                         : "in your thread"}
                 </span>
-            </p>
+            </RowTitle>
             {!notification.hidden && (
                 <p className={`${BODY} line-clamp-2`}>
                     {notification.threadTitle}
@@ -326,13 +378,9 @@ export const AnnouncementContent = ({
     // another, so the title's link is stretched over the block instead.
     return (
         <div className="group relative">
-            <p
+            <RowTitle
                 ref={titleRef}
-                className={cn(
-                    TITLE,
-                    "break-words",
-                    !expanded && "line-clamp-2"
-                )}
+                className={cn("break-words", !expanded && "line-clamp-2")}
             >
                 {notification.isTest && (
                     <span className="mr-1.5 rounded-sm bg-surface-sunken px-1 py-px align-[1px] text-label-sm font-medium text-content-muted">
@@ -350,7 +398,7 @@ export const AnnouncementContent = ({
                 ) : (
                     notification.title
                 )}
-            </p>
+            </RowTitle>
             <p
                 ref={bodyRef}
                 className={cn(BODY, "break-words", !expanded && "line-clamp-3")}
@@ -387,13 +435,13 @@ export const MessageMilestoneContent = ({
             to={`${threadPath(notification.threadId)}#message-${notification.messageId}`}
             onClick={open}
         >
-            <p className={TITLE}>
+            <RowTitle>
                 <Upvotes count={notification.milestone} />{" "}
                 <span className="font-normal text-content-secondary">
                     on your message in
                 </span>{" "}
                 {notification.threadTitle}
-            </p>
+            </RowTitle>
             {notification.excerpt && (
                 <p className={`${BODY} line-clamp-2`}>
                     “{notification.excerpt}”
@@ -414,13 +462,13 @@ export const ReviewMilestoneContent = ({
             to={`/game/${notification.gameId}#review-${notification.reviewId}`}
             onClick={open}
         >
-            <p className={TITLE}>
+            <RowTitle>
                 <Upvotes count={notification.milestone} />{" "}
                 <span className="font-normal text-content-secondary">
                     on your review of
                 </span>{" "}
                 {notification.gameTitle}
-            </p>
+            </RowTitle>
         </RowLink>
     );
 };
@@ -436,7 +484,7 @@ export const ListMilestoneContent = ({
             onClick={open}
             className="group block"
         >
-            <p className={TITLE}>
+            <RowTitle>
                 <span className="group-hover:underline">
                     {formatCount(notification.milestone)} loves
                 </span>{" "}
@@ -444,7 +492,7 @@ export const ListMilestoneContent = ({
                     on your list
                 </span>{" "}
                 {notification.listName}
-            </p>
+            </RowTitle>
         </Link>
     );
 };
@@ -460,7 +508,7 @@ export const Gaming25MilestoneContent = ({
             onClick={open}
             className="group block"
         >
-            <p className={TITLE}>
+            <RowTitle>
                 <span className="group-hover:underline">
                     {formatCount(notification.milestone)} loves
                 </span>{" "}
@@ -468,7 +516,7 @@ export const Gaming25MilestoneContent = ({
                     on your
                 </span>{" "}
                 Gaming 25
-            </p>
+            </RowTitle>
         </Link>
     );
 };
@@ -484,14 +532,14 @@ export const ReferralJoinedContent = ({
             onClick={open}
             className="group block"
         >
-            <p className={TITLE}>
+            <RowTitle>
                 <span className="group-hover:underline">
                     {notification.username}
                 </span>{" "}
                 <span className="font-normal text-content-secondary">
                     joined from your invite
                 </span>
-            </p>
+            </RowTitle>
         </Link>
     );
 };
@@ -508,14 +556,14 @@ export const GiftReceivedContent = ({
             onClick={open}
             className="group block"
         >
-            <p className={TITLE}>
+            <RowTitle>
                 <span className="group-hover:underline">
                     {notification.username}
                 </span>{" "}
                 <span className="font-normal text-content-secondary">
                     gifted you {itemName(notification.item)}
                 </span>
-            </p>
+            </RowTitle>
         </Link>
     );
 };
@@ -526,7 +574,7 @@ const WEEKDAY = new Intl.DateTimeFormat("en-GB", { weekday: "long" });
 /** XP and tokens as the rest of the site says them, the coin for tokens. */
 const Reward = ({ xp, tokens }: { xp: number; tokens: number }) => (
     <span className="inline-flex items-center gap-1 font-mono text-label-sm font-semibold text-content tabular-nums">
-        +{formatCount(xp)} XP
+        <span className="text-accent-content">+{formatCount(xp)} XP</span>
         {tokens > 0 && (
             <>
                 <span aria-hidden> · </span>+{formatCount(tokens)}
@@ -538,14 +586,16 @@ const Reward = ({ xp, tokens }: { xp: number; tokens: number }) => (
 );
 
 export const ReferralFace = ({
-    notification,
+    notification: { actor },
 }: {
-    notification: ReferralActiveNotification;
+    notification: ReferralActiveNotification | ReferralJoinedNotification;
 }) =>
-    notification.actor ? (
-        <ActorFace notification={{ actor: notification.actor }} />
+    actor ? (
+        <MarkedFace icon={UserPlus} tone="green">
+            <ActorFace notification={{ actor }} />
+        </MarkedFace>
     ) : (
-        <IconMark icon={UserPlus} tone="brand" />
+        <IconMark icon={UserPlus} tone="green" />
     );
 
 export const ReferralActiveContent = ({
@@ -559,15 +609,15 @@ export const ReferralActiveContent = ({
             onClick={open}
             className="group block"
         >
-            <p className={TITLE}>
+            <RowTitle>
                 <span className="group-hover:underline">
                     {notification.username}
                 </span>{" "}
                 <span className="font-normal text-content-secondary">
                     got going from your invite
                 </span>
-            </p>
-            <p className="mt-1">
+            </RowTitle>
+            <p className="mt-1.5">
                 <Reward xp={notification.xp} tokens={notification.tokens} />
             </p>
         </Link>
@@ -582,14 +632,14 @@ export const StreakAtRiskContent = ({
     const day = WEEKDAY.format(new Date(notification.endsAt));
     return (
         <Link to="/progress#streak" onClick={open} className="group block">
-            <p className={TITLE}>
+            <RowTitle>
                 <span className="group-hover:underline">
                     Your {formatCount(notification.weeks)} week streak
                 </span>{" "}
                 <span className="font-normal text-content-secondary">
                     needs something by {day}
                 </span>
-            </p>
+            </RowTitle>
             <p className={BODY}>
                 {notification.shield
                     ? "If not, a shield will keep it going."
@@ -615,19 +665,19 @@ export const TaskNearlyDoneContent = ({
             onClick={open}
             className="group block"
         >
-            <p className={TITLE}>
+            <RowTitle>
                 <span className="font-normal text-content-secondary">
                     Nearly there:
                 </span>{" "}
                 <span className="group-hover:underline">
                     {notification.label}
                 </span>
-            </p>
+            </RowTitle>
             <p className={BODY}>
                 {formatCount(notification.count)} of{" "}
                 {formatCount(notification.target)}, ends {day}.
             </p>
-            <p className="mt-1">
+            <p className="mt-1.5">
                 <Reward xp={notification.xp} tokens={notification.tokens} />
             </p>
         </Link>
@@ -641,14 +691,34 @@ export const TasksEndingContent = ({
     const open = useOpen(notification, onNavigate);
     return (
         <Link to="/progress" onClick={open} className="group block">
-            <p className={cn(TITLE, "group-hover:underline")}>
+            <RowTitle className="group-hover:underline">
                 {tasksEndingLine(notification.period)}
-            </p>
+            </RowTitle>
             <p className={BODY}>
                 {formatCount(notification.done)} of{" "}
                 {formatCount(notification.total)} done.
             </p>
         </Link>
+    );
+};
+
+export const Gaming25NudgeContent = ({
+    notification,
+    onNavigate,
+}: ContentProps<Gaming25NudgeNotification>) => {
+    const open = useOpen(notification, onNavigate);
+    const { user } = useAuth();
+    return (
+        <>
+            <RowTitle>{GAMING_25_NUDGE}</RowTitle>
+            <p className={BODY}>
+                You’ve played {formatCountOf(notification.games, "game")} since
+                you last changed it.
+            </p>
+            <Next to={user ? gaming25Path(user.username) : "/"} onClick={open}>
+                Open your Gaming 25
+            </Next>
+        </>
     );
 };
 
@@ -659,20 +729,146 @@ export const FeedbackAskContent = ({
     const open = useOpen(notification, onNavigate);
     return (
         <>
-            <p className={TITLE}>{FEEDBACK_ASK}</p>
+            <RowTitle>{FEEDBACK_ASK}</RowTitle>
             <p className={BODY}>
                 We’d love to know what you think, good or bad.
             </p>
-            <Button
-                className="mt-2"
+            <Next
                 onClick={() => {
                     open();
                     openFeedback();
                 }}
             >
                 Send feedback
-            </Button>
+            </Next>
         </>
+    );
+};
+
+export const GameOutContent = ({
+    notification,
+    onNavigate,
+}: ContentProps<GameOutNotification>) => (
+    <RowLink
+        to={`/game/${notification.gameId}`}
+        onClick={useOpen(notification, onNavigate)}
+    >
+        <RowTitle>
+            {notification.gameTitle}{" "}
+            <span className="font-normal text-content-secondary">
+                is out today
+            </span>
+        </RowTitle>
+        <p className={BODY}>
+            {notification.finished
+                ? `You finished ${notification.finished}.`
+                : "It’s on your wishlist."}
+        </p>
+    </RowLink>
+);
+
+const STEP_MARKS: Record<
+    FirstStep["about"],
+    { icon: LucideIcon; tone: NotificationTone }
+> = {
+    rate: { icon: Star, tone: "gold" },
+    log: { icon: Gamepad2, tone: "orange" },
+    backlog: { icon: Bookmark, tone: "teal" },
+    spin: { icon: Dices, tone: "teal" },
+    find: { icon: Search, tone: "blue" },
+    wishlist: { icon: Heart, tone: "pink" },
+    review: { icon: MessageSquare, tone: "blue" },
+    favourites: { icon: Heart, tone: "red" },
+    friends: { icon: Users, tone: "green" },
+    look: { icon: Sparkles, tone: "purple" },
+    lists: { icon: ListOrdered, tone: "blue" },
+    tasks: { icon: ListChecks, tone: "gold" },
+};
+
+/** The game's cover, for one about a game. */
+export const FirstStepsLeading = ({
+    notification: { step },
+}: {
+    notification: FirstStepsNotification;
+}) =>
+    "gameId" in step ? (
+        <CoverLeading notification={step} />
+    ) : (
+        <IconMark {...STEP_MARKS[step.about]} />
+    );
+
+export const FirstStepsContent = ({
+    notification,
+    onNavigate,
+}: ContentProps<FirstStepsNotification>) => {
+    const { step } = notification;
+    const open = useOpen(notification, onNavigate);
+    const flow = useContext(LogFlowContext);
+    const { title, body, label, to } = firstStepCopy(step);
+    return (
+        <>
+            <RowTitle className="text-balance">{title}</RowTitle>
+            {body && <p className={BODY}>{body}</p>}
+            <Next
+                to={to}
+                onClick={() => {
+                    open();
+                    if (to) return;
+                    if (step.about === "review") flow?.review(step.gameId);
+                    else if ("gameId" in step) flow?.open(step.gameId);
+                }}
+            >
+                {label}
+            </Next>
+        </>
+    );
+};
+
+/** The medal itself. */
+export const BadgeLeading = ({
+    notification,
+}: {
+    notification: BadgeEarnedNotification;
+}) => {
+    const badge = badgeDef(notification.badge);
+    return badge ? (
+        <BadgeMedal
+            badge={badge}
+            metal={notification.metal as Metal}
+            className="size-10!"
+        />
+    ) : (
+        <IconMark icon={Medal} tone="gold" />
+    );
+};
+
+export const BadgeEarnedContent = ({
+    notification,
+    onNavigate,
+}: ContentProps<BadgeEarnedNotification>) => {
+    const open = useOpen(notification, onNavigate);
+    const { user } = useAuth();
+    const badge = badgeDef(notification.badge);
+    return (
+        <Link
+            to={user ? profilePath(user.username, "badges") : "/"}
+            onClick={open}
+            className="group block"
+        >
+            <RowTitle>
+                <span className="font-normal text-content-secondary">
+                    New badge:
+                </span>{" "}
+                <span className="group-hover:underline">
+                    {badgeName(notification)}
+                </span>
+            </RowTitle>
+            {badge && (
+                <p className={BODY}>
+                    {badgeText(badge, notification.metal as Metal)}
+                </p>
+            )}
+        </Link>
     );
 };
 
@@ -688,20 +884,21 @@ export const WrappedReadyContent = ({
             onClick={open}
             className="group block"
         >
-            <p className={TITLE}>
+            <RowTitle>
                 <span className="group-hover:underline">
                     PlayRates Wrapped {notification.year}
                 </span>{" "}
                 <span className="font-normal text-content-secondary">
                     is ready
                 </span>
-            </p>
+            </RowTitle>
             <p className={BODY}>See what you played this year, and share it.</p>
         </Link>
     );
 };
 
-/** The game it is about, where the row has no one to show. */
+/** The game it is about, where the row has no one to show. A cover is taller
+ *  than the other marks, so it says so, and the row makes room. */
 export const CoverLeading = ({
     notification,
 }: {
@@ -710,21 +907,24 @@ export const CoverLeading = ({
         gameTitle: string | null;
         hidden?: boolean;
     };
-}) =>
-    notification.hidden ? (
-        <HiddenCover className="aspect-3/4 w-10 shrink-0 self-start" />
-    ) : (
-        <GameCover
-            sizes="40px"
-            coverUrl={notification.coverUrl}
-            title={notification.gameTitle ?? ""}
-            className="aspect-3/4 w-10 shrink-0 self-start overflow-hidden rounded-xs"
-        />
-    );
+}) => (
+    <span data-cover className="block w-10 shrink-0">
+        {notification.hidden ? (
+            <HiddenCover className="aspect-3/4 w-full" />
+        ) : (
+            <GameCover
+                sizes="40px"
+                coverUrl={notification.coverUrl}
+                title={notification.gameTitle ?? ""}
+                className="aspect-3/4 w-full overflow-hidden rounded-xs"
+            />
+        )}
+    </span>
+);
 
 export const UnknownContent = () => (
     <>
-        <p className={TITLE}>New notification</p>
+        <RowTitle>New notification</RowTitle>
         <p className={BODY}>Refresh the page to see this one.</p>
     </>
 );

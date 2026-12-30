@@ -1,9 +1,8 @@
-/* The profile backdrop's height at each breakpoint, as PageBackdrop's
-   "short" size draws it: h-[420px] sm:h-[500px] lg:h-[580px]. */
+/* The picture's height at the top of a profile, at each breakpoint, as
+   HeroArt draws it: h-[520px] lg:h-[620px]. */
 const BACKDROP_HEIGHTS = [
-    { minWidth: 1024, height: 580 },
-    { minWidth: 640, height: 500 },
-    { minWidth: 0, height: 420 },
+    { minWidth: 1024, height: 620 },
+    { minWidth: 0, height: 520 },
 ];
 
 /** The window width a computer's backdrop is previewed at: a common

@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Navigate, useLocation, useNavigate } from "react-router-dom";
 import { useAuth } from "../../contexts/AuthContext";
 import { usePageMeta } from "../../hooks/usePageMeta";
@@ -7,6 +7,7 @@ import CheckInbox from "../../components/auth/CheckInbox";
 import SwitchLink from "./components/SwitchLink";
 import StepHeading from "../../components/auth/StepHeading";
 import { returnTo } from "./lib/returnTo";
+import { rememberJoinedFrom } from "../../lib/joinedFrom";
 import { BREAKPOINT, useMediaQuery } from "../../hooks/useMediaQuery";
 
 /**
@@ -21,6 +22,9 @@ const JoinPage = () => {
     const [sentTo, setSentTo] = useState<string | null>(null);
     const wide = useMediaQuery(BREAKPOINT.md);
     const back = returnTo(state);
+
+    // The email that confirms it opens a page that knows nothing of this one.
+    useEffect(() => rememberJoinedFrom(back), [back]);
 
     if (session && !sentTo) return <Navigate to={back} replace />;
 

@@ -4,6 +4,7 @@ import type {
     ActivityPeriod,
     AdminActivityCounts,
     AdminActivityEvent,
+    AdminActivityRun,
     AdminAttention,
     AdminWrapped,
     AdminWrappedAudience,
@@ -12,6 +13,8 @@ import type {
     AdminEmailMessage,
     EmailMessageGroup,
     AdminGameSummary,
+    AdminDatabaseTable,
+    AdminGlance,
     AdminHealth,
     AdminImportResult,
     AdminMetric,
@@ -37,6 +40,7 @@ import type {
     SendAnnouncementInput,
 } from "@playrates/shared";
 import { api } from "../client";
+import { displayTimeZone } from "../../lib/format";
 import { compactParams } from "./games";
 
 export const fetchAdminStaying = async (
@@ -91,15 +95,42 @@ export const fetchAdminActivityCounts = async (
         })
     ).data;
 
-export const fetchAdminActivity = async (
+/** How many people did each kind, over the same scope. */
+export const fetchAdminActivityRuns = async (
     filters: AdminActivityFilters,
     before?: number,
     limit = 40
+): Promise<CursorPage<AdminActivityRun>> =>
+    (
+        await api.get<CursorPage<AdminActivityRun>>("/admin/activity/runs", {
+            params: compactParams({
+                ...filters,
+                zone: displayTimeZone(),
+                before,
+                limit,
+            }),
+        })
+    ).data;
+
+/** Everything in the run whose newest event this is. */
+export const fetchAdminActivityRun = async (
+    latestId: number,
+    { gameId, period }: AdminActivityScope,
+    before?: number
 ): Promise<CursorPage<AdminActivityEvent>> =>
     (
-        await api.get<CursorPage<AdminActivityEvent>>("/admin/activity", {
-            params: compactParams({ ...filters, before, limit }),
-        })
+        await api.get<CursorPage<AdminActivityEvent>>(
+            `/admin/activity/runs/${latestId}`,
+            {
+                params: compactParams({
+                    gameId,
+                    period,
+                    zone: displayTimeZone(),
+                    before,
+                    limit: 40,
+                }),
+            }
+        )
     ).data;
 
 export interface AdminUsersFilters {
@@ -235,8 +266,15 @@ export const publishWrapped = async (): Promise<AdminWrapped> =>
 export const fetchAdminAttention = async (): Promise<AdminAttention> =>
     (await api.get<AdminAttention>("/admin/attention")).data;
 
+export const fetchAdminGlance = async (): Promise<AdminGlance> =>
+    (await api.get<AdminGlance>("/admin/glance")).data;
+
 export const fetchAdminHealth = async (): Promise<AdminHealth> =>
     (await api.get<AdminHealth>("/admin/health")).data;
+
+export const fetchDatabaseTables = async (): Promise<AdminDatabaseTable[]> =>
+    (await api.get<{ data: AdminDatabaseTable[] }>("/admin/health/tables")).data
+        .data;
 
 export const fetchClientErrors = async (
     before?: number

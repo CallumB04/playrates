@@ -35,12 +35,11 @@ describe("WrappedCard", () => {
     it("offers the owner their year while it's open", async () => {
         today("2026-12-12T12:00:00Z");
         serve();
-        renderWithProviders(<WrappedCard username="tester" isOwner feature />);
+        renderWithProviders(<WrappedCard username="tester" isOwner band />);
         const card = await screen.findByRole("link", {
             name: /Your PlayRates Wrapped 2026/,
         });
         expect(card).toHaveAttribute("href", "/user/tester/wrapped/2026");
-        expect(card).toHaveTextContent("Open my Wrapped");
     });
 
     it("names whose year it is for a visitor, into January", async () => {
@@ -48,7 +47,9 @@ describe("WrappedCard", () => {
         serve();
         renderWithProviders(<WrappedCard username="tester" isOwner={false} />);
         expect(
-            await screen.findByRole("link", { name: "tester’s PlayRates Wrapped 2026" })
+            await screen.findByRole("link", {
+                name: "tester’s PlayRates Wrapped 2026",
+            })
         ).toHaveAttribute("href", "/user/tester/wrapped/2026");
     });
 

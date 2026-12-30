@@ -10,6 +10,7 @@ import {
   type AdminProgress,
   type RichTextDoc,
   type AdminActivityEvent,
+  type AdminActivityRun,
   type AdminBucket,
   type AdminGameEvent,
   type AdminGameSummary,
@@ -50,6 +51,7 @@ import type {
   PatchNoteEntryRow,
   ServerErrorRowWithUser,
   ClientErrorRowWithUser,
+  ActivityRunRow,
 } from "./admin.repository.js";
 
 const DAY_MS = 86_400_000;
@@ -239,6 +241,21 @@ export const toActivityEvent = (row: AdminActivityFeedRow): AdminActivityEvent =
     null,
   data: row.data,
 });
+
+export const toActivityRun = (row: ActivityRunRow): AdminActivityRun[] => {
+  const samples = row.samples.map(toActivityEvent);
+  const latest = samples[0];
+  // Gone between the two reads, with the account it was about.
+  if (!latest) return [];
+  return [
+    {
+      latest,
+      count: Number(row.events),
+      startedAt: row.started_at,
+      samples,
+    },
+  ];
+};
 
 export const toGameEvent = (row: AdminGameFeedRow): AdminGameEvent => ({
   id: row.id,

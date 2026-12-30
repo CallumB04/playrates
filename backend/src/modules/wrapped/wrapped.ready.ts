@@ -60,7 +60,10 @@ export interface Announced {
  * news on.
  */
 export const createWrappedReady = (
-  repo: Pick<WrappedRepository, "readyMembers" | "siteYear" | "forYear">,
+  repo: Pick<
+    WrappedRepository,
+    "readyMembers" | "siteYear" | "forYear" | "openedOwn"
+  >,
   notifications: Pick<NotificationsRepository, "raiseOnce" | "holdersOf">,
   settings: Pick<
     AdminRepository,
@@ -200,12 +203,13 @@ export const createWrappedReady = (
      *  waits, and from what was really sent once each part has gone. */
     async audience(now = new Date()): Promise<AdminWrappedAudience> {
       const { year, publishedAt, emailed } = await ready.status(now);
-      const [members, told, sent] = await Promise.all([
+      const [members, told, sent, opened] = await Promise.all([
         emails.newsAudience(),
         publishedAt
           ? notifications.holdersOf(wrappedReadyKey(year))
           : eligible(year, now),
         publishedAt && emailed ? emails.sentTo("wrapped", publishedAt) : null,
+        repo.openedOwn(year),
       ]);
       const named = (ids: Set<string>) =>
         members
@@ -218,6 +222,7 @@ export const createWrappedReady = (
         emailed: named(
           new Set(sent ?? members.filter((m) => m.news).map((m) => m.id)),
         ),
+        opened: named(new Set(opened)),
       };
     },
   };

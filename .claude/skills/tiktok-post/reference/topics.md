@@ -26,24 +26,36 @@ for Skyrim. Breakouts sit at 35% or more watched in full, but the game's
 audience matters as much: GTA 6 mistakes held 34% and still drew 1K, because
 this account's viewers are fantasy, Souls and medieval fans. Dependable games:
 Skyrim, Elden Ring, The Witcher 3, Bloodborne, Dark Souls, then KCD2 and Clair
-Obscur. Stalls (under about 1K): GTA after its launch week, Persona, Hollow
+Obscur. Stalls (mostly under 2K): GTA after its launch week, Persona, Hollow
 Knight and Silksong, Stardew, Minecraft, RDR2, boss guides, hidden-things
 lists and the site promo. Callum leans souls, fantasy and medieval.
 
-### Tips that aren't about one game
+### Every post is about one game
 
-Followers are the weak spot (0 to 15 per post even at 30K views), so since
-2026-12-11 about one post in four is a general gaming tip that helps
-whatever someone plays: settings to change in every game, what to know
-before the Steam Winter Sale, finishing a backlog, setting up a new console
-at Christmas. They lean on the calendar (sales, holidays) and must still be
-checked against official pages. They take no game logo: the cover band holds
-the hook in `.big` type (`bd(..., big=True)` in `posts/_build/build5.py`), the
-outro reads "Now go play." with no logo, and each slide's picture comes from
-a big game this audience loves (Skyrim, Elden Ring, Witcher 3, Souls), ideally
-showing the thing itself (a real settings menu on game art). A backlog or
-tracking topic never turns into a slide about the site: the outro already
-pushes it.
+Callum dropped general gaming tips on 2026-12-26 (settings, Steam sale,
+backlog, new console, New Year's resolutions): they drew 295 to 2.8K views
+and no new followers on the two checked, against 8K to 50K for the good game
+posts. The new console post was watched in full by 7.9% and the backlog post
+by 20.8%, against 40.2% for KCD2 never-tells the same week. Don't propose
+them again. A calendar idea (New Year, a sale) has to be about one game.
+
+Most posts go to the games that work: Skyrim, The Witcher 3, Elden Ring and
+KCD2, the medieval and fantasy end. **At least one post a week is a game we
+haven't done** (Callum, 2026-12-26): mostly the same genres, sometimes
+further out (open world, other RPGs) where the audience may cross over.
+Judge it on its first days before giving it a second post.
+
+Follow what's popular too, as with GTA 6 at launch. When planning a week,
+check Steam's top sellers and the release calendar for a new game, an
+update, a show or a sale that has people playing one game right now.
+
+**To try** (offer these when planning a week, and take them off once made):
+
+- Kingdom Come: Deliverance, the first game, a couple of times over
+  January 2027. It came up in a comment, and KCD2 already does well (Callum,
+  2026-12-27). Check every tip is about the first game: guides mix the two up.
+
+### Big releases
 
 A big release changes the plan on the day. Launch logistics (storage,
 pre-load, bonuses) stop mattering once it's out: on 2026-11-19 Callum had

@@ -36,8 +36,15 @@ const NOBODY: Record<LeaderboardPeriod, string> = {
 const Rank = ({ rank }: { rank: number }) => (
     <span
         className={cn(
-            "w-6 shrink-0 font-mono text-label-sm tabular-nums",
-            rank === 1 ? "font-semibold text-brand-text" : "text-content-muted"
+            "w-5 shrink-0 font-mono text-label tabular-nums",
+            "font-bold",
+            rank === 1
+                ? "text-medal-gold"
+                : rank === 2
+                  ? "text-medal-silver"
+                  : rank === 3
+                    ? "text-medal-bronze"
+                    : "text-content-muted"
         )}
     >
         {formatCount(rank)}
@@ -45,7 +52,7 @@ const Rank = ({ rank }: { rank: number }) => (
 );
 
 const Xp = ({ xp }: { xp: number }) => (
-    <span className="shrink-0 font-mono text-label-sm text-content-muted tabular-nums">
+    <span className="shrink-0 font-mono text-label text-accent-content tabular-nums">
         {formatCount(xp)} XP
     </span>
 );
@@ -53,12 +60,12 @@ const Xp = ({ xp }: { xp: number }) => (
 /** Someone whose profile you can't open: their place, and nothing to
  *  follow to them. */
 const HiddenRow = ({ row }: { row: HiddenLeaderboardRow }) => (
-    <div className="flex items-center gap-2.5 px-3 py-2">
+    <div className="flex items-center gap-2.5 px-3 py-1.5">
         <Rank rank={row.rank} />
-        <span className="grid size-6 shrink-0 place-items-center rounded-full bg-surface-sunken text-content-muted">
-            <Lock size={11} aria-hidden />
+        <span className="grid size-9 shrink-0 place-items-center rounded-full bg-surface-sunken text-content-muted">
+            <Lock size={14} aria-hidden />
         </span>
-        <span className="min-w-0 flex-1 truncate text-body-sm text-content-muted">
+        <span className="min-w-0 flex-1 truncate text-body-sm font-medium text-content-muted">
             Private player
         </span>
         <Xp xp={row.xp} />
@@ -69,14 +76,14 @@ const Row = ({ row }: { row: LeaderboardRow }) => (
     <Link
         to={profilePath(row.username)}
         className={cn(
-            "flex items-center gap-2.5 rounded-sm px-3 py-2 lift focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand",
+            "flex items-center gap-2.5 rounded-sm px-3 py-1.5 lift focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand",
             row.isYou ? "bg-brand-subtle" : "hover:bg-surface-hover"
         )}
     >
         <Rank rank={row.rank} />
         <AvatarFrame frame={row.frame} size="sm">
             <ProfilePicture
-                variant="tab"
+                variant="nav"
                 file={row.avatarUrl ?? ""}
                 username={row.username}
                 accent={row.accent as ProfileAccent}
@@ -85,8 +92,8 @@ const Row = ({ row }: { row: LeaderboardRow }) => (
         </AvatarFrame>
         <span
             className={cn(
-                "min-w-0 flex-1 truncate text-body-sm",
-                row.isYou ? "font-semibold text-brand-text" : "text-content"
+                "min-w-0 flex-1 truncate font-display text-body-sm font-semibold",
+                row.isYou ? "text-brand-text" : "text-content"
             )}
         >
             {row.isYou ? (

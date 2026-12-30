@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
-import { ArrowUpRight, Gift } from "lucide-react";
-import { wrappedPath } from "@playrates/shared";
+import { ArrowUpRight } from "lucide-react";
+import { WRAPPED_CLOSES_DAY, wrappedPath } from "@playrates/shared";
 import { cardClass } from "../../../components/ui/cardClass";
 import { buttonClass } from "../../../components/ui/buttonClass";
 import Button from "../../../components/ui/Button";
@@ -51,20 +51,19 @@ const WrappedSection = () => {
     return (
         <section
             aria-labelledby="wrapped-heading"
-            className={cardClass("flex max-w-2xl flex-col gap-4")}
+            className={cardClass("flex flex-col overflow-hidden", {
+                padding: "none",
+            })}
         >
-            <div className="flex items-start gap-3">
-                <span className="grid size-10 shrink-0 place-items-center rounded-sm bg-surface-sunken text-brand-text">
-                    <Gift size={18} aria-hidden />
-                </span>
-                <div className="flex min-w-0 flex-col gap-1">
+            <header className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between sm:p-5">
+                <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
                     <h2
                         id="wrapped-heading"
-                        className="text-body font-semibold text-content"
+                        className="font-display text-heading text-content"
                     >
-                        {title}
+                        Wrapped {wrapped.year}
                     </h2>
-                    <p className="inline-flex items-center gap-1.5 text-body-sm">
+                    <p className="inline-flex items-center gap-1.5 text-body-sm text-content-secondary">
                         <span
                             aria-hidden
                             className={cn(
@@ -74,53 +73,42 @@ const WrappedSection = () => {
                                     : "bg-warning"
                             )}
                         />
-                        {state === "published" ? (
-                            <span className="text-content-secondary">
-                                Published {formatDate(wrapped.publishedAt)}
-                                {wrapped.emailed
-                                    ? ", with the news email."
-                                    : ". The news email hasn’t gone."}
-                            </span>
-                        ) : state === "ready" ? (
-                            <span className="font-medium text-warning">
-                                Not published yet. Only admins can see it.
-                            </span>
-                        ) : (
-                            <span className="font-medium text-warning">
-                                Not published yet. It can be published from{" "}
-                                {formatDate(`${wrapped.opensOn}T12:00:00Z`)}.
-                            </span>
-                        )}
+                        {state === "published"
+                            ? `Published ${formatDate(wrapped.publishedAt)}`
+                            : state === "ready"
+                              ? "Not published"
+                              : `Opens ${formatDate(`${wrapped.opensOn}T12:00:00Z`)}`}
                     </p>
                 </div>
-            </div>
+                <div className="flex gap-2 max-sm:*:flex-1">
+                    {user && wrapped.open && (
+                        <Link
+                            to={wrappedPath(user.username, wrapped.year)}
+                            className={buttonClass("secondary")}
+                        >
+                            See yours
+                            <ArrowUpRight size={16} aria-hidden />
+                        </Link>
+                    )}
+                    {(state !== "published" || unsent) && (
+                        <Button
+                            onClick={() => setConfirming(true)}
+                            disabled={state !== "ready" && !unsent}
+                        >
+                            {unsent ? "Send the email" : "Publish"}
+                        </Button>
+                    )}
+                </div>
+            </header>
 
             <WrappedReach wrapped={wrapped} />
 
-            <div className="flex flex-col gap-2 sm:flex-row">
-                <Button
-                    onClick={() => setConfirming(true)}
-                    disabled={state !== "ready" && !unsent}
-                    className="w-full sm:w-auto"
-                >
-                    {unsent
-                        ? "Send the email"
-                        : state === "published"
-                          ? "Published"
-                          : `Publish Wrapped ${wrapped.year}`}
-                </Button>
-                {user && wrapped.open && (
-                    <Link
-                        to={wrappedPath(user.username, wrapped.year)}
-                        className={buttonClass("secondary", "w-full sm:w-auto")}
-                    >
-                        {state === "published"
-                            ? "Look at yours"
-                            : "Look over yours first"}
-                        <ArrowUpRight size={16} aria-hidden />
-                    </Link>
-                )}
-            </div>
+            {reach && (
+                <p className="px-4 py-3 text-label text-content-muted sm:px-5">
+                    {formatCountOf(reach.members, "member")} · on home pages
+                    until {WRAPPED_CLOSES_DAY} January
+                </p>
+            )}
 
             {confirming && (
                 <ConfirmPopup

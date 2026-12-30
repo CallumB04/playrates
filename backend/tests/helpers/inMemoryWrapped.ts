@@ -302,6 +302,33 @@ export const createInMemoryWrapped = (
       return toWrappedFigures(row);
     },
 
+    async isShared(userId, year) {
+      return state.wrappedShares.some(
+        (s) => s.user_id === userId && s.year === year,
+      );
+    },
+
+    async setShared(user_id, year, shared) {
+      state.wrappedShares = state.wrappedShares.filter(
+        (s) => s.user_id !== user_id || s.year !== year,
+      );
+      if (shared) state.wrappedShares.push({ user_id, year });
+    },
+
+    async openedOwn(year) {
+      return [
+        ...new Set(
+          state.activityEvents.flatMap((e) =>
+            e.kind === "wrapped_opened" &&
+            e.actor_id === e.subject_id &&
+            (e.data as { year?: number }).year === year
+              ? (e.actor_id ?? [])
+              : [],
+          ),
+        ),
+      ];
+    },
+
     async readyMembers(year, since, minGames) {
       return state.profiles
         .filter(

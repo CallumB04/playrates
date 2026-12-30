@@ -6,6 +6,7 @@ import {
   type AdminGameEventsQuery,
   type AdminMetric,
   type AdminTotals,
+  type AdminUserSummary,
   type AdminUsersQuery,
   type AnnouncementInput,
 } from "@playrates/shared";
@@ -18,6 +19,14 @@ export interface ActivityScopeFilter {
   /** ISO; nothing older. */
   since?: string;
 }
+/** One run as the database gathers it, with its newest few events. */
+export interface ActivityRunRow {
+  latest_id: number;
+  events: number;
+  started_at: string;
+  samples: AdminActivityFeedRow[];
+}
+
 export type ActivityFilter = Omit<
   AdminActivityQuery,
   "period" | "userId" | "gameId"
@@ -122,6 +131,20 @@ export interface AdminRepository {
 
   /** Newest first, one more than `limit` so the caller knows if there is more. */
   activity(query: ActivityFilter): Promise<AdminActivityFeedRow[]>;
+  /** The same, each person's day of one kind of thing as one. */
+  activityRuns(
+    query: ActivityFilter & { zone: string },
+  ): Promise<ActivityRunRow[]>;
+  /** What's in the run whose newest event is this one, newest first, one
+   *  more than `limit`. */
+  activityRun(
+    latestId: number,
+    query: Omit<ActivityScopeFilter, "userId"> & {
+      zone: string;
+      before?: number;
+      limit: number;
+    },
+  ): Promise<AdminActivityFeedRow[]>;
   /** Events of each kind in a scope. */
   activityCounts(scope: ActivityScopeFilter): Promise<Record<string, number>>;
   gameEvents(query: AdminGameEventsQuery): Promise<AdminGameFeedRow[]>;
@@ -132,6 +155,11 @@ export interface AdminRepository {
     to: number,
   ): Promise<{ rows: AdminUserDirectoryRow[]; total: number }>;
   userById(id: string): Promise<AdminUserDirectoryRow | null>;
+  /** Where each of these people is on their way in, and what they said
+   *  brings them here, by id. */
+  joinSteps(
+    ids: string[],
+  ): Promise<Map<string, Pick<AdminUserSummary, "step" | "aim">>>;
 
   /** Days on or after `from`, oldest first. */
   igdbUsage(from: string): Promise<IgdbUsageDayRow[]>;
@@ -154,6 +182,26 @@ export interface AdminRepository {
   ): Promise<{ count: number; lastAt: string | null }>;
   /** Errors of a kind kept since `since`. */
   errorCount(kind: "server" | "client", since: string): Promise<number>;
+  /** Members' threads since `since` that nobody else has posted in, and how
+   *  many there are in all. */
+  unansweredThreads(
+    since: string,
+    limit: number,
+  ): Promise<{
+    rows: { id: number; title: string; author: string; created_at: string }[];
+    total: number;
+  }>;
+  databaseBytes(): Promise<number>;
+  /** Keeps today's size, over any kept earlier today. */
+  recordDatabaseSize(): Promise<number>;
+  /** The biggest tables, indexes and all, largest first. */
+  databaseTables(
+    limit: number,
+  ): Promise<
+    { name: string; bytes: number; index_bytes: number; row_count: number }[]
+  >;
+  /** Sizes kept on or after `from`, oldest first. */
+  databaseSizes(from: string): Promise<{ day: string; bytes: number }[]>;
   /** Reports still waiting to be handled. */
   openReportCount(): Promise<number>;
   /** Who gets the alerts. */
@@ -167,6 +215,8 @@ export interface AdminRepository {
   ): Promise<ClientErrorRowWithUser[]>;
 
   listAnnouncements(): Promise<AnnouncementCardRow[]>;
+  /** The newest one not taken back. */
+  latestAnnouncement(): Promise<AnnouncementCardRow | null>;
   findAnnouncement(id: number): Promise<AnnouncementCardRow | null>;
   createAnnouncement(
     input: AnnouncementInput,
@@ -239,6 +289,32 @@ const errorLog = async <Row extends { id: number; user_id: string | null }>(
     username: row.user_id ? (names.get(row.user_id) ?? null) : null,
   }));
 };
+
+const feedByIds = async (
+  db: Db,
+  ids: number[],
+): Promise<AdminActivityFeedRow[]> => {
+  if (ids.length === 0) return [];
+  const { data, error } = await db
+    .from("admin_activity_feed")
+    .select("*")
+    .in("id", ids)
+    .order("id", { ascending: false });
+  if (error) throw error;
+  return (data ?? []) as AdminActivityFeedRow[];
+};
+
+/** A count a kind, as both activity functions answer. */
+const byKind = <K extends string>(
+  data: unknown,
+  column: K,
+): Record<string, number> =>
+  Object.fromEntries(
+    ((data ?? []) as ({ kind: string } & Record<K, number>)[]).map((r) => [
+      r.kind,
+      Number(r[column]),
+    ]),
+  );
 
 export const createAdminRepository = (db: Db): AdminRepository => ({
   async pruneOldRows() {
@@ -337,12 +413,100 @@ export const createAdminRepository = (db: Db): AdminRepository => ({
       p_game: gameId ?? null,
     });
     if (error) throw error;
-    return Object.fromEntries(
-      ((data ?? []) as { kind: string; events: number }[]).map((r) => [
-        r.kind,
-        Number(r.events),
-      ]),
+    return byKind(data, "events");
+  },
+
+
+  async activityRuns(query) {
+    const { data, error } = await db.rpc("admin_activity_runs", {
+      p_since: query.since ?? null,
+      p_user: query.userId ?? null,
+      p_game: query.gameId ?? null,
+      p_kinds: query.kind
+        ? [query.kind]
+        : query.group
+          ? [...ACTIVITY_GROUPS[query.group]]
+          : null,
+      p_zone: query.zone,
+      p_before: query.before ?? null,
+      p_limit: query.limit + 1,
+    });
+    if (error) throw error;
+    const runs = (data ?? []) as {
+      latest_id: number;
+      events: number;
+      started_at: string;
+      sample_ids: number[];
+    }[];
+    const rows = new Map(
+      (
+        await feedByIds(
+          db,
+          runs.flatMap((r) => r.sample_ids),
+        )
+      ).map((row) => [row.id, row]),
     );
+    return runs.map(({ sample_ids, ...run }) => ({
+      ...run,
+      samples: sample_ids.flatMap((id) => rows.get(id) ?? []),
+    }));
+  },
+
+  async activityRun(latestId, { zone, before, limit, gameId, since }) {
+    const { data, error } = await db.rpc("admin_activity_run_ids", {
+      p_of: latestId,
+      p_since: since ?? null,
+      p_game: gameId ?? null,
+      p_zone: zone,
+      p_before: before ?? null,
+      p_limit: limit + 1,
+    });
+    if (error) throw error;
+    return feedByIds(
+      db,
+      ((data ?? []) as { id: number }[]).map((r) => r.id),
+    );
+  },
+
+  async unansweredThreads(since, limit) {
+    const { data, error } = await db.rpc("admin_unanswered_threads", {
+      p_since: since,
+      p_limit: limit,
+    });
+    if (error) throw error;
+    const rows = data ?? [];
+    return { rows, total: Number(rows[0]?.total ?? 0) };
+  },
+
+  async databaseBytes() {
+    const { data, error } = await db.rpc("database_bytes");
+    if (error) throw error;
+    return Number(data);
+  },
+
+  async recordDatabaseSize() {
+    const { data, error } = await db.rpc("record_database_size");
+    if (error) throw error;
+    return Number(data);
+  },
+
+  async databaseTables(limit) {
+    const { data, error } = await db.rpc("database_tables", { p_limit: limit });
+    if (error) throw error;
+    return data ?? [];
+  },
+
+  async databaseSizes(from) {
+    const { data, error } = await db
+      .from("database_sizes")
+      .select("day, bytes")
+      .gte("day", from)
+      .order("day");
+    if (error) throw error;
+    return (data ?? []).map((r) => ({
+      day: r.day as string,
+      bytes: Number(r.bytes),
+    }));
   },
 
   async gameEvents({ before, limit, group, gameId }) {
@@ -382,6 +546,19 @@ export const createAdminRepository = (db: Db): AdminRepository => ({
       .maybeSingle();
     if (error) throw error;
     return (data as AdminUserDirectoryRow | null) ?? null;
+  },
+
+  async joinSteps(ids) {
+    if (ids.length === 0) return new Map();
+    const { data, error } = await db.rpc("admin_onboarding_steps", {
+      p_users: ids,
+    });
+    if (error) throw error;
+    const rows = data as ({ user_id: string } & Pick<
+      AdminUserSummary,
+      "step" | "aim"
+    >)[];
+    return new Map(rows.map(({ user_id, ...row }) => [user_id, row]));
   },
 
   async igdbUsage(from) {
@@ -506,6 +683,18 @@ export const createAdminRepository = (db: Db): AdminRepository => ({
       .limit(50);
     if (error) throw error;
     return (data ?? []) as AnnouncementCardRow[];
+  },
+
+  async latestAnnouncement() {
+    const { data, error } = await db
+      .from("announcement_cards")
+      .select("*")
+      .is("retracted_at", null)
+      .order("created_at", { ascending: false })
+      .limit(1)
+      .maybeSingle();
+    if (error) throw error;
+    return (data as AnnouncementCardRow | null) ?? null;
   },
 
   async findAnnouncement(id) {

@@ -475,6 +475,80 @@ describe("games", () => {
     expect(response.body.data[0].title).toContain("Witcher");
   });
 
+  it("never contacts IGDB, or writes, for a game it already has", async () => {
+    const provider = stubProvider([externalGame]);
+    const { app, repos } = buildTestApp({
+      seed: {
+        ...baseSeed(),
+        games: [buildGame({ id: 1, igdb_id: 1, title: "Celeste" })],
+      },
+      provider,
+    });
+    const upsert = vi.spyOn(repos.games, "upsertMany");
+
+    const response = await request(app)
+      .get("/api/v1/games/search?q=celeste&limit=3")
+      .set("Authorization", authHeader(USER_A));
+
+    expect(response.body.data[0].title).toBe("Celeste");
+    expect(response.body.meta.thin).toBeUndefined();
+    expect(provider.search).not.toHaveBeenCalled();
+    expect(upsert).not.toHaveBeenCalled();
+  });
+
+  it("has enough with as many matches as were asked for", async () => {
+    const provider = stubProvider([externalGame]);
+    const { app } = buildTestApp({
+      seed: {
+        ...baseSeed(),
+        games: [1, 2, 3].map((id) =>
+          buildGame({ id, igdb_id: id, title: `Portal Story ${id}` }),
+        ),
+      },
+      provider,
+    });
+
+    await request(app)
+      .get("/api/v1/games/search?q=portal&limit=3")
+      .set("Authorization", authHeader(USER_A));
+    expect(provider.search).not.toHaveBeenCalled();
+  });
+
+  it("says when a quick search came up short, and leaves IGDB alone", async () => {
+    const provider = stubProvider([externalGame]);
+    const { app } = buildTestApp({
+      seed: { ...baseSeed(), games: [] },
+      provider,
+    });
+
+    const response = await request(app)
+      .get("/api/v1/games/search?q=hollow&remote=false")
+      .set("Authorization", authHeader(USER_A));
+
+    expect(response.body.meta.thin).toBe(true);
+    expect(provider.search).not.toHaveBeenCalled();
+  });
+
+  it("saves only what IGDB has that is new", async () => {
+    // The stand-in store keeps no genres, so there are none to differ.
+    const provider = stubProvider([{ ...externalGame, genres: [] }]);
+    const { app, repos } = buildTestApp({
+      seed: { ...baseSeed(), games: [] },
+      provider,
+    });
+    const upsert = vi.spyOn(repos.games, "upsertMany");
+    const ask = () =>
+      request(app)
+        .get("/api/v1/games/search?q=hollow")
+        .set("Authorization", authHeader(USER_A));
+
+    await ask();
+    await ask();
+
+    expect(provider.search).toHaveBeenCalledTimes(2);
+    expect(upsert.mock.calls.map(([games]) => games.length)).toEqual([1]);
+  });
+
   it("requires authentication to search", async () => {
     const { app } = buildTestApp({ seed: baseSeed() });
 

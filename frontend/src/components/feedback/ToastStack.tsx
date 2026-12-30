@@ -2,6 +2,7 @@ import { createPortal } from "react-dom";
 import { useNotificationState } from "../../contexts/NotificationContext";
 import Toast from "./Toast";
 import { useDialogOpen } from "../../hooks/useDialogOpen";
+import { useWelcomeOpen } from "../../lib/welcomeOpen";
 
 /**
  * Reads from context, so no component has to thread a callback through. The
@@ -16,8 +17,11 @@ import { useDialogOpen } from "../../hooks/useDialogOpen";
 const ToastStack = () => {
     const { toasts, dismiss, remove } = useNotificationState();
     /* A phone's popup is a sheet from the bottom, its buttons where the
-       toasts sit, so while one is open they go to the top instead. */
-    const overSheet = useDialogOpen();
+       toasts sit, so while one is open they go to the top instead. The
+       welcome's button is there too. */
+    const dialogOpen = useDialogOpen();
+    const welcoming = useWelcomeOpen();
+    const overSheet = dialogOpen || welcoming;
 
     return createPortal(
         <ol
@@ -30,7 +34,7 @@ const ToastStack = () => {
                 "pointer-events-none fixed inset-x-4 z-[55] flex flex-col",
                 // Above the tab bar and the home indicator, until lg.
                 "bottom-[calc(--spacing(4)+var(--spacing-tabbar)+env(safe-area-inset-bottom))]",
-                "sm:inset-x-auto sm:right-8 sm:bottom-[calc(--spacing(8)+var(--spacing-tabbar)+env(safe-area-inset-bottom))] sm:w-96",
+                "sm:inset-x-auto sm:right-8 sm:bottom-[calc(--spacing(8)+var(--spacing-tabbar)+env(safe-area-inset-bottom))] sm:w-[27rem]",
                 "lg:bottom-8",
                 overSheet &&
                     "max-sm:top-[calc(--spacing(4)+env(safe-area-inset-top))] max-sm:bottom-auto",

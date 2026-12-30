@@ -1,133 +1,68 @@
 import { useState } from "react";
-import { useQueries } from "@tanstack/react-query";
-import { Pin } from "lucide-react";
 import type { GameListSummary } from "@playrates/shared";
-import Panel from "../../../components/ui/Panel";
-import Button from "../../../components/ui/Button";
-import { TextSkeleton } from "../../../components/ui/Skeleton";
 import ListCard from "../../../components/lists/ListCard";
-import { fetchList } from "../../../api/endpoints/lists";
-import { queryKeys } from "../../../api/queryKeys";
-import { useUserLists } from "../../../hooks/queries/useLists";
 import { useEditParam } from "../lib/useEditParam";
 import { usePins } from "../lib/usePinReviews";
+import { usePinnableLists } from "../lib/usePinnedLists";
 import ChoosePins from "./ChoosePins";
+import { ChooseButton, PinPrompt } from "./PinPrompt";
+import Section from "./Section";
+import { cn } from "../../../lib/cn";
 import { plural } from "../../../lib/format";
 
 interface PinnedListsProps {
     username: string;
-    ids: number[];
+    lists: GameListSummary[];
     isOwner: boolean;
 }
 
-/** The lists a member pinned to the top of their profile. One deleted or
- *  hidden since goes quietly, and with none left to show to this viewer,
- *  so does the card. Its owner sees it empty too, with a way to choose. */
-const PinnedLists = ({ username, ids, isOwner }: PinnedListsProps) => {
-    const lists = useQueries({
-        queries: ids.map((id) => ({
-            queryKey: queryKeys.lists.detail(id),
-            queryFn: () => fetchList(id),
-            retry: false,
-        })),
-    });
-    const shown = lists.flatMap((q) => (q.data ? [q.data] : []));
-    if (isOwner)
-        return (
-            <OwnPinnedLists
-                username={username}
-                shown={shown}
-                loading={lists.some((q) => q.isPending)}
-            />
-        );
-    if (shown.length === 0) return null;
-    return (
-        <Panel title={<Title />}>
-            <Lists lists={shown} />
-        </Panel>
-    );
-};
-
-const Title = () => (
-    <span className="inline-flex items-center gap-2">
-        <Pin size={15} aria-hidden className="text-brand-text" />
-        Pinned lists
-    </span>
-);
-
-const Lists = ({ lists }: { lists: GameListSummary[] }) => (
-    <div className="grid gap-3 sm:grid-cols-2">
-        {lists.map((list) => (
-            <ListCard key={list.id} list={list} />
-        ))}
-    </div>
-);
-
-/** Only what everyone can see: a hidden list pinned is an empty card to
- *  anyone else. */
-const usePinnableLists = (username: string) => {
-    const query = useUserLists(username, { sort: "new", page: 1, limit: 50 });
-    return {
-        ...query,
-        lists: (query.data?.data ?? []).filter(
-            (l) => l.visibility === "everyone"
-        ),
-    };
-};
-
-const OwnPinnedLists = ({
-    username,
-    shown,
-    loading,
-}: {
-    username: string;
-    shown: GameListSummary[];
-    /** Pins on their way, so not yet the prompt to add some. */
-    loading: boolean;
-}) => {
-    const { slots } = usePins("pinnedLists");
-    const { lists } = usePinnableLists(username);
+/** The lists a member pinned to the top of their profile. With none yet,
+ *  its owner has the way to choose. */
+const PinnedLists = ({ username, lists, isOwner }: PinnedListsProps) => {
     const [asked, doneAsking] = useEditParam("pinned_lists");
     const [choosing, setChoosing] = useState(false);
-    // Everyone has a slot from the start, so an empty card waits for a list
-    // that could go in it.
-    if (slots === 0 || (shown.length === 0 && lists.length === 0)) return null;
+    const chooser = isOwner && (choosing || asked) && (
+        <ChooseLists
+            username={username}
+            onClose={() => {
+                setChoosing(false);
+                doneAsking();
+            }}
+        />
+    );
+    if (lists.length === 0)
+        return (
+            isOwner && (
+                <PinPrompt onClick={() => setChoosing(true)} popup={chooser}>
+                    Pin a list
+                </PinPrompt>
+            )
+        );
     return (
-        <Panel
-            title={<Title />}
+        <Section
+            title={`Pinned ${plural(lists.length, "list")}`}
             trailing={
-                <Button
-                    variant="ghost"
-                    size="sm"
-                    onClick={() => setChoosing(true)}
-                    className="-my-1 max-sm:min-h-11"
-                >
-                    Choose
-                </Button>
+                isOwner && <ChooseButton onClick={() => setChoosing(true)} />
             }
         >
-            {loading ? (
-                <div aria-busy className="py-1">
-                    <TextSkeleton lines={2} />
-                </div>
-            ) : shown.length > 0 ? (
-                <Lists lists={shown} />
-            ) : (
-                <p className="py-1 text-body-sm text-content-muted">
-                    Pin up to {slots} of your lists here, for everyone to see
-                    first.
-                </p>
-            )}
-            {(choosing || asked) && (
-                <ChooseLists
-                    username={username}
-                    onClose={() => {
-                        setChoosing(false);
-                        doneAsking();
-                    }}
-                />
-            )}
-        </Panel>
+            <div
+                className={cn(
+                    "grid gap-4",
+                    lists.length > 1 && "@min-[36rem]:grid-cols-2",
+                    // An odd one out leads, the width of the rest.
+                    lists.length % 2 === 1 &&
+                        lists.length > 1 &&
+                        "@min-[36rem]:*:first:col-span-2",
+                    lists.length === 3 &&
+                        "@min-[60rem]:grid-cols-3 @min-[60rem]:*:first:col-span-1!"
+                )}
+            >
+                {lists.map((list) => (
+                    <ListCard key={list.id} list={list} />
+                ))}
+            </div>
+            {chooser}
+        </Section>
     );
 };
 

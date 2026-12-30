@@ -73,6 +73,11 @@ describe("headline", () => {
         );
     });
 
+    it("has a short form for a line of its own", () => {
+        const off = systemStates(health({ igdb: { configured: false } }));
+        expect(headline(off).short).toBe("IGDB isn’t set up");
+    });
+
     it("counts a slow database as struggling, not down", () => {
         expect(
             systemStates(health({ database: { latencyMs: 1500 } })).database

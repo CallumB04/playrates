@@ -1,16 +1,18 @@
 import { describe, expect, it } from "vitest";
-import { pickGame, pickWeight, reelOf } from "./pick";
+import {
+    goRound,
+    pickGame,
+    pickWeight,
+    REEL_IDLE,
+    REEL_START,
+    reelOrder,
+    reelTo,
+} from "./pick";
 
 const game = (id: number, hype: number | null = null) => ({
     game: { id },
     hype,
 });
-
-/** A random() that hands back each of these in turn. */
-const sequence = (...values: number[]) => {
-    let i = 0;
-    return () => values[i++ % values.length]!;
-};
 
 describe("pickWeight", () => {
     it("doubles with each flame, and puts no hype in the middle", () => {
@@ -52,42 +54,49 @@ describe("pickGame", () => {
     });
 });
 
-describe("reelOf", () => {
-    it("runs through the others without repeating a cover, lands on the pick and runs on past it", () => {
-        const pool = [game(1), game(2), game(3)];
-        const reel = reelOf(
-            pool,
-            pool[0]!,
-            4,
-            2,
-            sequence(0, 0, 0.6, 0.6, 0, 0.6, 0)
-        );
-        expect(reel.map((c) => c.game.id)).toEqual([2, 3, 2, 3, 1, 2, 3]);
+const pool = (n: number) => Array.from({ length: n }, (_, i) => game(i + 1));
+const ids = (strip: { game: { id: number } }[]) => strip.map((c) => c.game.id);
+
+describe("reelOrder", () => {
+    it("goes round every game of a short backlog once, and a few of a long one", () => {
+        expect(ids(reelOrder(pool(6))).sort()).toEqual([1, 2, 3, 4, 5, 6]);
+        expect(new Set(ids(reelOrder(pool(42)))).size).toBe(14);
     });
 
-    /* 42 games in a backlog and Overwatch twice on the screen at once:
-       each cover was drawn afresh, so a repeat was only ever one away. */
-    it("shows no cover twice within a screen of itself, the join included", () => {
-        const pool = Array.from({ length: 42 }, (_, i) => game(i + 1));
-        const lead = reelOf(pool, pool[0]!, 8, 0).slice(0, 8);
-        const reel = [
-            ...lead,
-            ...reelOf(pool, pool[1]!, 36, 6, Math.random, lead),
-        ];
-        for (let i = 0; i + 5 <= reel.length; i++) {
-            const shown = reel.slice(i, i + 5).map((c) => c.game.id);
-            expect(new Set(shown).size).toBe(5);
+    it("stands the last pick between the marks, to spin again from", () => {
+        for (const n of [2, 3, 9, 42]) {
+            const games = pool(n);
+            const order = reelOrder(games, Math.random, games[1]);
+            expect(goRound(order, REEL_IDLE)[REEL_START]?.game.id).toBe(2);
+            expect(new Set(ids(order)).size).toBe(order.length);
+        }
+    });
+});
+
+describe("reelTo", () => {
+    it("sets off from the covers it was standing on, and stops on the pick", () => {
+        for (const n of [2, 3, 12, 14, 42]) {
+            const games = pool(n);
+            const order = reelOrder(games);
+            for (const picked of games) {
+                const { reel, landAt } = reelTo(order, picked);
+                expect(reel[landAt]?.game.id).toBe(picked.game.id);
+                expect(ids(reel.slice(0, REEL_IDLE))).toEqual(
+                    ids(goRound(order, REEL_IDLE))
+                );
+                // Covers to its right, for the strip to show past it.
+                expect(reel.length).toBeGreaterThan(landAt + REEL_START);
+            }
         }
     });
 
-    it("repeats no cover in the first few, before a screen has gone by", () => {
-        const pool = Array.from({ length: 10 }, (_, i) => game(i + 1));
-        const reel = reelOf(pool, pool[0]!, 6, 0, () => 0);
-        expect(reel.map((c) => c.game.id)).toEqual([2, 3, 4, 5, 6, 2, 1]);
-    });
-
-    it("is just the pick when there's nothing else", () => {
-        const only = game(1);
-        expect(reelOf([only], only, 10, 3)).toEqual([only]);
+    /* 42 games in a backlog and Overwatch twice on the screen at once. */
+    it("shows no cover twice within a screen of itself", () => {
+        const games = pool(42);
+        const { reel } = reelTo(reelOrder(games), games[41]!);
+        for (let i = 0; i + REEL_IDLE <= reel.length; i++) {
+            const shown = ids(reel.slice(i, i + REEL_IDLE));
+            expect(new Set(shown).size).toBe(REEL_IDLE);
+        }
     });
 });

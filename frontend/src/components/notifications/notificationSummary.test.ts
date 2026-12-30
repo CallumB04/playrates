@@ -16,6 +16,34 @@ const base = {
 };
 
 describe("summaryOf", () => {
+    it("says what a giveaway has given you", () => {
+        const about = {
+            ...base,
+            id: 1,
+            slug: "g",
+            name: "100 users giveaway",
+            drawPrize: 25,
+            invitePrize: 20,
+        };
+        const said = (extra: object) =>
+            summaryOf([{ ...about, ...extra } as AppNotification]);
+        expect(said({ kind: "giveaway_started" })).toBe(
+            "You have a free ticket in our 100 users giveaway"
+        );
+        expect(said({ kind: "giveaway_friends", count: 1 })).toBe(
+            "+1 giveaway ticket"
+        );
+        expect(said({ kind: "giveaway_friends", count: 10 })).toBe(
+            "+10 giveaway tickets"
+        );
+        expect(said({ kind: "giveaway_won", prize: "invites" })).toBe(
+            "You won a £20 Steam gift card"
+        );
+        expect(said({ kind: "giveaway_results" })).toBe(
+            "The giveaway winners are in"
+        );
+    });
+
     it("says a row's first line as the bell does", () => {
         expect(
             summaryOf([
@@ -54,6 +82,16 @@ describe("summaryOf", () => {
                 } as AppNotification,
             ])
         ).toBe("PlayRates Wrapped 2026 is ready");
+        expect(
+            summaryOf([
+                {
+                    ...base,
+                    id: 4,
+                    kind: "gaming_25_nudge",
+                    games: 10,
+                } as AppNotification,
+            ])
+        ).toBe("Time to update your Gaming 25?");
     });
 
     it("says why a reply reached you", () => {

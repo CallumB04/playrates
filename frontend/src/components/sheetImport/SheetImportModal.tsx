@@ -1,11 +1,19 @@
-import { useId, useState, type DragEvent } from "react";
+import {
+    useId,
+    useRef,
+    useState,
+    type ComponentType,
+    type DragEvent,
+} from "react";
 import { FileSpreadsheet } from "lucide-react";
 import type { Sheet } from "../../lib/sheetImport/parse";
 import { readSheetFile, SHEET_ACCEPT } from "../../lib/sheetImport/readFile";
 import type { Draft } from "../../lib/sheetImport/rows";
 import { cn } from "../../lib/cn";
+import ImportFoot from "../import/ImportFoot";
+import Button from "../ui/Button";
 import ConfirmPopup from "../ui/ConfirmPopup";
-import Popup from "../ui/Popup";
+import Popup, { type PopupProps } from "../ui/Popup";
 import SheetMapping from "./SheetMapping";
 import SheetReview from "./SheetReview";
 import { FILE_PROBLEMS, sheetProblem } from "./sheetCopy";
@@ -20,11 +28,22 @@ type Step =
  * check the matches, add them. The file is read here, on the member's
  * device; only the names and the games they choose are sent.
  */
-const SheetImportModal = ({ onClose }: { onClose: () => void }) => {
+const SheetImportModal = ({
+    onClose,
+    frame: Frame = Popup,
+    onImported,
+}: {
+    onClose: () => void;
+    /** What it stands in: a popup, or the welcome's whole screen. */
+    frame?: ComponentType<PopupProps>;
+    /** For whoever shows the games landing itself, in place of a toast. */
+    onImported?: (games: number) => void;
+}) => {
     const titleId = useId();
     const [step, setStep] = useState<Step>({ kind: "pick" });
     const [problem, setProblem] = useState<string | null>(null);
     const [reading, setReading] = useState(false);
+    const field = useRef<HTMLInputElement>(null);
     const [dragging, setDragging] = useState(false);
     const [confirming, setConfirming] = useState(false);
 
@@ -56,7 +75,7 @@ const SheetImportModal = ({ onClose }: { onClose: () => void }) => {
 
     return (
         <>
-            <Popup
+            <Frame
                 onClose={requestClose}
                 canClose={() => {
                     if (busy) setConfirming(true);
@@ -95,7 +114,9 @@ const SheetImportModal = ({ onClose }: { onClose: () => void }) => {
                                 <FileSpreadsheet size={22} aria-hidden />
                             </span>
                             <span className="flex flex-col gap-1">
-                                <span className="text-body font-medium text-content">
+                                {/* On a phone filling the screen, the
+                                    button at its foot says it. */}
+                                <span className="text-body font-medium text-content in-data-import-page:max-lg:hidden">
                                     {reading ? "Reading…" : "Choose a file"}
                                     <span className="max-sm:hidden">
                                         {reading ? "" : " or drop it here"}
@@ -106,7 +127,9 @@ const SheetImportModal = ({ onClose }: { onClose: () => void }) => {
                                 </span>
                             </span>
                             <input
+                                ref={field}
                                 type="file"
+                                aria-label="Choose a file"
                                 accept={SHEET_ACCEPT}
                                 disabled={reading}
                                 aria-invalid={problem ? true : undefined}
@@ -132,6 +155,16 @@ const SheetImportModal = ({ onClose }: { onClose: () => void }) => {
                                 too.
                             </p>
                         )}
+                        <ImportFoot>
+                            <Button
+                                size="lg"
+                                onClick={() => field.current?.click()}
+                                disabled={reading}
+                                className="min-h-13 w-full lg:hidden"
+                            >
+                                {reading ? "Reading…" : "Choose a file"}
+                            </Button>
+                        </ImportFoot>
                     </div>
                 )}
                 {/* Kept, hidden, under the review, so Back finds every
@@ -158,9 +191,10 @@ const SheetImportModal = ({ onClose }: { onClose: () => void }) => {
                             })
                         }
                         onDone={onClose}
+                        onImported={onImported}
                     />
                 )}
-            </Popup>
+            </Frame>
             {confirming && (
                 <ConfirmPopup
                     title="Stop importing?"

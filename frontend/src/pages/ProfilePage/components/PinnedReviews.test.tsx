@@ -25,7 +25,7 @@ describe("PinnedReviews", () => {
             )
         );
         renderWithProviders(
-            <PinnedReviews username="devuser" ids={[]} isOwner />,
+            <PinnedReviews username="devuser" reviews={[]} isOwner />,
             { route: "/user/devuser?edit=pinned_reviews" }
         );
         expect(
@@ -35,7 +35,7 @@ describe("PinnedReviews", () => {
 
     it("leaves it shut otherwise", async () => {
         renderWithProviders(
-            <PinnedReviews username="devuser" ids={[]} isOwner />,
+            <PinnedReviews username="devuser" reviews={[]} isOwner />,
             { route: "/user/devuser" }
         );
         await new Promise((r) => setTimeout(r, 50));

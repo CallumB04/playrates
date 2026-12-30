@@ -71,3 +71,17 @@ describe("pushMessage", () => {
     expect(pushMessage("announcement", { title: "x" }, null, "me")).toBeNull();
   });
 });
+
+describe("a game out today", () => {
+  const data = { gameId: 7, gameTitle: "Hades II" };
+  it("reaches a lock screen when it was wishlisted", () => {
+    expect(
+      pushMessage("game_out", { ...data, about: "wishlist" }, null, "me"),
+    ).toMatchObject({ title: "Hades II is out today", url: "/game/7" });
+  });
+  it("stays in the bell when it's only our guess", () => {
+    expect(
+      pushMessage("game_out", { ...data, about: "series" }, null, "me"),
+    ).toBeNull();
+  });
+});

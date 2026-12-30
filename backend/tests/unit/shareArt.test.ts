@@ -1,6 +1,12 @@
 import { describe, expect, it } from "vitest";
 import sharp from "sharp";
-import { ground, signature, title } from "../../src/modules/share/art.js";
+import {
+  ACCENTS,
+  ground,
+  levelColour,
+  signature,
+  title,
+} from "../../src/modules/share/art.js";
 import { loadFonts, toPng, type Node } from "../../src/modules/share/draw.js";
 import {
   coverWall,
@@ -42,6 +48,13 @@ describe("the cards' ratings", () => {
   it("writes an average to two decimals, as the site does", () => {
     expect(formatAverage(8)).toBe("8.00");
     expect(formatAverage(7.594)).toBe("7.59");
+  });
+});
+
+describe("levelColour", () => {
+  it("is the site's gold by default, and a chosen theme's own colour", () => {
+    expect(levelColour("default")).toBe("#ffc933");
+    expect(levelColour("retro")).toBe(ACCENTS.retro.accent);
   });
 });
 
@@ -174,14 +187,14 @@ describe("ground", () => {
 });
 
 describe("coverWall", () => {
-  it("runs five to a row down the right, off the top as it starts", () => {
+  it("runs four to a row down the right, off the top as it starts", () => {
     const wall = coverWall(
       Array.from({ length: 15 }, () => null),
       -40,
     );
     expect(wall[0]!.top).toBe(-40);
-    expect(wall[5]!.top).toBeGreaterThan(wall[0]!.top);
-    expect(wall[4]!.left + wall[4]!.width).toBeGreaterThan(1200);
+    expect(wall[4]!.top).toBeGreaterThan(wall[0]!.top);
+    expect(wall[3]!.left + wall[3]!.width).toBeGreaterThan(1200);
   });
 });
 

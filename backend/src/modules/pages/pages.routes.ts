@@ -1,6 +1,7 @@
 import { Router, type Request, type Response } from "express";
 import {
   FIXED_PAGES,
+  hubPath,
   isProfileView,
   pageTitle,
   SITE_DESCRIPTION,
@@ -251,6 +252,17 @@ export const createPagesRouter = ({
       .send(injectBody(html, buildBody(await service.homeBody())));
   });
 
+  // One genre was a filter on the library before it had a page. Several
+  // have none to go to, and stay a filter.
+  router.get("/library", (req, res, next) => {
+    const { genre } = req.query;
+    if (typeof genre !== "string" || !/^[\w-]+$/.test(genre)) return next();
+    const rest = new URLSearchParams(req.originalUrl.split("?")[1]);
+    rest.delete("genre");
+    const path = hubPath({ kind: "genre", slug: genre, name: "" });
+    res.redirect(301, rest.size > 0 ? `${path}?${rest}` : path);
+  });
+
   for (const [path, page] of Object.entries(FIXED_PAGES)) {
     router.get(
       path,
@@ -259,7 +271,7 @@ export const createPagesRouter = ({
         description: page.description ?? SITE_DESCRIPTION,
         path,
         image: DEFAULT_IMAGE,
-        card: "summary",
+        card: page.noindex ? "summary" : "summary_large_image",
         noindex: page.noindex,
         body: await service.fixedBody(path),
       })),

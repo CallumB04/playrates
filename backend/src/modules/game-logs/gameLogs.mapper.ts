@@ -10,6 +10,7 @@ import {
 import type { GameLogRow } from "../../types/database.types.js";
 import type { GameRowWithPlatforms } from "../games/games.mapper.js";
 import { toGame } from "../games/games.mapper.js";
+import { keptTone } from "../games/artTone.js";
 import type { Game } from "@playrates/shared";
 
 export interface GameLogRowWithGame extends GameLogRow {
@@ -24,12 +25,16 @@ export interface GameLogWithGame extends GameLog {
     | "slug"
     | "coverUrl"
     | "artworkUrl"
+    | "artTone"
     | "releaseDate"
     | "platforms"
     /** So a shelf ordered by one of these can print what it ordered on. */
     | "avgRating"
     | "criticScore"
     | "timeToBeat"
+    /** So a page can choose art that suits whoever's looking. */
+    | "esrbRating"
+    | "pegiRating"
   > | null;
 }
 
@@ -68,11 +73,14 @@ export const toGameLogWithGame = (row: GameLogRowWithGame): GameLogWithGame => {
       slug: game.slug,
       coverUrl: game.coverUrl,
       artworkUrl: game.artworkUrl,
+      artTone: keptTone(row.game),
       releaseDate: game.releaseDate,
       platforms: game.platforms,
       avgRating: game.avgRating,
       criticScore: game.criticScore,
       timeToBeat: game.timeToBeat,
+      esrbRating: game.esrbRating,
+      pegiRating: game.pegiRating,
     },
   };
 };

@@ -11,16 +11,16 @@ export const queryKeys = {
         list: (filters: Record<string, unknown>) =>
             ["games", "list", filters] as const,
         upcoming: ["games", "upcoming"] as const,
+        shelves: ["games", "shelves"] as const,
         byId: (id: number) => ["games", id] as const,
         stats: (id: number) => ["games", id, "stats"] as const,
         related: (id: number) => ["games", id, "related"] as const,
         timeToBeat: (id: number) => ["games", id, "timeToBeat"] as const,
         backdrops: (id: number) => ["games", id, "backdrops"] as const,
-        search: (term: string) => ["games", "search", term] as const,
-        /* Its own key: the masthead search asks for three, and sharing a
-           key would hand the picker that short list. */
-        pick: (term: string, limit?: number) =>
-            ["games", "search", term, "pick", limit ?? null] as const,
+        /* By how many are asked for: the masthead wants three, and sharing
+           a key would hand the picker that short list. */
+        typeahead: (term: string, limit: number, remote: boolean) =>
+            ["games", "search", term, limit, remote] as const,
         /** The library's reach past the catalogue on an empty search. */
         reach: (term: string) => ["games", "search", term, "library"] as const,
     },
@@ -141,6 +141,8 @@ export const queryKeys = {
         all: ["events"] as const,
         list: ["events", "list"] as const,
         current: ["events", "current"] as const,
+        giveaway: ["events", "giveaway"] as const,
+        tickets: (slug: string) => ["events", "tickets", slug] as const,
         bySlug: (slug: string) => ["events", "event", slug] as const,
         picks: (slug: string) => ["events", "picks", slug] as const,
         forGame: (gameId: number) => ["events", "game", gameId] as const,
@@ -165,6 +167,7 @@ export const queryKeys = {
         mine: ["friends", "me"] as const,
         activity: ["friends", "me", "activity"] as const,
         matches: ["friends", "me", "matches"] as const,
+        people: ["friends", "me", "people"] as const,
         shared: ["friends", "me", "shared"] as const,
         blocked: ["friends", "me", "blocked"] as const,
         newMembers: ["friends", "me", "new"] as const,
@@ -192,6 +195,7 @@ export const queryKeys = {
         overview: (range: string) => ["admin", "overview", range] as const,
         progress: ["admin", "progress"] as const,
         welcome: (range: string) => ["admin", "welcome", range] as const,
+        onboarding: (range: string) => ["admin", "onboarding", range] as const,
         welcomePath: (id: string) => ["admin", "welcome", "path", id] as const,
         patchNoteDrafts: ["admin", "patch-note-drafts"] as const,
         staying: (range: string) => ["admin", "staying", range] as const,
@@ -201,6 +205,8 @@ export const queryKeys = {
             ["admin", "activity-counts", scope] as const,
         activity: (filters: Record<string, unknown>) =>
             ["admin", "activity", filters] as const,
+        activityRun: (id: number, scope: Record<string, unknown>) =>
+            ["admin", "activity-run", id, scope] as const,
         users: (filters: Record<string, unknown>) =>
             ["admin", "users", filters] as const,
         user: (id: string) => ["admin", "user", id] as const,
@@ -213,6 +219,7 @@ export const queryKeys = {
         announcements: ["admin", "announcements"] as const,
         events: ["admin", "events"] as const,
         event: (id: number) => ["admin", "events", id] as const,
+        giveaway: (id: number) => ["admin", "events", id, "giveaway"] as const,
         /* Under announcements, so anything that refreshes the history —
            taking one back above all — refreshes which entries went out. */
         patchNotes: ["admin", "announcements", "patch-notes"] as const,
@@ -221,9 +228,11 @@ export const queryKeys = {
         emailMessages: (filters: Record<string, unknown>) =>
             ["admin", "email", "messages", filters] as const,
         attention: ["admin", "attention"] as const,
+        glance: ["admin", "glance"] as const,
         wrapped: ["admin", "wrapped"] as const,
         wrappedAudience: ["admin", "wrapped", "audience"] as const,
         health: ["admin", "health"] as const,
+        databaseTables: ["admin", "health", "tables"] as const,
         errors: ["admin", "errors"] as const,
         clientErrors: ["admin", "client-errors"] as const,
         feedback: (query: object) => ["admin", "feedback", query] as const,

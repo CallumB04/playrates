@@ -20,12 +20,13 @@ export interface FriendProfileRow {
   last_seen_at: string | null;
   /** Missing from the database functions' rows; see `hidingOnline`. */
   hide_online?: boolean;
+  online_to_friends?: boolean;
 }
 
 const SELECT_WITH_USERS = `
     *,
-    user_a:profiles!friendships_user_a_id_fkey(id, username, avatar_url, accent, bio, last_seen_at, hide_online),
-    user_b:profiles!friendships_user_b_id_fkey(id, username, avatar_url, accent, bio, last_seen_at, hide_online)
+    user_a:profiles!friendships_user_a_id_fkey(id, username, avatar_url, accent, bio, last_seen_at, hide_online, online_to_friends),
+    user_b:profiles!friendships_user_b_id_fkey(id, username, avatar_url, accent, bio, last_seen_at, hide_online, online_to_friends)
 `;
 
 /** A row of the friend_activity view: one friend's log, flattened. */
@@ -58,6 +59,18 @@ export interface SharedPlayerRow extends FriendProfileRow {
   game_ids: number[];
 }
 
+export interface PersonLikeYouRow extends FriendProfileRow {
+  shared: number;
+  agreement: number | null;
+  game_ids: number[];
+  art_game_id: number | null;
+}
+
+export interface ActiveMemberRow extends FriendProfileRow {
+  xp: number;
+  game_ids: number[];
+}
+
 export interface GameFanRow extends FriendProfileRow {
   rating: number;
 }
@@ -69,6 +82,11 @@ export interface FriendsRepository {
   gameFans(gameId: number, limit: number): Promise<GameFanRow[]>;
   /** Most games in common first; friends and private profiles left out. */
   sharedPlayers(userId: string, limit: number): Promise<SharedPlayerRow[]>;
+  /** Best match first, then most in common. Only those the caller could
+   *  see and ask: open, unblocked, not asked yet, taking requests. */
+  peopleLikeYou(userId: string, limit: number): Promise<PersonLikeYouRow[]>;
+  /** Busiest this month first, under the same limits. */
+  activeMembers(userId: string, limit: number): Promise<ActiveMemberRow[]>;
   listForUser(userId: string): Promise<FriendshipWithUsers[]>;
   /** Recent logs from everyone the viewer is friends with. */
   activityFor(
@@ -105,6 +123,24 @@ export const createFriendsRepository = (db: Db): FriendsRepository => ({
     });
     if (error) throw error;
     return (data ?? []) as SharedPlayerRow[];
+  },
+
+  async peopleLikeYou(userId, limit) {
+    const { data, error } = await db.rpc("people_like_you", {
+      p_user: userId,
+      p_limit: limit,
+    });
+    if (error) throw error;
+    return (data ?? []) as PersonLikeYouRow[];
+  },
+
+  async activeMembers(userId, limit) {
+    const { data, error } = await db.rpc("active_members", {
+      p_user: userId,
+      p_limit: limit,
+    });
+    if (error) throw error;
+    return (data ?? []) as ActiveMemberRow[];
   },
 
   async gameFans(gameId, limit) {

@@ -200,7 +200,7 @@ describe("EditProfilePopup", () => {
             await screen.findByRole("button", { name: "Arcade font" })
         );
         await user.click(
-            screen.getByRole("button", { name: "Move Favourite games up" })
+            screen.getByRole("button", { name: "Move Pinned lists up" })
         );
         await user.click(screen.getByRole("button", { name: "Save changes" }));
 
@@ -208,9 +208,9 @@ describe("EditProfilePopup", () => {
         expect(style).toEqual({ nameFont: "silkscreen" });
         expect(sent).toMatchObject({
             sectionOrder: [
-                "pinned_reviews",
                 "favourites",
                 "pinned_lists",
+                "pinned_reviews",
                 "wishlist",
             ],
         });

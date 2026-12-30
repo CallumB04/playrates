@@ -123,6 +123,7 @@ export const createShowcaseService = ({ repo, events, games }: Deps) => {
           ...showcaseArt(own),
           awards: null,
           showcase: { revealCount: own.length },
+          giveaway: null,
         });
       }
       return cards;
@@ -134,6 +135,7 @@ export const createShowcaseService = ({ repo, events, games }: Deps) => {
         ...showcaseArt(own),
         awards: null,
         showcase: { revealCount: own.length, reveals: own },
+        giveaway: null,
       };
     },
 

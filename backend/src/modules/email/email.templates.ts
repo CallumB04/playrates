@@ -74,12 +74,11 @@ export const EMAIL_REASONS: Record<EmailScope, string> = {
   milestones:
     "You’re getting this because you have reaction and love emails on.",
   gifts_invites:
-    "You’re getting this because you have gift and invite emails on.",
+    "You’re getting this because you have gift and giveaway emails on.",
   wishlist_releases:
     "You’re getting this because you have wishlist release emails on.",
   news: "You’re getting this because you have news emails on.",
-  reminders:
-    "You’re getting this because you turned on streak reminder emails.",
+  reminders: "You’re getting this because you turned on streak reminders.",
   digest: "You’re getting this because you have the weekly digest on.",
 };
 
@@ -95,7 +94,7 @@ const footerLinks = (scope: EmailScope, links: EmailLinks) => [
 const clip = (text: string, max: number) =>
   text.length > max ? `${text.slice(0, max - 1).trimEnd()}…` : text;
 
-const build = ({
+export const build = ({
   scope,
   links,
   subject,
@@ -298,28 +297,6 @@ export const giftEmail = (
 
 /* -------------------------------------------------------------- invites */
 
-export const inviteJoinedEmail = (
-  data: { username: string; xp: number; tokens: number },
-  links: EmailLinks,
-): RenderedEmail => {
-  const href = url(links, `/user/${encodeURIComponent(data.username)}`);
-  const reward = `${data.xp} XP and ${data.tokens} tokens`;
-  const line = `You’ve earned ${reward}.`;
-  return build({
-    scope: "gifts_invites",
-    links,
-    subject: `${data.username} joined PlayRates from your invite`,
-    preview: line,
-    hero: "gold",
-    title: `${data.username} joined from your invite`,
-    body: [
-      emailParagraph(`You’ve earned ${emailStrong(reward)}.`),
-      emailButton(href, "See their profile"),
-    ].join("\n"),
-    lines: [line, "", `See their profile: ${href}`],
-  });
-};
-
 export const inviteActiveEmail = (
   data: { username: string; xp: number; tokens: number },
   links: EmailLinks,
@@ -498,8 +475,6 @@ export const milestoneEmail = (
   });
 };
 
-/* ------------------------------------------------------------ reminders */
-
 /** The day a period ends on, in the member's own zone: the bell's "by
  *  Monday" means before Monday starts. */
 export const endDay = (endsAt: string, zone: string | null): string => {
@@ -514,29 +489,6 @@ export const endDay = (endsAt: string, zone: string | null): string => {
       timeZone: "UTC",
     }).format(new Date(endsAt));
   }
-};
-
-export const streakEmail = (
-  data: { weeks: number; shield: boolean; day: string },
-  links: EmailLinks,
-): RenderedEmail => {
-  const title = `Your ${data.weeks} week streak needs something by ${data.day}`;
-  const body = data.shield
-    ? "If not, a shield will keep it going."
-    : "Log, rate, review or post anything to keep it.";
-  const href = url(links, "/progress#streak");
-  return build({
-    scope: "reminders",
-    links,
-    subject: title,
-    preview: body,
-    hero: "gold",
-    title,
-    body: [emailParagraph(body), emailButton(href, "See your streak")].join(
-      "\n",
-    ),
-    lines: [body, "", `See your streak: ${href}`],
-  });
 };
 
 /* -------------------------------------------------------------- wrapped */

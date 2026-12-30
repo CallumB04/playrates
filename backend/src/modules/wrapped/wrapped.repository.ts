@@ -25,6 +25,11 @@ export interface WrappedRepository {
     since: string,
     minGames: number,
   ): Promise<string[]>;
+  /** Whether its owner has let others see the year's. */
+  isShared(userId: string, year: number): Promise<boolean>;
+  setShared(userId: string, year: number, shared: boolean): Promise<void>;
+  /** Who has opened their own for the year, not someone else's. */
+  openedOwn(year: number): Promise<string[]>;
   /** Everyone's year together, adult games left out: for the email. */
   siteYear(year: number): Promise<SiteWrapped>;
 }
@@ -38,6 +43,41 @@ export const createWrappedRepository = (db: Db): WrappedRepository => ({
     });
     if (error) throw error;
     return toWrappedFigures(data as unknown as WrappedRow);
+  },
+
+  async isShared(userId, year) {
+    const { count, error } = await db
+      .from("wrapped_shares")
+      .select("*", { count: "exact", head: true })
+      .eq("user_id", userId)
+      .eq("year", year);
+    if (error) throw error;
+    return (count ?? 0) > 0;
+  },
+
+  async setShared(user_id, year, shared) {
+    const { error } = shared
+      ? await db
+          .from("wrapped_shares")
+          .upsert({ user_id, year }, { ignoreDuplicates: true })
+      : await db
+          .from("wrapped_shares")
+          .delete()
+          .eq("user_id", user_id)
+          .eq("year", year);
+    if (error) throw error;
+  },
+
+  async openedOwn(year) {
+    const rows = await allPages(async (from, to) => {
+      const { data, error } = await db
+        .rpc("wrapped_opened_own", { p_year: year })
+        .order("user_id")
+        .range(from, to);
+      if (error) throw error;
+      return (data ?? []) as { user_id: string }[];
+    });
+    return rows.map((r) => r.user_id);
   },
 
   async readyMembers(year, since, minGames) {

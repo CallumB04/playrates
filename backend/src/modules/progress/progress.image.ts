@@ -164,6 +164,9 @@ export const coverWall = (covers: string[]): Placed[] => {
   });
 };
 
+// Four equal columns, so a long count of hours doesn't push the rest about.
+const STAT_COLUMN = { flex: 1, alignItems: "center" };
+
 /** Someone's level, figures and best badges as a picture to post, over
  *  the cover of what they logged last. */
 export const renderPlayerCard = async (
@@ -233,7 +236,7 @@ export const renderPlayerCard = async (
               card.username,
             ),
             el("div", { alignItems: "center", gap: 18 }, [
-              levelTag(card.level, accent, 32),
+              levelTag(card.level, themeKey, 32),
               el(
                 "div",
                 { fontSize: 32, fontWeight: 500, color: SOFT },
@@ -247,8 +250,7 @@ export const renderPlayerCard = async (
             "div",
             {
               width: "100%",
-              justifyContent: "space-between",
-              padding: "40px 48px",
+              padding: "40px 24px",
               backgroundColor: "rgba(15,14,18,0.62)",
               borderRadius: 22,
               border: "1px solid rgba(255,255,255,0.08)",
@@ -258,17 +260,25 @@ export const renderPlayerCard = async (
                 formatCount(card.stats.logged),
                 card.stats.logged === 1 ? "game" : "games",
                 64,
+                STAT_COLUMN,
               ),
-              stat(formatCount(card.stats.finished), "finished", 64),
+              stat(
+                formatCount(card.stats.finished),
+                "finished",
+                64,
+                STAT_COLUMN,
+              ),
               stat(
                 formatCount(card.stats.reviews),
                 card.stats.reviews === 1 ? "review" : "reviews",
                 64,
+                STAT_COLUMN,
               ),
               stat(
                 formatCount(Math.round(card.stats.hours)),
                 Math.round(card.stats.hours) === 1 ? "hour" : "hours",
                 64,
+                STAT_COLUMN,
               ),
             ],
           ),

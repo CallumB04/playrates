@@ -57,3 +57,11 @@ export const SUBSTRING_MATCH_FROM = 3;
 
 export const matchesFromStart = (key: string): boolean =>
   key.length < SUBSTRING_MATCH_FROM;
+
+/**
+ * Whether a query of several words can be looked for a word at a time. Made
+ * only of short ones ("cs:go"), each would read every title, so it's only
+ * ever looked for run together.
+ */
+export const hasLongWord = (words: string[]): boolean =>
+  words.length > 1 && words.some((word) => !matchesFromStart(word));

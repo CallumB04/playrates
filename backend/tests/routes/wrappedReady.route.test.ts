@@ -175,6 +175,7 @@ describe("telling members their Wrapped is ready", () => {
       members: 6,
       notified: ["devuser", "frienduser"],
       emailed: expect.arrayContaining(["away", "devuser", "light"]),
+      opened: [],
     });
     expect(before.emailed).not.toContain("frienduser");
 

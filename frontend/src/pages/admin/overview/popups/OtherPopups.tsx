@@ -16,6 +16,7 @@ import { RANGE_LABELS } from "../../lib/adminFormat";
 import HealthSystems from "../../health/HealthSystems";
 import { ErrorList } from "../../health/ErrorRow";
 import { headline, systemStates } from "../../health/healthState";
+import Staying from "../Staying";
 import Popup, { PopupSection } from "./Popup";
 
 interface RangeProps {
@@ -99,6 +100,15 @@ export const MostLoggedPopup = ({ range, onClose }: RangeProps) => {
         </Popup>
     );
 };
+
+export const StayingPopup = ({ range, onClose }: RangeProps) => (
+    <Popup
+        title={`Do people stay · last ${RANGE_LABELS[range]}`}
+        onClose={onClose}
+    >
+        <Staying range={range} />
+    </Popup>
+);
 
 export const HealthPopup = ({ onClose }: { onClose: () => void }) => {
     const health = useAdminHealth();

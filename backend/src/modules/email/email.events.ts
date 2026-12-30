@@ -10,17 +10,15 @@ import {
   friendRequestEmail,
   giftEmail,
   inviteActiveEmail,
-  inviteJoinedEmail,
   replyEmail,
   friendAcceptedEmail,
   milestoneEmail,
   type MilestoneSubject,
-  endDay,
-  streakEmail,
   type EmailLinks,
   type ReleasedGame,
   type RenderedEmail,
 } from "./email.templates.js";
+import { giveawayTicketsEmail, giveawayWonEmail } from "./giveaway.templates.js";
 import type { AudienceContact } from "./email.audience.js";
 import type {
   MemberEmailRow,
@@ -95,15 +93,6 @@ export const eventEmail = (
       );
     }
 
-    case "referral_joined": {
-      const username = str(data.username) ?? actor?.username;
-      if (!username) return null;
-      return inviteJoinedEmail(
-        { username, xp: REFERRAL.inviterXp, tokens: REFERRAL.inviterTokens },
-        links,
-      );
-    }
-
     case "referral_active": {
       const username = str(data.username) ?? actor?.username;
       if (!username) return null;
@@ -135,16 +124,19 @@ export const eventEmail = (
       return milestoneEmail({ milestone, subject }, links);
     }
 
-    case "streak_at_risk": {
-      const weeks = num(data.weeks);
+    case "giveaway_friends":
+    case "giveaway_won": {
+      const about = giveawayAbout(data);
+      if (!about) return null;
+      if (kind === "giveaway_won") {
+        const prize = data.prize === "invites" ? "invites" : "draw";
+        return giveawayWonEmail({ ...about, prize }, links);
+      }
+      const tickets = num(data.tickets);
       const endsAt = str(data.endsAt);
-      if (weeks === null || !endsAt) return null;
-      return streakEmail(
-        {
-          weeks,
-          shield: data.shield === true,
-          day: endDay(endsAt, str(data.zone)),
-        },
+      if (tickets === null || !endsAt) return null;
+      return giveawayTicketsEmail(
+        { ...about, tickets, rank: num(data.rank), endsAt },
         links,
       );
     }
@@ -152,6 +144,16 @@ export const eventEmail = (
     default:
       return null;
   }
+};
+
+const giveawayAbout = (data: Record<string, unknown>) => {
+  const slug = str(data.slug);
+  const name = str(data.name);
+  const drawPrize = num(data.drawPrize);
+  const invitePrize = num(data.invitePrize);
+  return !slug || !name || drawPrize === null || invitePrize === null
+    ? null
+    : { slug, name, drawPrize, invitePrize };
 };
 
 /** What a milestone notification's data says it was for, or null where

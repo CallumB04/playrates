@@ -1,6 +1,7 @@
 import {
     lazy,
     Suspense,
+    useCallback,
     useEffect,
     useId,
     useMemo,
@@ -14,6 +15,7 @@ import { useNotifications } from "../../hooks/queries/useNotifications";
 import { cn } from "../../lib/cn";
 import { BREAKPOINT, useMediaQuery } from "../../hooks/useMediaQuery";
 import { useDismiss } from "../../hooks/useDismiss";
+import { bellAsked, bellOpened } from "../../lib/bellAfterWelcome";
 import { whenIdle } from "../../lib/whenIdle";
 
 /* Every kind of notification has its own way to draw, which adds up. Only
@@ -22,7 +24,12 @@ import { whenIdle } from "../../lib/whenIdle";
 const loadPanel = () => import("../notifications/NotificationPanel");
 const NotificationPanel = lazy(loadPanel);
 
+const RequestsList = lazy(() => import("../notifications/RequestsList"));
+
 const PanelLoading = () => <div aria-busy className="min-h-40" />;
+
+/** Long enough after a newcomer's first page to be seen opening. */
+const OPENS_AFTER = 700;
 
 /** Past this the badge stops being a number and starts being a hint. */
 const BADGE_CAP = 9;
@@ -36,6 +43,8 @@ const BADGE_CAP = 9;
  */
 const NotificationMenu = () => {
     const [open, setOpen] = useState(false);
+    // Over the page in the bell's place, as it's a list to work through.
+    const [requests, setRequests] = useState(false);
     const wrapRef = useRef<HTMLDivElement>(null);
     // `sm` is where the sheet gives way to the popover.
     const isPhone = !useMediaQuery(BREAKPOINT.sm);
@@ -48,6 +57,17 @@ const NotificationMenu = () => {
     const unread = data ? (data.unreadRows ?? data.unread) : 0;
 
     useEffect(() => whenIdle(() => void loadPanel()), []);
+
+    // Straight from the welcome, it opens itself, the once.
+    const loaded = !!data;
+    useEffect(() => {
+        if (!loaded || !bellAsked()) return;
+        const timer = setTimeout(() => {
+            bellOpened();
+            setOpen(true);
+        }, OPENS_AFTER);
+        return () => clearTimeout(timer);
+    }, [loaded]);
 
     // Undo on a cleared notification is pressed in a toast, outside the
     // bell; pressing it shouldn't close the bell it's undoing in.
@@ -69,6 +89,11 @@ const NotificationMenu = () => {
     });
 
     const close = () => setOpen(false);
+    const openRequests = () => {
+        setOpen(false);
+        setRequests(true);
+    };
+    const closeRequests = useCallback(() => setRequests(false), []);
 
     return (
         <div ref={wrapRef} className="relative">
@@ -113,6 +138,7 @@ const NotificationMenu = () => {
                         <Suspense fallback={<PanelLoading />}>
                             <NotificationPanel
                                 onNavigate={close}
+                                onRequests={openRequests}
                                 titleId={titleId}
                             />
                         </Suspense>
@@ -129,11 +155,17 @@ const NotificationMenu = () => {
                         <Suspense fallback={<PanelLoading />}>
                             <NotificationPanel
                                 onNavigate={close}
+                                onRequests={openRequests}
                                 titleId={titleId}
                             />
                         </Suspense>
                     </div>
                 ))}
+            {requests && (
+                <Suspense fallback={null}>
+                    <RequestsList onClose={closeRequests} />
+                </Suspense>
+            )}
         </div>
     );
 };

@@ -40,6 +40,10 @@ export const createGamesRouter = ({
     },
   );
 
+  router.get("/shelves", async (_req, res) => {
+    res.json({ data: await service.shelves() });
+  });
+
   router.post(
     "/import",
     requireAuth,

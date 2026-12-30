@@ -1,6 +1,5 @@
 import { useThreads } from "../../../hooks/queries/useCommunity";
 import { usePagination } from "../../../hooks/usePagination";
-import { cardClass } from "../../../components/ui/cardClass";
 import { TextSkeleton } from "../../../components/ui/Skeleton";
 import ThreadCard from "../../../components/community/ThreadCard";
 import ListFoot from "./ListFoot";
@@ -41,9 +40,9 @@ const ThreadList = ({ username, isOwner, canSee }: ThreadListProps) => {
 
     return (
         <>
-            <div
-                className={cardClass("flex flex-col p-1", { padding: "none" })}
-            >
+            {/* Out by a row's own padding, so its words line up with the
+                tabs'. */}
+            <div className="-mx-3 flex flex-col">
                 {isLoading || !canSee ? (
                     <div className="px-3 py-3">
                         <TextSkeleton lines={8} />

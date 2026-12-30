@@ -11,6 +11,7 @@ import {
 import { createPortal } from "react-dom";
 import { Check, ChevronDown, Search, X } from "lucide-react";
 import { cn } from "../../lib/cn";
+import { formatCount } from "../../lib/format";
 import { fieldClass } from "./fieldClass";
 import { useDismiss } from "../../hooks/useDismiss";
 import { menuAcross, popoverClass } from "./popover";
@@ -25,10 +26,15 @@ export interface DropdownOption {
     icon?: ComponentType<IconProps>;
     /** A second line in the list, for options that need explaining. */
     hint?: string;
+    /** How many things it would show, at the row's end in the list. */
+    count?: number;
     /** The choice not to use this at all ("Leave out"). Chosen, the closed
      *  control is drawn open-sided rather than greyed, which would read as
      *  disabled, so what's left out stands apart from what's in. */
     off?: boolean;
+    /** Its own solid background once chosen, for a choice with a colour to
+     *  it, and the ink that reads on it. */
+    chosenClass?: string;
 }
 
 interface DropdownProps {
@@ -487,6 +493,7 @@ const Dropdown = ({
                             const on = isSelected(option);
                             const isActive = index === active;
                             const tickable = multi && option.value !== "";
+                            const filled = on && option.chosenClass;
 
                             return (
                                 <li key={option.value} role="none">
@@ -500,10 +507,12 @@ const Dropdown = ({
                                         onPointerEnter={() => setActive(index)}
                                         className={cn(
                                             "flex min-h-11 w-full cursor-pointer items-center gap-2.5 rounded-sm px-2.5 py-2 text-left text-body-sm transition-colors sm:min-h-0",
-                                            isActive
-                                                ? "bg-surface-hover text-content"
-                                                : "text-content-secondary",
-                                            on && "text-content"
+                                            filled
+                                                ? filled
+                                                : isActive
+                                                  ? "bg-surface-hover text-content"
+                                                  : "text-content-secondary",
+                                            on && !filled && "text-content"
                                         )}
                                     >
                                         {tickable && (
@@ -528,7 +537,10 @@ const Dropdown = ({
                                             <Icon
                                                 size={15}
                                                 aria-hidden
-                                                className="shrink-0"
+                                                className={cn(
+                                                    "shrink-0",
+                                                    filled && "text-current!"
+                                                )}
                                             />
                                         )}
                                         <span className="min-w-0 flex-1">
@@ -536,16 +548,44 @@ const Dropdown = ({
                                                 {option.label}
                                             </span>
                                             {option.hint && (
-                                                <span className="block truncate text-label-sm text-content-muted">
+                                                <span
+                                                    className={cn(
+                                                        "block truncate text-label-sm",
+                                                        filled
+                                                            ? "text-current opacity-85"
+                                                            : "text-content-muted"
+                                                    )}
+                                                >
                                                     {option.hint}
                                                 </span>
                                             )}
                                         </span>
+                                        {option.count !== undefined && (
+                                            <>
+                                                {/* Keeps the name "Lists 5",
+                                                    not "Lists5". */}{" "}
+                                                <span
+                                                    className={cn(
+                                                        "shrink-0 font-mono text-label-sm tabular-nums",
+                                                        option.count === 0
+                                                            ? "text-content-muted/60"
+                                                            : "text-content-muted"
+                                                    )}
+                                                >
+                                                    {formatCount(option.count)}
+                                                </span>
+                                            </>
+                                        )}
                                         {on && !tickable && (
                                             <Check
                                                 size={15}
                                                 aria-hidden
-                                                className="shrink-0 text-brand-text"
+                                                className={cn(
+                                                    "shrink-0",
+                                                    filled
+                                                        ? "text-current"
+                                                        : "text-brand-text"
+                                                )}
                                             />
                                         )}
                                     </button>

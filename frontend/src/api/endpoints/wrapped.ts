@@ -17,10 +17,19 @@ export const fetchWrapped = async (
     return data;
 };
 
-/** The same picture, asked for as the member signed in: until a year is
- *  published only an admin may have it, and an <img> can't say who's asking. */
+/** Whether others may see your year. */
+export const setWrappedSharing = async (
+    year: number,
+    shared: boolean
+): Promise<void> => {
+    await api.put(`/me/wrapped/${year}/sharing`, { shared });
+};
+
+/** The same picture, asked for as the member signed in: one not shared is
+ *  its owner's alone, one not published yet an admin's, and an <img> can't
+ *  say who's asking. */
 export const fetchWrappedPicture = async (
-    wrapped: Wrapped,
+    wrapped: Pick<Wrapped, "username" | "year">,
     signal?: AbortSignal
 ): Promise<Blob> => {
     const { data } = await api.get<Blob>(

@@ -1,4 +1,9 @@
-import { matchesFromStart, searchKey, searchWords } from "./searchKey.js";
+import {
+  hasLongWord,
+  matchesFromStart,
+  searchKey,
+  searchWords,
+} from "./searchKey.js";
 
 /**
  * The kind of match a game is for a search:
@@ -13,14 +18,19 @@ import { matchesFromStart, searchKey, searchWords } from "./searchKey.js";
  */
 export type MatchTier = 0 | 1 | 2;
 
+const LATIN = /^[ -~]+$/;
+
 /** A game's other names as search_alt keeps them: keys of three characters
- *  or more, since a shorter one is what's left of a name in another script,
- *  and none that only repeats the title. */
+ *  or more, or of two from a name written in plain Latin letters, since any
+ *  other short one is what's left of a name in another script. None that
+ *  only repeats the title. */
 export const altKeys = (altNames: string[], titleKey: string): string[] => [
   ...new Set(
-    altNames
-      .map(searchKey)
-      .filter((key) => key.length >= 3 && key !== titleKey),
+    altNames.flatMap((name) => {
+      const key = searchKey(name);
+      const kept = key.length >= 3 || (key.length === 2 && LATIN.test(name));
+      return kept && key !== titleKey ? [key] : [];
+    }),
   ),
 ];
 
@@ -36,12 +46,12 @@ export const matchTier = (
   if (!key) {
     return game.title.toLowerCase().includes(term.toLowerCase()) ? 1 : null;
   }
+  const alts = altKeys(game.altNames, titleKey);
   if (matchesFromStart(key)) {
-    if (titleKey === key) return 0;
+    if (titleKey === key || alts.includes(key)) return 0;
     return titleKey.startsWith(key) ? 1 : null;
   }
 
-  const alts = altKeys(game.altNames, titleKey);
   if (titleKey === key || alts.includes(key)) return 0;
 
   const titleText = ` ${searchWords(game.title).join(" ")}`;
@@ -54,7 +64,7 @@ export const matchTier = (
   if (titleKey.includes(key) || alts.some((alt) => alt.includes(key))) {
     return 2;
   }
-  if (words.length > 1 && words.every((word) => titleKey.includes(word))) {
+  if (hasLongWord(words) && words.every((word) => titleKey.includes(word))) {
     return 2;
   }
   return null;

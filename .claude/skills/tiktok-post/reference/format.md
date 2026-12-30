@@ -11,7 +11,6 @@ post; copy the Stardew page and change everything.
   left, about 40px clear of the band and never touching it. It can sit
   somewhere else when the picture needs it, but not in a corner, where some
   phones cut it off (Callum, 2026-12-25). The renderer warns about both.
-  A post across many games has no logo: put the hook in `.big` type.
   The band must never cover the hook's character or main subject. Keep it
   at its usual height (the default `top`, just above the head, as in the
   Elden Ring, Stardew and Skyrim posts) or lower, never up by the top edge

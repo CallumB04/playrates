@@ -32,10 +32,10 @@ const land = (route: string) =>
 const where = () => screen.getByTestId("where").textContent;
 
 describe("AuthLinkResult", () => {
-    it("takes a confirmed link to the page that welcomes you", async () => {
+    it("takes a confirmed link to the welcome", async () => {
         auth.session = {};
         land("/?confirmed=1");
-        await vi.waitFor(() => expect(where()).toBe("/join/confirmed"));
+        await vi.waitFor(() => expect(where()).toBe("/welcome"));
     });
 
     // Supabase reads the link's code from the address; leaving sooner loses it.

@@ -14,9 +14,12 @@ import { cn } from "../../../lib/cn";
 const ReviewRow = ({
     review,
     pin,
+    bare = false,
 }: {
     review: ReviewWithAuthor;
     pin?: { on: boolean; toggle: () => void };
+    /** Without the room above and below that a ruled list gives it. */
+    bare?: boolean;
 }) => {
     const status = reviewStatus(review);
 
@@ -24,7 +27,10 @@ const ReviewRow = ({
         // Straight to the review on the game's page, not just to the game.
         <Link
             to={`/game/${review.game.id}#review-${review.id}`}
-            className="group flex gap-4 rounded-md py-6 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand sm:gap-5"
+            className={cn(
+                "group flex gap-4 rounded-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand sm:gap-5",
+                !bare && "py-6"
+            )}
         >
             <GameCover
                 coverUrl={review.game.coverUrl}
@@ -40,10 +46,10 @@ const ReviewRow = ({
                 <span
                     className={cn(
                         "flex items-start justify-between gap-4",
-                        pin && "pr-10"
+                        pin && review.rating === null && "pr-10"
                     )}
                 >
-                    <span className="font-display text-[19px] leading-tight font-semibold tracking-[-0.01em] text-content group-hover:text-brand-text sm:text-[20px]">
+                    <span className="font-display text-heading text-content group-hover:text-brand-text">
                         {review.game.title}
                     </span>
                     {review.rating !== null && (
@@ -54,7 +60,13 @@ const ReviewRow = ({
                         />
                     )}
                 </span>
-                <span className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-body-sm text-content-muted">
+                <span
+                    className={cn(
+                        "mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-body-sm text-content-muted",
+                        // Clear of the pin, under the rating.
+                        pin && review.rating !== null && "pr-10"
+                    )}
+                >
                     {status && <StatusBadge status={status} />}
                     <span>
                         {review.hoursPlayed !== null &&
@@ -87,10 +99,14 @@ const ReviewRow = ({
                 }
                 onClick={pin.toggle}
                 className={cn(
-                    "absolute top-4 right-0 grid size-9 cursor-pointer place-items-center rounded-sm before:absolute before:-inset-1 before:content-['']",
+                    // Under the rating with room between, so the square that
+                    // shows on hover never meets it; its icon on the rating's
+                    // right edge.
+                    "absolute -right-2 grid size-8 cursor-pointer place-items-center rounded-sm before:absolute before:-inset-x-1.5 before:top-0 before:-bottom-3 before:content-['']",
+                    review.rating === null ? "top-5" : "top-15",
                     "focus-visible:outline-2 focus-visible:outline-brand",
                     pin.on
-                        ? "bg-brand-subtle text-brand-text"
+                        ? "text-brand-text hover:bg-surface-hover"
                         : "text-content-muted hover:bg-surface-hover hover:text-content"
                 )}
             >

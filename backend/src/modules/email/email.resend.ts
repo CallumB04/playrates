@@ -1,3 +1,5 @@
+import { randomUUID } from "node:crypto";
+
 const API = "https://api.resend.com";
 const TIMEOUT_MS = 10_000;
 const MAX_ATTEMPTS = 3;
@@ -35,6 +37,9 @@ const wait = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
  * IGDB provider does it. A 5xx or a dropped connection is tried again; a
  * 429 is not, since it is either the rate limit (which the gap is there to
  * avoid) or the day's quota, which retrying only burns through faster.
+ *
+ * A dropped connection doesn't say whether the email went, so every try of
+ * one send carries the same key and Resend sends it once.
  */
 export const createResendClient = (
   apiKey: string,
@@ -60,6 +65,10 @@ export const createResendClient = (
     path: string,
     body: unknown,
   ): Promise<T> => {
+    const key: Record<string, string> =
+      method === "POST" && /^\/emails(\/|$)/.test(path)
+        ? { "Idempotency-Key": randomUUID() }
+        : {};
     for (let n = 0; ; n++) {
       let response: Response;
       try {
@@ -70,6 +79,7 @@ export const createResendClient = (
             "Content-Type": "application/json",
             // Resend refuses a request without one.
             "User-Agent": "playrates-api",
+            ...key,
           },
           body: body === undefined ? undefined : JSON.stringify(body),
           signal: AbortSignal.timeout(TIMEOUT_MS),
@@ -92,6 +102,14 @@ export const createResendClient = (
         name?: string;
         message?: string;
       };
+      // The first try is still going through: ask again for its answer.
+      if (
+        detail.name === "concurrent_idempotent_requests" &&
+        n < MAX_ATTEMPTS - 1
+      ) {
+        await sleep(2 ** n * 300);
+        continue;
+      }
       throw new ResendError(
         response.status,
         detail.name ?? null,
@@ -101,6 +119,7 @@ export const createResendClient = (
   };
 
   return {
-    request: (method, path, body) => schedule(() => attempt(method, path, body)),
+    request: (method, path, body) =>
+      schedule(() => attempt(method, path, body)),
   };
 };

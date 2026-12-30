@@ -8,7 +8,7 @@ const tone = (score: number): string => {
 
 const SIZE = {
     /** On a tile's foot line, beside the platform marks. */
-    sm: "rounded-xs px-1 text-[11px]",
+    sm: "rounded-xs px-1 text-label-sm",
     /** On a game page, level with the figures under it. */
     lg: "rounded-xs px-2 py-0.5 text-figure-row",
 } as const;

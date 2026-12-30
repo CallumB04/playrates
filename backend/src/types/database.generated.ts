@@ -231,6 +231,20 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"catalogue_totals": {
+                  Row: {
+                    "counted_at": string,"key": string,"total": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "counted_at"?: string,"key": string,"total": number
+                  }
+                  Update: {
+                    "counted_at"?: string,"key"?: string,"total"?: number
+                  }
+                  Relationships: [
+                    
+                  ]
                 },"client_errors": {
                   Row: {
                     "build": string | null,"created_at": string,"id": number,"message": string,"path": string,"stack": string | null,"user_agent": string | null,"user_id": string | null
@@ -429,6 +443,20 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"database_sizes": {
+                  Row: {
+                    "bytes": number,"day": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "bytes": number,"day": string
+                  }
+                  Update: {
+                    "bytes"?: number,"day"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
                 },"email_log": {
                   Row: {
                     "id": number,"kind": string,"ref": string,"sent_at": string,"user_id": string
@@ -589,6 +617,38 @@ isOneToOne: true
       foreignKeyName: "feedback_asks_user_id_fkey"
       columns: ["user_id"]
 isOneToOne: true
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"follow_ups": {
+                  Row: {
+                    "game_id": number,"kind": string,"made_at": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "game_id": number,"kind": string,"made_at"?: string,"user_id": string
+                  }
+                  Update: {
+                    "game_id"?: number,"kind"?: string,"made_at"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "follow_ups_game_id_fkey"
+      columns: ["game_id"]
+isOneToOne: false
+      referencedRelation: "games"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "follow_ups_user_id_fkey"
+      columns: ["user_id"]
+isOneToOne: false
+      referencedRelation: "admin_user_directory"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "follow_ups_user_id_fkey"
+      columns: ["user_id"]
+isOneToOne: false
       referencedRelation: "profiles"
       referencedColumns: ["id"]
     }
@@ -849,6 +909,26 @@ isOneToOne: false
       referencedColumns: ["slug"]
     }
                   ]
+                },"game_rechecks": {
+                  Row: {
+                    "checked_at": string,"game_id": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "checked_at"?: string,"game_id": number
+                  }
+                  Update: {
+                    "checked_at"?: string,"game_id"?: number
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "game_rechecks_game_id_fkey"
+      columns: ["game_id"]
+isOneToOne: true
+      referencedRelation: "games"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"game_requests": {
                   Row: {
                     "created_at": string,"id": number,"note": string | null,"resolved_at": string | null,"status": string,"title": string,"user_id": string
@@ -903,17 +983,43 @@ isOneToOne: false
                   ]
                 },"games": {
                   Row: {
-                    "acclaim": number | null,"alt_covers": NonNullable<Json>,"alt_names": (string)[],"avg_rating": number | null,"backdrops": Json | null,"banner_url": string | null,"box_art_url": string | null,"cover_url": string | null,"created_at": string,"critic_score": number | null,"description": string,"developers": (string)[],"esrb_rating": string | null,"genre_slugs": (string)[],"has_sexual_content": boolean,"id": number,"igdb_id": number | null,"igdb_rating_count": number | null,"is_trending": boolean,"log_count": number,"pegi_rating": string | null,"platform_slugs": (string)[],"publishers": (string)[],"rating_count": number,"release_date": string | null,"release_precision": string | null,"search_alt": string,"search_text": string | null,"search_title": string | null,"series_id": number | null,"series_name": string | null,"similar_igdb_ids": (number)[],"slug": string,"synced_at": string | null,"system_slugs": (string)[],"time_to_beat_checked_at": string | null,"time_to_beat_completely": number | null,"time_to_beat_count": number | null,"time_to_beat_hastily": number | null,"time_to_beat_normally": number | null,"time_to_beat_sort": number | null,"title": string,"trending_rank": number | null,"updated_at": string,"website": string | null
+                    "acclaim": number | null,"alt_covers": NonNullable<Json>,"alt_names": (string)[],"art_tone": string | null,"art_tone_url": string | null,"avg_rating": number | null,"backdrops": Json | null,"banner_url": string | null,"box_art_url": string | null,"cover_url": string | null,"created_at": string,"critic_score": number | null,"description": string,"developers": (string)[],"esrb_rating": string | null,"genre_slugs": (string)[],"has_sexual_content": boolean,"id": number,"igdb_id": number | null,"igdb_rating_count": number | null,"is_trending": boolean,"log_count": number,"pegi_rating": string | null,"platform_slugs": (string)[],"publishers": (string)[],"rating_count": number,"release_date": string | null,"release_precision": string | null,"search_alt": string,"search_text": string | null,"search_title": string | null,"series_id": number | null,"series_name": string | null,"similar_igdb_ids": (number)[],"slug": string,"synced_at": string | null,"system_slugs": (string)[],"time_to_beat_checked_at": string | null,"time_to_beat_completely": number | null,"time_to_beat_count": number | null,"time_to_beat_hastily": number | null,"time_to_beat_normally": number | null,"time_to_beat_sort": number | null,"title": string,"trending_rank": number | null,"updated_at": string,"website": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "acclaim"?: number | null,"alt_covers"?: NonNullable<Json>,"alt_names"?: (string)[],"avg_rating"?: number | null,"backdrops"?: Json | null,"banner_url"?: string | null,"box_art_url"?: string | null,"cover_url"?: string | null,"created_at"?: string,"critic_score"?: number | null,"description"?: string,"developers"?: (string)[],"esrb_rating"?: string | null,"genre_slugs"?: (string)[],"has_sexual_content"?: boolean,"id"?: never,"igdb_id"?: number | null,"igdb_rating_count"?: number | null,"is_trending"?: boolean,"log_count"?: number,"pegi_rating"?: string | null,"platform_slugs"?: (string)[],"publishers"?: (string)[],"rating_count"?: number,"release_date"?: string | null,"release_precision"?: string | null,"search_alt"?: string,"search_text"?: string | null,"search_title"?: string | null,"series_id"?: number | null,"series_name"?: string | null,"similar_igdb_ids"?: (number)[],"slug": string,"synced_at"?: string | null,"system_slugs"?: (string)[],"time_to_beat_checked_at"?: string | null,"time_to_beat_completely"?: number | null,"time_to_beat_count"?: number | null,"time_to_beat_hastily"?: number | null,"time_to_beat_normally"?: number | null,"time_to_beat_sort"?: number | null,"title": string,"trending_rank"?: number | null,"updated_at"?: string,"website"?: string | null
+                    "acclaim"?: number | null,"alt_covers"?: NonNullable<Json>,"alt_names"?: (string)[],"art_tone"?: string | null,"art_tone_url"?: string | null,"avg_rating"?: number | null,"backdrops"?: Json | null,"banner_url"?: string | null,"box_art_url"?: string | null,"cover_url"?: string | null,"created_at"?: string,"critic_score"?: number | null,"description"?: string,"developers"?: (string)[],"esrb_rating"?: string | null,"genre_slugs"?: (string)[],"has_sexual_content"?: boolean,"id"?: never,"igdb_id"?: number | null,"igdb_rating_count"?: number | null,"is_trending"?: boolean,"log_count"?: number,"pegi_rating"?: string | null,"platform_slugs"?: (string)[],"publishers"?: (string)[],"rating_count"?: number,"release_date"?: string | null,"release_precision"?: string | null,"search_alt"?: string,"search_text"?: string | null,"search_title"?: string | null,"series_id"?: number | null,"series_name"?: string | null,"similar_igdb_ids"?: (number)[],"slug": string,"synced_at"?: string | null,"system_slugs"?: (string)[],"time_to_beat_checked_at"?: string | null,"time_to_beat_completely"?: number | null,"time_to_beat_count"?: number | null,"time_to_beat_hastily"?: number | null,"time_to_beat_normally"?: number | null,"time_to_beat_sort"?: number | null,"title": string,"trending_rank"?: number | null,"updated_at"?: string,"website"?: string | null
                   }
                   Update: {
-                    "acclaim"?: number | null,"alt_covers"?: NonNullable<Json>,"alt_names"?: (string)[],"avg_rating"?: number | null,"backdrops"?: Json | null,"banner_url"?: string | null,"box_art_url"?: string | null,"cover_url"?: string | null,"created_at"?: string,"critic_score"?: number | null,"description"?: string,"developers"?: (string)[],"esrb_rating"?: string | null,"genre_slugs"?: (string)[],"has_sexual_content"?: boolean,"id"?: never,"igdb_id"?: number | null,"igdb_rating_count"?: number | null,"is_trending"?: boolean,"log_count"?: number,"pegi_rating"?: string | null,"platform_slugs"?: (string)[],"publishers"?: (string)[],"rating_count"?: number,"release_date"?: string | null,"release_precision"?: string | null,"search_alt"?: string,"search_text"?: string | null,"search_title"?: string | null,"series_id"?: number | null,"series_name"?: string | null,"similar_igdb_ids"?: (number)[],"slug"?: string,"synced_at"?: string | null,"system_slugs"?: (string)[],"time_to_beat_checked_at"?: string | null,"time_to_beat_completely"?: number | null,"time_to_beat_count"?: number | null,"time_to_beat_hastily"?: number | null,"time_to_beat_normally"?: number | null,"time_to_beat_sort"?: number | null,"title"?: string,"trending_rank"?: number | null,"updated_at"?: string,"website"?: string | null
+                    "acclaim"?: number | null,"alt_covers"?: NonNullable<Json>,"alt_names"?: (string)[],"art_tone"?: string | null,"art_tone_url"?: string | null,"avg_rating"?: number | null,"backdrops"?: Json | null,"banner_url"?: string | null,"box_art_url"?: string | null,"cover_url"?: string | null,"created_at"?: string,"critic_score"?: number | null,"description"?: string,"developers"?: (string)[],"esrb_rating"?: string | null,"genre_slugs"?: (string)[],"has_sexual_content"?: boolean,"id"?: never,"igdb_id"?: number | null,"igdb_rating_count"?: number | null,"is_trending"?: boolean,"log_count"?: number,"pegi_rating"?: string | null,"platform_slugs"?: (string)[],"publishers"?: (string)[],"rating_count"?: number,"release_date"?: string | null,"release_precision"?: string | null,"search_alt"?: string,"search_text"?: string | null,"search_title"?: string | null,"series_id"?: number | null,"series_name"?: string | null,"similar_igdb_ids"?: (number)[],"slug"?: string,"synced_at"?: string | null,"system_slugs"?: (string)[],"time_to_beat_checked_at"?: string | null,"time_to_beat_completely"?: number | null,"time_to_beat_count"?: number | null,"time_to_beat_hastily"?: number | null,"time_to_beat_normally"?: number | null,"time_to_beat_sort"?: number | null,"title"?: string,"trending_rank"?: number | null,"updated_at"?: string,"website"?: string | null
                   }
                   Relationships: [
                     
+                  ]
+                },"gaming_25_asks": {
+                  Row: {
+                    "asked_at": string,"times": number,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "asked_at"?: string,"times"?: number,"user_id": string
+                  }
+                  Update: {
+                    "asked_at"?: string,"times"?: number,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "gaming_25_asks_user_id_fkey"
+      columns: ["user_id"]
+isOneToOne: true
+      referencedRelation: "gaming_25_cards"
+      referencedColumns: ["user_id"]
+    },{
+      foreignKeyName: "gaming_25_asks_user_id_fkey"
+      columns: ["user_id"]
+isOneToOne: true
+      referencedRelation: "gaming_25s"
+      referencedColumns: ["user_id"]
+    }
                   ]
                 },"gaming_25_loves": {
                   Row: {
@@ -985,6 +1091,38 @@ isOneToOne: false
       referencedColumns: ["user_id"]
     }
                   ]
+                },"gaming_25_plays": {
+                  Row: {
+                    "game_id": number,"played_at": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "game_id": number,"played_at"?: string,"user_id": string
+                  }
+                  Update: {
+                    "game_id"?: number,"played_at"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "gaming_25_plays_game_id_fkey"
+      columns: ["game_id"]
+isOneToOne: false
+      referencedRelation: "games"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "gaming_25_plays_user_id_fkey"
+      columns: ["user_id"]
+isOneToOne: false
+      referencedRelation: "gaming_25_cards"
+      referencedColumns: ["user_id"]
+    },{
+      foreignKeyName: "gaming_25_plays_user_id_fkey"
+      columns: ["user_id"]
+isOneToOne: false
+      referencedRelation: "gaming_25s"
+      referencedColumns: ["user_id"]
+    }
+                  ]
                 },"gaming_25s": {
                   Row: {
                     "created_at": string,"updated_at": string,"user_id": string
@@ -1024,6 +1162,110 @@ isOneToOne: true
                   }
                   Relationships: [
                     
+                  ]
+                },"giveaway_exclusions": {
+                  Row: {
+                    "created_at": string,"event_id": number,"prize": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"event_id": number,"prize": string,"user_id": string
+                  }
+                  Update: {
+                    "created_at"?: string,"event_id"?: number,"prize"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "giveaway_exclusions_event_id_fkey"
+      columns: ["event_id"]
+isOneToOne: false
+      referencedRelation: "giveaways"
+      referencedColumns: ["event_id"]
+    },{
+      foreignKeyName: "giveaway_exclusions_user_id_fkey"
+      columns: ["user_id"]
+isOneToOne: false
+      referencedRelation: "admin_user_directory"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "giveaway_exclusions_user_id_fkey"
+      columns: ["user_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"giveaway_sends": {
+                  Row: {
+                    "event_id": number,"sent_at": string,"stage": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "event_id": number,"sent_at"?: string,"stage": string
+                  }
+                  Update: {
+                    "event_id"?: number,"sent_at"?: string,"stage"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "giveaway_sends_event_id_fkey"
+      columns: ["event_id"]
+isOneToOne: false
+      referencedRelation: "giveaways"
+      referencedColumns: ["event_id"]
+    }
+                  ]
+                },"giveaway_winners": {
+                  Row: {
+                    "drawn_at": string,"entrants": number,"event_id": number,"friends": number,"id": number,"named": boolean,"prize": string,"replaced_at": string | null,"tickets": number,"total_tickets": number,"user_id": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "drawn_at"?: string,"entrants": number,"event_id": number,"friends": number,"id"?: never,"named"?: boolean,"prize": string,"replaced_at"?: string | null,"tickets": number,"total_tickets": number,"user_id"?: string | null
+                  }
+                  Update: {
+                    "drawn_at"?: string,"entrants"?: number,"event_id"?: number,"friends"?: number,"id"?: never,"named"?: boolean,"prize"?: string,"replaced_at"?: string | null,"tickets"?: number,"total_tickets"?: number,"user_id"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "giveaway_winners_event_id_fkey"
+      columns: ["event_id"]
+isOneToOne: false
+      referencedRelation: "giveaways"
+      referencedColumns: ["event_id"]
+    },{
+      foreignKeyName: "giveaway_winners_user_id_fkey"
+      columns: ["user_id"]
+isOneToOne: false
+      referencedRelation: "admin_user_directory"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "giveaway_winners_user_id_fkey"
+      columns: ["user_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"giveaways": {
+                  Row: {
+                    "draw_prize": number,"event_id": number,"invite_prize": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "draw_prize": number,"event_id": number,"invite_prize": number
+                  }
+                  Update: {
+                    "draw_prize"?: number,"event_id"?: number,"invite_prize"?: number
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "giveaways_event_id_fkey"
+      columns: ["event_id"]
+isOneToOne: true
+      referencedRelation: "events"
+      referencedColumns: ["id"]
+    }
                   ]
                 },"igdb_usage_days": {
                   Row: {
@@ -1073,6 +1315,32 @@ isOneToOne: false
       foreignKeyName: "notifications_user_id_fkey"
       columns: ["user_id"]
 isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"onboardings": {
+                  Row: {
+                    "aim": string | null,"aim_at": string | null,"device": string | null,"finished_at": string | null,"first_aim": string | null,"genres": (string)[],"started_at": string,"step": string,"updated_at": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "aim"?: string | null,"aim_at"?: string | null,"device"?: string | null,"finished_at"?: string | null,"first_aim"?: string | null,"genres"?: (string)[],"started_at"?: string,"step"?: string,"updated_at"?: string,"user_id": string
+                  }
+                  Update: {
+                    "aim"?: string | null,"aim_at"?: string | null,"device"?: string | null,"finished_at"?: string | null,"first_aim"?: string | null,"genres"?: (string)[],"started_at"?: string,"step"?: string,"updated_at"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "onboardings_user_id_fkey"
+      columns: ["user_id"]
+isOneToOne: true
+      referencedRelation: "admin_user_directory"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "onboardings_user_id_fkey"
+      columns: ["user_id"]
+isOneToOne: true
       referencedRelation: "profiles"
       referencedColumns: ["id"]
     }
@@ -1127,14 +1395,14 @@ isOneToOne: false
                   ]
                 },"profiles": {
                   Row: {
-                    "about_visibility": NonNullable<Json>,"accent": string,"adult_confirmed_at": string | null,"avatar_url": string | null,"background_game_id": number | null,"background_position": number | null,"background_url": string | null,"bio": string,"birth_date": string | null,"card_theme": string | null,"created_at": string,"discord": string | null,"effects": (string)[],"email_prefs": NonNullable<Json>,"epic": string | null,"first_name": string | null,"frame": string | null,"friend_requests_from": string,"hide_from_search": boolean,"hide_online": boolean,"id": string,"is_admin": boolean,"last_seen_at": string,"location": string | null,"name_colour": string | null,"name_font": string | null,"notifications_seen_at": string | null,"onboarded_at": string | null,"pinned_lists": (number)[],"pinned_reviews": (number)[],"profile_visibility": string,"pronouns": string | null,"psn": string | null,"referred_by": string | null,"revealed_at": string | null,"riot": string | null,"section_order": (string)[],"show_on_leaderboards": boolean,"show_sexual_content": boolean,"showcase_badges": (string)[],"showcase_layout": string,"steam": string | null,"switch_code": string | null,"tiktok": string | null,"timezone": string,"tokens": number,"twitch": string | null,"updated_at": string,"username": string,"username_chosen_at": string | null,"website": string | null,"xbox": string | null,"xp": number,"xp_seen_event_id": number,"youtube": string | null
+                    "about_visibility": NonNullable<Json>,"accent": string,"adult_confirmed_at": string | null,"avatar_url": string | null,"background_game_id": number | null,"background_position": number | null,"background_url": string | null,"bio": string,"birth_date": string | null,"card_theme": string | null,"created_at": string,"discord": string | null,"effects": (string)[],"email_prefs": NonNullable<Json>,"epic": string | null,"first_name": string | null,"frame": string | null,"friend_requests_from": string,"hide_from_search": boolean,"hide_online": boolean,"id": string,"is_admin": boolean,"last_seen_at": string,"location": string | null,"name_colour": string | null,"name_font": string | null,"notifications_seen_at": string | null,"onboarded_at": string | null,"online_to_friends": boolean,"pinned_lists": (number)[],"pinned_reviews": (number)[],"profile_visibility": string,"pronouns": string | null,"psn": string | null,"referred_by": string | null,"revealed_at": string | null,"riot": string | null,"section_order": (string)[],"show_on_leaderboards": boolean,"show_sexual_content": boolean,"showcase_badges": (string)[],"showcase_layout": string,"steam": string | null,"switch_code": string | null,"tiktok": string | null,"timezone": string,"tokens": number,"twitch": string | null,"updated_at": string,"username": string,"username_chosen_at": string | null,"website": string | null,"xbox": string | null,"xp": number,"xp_seen_event_id": number,"youtube": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "about_visibility"?: NonNullable<Json>,"accent"?: string,"adult_confirmed_at"?: string | null,"avatar_url"?: string | null,"background_game_id"?: number | null,"background_position"?: number | null,"background_url"?: string | null,"bio"?: string,"birth_date"?: string | null,"card_theme"?: string | null,"created_at"?: string,"discord"?: string | null,"effects"?: (string)[],"email_prefs"?: NonNullable<Json>,"epic"?: string | null,"first_name"?: string | null,"frame"?: string | null,"friend_requests_from"?: string,"hide_from_search"?: boolean,"hide_online"?: boolean,"id": string,"is_admin"?: boolean,"last_seen_at"?: string,"location"?: string | null,"name_colour"?: string | null,"name_font"?: string | null,"notifications_seen_at"?: string | null,"onboarded_at"?: string | null,"pinned_lists"?: (number)[],"pinned_reviews"?: (number)[],"profile_visibility"?: string,"pronouns"?: string | null,"psn"?: string | null,"referred_by"?: string | null,"revealed_at"?: string | null,"riot"?: string | null,"section_order"?: (string)[],"show_on_leaderboards"?: boolean,"show_sexual_content"?: boolean,"showcase_badges"?: (string)[],"showcase_layout"?: string,"steam"?: string | null,"switch_code"?: string | null,"tiktok"?: string | null,"timezone"?: string,"tokens"?: number,"twitch"?: string | null,"updated_at"?: string,"username": string,"username_chosen_at"?: string | null,"website"?: string | null,"xbox"?: string | null,"xp"?: number,"xp_seen_event_id"?: number,"youtube"?: string | null
+                    "about_visibility"?: NonNullable<Json>,"accent"?: string,"adult_confirmed_at"?: string | null,"avatar_url"?: string | null,"background_game_id"?: number | null,"background_position"?: number | null,"background_url"?: string | null,"bio"?: string,"birth_date"?: string | null,"card_theme"?: string | null,"created_at"?: string,"discord"?: string | null,"effects"?: (string)[],"email_prefs"?: NonNullable<Json>,"epic"?: string | null,"first_name"?: string | null,"frame"?: string | null,"friend_requests_from"?: string,"hide_from_search"?: boolean,"hide_online"?: boolean,"id": string,"is_admin"?: boolean,"last_seen_at"?: string,"location"?: string | null,"name_colour"?: string | null,"name_font"?: string | null,"notifications_seen_at"?: string | null,"onboarded_at"?: string | null,"online_to_friends"?: boolean,"pinned_lists"?: (number)[],"pinned_reviews"?: (number)[],"profile_visibility"?: string,"pronouns"?: string | null,"psn"?: string | null,"referred_by"?: string | null,"revealed_at"?: string | null,"riot"?: string | null,"section_order"?: (string)[],"show_on_leaderboards"?: boolean,"show_sexual_content"?: boolean,"showcase_badges"?: (string)[],"showcase_layout"?: string,"steam"?: string | null,"switch_code"?: string | null,"tiktok"?: string | null,"timezone"?: string,"tokens"?: number,"twitch"?: string | null,"updated_at"?: string,"username": string,"username_chosen_at"?: string | null,"website"?: string | null,"xbox"?: string | null,"xp"?: number,"xp_seen_event_id"?: number,"youtube"?: string | null
                   }
                   Update: {
-                    "about_visibility"?: NonNullable<Json>,"accent"?: string,"adult_confirmed_at"?: string | null,"avatar_url"?: string | null,"background_game_id"?: number | null,"background_position"?: number | null,"background_url"?: string | null,"bio"?: string,"birth_date"?: string | null,"card_theme"?: string | null,"created_at"?: string,"discord"?: string | null,"effects"?: (string)[],"email_prefs"?: NonNullable<Json>,"epic"?: string | null,"first_name"?: string | null,"frame"?: string | null,"friend_requests_from"?: string,"hide_from_search"?: boolean,"hide_online"?: boolean,"id"?: string,"is_admin"?: boolean,"last_seen_at"?: string,"location"?: string | null,"name_colour"?: string | null,"name_font"?: string | null,"notifications_seen_at"?: string | null,"onboarded_at"?: string | null,"pinned_lists"?: (number)[],"pinned_reviews"?: (number)[],"profile_visibility"?: string,"pronouns"?: string | null,"psn"?: string | null,"referred_by"?: string | null,"revealed_at"?: string | null,"riot"?: string | null,"section_order"?: (string)[],"show_on_leaderboards"?: boolean,"show_sexual_content"?: boolean,"showcase_badges"?: (string)[],"showcase_layout"?: string,"steam"?: string | null,"switch_code"?: string | null,"tiktok"?: string | null,"timezone"?: string,"tokens"?: number,"twitch"?: string | null,"updated_at"?: string,"username"?: string,"username_chosen_at"?: string | null,"website"?: string | null,"xbox"?: string | null,"xp"?: number,"xp_seen_event_id"?: number,"youtube"?: string | null
+                    "about_visibility"?: NonNullable<Json>,"accent"?: string,"adult_confirmed_at"?: string | null,"avatar_url"?: string | null,"background_game_id"?: number | null,"background_position"?: number | null,"background_url"?: string | null,"bio"?: string,"birth_date"?: string | null,"card_theme"?: string | null,"created_at"?: string,"discord"?: string | null,"effects"?: (string)[],"email_prefs"?: NonNullable<Json>,"epic"?: string | null,"first_name"?: string | null,"frame"?: string | null,"friend_requests_from"?: string,"hide_from_search"?: boolean,"hide_online"?: boolean,"id"?: string,"is_admin"?: boolean,"last_seen_at"?: string,"location"?: string | null,"name_colour"?: string | null,"name_font"?: string | null,"notifications_seen_at"?: string | null,"onboarded_at"?: string | null,"online_to_friends"?: boolean,"pinned_lists"?: (number)[],"pinned_reviews"?: (number)[],"profile_visibility"?: string,"pronouns"?: string | null,"psn"?: string | null,"referred_by"?: string | null,"revealed_at"?: string | null,"riot"?: string | null,"section_order"?: (string)[],"show_on_leaderboards"?: boolean,"show_sexual_content"?: boolean,"showcase_badges"?: (string)[],"showcase_layout"?: string,"steam"?: string | null,"switch_code"?: string | null,"tiktok"?: string | null,"timezone"?: string,"tokens"?: number,"twitch"?: string | null,"updated_at"?: string,"username"?: string,"username_chosen_at"?: string | null,"website"?: string | null,"xbox"?: string | null,"xp"?: number,"xp_seen_event_id"?: number,"youtube"?: string | null
                   }
                   Relationships: [
                     {
@@ -1631,14 +1899,14 @@ isOneToOne: false
                   ]
                 },"welcome_events": {
                   Row: {
-                    "action": string,"created_at": string,"id": number,"step": string,"user_id": string
+                    "action": string,"created_at": string,"detail": string | null,"id": number,"step": string,"user_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "action": string,"created_at"?: string,"id"?: never,"step": string,"user_id": string
+                    "action": string,"created_at"?: string,"detail"?: string | null,"id"?: never,"step": string,"user_id": string
                   }
                   Update: {
-                    "action"?: string,"created_at"?: string,"id"?: never,"step"?: string,"user_id"?: string
+                    "action"?: string,"created_at"?: string,"detail"?: string | null,"id"?: never,"step"?: string,"user_id"?: string
                   }
                   Relationships: [
                     {
@@ -1654,6 +1922,40 @@ isOneToOne: false
       referencedRelation: "profiles"
       referencedColumns: ["id"]
     }
+                  ]
+                },"welcome_games": {
+                  Row: {
+                    "game_id": number,"genre": string,"kind": string,"list": string,"rank": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "game_id": number,"genre": string,"kind": string,"list": string,"rank": number
+                  }
+                  Update: {
+                    "game_id"?: number,"genre"?: string,"kind"?: string,"list"?: string,"rank"?: number
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "welcome_games_game_id_fkey"
+      columns: ["game_id"]
+isOneToOne: false
+      referencedRelation: "games"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"welcome_picks": {
+                  Row: {
+                    "genre": string,"igdb_id": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "genre": string,"igdb_id": number
+                  }
+                  Update: {
+                    "genre"?: string,"igdb_id"?: number
+                  }
+                  Relationships: [
+                    
                   ]
                 },"wishlist_ranks": {
                   Row: {
@@ -1681,6 +1983,32 @@ isOneToOne: false
       referencedColumns: ["id"]
     },{
       foreignKeyName: "wishlist_ranks_user_id_fkey"
+      columns: ["user_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"wrapped_shares": {
+                  Row: {
+                    "shared_at": string,"user_id": string,"year": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "shared_at"?: string,"user_id": string,"year": number
+                  }
+                  Update: {
+                    "shared_at"?: string,"user_id"?: string,"year"?: number
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "wrapped_shares_user_id_fkey"
+      columns: ["user_id"]
+isOneToOne: false
+      referencedRelation: "admin_user_directory"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "wrapped_shares_user_id_fkey"
       columns: ["user_id"]
 isOneToOne: false
       referencedRelation: "profiles"
@@ -1736,7 +2064,21 @@ isOneToOne: false
                 }
           }
           Views: {
-            "admin_activity_feed": {
+            "activity_run_keys": {
+                  Row: {
+                    "actor_id": string | null,"created_at": string,"game_id": number | null,"id": number,"kind": string,"run_key": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                           "actor_id"?: string | null,"created_at"?: string | null,"game_id"?: number | null,"id"?: number | null,"kind"?: string | null,"run_key"?: never
+                         }
+                        Update: {
+                           "actor_id"?: string | null,"created_at"?: string | null,"game_id"?: number | null,"id"?: number | null,"kind"?: string | null,"run_key"?: never
+                         }
+                        Relationships: [
+                    
+                  ]
+                },"admin_activity_feed": {
                   Row: {
                     "actor_accent": string | null,"actor_avatar_url": string | null,"actor_id": string | null,"actor_username": string | null,"created_at": string,"data": NonNullable<Json>,"game_cover_url": string | null,"game_id": number | null,"game_title": string | null,"id": number,"kind": string,"message_excerpt": string | null,"subject_id": string | null,"subject_username": string | null
                   }
@@ -2053,9 +2395,24 @@ isOneToOne: false
                 }
           }
           Functions: {
-            "admin_activity_counts":
+            "active_members":
+{ Args: { "p_limit"?: number,"p_user": string }; Returns: {
+              "accent": string,"avatar_url": string,"bio": string,"game_ids": (number)[],"id": string,"last_seen_at": string,"username": string,"xp": number
+            }[]
+                           },
+"admin_activity_counts":
 { Args: { "p_game": number,"p_since": string,"p_user": string }; Returns: {
               "events": number,"kind": string
+            }[]
+                           },
+"admin_activity_run_ids":
+{ Args: { "p_before": number,"p_game": number,"p_limit": number,"p_of": number,"p_since": string,"p_zone": string }; Returns: {
+              "id": number
+            }[]
+                           },
+"admin_activity_runs":
+{ Args: { "p_before": number,"p_game": number,"p_kinds": (string)[],"p_limit": number,"p_since": string,"p_user": string,"p_zone": string }; Returns: {
+              "events": number,"latest_id": number,"sample_ids": (number)[],"started_at": string
             }[]
                            },
 "admin_cohorts":
@@ -2065,6 +2422,14 @@ isOneToOne: false
                            },
 "admin_metric_detail":
 { Args: { "p_from": string,"p_metric": string,"p_to": string }; Returns: Json
+                           },
+"admin_onboarding":
+{ Args: { "p_from": string,"p_to": string }; Returns: Json
+                           },
+"admin_onboarding_steps":
+{ Args: { "p_users": (string)[] }; Returns: {
+              "aim": string,"step": string,"user_id": string
+            }[]
                            },
 "admin_progress":
 { Args: Record<PropertyKey, never>; Returns: Json
@@ -2087,11 +2452,21 @@ isOneToOne: false
 "admin_totals":
 { Args: Record<PropertyKey, never>; Returns: Json
                            },
+"admin_unanswered_threads":
+{ Args: { "p_limit": number,"p_since": string }; Returns: {
+              "author": string,"created_at": string,"id": number,"title": string,"total": number
+            }[]
+                           },
 "admin_welcome":
 { Args: { "p_from": string,"p_to": string }; Returns: Json
                            },
 "admin_welcome_path":
 { Args: { "p_user": string }; Returns: Json
+                           },
+"admin_welcome_steps":
+{ Args: { "p_users": (string)[] }; Returns: {
+              "step": string,"user_id": string
+            }[]
                            },
 "award_leaderboard":
 { Args: { "p_event": number,"p_per_tier": number,"p_tiers": number }; Returns: {
@@ -2133,6 +2508,9 @@ isOneToOne: false
 "bump_followed_thread":
 { Args: { "p_data": Json,"p_dedupe_key": string,"p_user_id": string }; Returns: number
                            },
+"bump_giveaway_friends":
+{ Args: { "p_data": Json,"p_event": number,"p_user": string,"p_username": string }; Returns: number
+                           },
 "bump_igdb_usage":
 { Args: { "p_error": string,"p_failed": boolean }; Returns: undefined
                            },
@@ -2144,6 +2522,14 @@ isOneToOne: false
                            },
 "catalogue_storage":
 { Args: Record<PropertyKey, never>; Returns: number
+                           },
+"catalogue_total":
+{ Args: { "p_genres": (string)[],"p_include_sexual": boolean,"p_platform": string,"p_systems": (string)[],"p_window": string }; Returns: {
+              "stale": boolean,"total": number
+            }[]
+                           },
+"catalogue_total_key":
+{ Args: { "p_genres": (string)[],"p_include_sexual": boolean,"p_platform": string,"p_systems": (string)[],"p_window": string }; Returns: string
                            },
 "community_latest_replies":
 { Args: { "p_limit": number,"p_show_sexual": boolean }; Returns: {
@@ -2184,6 +2570,17 @@ isOneToOne: false
 "create_topic_thread":
 { Args: { "p_author_id": string,"p_body": Json,"p_title": string,"p_topic": string }; Returns: number
                            },
+"database_bytes":
+{ Args: Record<PropertyKey, never>; Returns: number
+                           },
+"database_tables":
+{ Args: { "p_limit": number }; Returns: {
+              "bytes": number,"index_bytes": number,"name": string,"row_count": number
+            }[]
+                           },
+"draw_giveaway":
+{ Args: { "p_event": number }; Returns: boolean
+                           },
 "email_send_totals":
 { Args: { "p_since": string }; Returns: {
               "day": string,"kind": string,"recipients": number,"sends": number,"status": string,"transactional": boolean
@@ -2198,12 +2595,27 @@ isOneToOne: false
 "feedback_summary":
 { Args: { "p_weeks"?: number }; Returns: Json
                            },
+"first_steps_members":
+{ Args: { "p_limit"?: number,"p_now"?: string }; Returns: {
+              "aim": string,"backlog": number,"favourites": number,"friends": number,"games": number,"lists": number,"look": boolean,"playing": number,"rate_cover": string,"rate_id": number,"rate_title": string,"review_cover": string,"review_id": number,"review_title": string,"told": (string)[],"user_id": string,"wish_cover": string,"wish_date": string,"wish_id": number,"wish_title": string,"wishlist": number
+            }[]
+                           },
+"follow_up_facts":
+{ Args: { "p_game": number,"p_user": string }; Returns: {
+              "adult": boolean,"backlog": number,"done": boolean,"favourite": boolean,"favourites": number,"friend": string,"friend_review_id": number,"last_offer": string,"playing": number,"rating": number,"reviewed": boolean
+            }[]
+                           },
 "game_acclaim":
 { Args: { "p_critic_score": number,"p_rating_count": number }; Returns: number
                            },
 "game_fans":
 { Args: { "p_game": number,"p_limit"?: number }; Returns: {
               "accent": string,"avatar_url": string,"bio": string,"id": string,"last_seen_at": string,"rating": number,"username": string
+            }[]
+                           },
+"game_news_on":
+{ Args: { "p_day": string }; Returns: {
+              "about": string,"cover_url": string,"finished": string,"game_id": number,"title": string,"user_id": string
             }[]
                            },
 "game_playrates_stats":
@@ -2221,8 +2633,33 @@ isOneToOne: false
               "backlog": number,"finished": number,"mastered": number,"played": number,"playing": number,"retired": number,"shelved": number,"total": number,"wishlist": number
             }[]
                            },
+"games_to_recheck":
+{ Args: { "p_limit": number }; Returns: {
+              "igdb_id": number
+            }[]
+                           },
 "gift_item":
 { Args: { "p_giver": string,"p_item": string,"p_recipient": string }; Returns: Json
+                           },
+"giveaway_board":
+{ Args: { "p_event": number,"p_limit": number }; Returns: {
+              "friends": number,"place": number,"rank": number,"tickets": number,"user_id": string
+            }[]
+                           },
+"giveaway_entries":
+{ Args: { "p_event": number }; Returns: {
+              "excluded": boolean,"friends": number,"last_friend_at": string,"off_board": boolean,"tickets": number,"user_id": string
+            }[]
+                           },
+"giveaway_standing":
+{ Args: { "p_event": number,"p_user": string }; Returns: {
+              "excluded": boolean,"friends": number,"place": number,"rank": number,"tickets": number
+            }[]
+                           },
+"giveaway_totals":
+{ Args: { "p_event": number }; Returns: {
+              "entrants": number,"tickets": number
+            }[]
                            },
 "grant_background_credit":
 { Args: { "p_user": string }; Returns: boolean
@@ -2232,6 +2669,9 @@ isOneToOne: false
                            },
 "log_rank":
 { Args: { "p_played_status": string,"p_status": string }; Returns: number
+                           },
+"mark_games_rechecked":
+{ Args: { "p_igdb_ids": (number)[] }; Returns: undefined
                            },
 "mark_games_time_to_beat_checked":
 { Args: { "p_ids": (number)[] }; Returns: undefined
@@ -2259,10 +2699,23 @@ isOneToOne: false
               "deals": Json,"month_counts": Json,"shields": (string)[],"spare": number,"swaps": Json,"timezone": string,"user_id": string,"week_counts": Json,"weeks": (string)[]
             }[]
                            },
+"onboarding_cohort":
+{ Args: { "p_from": string,"p_to": string }; Returns: {
+              "user_id": string
+            }[]
+                           },
 "open_daily_chest":
 { Args: { "p_day": string,"p_step": number,"p_tokens": number,"p_user": string }; Returns: {
               "day": string,"fresh": boolean,"step": number,"tokens": number
             }[]
+                           },
+"people_like_you":
+{ Args: { "p_limit"?: number,"p_user": string }; Returns: {
+              "accent": string,"agreement": number,"art_game_id": number,"avatar_url": string,"bio": string,"game_ids": (number)[],"id": string,"last_seen_at": string,"shared": number,"username": string
+            }[]
+                           },
+"pick_giveaway_winner":
+{ Args: { "p_event": number,"p_prize": string }; Returns: undefined
                            },
 "player_metrics":
 { Args: { "p_user": string }; Returns: Json
@@ -2295,8 +2748,29 @@ isOneToOne: false
 "random_profile_accent":
 { Args: Record<PropertyKey, never>; Returns: string
                            },
+"record_activity_once":
+{ Args: { "p_actor": string,"p_data": Json,"p_kind": string,"p_subject": string,"p_window": string }; Returns: boolean
+                           },
+"record_database_size":
+{ Args: Record<PropertyKey, never>; Returns: number
+                           },
 "record_email_event":
 { Args: { "p_broadcast_id": string,"p_detail": string,"p_resend_id": string,"p_status": string,"p_to": string }; Returns: number
+                           },
+"record_gaming_25_play":
+{ Args: { "p_game": number,"p_log": number,"p_user": string }; Returns: number
+                           },
+"recount_catalogue_total":
+{ Args: { "p_genres": (string)[],"p_include_sexual": boolean,"p_platform": string,"p_systems": (string)[],"p_window": string }; Returns: number
+                           },
+"redraw_giveaway":
+{ Args: { "p_event": number,"p_winner": number }; Returns: undefined
+                           },
+"refresh_catalogue_totals":
+{ Args: { "p_kind": string }; Returns: number
+                           },
+"refresh_welcome_games":
+{ Args: Record<PropertyKey, never>; Returns: number
                            },
 "revoke_xp":
 { Args: { "p_key": string,"p_user": string }; Returns: undefined
@@ -2307,7 +2781,31 @@ isOneToOne: false
 "rich_text_plain":
 { Args: { "p_node": Json }; Returns: string
                            },
+"save_onboarding":
+{ Args: { "p_aim": string,"p_device": string,"p_genres": (string)[],"p_step": string,"p_user": string }; Returns: {
+              "aim": string | null,
+"aim_at": string | null,
+"device": string | null,
+"finished_at": string | null,
+"first_aim": string | null,
+"genres": (string)[],
+"started_at": string,
+"step": string,
+"updated_at": string,
+"user_id": string
+            }
+                          SetofOptions: {
+        from: "*"
+        to: "onboardings"
+        isOneToOne: true
+        isSetofReturn: false
+      } },
 "search_games":
+{ Args: { "p_include_sexual": boolean,"p_limit": number,"p_query": string }; Returns: {
+              "id": number,"tier": number
+            }[]
+                           },
+"search_games_quick":
 { Args: { "p_include_sexual": boolean,"p_limit": number,"p_query": string }; Returns: {
               "id": number,"tier": number
             }[]
@@ -2438,6 +2936,11 @@ isOneToOne: false
               "friends": Json,"logged": number,"releases": Json,"user_id": string
             }[]
                            },
+"welcome_list":
+{ Args: { "p_genres": (string)[],"p_limit": number,"p_list": string,"p_offset": number }; Returns: {
+              "game_id": number,"kind": string
+            }[]
+                           },
 "wishlist_releases_on":
 { Args: { "p_day": string }; Returns: {
               "cover_url": string,"game_id": number,"slug": string,"title": string,"user_id": string
@@ -2448,6 +2951,11 @@ isOneToOne: false
                            },
 "wrapped_logged_on":
 { Args: { "p_created": string,"p_finish": string,"p_start": string,"p_status": string,"p_year": number }; Returns: string
+                           },
+"wrapped_opened_own":
+{ Args: { "p_year": number }; Returns: {
+              "user_id": string
+            }[]
                            },
 "wrapped_played_on":
 { Args: { "p_finish": string,"p_start": string,"p_year": number }; Returns: string

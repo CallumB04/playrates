@@ -1,8 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { screen } from "@testing-library/react";
-import { http, HttpResponse } from "msw";
-import { server } from "../../test/msw/server";
-import { buildProfile, buildProgress } from "../../test/msw/handlers";
+import { Route, Routes } from "react-router-dom";
+import { buildProfile } from "../../test/msw/handlers";
 import { renderWithProviders } from "../../test/renderWithProviders";
 import JoinConfirmedPage from "./JoinConfirmedPage";
 
@@ -22,43 +21,16 @@ const land = (route = "/join/confirmed") =>
     renderWithProviders(<JoinConfirmedPage />, { route });
 
 describe("JoinConfirmedPage", () => {
-    it("welcomes someone the link signed in, by name, with one way on", () => {
-        auth.user = buildProfile({ firstName: "Kai" });
-        land();
-        expect(
-            screen.getByRole("heading", { name: "You’re in, Kai" })
-        ).toBeInTheDocument();
-        expect(
-            screen.getByRole("button", { name: "Get started" })
-        ).toBeInTheDocument();
-        // Into the welcome, not round it.
-        expect(screen.queryByRole("link")).toBeNull();
-    });
-
-    it("says nothing of the Founding Member badge, even to one who has it", async () => {
-        server.use(
-            http.post("http://localhost:3000/api/v1/me/progress", () =>
-                HttpResponse.json(
-                    buildProgress({
-                        unseen: {
-                            xp: [],
-                            badges: [
-                                {
-                                    badge: "founding_member",
-                                    metal: 4,
-                                    unlockedAt: "",
-                                },
-                            ],
-                            tokens: 0,
-                        },
-                    })
-                )
-            )
+    it("takes someone the link signed in on to the welcome", () => {
+        auth.user = buildProfile();
+        renderWithProviders(
+            <Routes>
+                <Route path="/join/confirmed" element={<JoinConfirmedPage />} />
+                <Route path="/welcome" element={<p>The welcome</p>} />
+            </Routes>,
+            { route: "/join/confirmed" }
         );
-        auth.user = buildProfile({ firstName: "Kai" });
-        land();
-        await screen.findByRole("heading", { name: "You’re in, Kai" });
-        expect(screen.queryByText("Founding Member")).toBeNull();
+        expect(screen.getByText("The welcome")).toBeInTheDocument();
     });
 
     it("offers a new link right here when the old one ran out", () => {

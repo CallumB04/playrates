@@ -1,46 +1,27 @@
-import { useId } from "react";
-import { REFERRAL } from "@playrates/shared";
+import { useId, type ReactNode } from "react";
+import { GIVEAWAY_INVITE, giftCard, pounds, REFERRAL } from "@playrates/shared";
+import { Sparkles, Ticket } from "lucide-react";
 import Popup from "../ui/Popup";
+import GiveawayGround from "../giveaway/GiveawayGround";
 import { CopyLink, ShareTargets } from "../share/ShareParts";
+import { useTicketOffer } from "../../hooks/queries/useGiveaway";
 import { TokenCoin } from "./TokenAmount";
-import { cn } from "../../lib/cn";
 import { inviteUrl } from "./inviteUrl";
 
-const Reward = ({
-    who,
-    xp,
-    tokens,
-    tone,
-}: {
-    who: string;
-    xp: number;
-    tokens: number;
-    tone: "you" | "them";
-}) => (
-    <div
-        className={cn(
-            "flex flex-col gap-1.5 rounded-md border p-3",
-            tone === "you"
-                ? "border-brand/40 bg-brand-subtle"
-                : "border-subtle bg-surface-sunken/60"
-        )}
-    >
-        <p className="text-label-sm text-content-muted">{who}</p>
-        <p className="flex flex-wrap items-center gap-x-2 gap-y-1 font-mono text-body font-bold text-content tabular-nums">
-            <span>+{xp} XP</span>
-            <span className="inline-flex items-center gap-1">
-                +{tokens}
-                <TokenCoin className="size-4" />
-                <span className="sr-only">tokens</span>
-            </span>
-        </p>
-    </div>
+const Line = ({ icon, children }: { icon: ReactNode; children: ReactNode }) => (
+    <li className="flex items-center gap-1.5 text-body-sm font-semibold whitespace-nowrap text-content tabular-nums sm:gap-2.5 sm:text-name">
+        <span aria-hidden className="grid size-6 shrink-0 place-items-center">
+            {icon}
+        </span>
+        {children}
+    </li>
 );
 
 /**
- * Your invite: what it's worth to you both, and the link to send. Only the
+ * Your invite: what it's worth to you, and the link to send. Only the
  * link: a picture to post is the Player card's, on your profile. The
- * numbers come from the rules, so they can't drift from them.
+ * numbers come from the rules, so they can't drift from them, and tickets
+ * are in it only while there's a giveaway to win.
  */
 const InviteSheet = ({
     username,
@@ -53,38 +34,59 @@ const InviteSheet = ({
 }) => {
     const titleId = useId();
     const url = inviteUrl(username, publicProfile);
+    const live = useTicketOffer();
 
     return (
         <Popup
             onClose={onClose}
             titleId={titleId}
-            width="w-full sm:max-w-[440px]"
-            title="Invite friends"
-            blurb="Every friend who joins with your link earns you both:"
+            width="w-full sm:max-w-[480px]"
+            hero={
+                <div className="dark relative isolate overflow-hidden px-5 pt-9 pb-6 text-white sm:px-7 sm:pt-8 sm:pb-7">
+                    <GiveawayGround cell={84} />
+                    <h2
+                        id={titleId}
+                        className="font-display text-section leading-tight sm:pr-10 sm:text-2xl"
+                    >
+                        {live ? GIVEAWAY_INVITE : "Invite friends"}
+                    </h2>
+                    <p className="mt-1.5 text-body-sm sm:text-body">
+                        {live
+                            ? `Every friend you invite is a chance to win a ${pounds(live.giveaway.drawPrize)} or ${giftCard(live.giveaway.invitePrize)}.`
+                            : "Send your link to a friend you play with."}
+                    </p>
+                </div>
+            }
         >
-            <div className="grid grid-cols-2 gap-2">
-                <Reward
-                    who="You get"
-                    tone="you"
-                    xp={REFERRAL.inviterXp}
-                    tokens={REFERRAL.inviterTokens}
-                />
-                <Reward
-                    who="They get"
-                    tone="them"
-                    xp={REFERRAL.welcomeXp}
-                    tokens={REFERRAL.welcomeTokens}
-                />
-            </div>
-            <p className="mt-5 mb-1.5 text-label text-content-muted">
-                Your link
+            <p className="pt-5 text-body text-content sm:pt-6">
+                When a friend joins with your link, you get:
             </p>
-            <CopyLink url={url} />
-
+            <ul className="mt-4 flex items-center justify-around gap-3 rounded-md bg-surface-sunken px-3 py-5 sm:px-5">
+                {live && (
+                    <Line
+                        icon={
+                            <Ticket size={22} className="text-accent-content" />
+                        }
+                    >
+                        1 ticket
+                    </Line>
+                )}
+                <Line
+                    icon={
+                        <Sparkles size={21} className="text-accent-content" />
+                    }
+                >
+                    {REFERRAL.inviterXp} XP
+                </Line>
+                <Line icon={<TokenCoin className="size-[21px]" />}>
+                    {REFERRAL.inviterTokens} tokens
+                </Line>
+            </ul>
+            <CopyLink url={url} variant="primary" className="mt-6" />
             <ShareTargets
                 url={url}
                 text="Track your games with me on PlayRates"
-                className="mt-4 border-t border-subtle pt-4"
+                className="mt-6 sm:pb-2"
             />
         </Popup>
     );

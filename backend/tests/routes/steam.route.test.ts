@@ -194,6 +194,14 @@ describe("Steam import", () => {
     });
 
     expect(response.body).toEqual({ added: 1, skipped: 1, updated: 0 });
+    // One line for the admin, however many games came in.
+    expect(state.activityEvents).toMatchObject([
+      {
+        actor_id: USER_A,
+        kind: "import_finished",
+        data: { source: "steam", added: 1, updated: 0 },
+      },
+    ]);
     expect(state.gameLogs.find((l) => l.game_id === 1)).toMatchObject({
       status: "played",
       hours_played: 25,

@@ -84,7 +84,9 @@ const SignupForm = ({ onSignedUp, autoFocus = true }: SignupFormProps) => {
                 password,
                 username,
                 captchaToken,
-                data.get("news") === "on"
+                {
+                    news: data.get("news") === "on",
+                }
             );
             // A welcome only once you're in: with a link still to follow,
             // the inbox step says what happens next.

@@ -5,6 +5,7 @@ import {
   REVEAL_TAGS,
   type EventLogoKey,
 } from "./event.js";
+import { AdminGiveawayInputSchema } from "./giveaway.js";
 
 /* What the API checks events' input against. Apart from event.ts, which the
    app's first page needs, so these load with the pages that use them. */
@@ -61,12 +62,24 @@ export const AdminEventInputSchema = z
       .strict()
       .nullable()
       .default(null),
+    /** A giveaway's own part, as an awards night's is. */
+    giveaway: AdminGiveawayInputSchema.nullable().default(null),
   })
   .strict()
   .refine((e) => (e.kind === "awards") === (e.awards !== null), {
     message: "An awards night needs its picks to close",
     path: ["awards"],
   })
+  .refine(
+    (e) =>
+      e.kind === "giveaway"
+        ? e.giveaway !== null && e.endsAt !== null
+        : e.giveaway === null,
+    {
+      message: "A giveaway needs its prizes and an end",
+      path: ["giveaway"],
+    },
+  )
   .refine((e) => !e.endsAt || Date.parse(e.endsAt) > Date.parse(e.startsAt), {
     message: "It has to end after it starts",
     path: ["endsAt"],

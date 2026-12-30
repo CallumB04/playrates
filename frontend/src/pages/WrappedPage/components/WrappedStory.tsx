@@ -3,6 +3,9 @@ import { ChevronLeft, ChevronRight } from "lucide-react";
 import { wrappedPath, type Profile, type Wrapped } from "@playrates/shared";
 import { useWrappedPicture } from "../../../hooks/useWrappedPicture";
 import { useAuth } from "../../../contexts/AuthContext";
+import { useNotify } from "../../../contexts/NotificationContext";
+import { useShareWrapped } from "../../../hooks/queries/useWrapped";
+import Button from "../../../components/ui/Button";
 import ShareSheet from "../../../components/share/ShareSheet";
 import { cn } from "../../../lib/cn";
 import {
@@ -39,6 +42,7 @@ const CONTROLS = 'a, button, input, textarea, select, [role="dialog"]';
  */
 const WrappedStory = ({ wrapped, profile, isOwner }: WrappedStoryProps) => {
     const { user } = useAuth();
+    const notify = useNotify();
     const slides = useMemo(() => slidesFor(wrapped), [wrapped]);
     const [at, setAt] = useState(0);
     const [sharing, setSharing] = useState(false);
@@ -64,7 +68,16 @@ const WrappedStory = ({ wrapped, profile, isOwner }: WrappedStoryProps) => {
     }, [go, sharing]);
 
     const isPublic = profile?.profileVisibility === "everyone";
-    const picture = useWrappedPicture(wrapped, isPublic, !!user?.isAdmin);
+    const picture = useWrappedPicture(
+        wrapped,
+        isPublic,
+        isOwner || !!user?.isAdmin
+    );
+    const share = useShareWrapped(wrapped.username, wrapped.year);
+    const setShared = (shared: boolean) =>
+        share.mutate(shared, {
+            onError: () => notify("That didn’t save. Try again?", "error"),
+        });
 
     const pressed = useRef<{ x: number; y: number } | null>(null);
     const swiped = useRef(false);
@@ -84,6 +97,7 @@ const WrappedStory = ({ wrapped, profile, isOwner }: WrappedStoryProps) => {
             accent={profile?.accent}
             art={artFor(kind, wrapped)}
             wall={wallFor(kind, wrapped)}
+            fits={last}
             progress={
                 // Story-style, across the top where a story keeps it; the
                 // slide's number is read out with the slide.
@@ -134,7 +148,12 @@ const WrappedStory = ({ wrapped, profile, isOwner }: WrappedStoryProps) => {
                 buttons on the last slide keep their own clicks. */}
             <div
                 aria-live="polite"
-                className="flex flex-1 touch-pan-y flex-col justify-center py-8 select-none sm:py-12"
+                className={cn(
+                    "flex flex-1 touch-pan-y flex-col justify-center select-none sm:py-12",
+                    last
+                        ? "max-sm:min-h-0 max-sm:pt-5 max-sm:pb-1"
+                        : "max-sm:py-8"
+                )}
                 onPointerDown={(event) => {
                     pressed.current = { x: event.clientX, y: event.clientY };
                 }}
@@ -164,7 +183,10 @@ const WrappedStory = ({ wrapped, profile, isOwner }: WrappedStoryProps) => {
                     key={kind}
                     aria-roledescription="slide"
                     aria-label={`${at + 1} of ${slides.length}`}
-                    className="animate-slide-in"
+                    className={cn(
+                        "animate-slide-in",
+                        last && "max-sm:min-h-0 max-sm:flex-1"
+                    )}
                 >
                     <p className="sr-only">
                         {at + 1} of {slides.length}
@@ -175,6 +197,7 @@ const WrappedStory = ({ wrapped, profile, isOwner }: WrappedStoryProps) => {
                             avatarUrl={profile?.avatarUrl}
                             isOwner={isOwner}
                             onShare={() => setSharing(true)}
+                            onShared={setShared}
                         />
                     ) : (
                         <Slide
@@ -204,6 +227,23 @@ const WrappedStory = ({ wrapped, profile, isOwner }: WrappedStoryProps) => {
                         isPublic
                             ? undefined
                             : "Only public profiles get a picture."
+                    }
+                    instead={
+                        // Only its owner is ever told it's off.
+                        wrapped.shared === false && (
+                            <div className="flex flex-col items-start gap-3 rounded-md bg-surface-sunken p-4">
+                                <p className="text-body-sm text-content-secondary">
+                                    Only you can see your Wrapped, so a link to
+                                    it won’t open for anyone else yet.
+                                </p>
+                                <Button
+                                    variant="secondary"
+                                    onClick={() => setShared(true)}
+                                >
+                                    Let others see it
+                                </Button>
+                            </div>
+                        )
                     }
                     onClose={() => setSharing(false)}
                 />

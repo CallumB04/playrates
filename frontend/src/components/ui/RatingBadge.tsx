@@ -9,7 +9,7 @@ const SIZE: Record<BadgeSize, string> = {
     md: "text-figure-lg",
     lg: "text-figure",
     /** Beside the game's name on one of somebody's reviews. */
-    review: "text-[24px] sm:text-[26px]",
+    review: "text-2xl",
     /** A game page's own score. */
     hero: "text-[52px] font-semibold tracking-[-0.04em] sm:text-[64px]",
 };

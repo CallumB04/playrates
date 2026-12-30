@@ -171,7 +171,6 @@ const ReportsPage = () => {
         <>
             <AdminPageHeader
                 title="Reports"
-                description="What people have flagged. Deleting the post closes every report about it."
                 actions={
                     <SegmentedChoice
                         label="Show"

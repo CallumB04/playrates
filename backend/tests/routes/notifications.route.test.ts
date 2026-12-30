@@ -10,6 +10,7 @@ import {
   baseSeed,
   buildFriendship,
   buildNotification,
+  buildProfile,
 } from "../helpers/fixtures.js";
 
 const friendRequest = (overrides = {}) =>
@@ -217,6 +218,51 @@ describe("notifications", () => {
       .set("Authorization", authHeader(USER_A));
 
     expect(response.body.unreadRows).toBe(1);
+  });
+
+  it("counts every friend request waiting as one row, and a day's badges as one", async () => {
+    const people = [1, 2, 3].map((n) => `5555555${n}-5555-5555-5555-555555555555`);
+    const { app } = buildTestApp({
+      seed: {
+        ...baseSeed(),
+        profiles: [
+          ...baseSeed().profiles!,
+          ...people.map((id, i) => buildProfile({ id, username: `asker${i}` })),
+        ],
+        friendships: people.map((id) =>
+          buildFriendship({
+            user_a_id: USER_A,
+            user_b_id: id,
+            requested_by: id,
+            status: "pending",
+          }),
+        ),
+        notifications: [
+          ...people.map((actor_id, i) =>
+            buildNotification({
+              id: 10 + i,
+              kind: "friend_request",
+              actor_id,
+              dedupe_key: `friend_request:${actor_id}`,
+              created_at: `2026-11-0${i + 1}T09:00:00.000Z`,
+            }),
+          ),
+          ...[1, 2].map((metal) =>
+            buildNotification({
+              id: 20 + metal,
+              kind: "badge_earned",
+              data: { badge: "finisher", metal },
+              dedupe_key: `badge:finisher:${metal}`,
+              created_at: "2026-11-05T09:00:00.000Z",
+            }),
+          ),
+        ],
+      },
+    });
+    const { body } = await request(app)
+      .get("/api/v1/me/notifications")
+      .set("Authorization", authHeader(USER_A));
+    expect(body).toMatchObject({ unread: 5, unreadRows: 2, awaitingAnswer: 3 });
   });
 
   /* Clear all and its Undo, and a group of rows cleared as one. */

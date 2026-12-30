@@ -22,6 +22,8 @@ import {
     AboutFieldsSchema,
     type AboutFact,
     type AboutField,
+    type AboutKey,
+    type Profile,
 } from "@playrates/shared";
 import type { IconComponent } from "../../../lib/icons";
 
@@ -37,9 +39,6 @@ export interface AboutRow {
     /** A name to add someone by, not an address: its chip copies it, and
      *  this says what the name is ("username", "friend code"). */
     copy?: string;
-    /** Left off the owner's card until it's filled in, so the card isn't a
-     *  wall of empty chips. */
-    quiet?: true;
 }
 
 /** The About fields as a profile shows them, in its order: who someone is,
@@ -97,7 +96,6 @@ export const ABOUT_ROWS: AboutRow[] = [
         icon: SiTiktok,
         group: "socials",
         placeholder: "@name or profile address",
-        quiet: true,
     },
     {
         field: "youtube",
@@ -105,7 +103,6 @@ export const ABOUT_ROWS: AboutRow[] = [
         icon: SiYoutube,
         group: "socials",
         placeholder: "@handle or channel address",
-        quiet: true,
     },
     {
         field: "twitch",
@@ -113,7 +110,6 @@ export const ABOUT_ROWS: AboutRow[] = [
         icon: SiTwitch,
         group: "socials",
         placeholder: "Channel name or address",
-        quiet: true,
     },
     {
         field: "psn",
@@ -123,7 +119,6 @@ export const ABOUT_ROWS: AboutRow[] = [
         placeholder: "PSN ID",
         half: true,
         copy: "ID",
-        quiet: true,
     },
     {
         field: "xbox",
@@ -133,7 +128,6 @@ export const ABOUT_ROWS: AboutRow[] = [
         placeholder: "Gamertag",
         half: true,
         copy: "gamertag",
-        quiet: true,
     },
     {
         field: "switchCode",
@@ -143,7 +137,6 @@ export const ABOUT_ROWS: AboutRow[] = [
         placeholder: "SW-1234-5678-9012",
         half: true,
         copy: "friend code",
-        quiet: true,
     },
     {
         field: "riot",
@@ -153,7 +146,6 @@ export const ABOUT_ROWS: AboutRow[] = [
         placeholder: "Name#TAG",
         half: true,
         copy: "ID",
-        quiet: true,
     },
     {
         field: "epic",
@@ -163,7 +155,6 @@ export const ABOUT_ROWS: AboutRow[] = [
         placeholder: "Display name",
         half: true,
         copy: "name",
-        quiet: true,
     },
 ];
 
@@ -210,6 +201,52 @@ export const lastSeenText = (
     return day.slice(0, 4) === today.slice(0, 4)
         ? DAY_MONTH.format(date)
         : LONG_DATE.format(date);
+};
+
+export interface AboutLine {
+    key: AboutKey | "friends";
+    label: string;
+    value: string;
+    /** Online now: in the status's own colour. */
+    live?: boolean;
+}
+
+/** The ledger in About: only what's filled in, to its owner too. */
+export const aboutLines = (
+    { about, facts = {}, online }: Pick<Profile, "about" | "facts" | "online">,
+    {
+        hideOnline = false,
+        friendsSince,
+    }: {
+        /** The owner hides when they're online, which hides when they were:
+         *  the line says so, or its absence reads as a fault. */
+        hideOnline?: boolean;
+        friendsSince?: string;
+    } = {}
+): AboutLine[] => {
+    const values: Partial<Record<AboutLine["key"], string>> = {
+        ...about,
+        age: facts.age === undefined ? undefined : String(facts.age),
+        joined: facts.joined && joinedText(facts.joined),
+        lastSeen: facts.lastSeen
+            ? lastSeenText(facts.lastSeen, online)
+            : hideOnline
+              ? "Hidden with your online status"
+              : undefined,
+        friends: friendsSince && joinedText(friendsSince),
+    };
+    return [
+        ...ABOUT_ROWS.filter((row) => row.group === "about").map(
+            ({ field, label }) => ({ key: field, label })
+        ),
+        ...ABOUT_FACT_ROWS.map(({ fact, label }) => ({ key: fact, label })),
+        { key: "friends" as const, label: "Friends since" },
+    ].flatMap(({ key, label }) => {
+        const value = values[key];
+        if (!value) return [];
+        const live = key === "lastSeen" && !!facts.lastSeen && online;
+        return [{ key, label, value, ...(live && { live }) }];
+    });
 };
 
 /** The latest birthday Edit profile takes: 13 years ago today. */

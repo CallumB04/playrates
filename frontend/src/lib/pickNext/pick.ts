@@ -32,42 +32,59 @@ export const pickGame = <T extends Pickable>(
     return from.at(-1) ?? null;
 };
 
-/** How many covers show on the reel at once, about: none of them twice. */
-export const REEL_WINDOW = 5;
+/** Where a waiting reel stands, counted in covers: enough to its left for
+ *  a wide screen. */
+export const REEL_START = 5;
+/** How many are drawn while it waits: as many again on its right. */
+export const REEL_IDLE = REEL_START * 2 + 1;
+/** The most games one reel goes round. A long backlog's spin would
+ *  otherwise fetch fifty covers, most of them too quick to see. */
+const REEL_GAMES = 14;
+/** Covers that go by before the pick, at the least, and past it. */
+const REEL_RUN = 38;
+const REEL_AFTER = REEL_START + 1;
+
+/** The games a reel goes round, shuffled, with `first` standing between
+ *  the marks: the last pick, when it's spun again. */
+export const reelOrder = <T extends Pickable>(
+    pool: T[],
+    random: () => number = Math.random,
+    first?: T
+): T[] => {
+    const rest = pool.filter((c) => c.game.id !== first?.game.id);
+    for (let i = rest.length - 1; i > 0; i -= 1) {
+        const j = Math.floor(random() * (i + 1));
+        [rest[i], rest[j]] = [rest[j]!, rest[i]!];
+    }
+    const order = rest.slice(0, REEL_GAMES - (first ? 1 : 0));
+    if (first) order.splice(REEL_START % (order.length + 1), 0, first);
+    return order;
+};
+
+/** The order gone round for as long as the strip is. */
+export const goRound = <T>(order: T[], length: number): T[] =>
+    order.length === 0
+        ? []
+        : Array.from({ length }, (_, i) => order[i % order.length]!);
 
 /**
- * The strip a reel spins along: `before` covers, the pick, then `after`
- * more for it to show past the marker as it stops. Covers come from the
- * rest of the pool at random, none again within a screen's width of
- * itself while the pool has enough to go round; `history` is what the
- * strip carries on from, so where it joins doesn't repeat either.
+ * The strip a spin runs along, and which cover it stops on. It goes round
+ * the same order the waiting reel showed, so nothing jumps as it starts
+ * and no game comes by twice until the rest have. A pick the order left
+ * out takes the place of one not on the screen yet.
  */
-export const reelOf = <T extends Pickable>(
-    pool: T[],
-    picked: T,
-    before: number,
-    after: number,
-    random: () => number = Math.random,
-    history: T[] = []
-): T[] => {
-    const others = pool.filter((c) => c.game.id !== picked.game.id);
-    if (others.length === 0) return [picked];
-    // Kept apart by as many as the pool allows, up to a screen.
-    const gap = Math.min(REEL_WINDOW - 1, others.length - 1);
-    const out: T[] = [...history];
-    const run = (length: number) => {
-        const start = out.length;
-        while (out.length - start < length) {
-            const recent = new Set(
-                out.slice(Math.max(0, out.length - gap)).map((c) => c.game.id)
-            );
-            const free = others.filter((c) => !recent.has(c.game.id));
-            const from = free.length > 0 ? free : others;
-            out.push(from[Math.floor(random() * from.length)]!);
-        }
-    };
-    run(before);
-    out.push(picked);
-    run(after);
-    return out.slice(history.length);
+export const reelTo = <T extends Pickable>(
+    order: T[],
+    picked: T
+): { reel: T[]; landAt: number } => {
+    const round = [...order];
+    let at = round.findIndex((c) => c.game.id === picked.game.id);
+    if (at === -1) {
+        at = round.length > REEL_IDLE ? REEL_IDLE : round.length;
+        round[at] = picked;
+    }
+    const from = REEL_START + REEL_RUN;
+    const landAt =
+        from + ((((at - from) % round.length) + round.length) % round.length);
+    return { reel: goRound(round, landAt + REEL_AFTER + 1), landAt };
 };

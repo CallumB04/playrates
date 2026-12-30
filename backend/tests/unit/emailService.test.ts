@@ -226,7 +226,6 @@ describe("event emails", () => {
 
   it.each([
     ["gift_received", { username: "ana", item: "frame_neon" }, "ana sent you a gift"],
-    ["referral_joined", { username: "cy" }, "cy joined PlayRates from your invite"],
     ["referral_active", { username: "cy", xp: 250, tokens: 50 }, "cy got going on PlayRates"],
   ] as const)("emails a %s", async (kind, data, subject) => {
     const { service, email } = setup();
@@ -236,9 +235,9 @@ describe("event emails", () => {
 
   it("names the actor from their profile when the data doesn't", async () => {
     const { service, email } = setup();
-    await service.sendEvent({ userId: USER_A, kind: "referral_joined", actorId: USER_B, data: {} });
+    await service.sendEvent({ userId: USER_A, kind: "referral_active", actorId: USER_B, data: {} });
     expect(email.sent[0]!.text).toContain("300 XP and 50 tokens");
-    expect(email.sent[0]!.subject).toBe("ana joined PlayRates from your invite");
+    expect(email.sent[0]!.subject).toBe("ana got going on PlayRates");
   });
 
   it("skips one missing what it needs, as the bell would", async () => {

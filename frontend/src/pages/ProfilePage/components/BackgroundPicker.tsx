@@ -1,8 +1,7 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
-import { Check, ChevronLeft, Lock } from "lucide-react";
+import { Check, ChevronLeft } from "lucide-react";
 import {
-    BACKGROUND_LEVEL,
     DEFAULT_BACKGROUND_POSITION,
     backgroundPrice,
     type Profile,
@@ -160,43 +159,6 @@ const BackgroundPicker = ({ profile, onClose }: BackgroundPickerProps) => {
     const entries = (shelf?.data ?? []).filter((e) => !e.hidden);
     const busy = save.isPending || clear.isPending || buy.isPending;
     const buying = !!chosen && cropping && !ownedUrls.has(chosen);
-
-    if (owned && !owned.unlocked) {
-        return (
-            <Popup
-                onClose={onClose}
-                titleId="background-picker-title"
-                width="w-full sm:max-w-md"
-                eyebrow={
-                    <span className="mb-3 grid size-14 place-items-center rounded-md bg-surface-sunken text-content-muted">
-                        <Lock size={24} aria-hidden />
-                    </span>
-                }
-                title={`Backgrounds open at level ${BACKGROUND_LEVEL}`}
-                blurb={
-                    <p>
-                        You’re level {profile.level}. Your first picture is free
-                        when you get there.
-                    </p>
-                }
-                footer={
-                    <div className="flex sm:justify-end">
-                        <Link
-                            to="/progress"
-                            onClick={onClose}
-                            className={buttonClass(
-                                "secondary",
-                                "w-full sm:w-auto",
-                                "touch"
-                            )}
-                        >
-                            See how to level up
-                        </Link>
-                    </div>
-                }
-            />
-        );
-    }
 
     return (
         <Popup
@@ -544,7 +506,7 @@ const GameButton = ({
             {title}
         </span>
         {note && (
-            <span className="-mt-1 text-[11px] text-content-muted">{note}</span>
+            <span className="-mt-1 text-stamp text-content-muted">{note}</span>
         )}
     </button>
 );

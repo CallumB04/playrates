@@ -1,15 +1,49 @@
-import type { FriendEdge, FriendUser } from "@playrates/shared";
-import Panel, { PanelCount } from "../../../components/ui/Panel";
+import type { FriendEdge } from "@playrates/shared";
 import ProfilePicture from "../../../components/ProfilePicture";
-import PresenceDot from "../../../components/ui/PresenceDot";
 import { TextSkeleton } from "../../../components/ui/Skeleton";
-import { formatCount } from "../../../lib/format";
+import { formatCount, formatCountOf } from "../../../lib/format";
 import { Link } from "react-router-dom";
 import { buttonClass } from "../../../components/ui/buttonClass";
 import EmptyPlate from "../../../components/ui/EmptyPlate";
 import { InviteButton } from "../../../components/progress/Invite";
 import ListEmpty from "../components/ListEmpty";
+import { useSuggestedPeople } from "../../../hooks/queries/useSuggestions";
+import FriendRow from "../../../components/friends/FriendRow";
+import Section from "../components/Section";
 import FriendRequests from "../components/FriendRequests";
+
+/** People whose games say they'd get on, for someone with no friends here
+ *  yet: a short row, quieter than friends themselves. */
+const PeopleToMeet = () => {
+    const people = useSuggestedPeople();
+    if (people.length === 0) return null;
+    return (
+        <div>
+            <p className="text-body-sm text-content-secondary">
+                People you might get on with
+            </p>
+            <ul className="mt-1.5 flex flex-wrap gap-x-5">
+                {people.map((person) => (
+                    <li key={person.id} className="min-w-0">
+                        <Link
+                            to={`/user/${person.username}`}
+                            className="flex min-h-11 items-center gap-2 rounded-sm text-body-sm font-medium text-content hover:text-brand-text focus-visible:outline-2 focus-visible:outline-brand"
+                        >
+                            <ProfilePicture
+                                variant="friendRow"
+                                username={person.username}
+                                file={person.avatarUrl ?? ""}
+                                accent={person.accent}
+                                link={false}
+                            />
+                            <span className="truncate">{person.username}</span>
+                        </Link>
+                    </li>
+                ))}
+            </ul>
+        </div>
+    );
+};
 
 interface FriendsViewProps {
     /** Every edge: friends, and on your own profile your requests too. */
@@ -19,43 +53,6 @@ interface FriendsViewProps {
     /** How many of them you also know. Omitted on your own profile. */
     sharedCount?: number;
 }
-
-/** A friend, in their own words. Only being online is worth saying: beside
- *  the name, so every row is the same height. */
-const FriendRow = ({ friend }: { friend: FriendUser }) => (
-    <Link
-        to={`/user/${friend.username}`}
-        className="flex h-full items-center gap-3.5 rounded-md p-2.5 lift hover:bg-surface-hover focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand"
-    >
-        <span className="relative shrink-0">
-            <ProfilePicture
-                variant="review"
-                username={friend.username}
-                file={friend.avatarUrl ?? ""}
-                accent={friend.accent}
-                link={false}
-            />
-            {friend.online && <PresenceDot online />}
-        </span>
-        <span className="min-w-0 flex-1">
-            <span className="flex items-baseline gap-2.5">
-                <span className="truncate font-display text-[17px] font-semibold text-content">
-                    {friend.username}
-                </span>
-                {friend.online && (
-                    <span className="shrink-0 text-label-sm font-medium text-success">
-                        Online
-                    </span>
-                )}
-            </span>
-            {friend.bio && (
-                <span className="line-clamp-1 text-body-sm text-content-secondary">
-                    {friend.bio}
-                </span>
-            )}
-        </span>
-    </Link>
-);
 
 /** The whole friend list, and on your own profile the requests waiting. */
 const FriendsView = ({
@@ -70,32 +67,18 @@ const FriendsView = ({
     );
 
     return (
-        <div className="flex flex-col gap-6">
+        <div className="flex flex-col gap-11">
             {isOwner && !isLoading && <FriendRequests edges={edges} />}
 
-            <Panel
-                title="Friends"
-                trailing={
-                    !isLoading && (
-                        <span className="flex items-center gap-4">
-                            {isOwner && friends.length > 0 && <InviteButton />}
-                            <PanelCount value={formatCount(friends.length)} />
-                        </span>
-                    )
-                }
-                bodyClassName="p-2"
-            >
-                {isLoading ? (
-                    <div className="px-2 py-3">
-                        <TextSkeleton lines={6} />
-                    </div>
-                ) : friends.length === 0 ? (
-                    isOwner ? (
-                        // The people you'd want here may not be on PlayRates
-                        // yet: asking them comes first.
+            {isLoading ? (
+                <TextSkeleton lines={6} />
+            ) : friends.length === 0 ? (
+                isOwner ? (
+                    // The people you'd want here may not be on PlayRates
+                    // yet: asking them comes first.
+                    <div className="flex flex-col gap-7">
                         <EmptyPlate
                             title="No friends yet"
-                            body="Invite people you know, or find some who rate like you."
                             action={
                                 <div className="flex flex-col gap-2 sm:flex-row">
                                     <InviteButton
@@ -114,26 +97,37 @@ const FriendsView = ({
                                 </div>
                             }
                         />
-                    ) : (
-                        <ListEmpty title="No friends yet" />
-                    )
+                        <PeopleToMeet />
+                    </div>
                 ) : (
-                    <>
-                        {sharedCount !== undefined && sharedCount > 0 && (
-                            <p className="px-2 pb-1 text-label-sm text-content-muted">
-                                {formatCount(sharedCount)} you both know
-                            </p>
-                        )}
-                        <ul className="grid sm:grid-cols-2 sm:gap-x-4 lg:grid-cols-3">
-                            {onlineFirst.map(({ user: friend }) => (
-                                <li key={friend.id}>
-                                    <FriendRow friend={friend} />
-                                </li>
-                            ))}
-                        </ul>
-                    </>
-                )}
-            </Panel>
+                    <ListEmpty title="No friends yet" />
+                )
+            ) : (
+                <Section
+                    title={formatCountOf(friends.length, "friend")}
+                    trailing={
+                        isOwner ? (
+                            <span className="mr-3">
+                                <InviteButton />
+                            </span>
+                        ) : (
+                            !!sharedCount && (
+                                <span className="mr-3 text-body-sm text-content-secondary">
+                                    {formatCount(sharedCount)} you both know
+                                </span>
+                            )
+                        )
+                    }
+                >
+                    <ul className="-mx-2.5 grid sm:grid-cols-2 sm:gap-x-4 lg:grid-cols-3">
+                        {onlineFirst.map(({ user: friend }) => (
+                            <li key={friend.id}>
+                                <FriendRow friend={friend} />
+                            </li>
+                        ))}
+                    </ul>
+                </Section>
+            )}
         </div>
     );
 };

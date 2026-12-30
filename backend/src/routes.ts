@@ -30,6 +30,7 @@ import { createWrappedReady } from "./modules/wrapped/wrapped.ready.js";
 import { afterLogging } from "./modules/wrapped/afterLogging.js";
 import { createAdminWrappedRouter } from "./modules/wrapped/wrapped.admin.routes.js";
 import {
+  createMyWrappedRouter,
   createUserWrappedRouter,
   createWrappedRouter,
 } from "./modules/wrapped/wrapped.routes.js";
@@ -48,6 +49,7 @@ import {
 } from "./modules/lists/lists.routes.js";
 import { createGamesService } from "./modules/games/games.service.js";
 import { createGamesRouter } from "./modules/games/games.routes.js";
+import { createArtTones } from "./modules/games/artTone.js";
 import { createCronRouter } from "./modules/games/cron.routes.js";
 import { env } from "./config/env.js";
 import { createGameLogsService } from "./modules/game-logs/gameLogs.service.js";
@@ -102,8 +104,20 @@ import {
   createAdminFeedbackRouter,
   createFeedbackRouter,
 } from "./modules/feedback/feedback.routes.js";
+import { createFeatureUsesService } from "./modules/featureUses/featureUses.service.js";
+import { createFeatureUsesRouter } from "./modules/featureUses/featureUses.routes.js";
+import { createGaming25Nudge } from "./modules/gaming25/gaming25.nudge.js";
+import { createFollowUpsService } from "./modules/followUps/followUps.service.js";
+import { createMyFollowUpsRouter } from "./modules/followUps/followUps.routes.js";
+import { createFirstSteps } from "./modules/onboarding/onboarding.firstSteps.js";
+import { createOnboardingService } from "./modules/onboarding/onboarding.service.js";
+import {
+  createMyOnboardingRouter,
+  createOnboardingRouter,
+} from "./modules/onboarding/onboarding.routes.js";
 import { createWelcomeService } from "./modules/welcome/welcome.service.js";
 import {
+  createAdminOnboardingRouter,
   createAdminWelcomeRouter,
   createWelcomeRouter,
 } from "./modules/welcome/welcome.routes.js";
@@ -129,6 +143,10 @@ import { createEmailService } from "./modules/email/email.service.js";
 import { createEmailRouter } from "./modules/email/email.routes.js";
 import { withEmails } from "./modules/email/withEmails.js";
 import { withBlocks } from "./modules/friends/withBlocks.js";
+import {
+  createAdminGiveawayRouter,
+  createMyGiveawayRouter,
+} from "./modules/events/giveaway/giveaway.routes.js";
 import { buildEvents } from "./modules/events/buildEvents.js";
 import {
   createAdminEventsRouter,
@@ -204,11 +222,7 @@ export const buildRoutes = ({
     ...baseRepos,
     notifications: withBlocks(
       withPush(
-        withEmails(
-          baseRepos.notifications,
-          emails.afterRaise,
-          emails.afterRaiseOnce,
-        ),
+        withEmails(baseRepos.notifications, emails.afterRaise),
         push.afterRaise,
       ),
       baseRepos.blocks,
@@ -246,6 +260,10 @@ export const buildRoutes = ({
     emails,
     push,
     repos.blocks,
+    (userId) =>
+      giveaway.welcomed(userId).catch((error: unknown) => {
+        logger.error({ err: error }, "giveaway: a newcomer went untold");
+      }),
   );
   const profileGate = createProfileGate(
     repos.profiles,
@@ -292,6 +310,12 @@ export const buildRoutes = ({
     backdrops,
     async (id) => (await repos.reviews.findById(id))?.user_id ?? null,
     repos.blocks,
+    // Joining never fails over a giveaway: the usual word goes instead.
+    (referrerId, username) =>
+      giveaway.friendJoined(referrerId, username).catch((error: unknown) => {
+        logger.error({ err: error }, "giveaway: a ticket went unsaid");
+        return false;
+      }),
   );
   const canSeeExplicit = async (viewerId?: string) =>
     viewerId
@@ -308,6 +332,12 @@ export const buildRoutes = ({
   );
   const gamesLogged = (userId: string) =>
     email.defer(wrappedReady.tellIfReady(userId));
+  const gaming25Nudge = createGaming25Nudge(
+    repos.gaming25,
+    repos.notifications,
+  );
+  // One reader, so a picture on two pages is only fetched once.
+  const readTones = createArtTones(repos.games, email.defer);
   const gameLogs = afterLogging(
     createGameLogsService(
       repos.gameLogs,
@@ -315,6 +345,9 @@ export const buildRoutes = ({
       repos.reviews,
       profileGate,
       canSeeExplicit,
+      (userId, gameId, logId) =>
+        email.defer(gaming25Nudge(userId, gameId, logId)),
+      readTones,
     ),
     ["create", "replace", "patch", "upsertOwn", "patchOwn"],
     gamesLogged,
@@ -344,6 +377,7 @@ export const buildRoutes = ({
     profileGate,
     repos.games,
     repos.blocks,
+    readTones,
   );
   const notifications = createNotificationsService(
     repos.notifications,
@@ -397,7 +431,29 @@ export const buildRoutes = ({
     sent: push.afterFeedback,
   });
 
+  const followUps = createFollowUpsService(
+    repos.followUps,
+    repos.notifications,
+  );
+
   const welcome = createWelcomeService(repos.welcome);
+  const onboarding = createOnboardingService(repos.onboarding, repos.games, {
+    backdrops: backdrops.backdrops,
+    owns: async (userId, url) =>
+      (await repos.progress.ownedBackgrounds(userId)).some(
+        (b) => b.url === url,
+      ),
+    grantFree: (userId) => repos.progress.grantBackgroundCredit(userId),
+    buy: (userId, gameId, url) =>
+      repos.progress.buyBackground(userId, gameId, url),
+    wear: profiles.wearBackground,
+  });
+  const featureUses = createFeatureUsesService({
+    repo: repos.featureUses,
+    gate: profileGate,
+    settings: repos.admin,
+    logger,
+  });
 
   const admin = createAdminService({
     repo: repos.admin,
@@ -407,11 +463,16 @@ export const buildRoutes = ({
     notifications: repos.notifications,
     provider,
     emails,
+    wrapped: repos.wrapped,
     emailOf: (userId) => authAdmin.getEmail(userId),
     logger,
   });
 
-  const { events, awards, showcase } = buildEvents(repos, eventImages);
+  const { events, awards, showcase, giveaway } = buildEvents(
+    repos,
+    eventImages,
+    emails,
+  );
   const gameRequests = createGameRequestsService(repos.gameRequests);
 
   // Under /api so the host's rewrites reach it; the root one does not.
@@ -429,6 +490,10 @@ export const buildRoutes = ({
     Router().use("/feedback", createAdminFeedbackRouter({ service: feedback })),
     Router().use("/welcome", createAdminWelcomeRouter({ service: welcome })),
     Router().use(
+      "/onboarding",
+      createAdminOnboardingRouter({ service: welcome }),
+    ),
+    Router().use(
       "/patch-note-drafts",
       createPatchNoteDraftsRouter({
         repo: repos.patchNoteDrafts,
@@ -444,6 +509,7 @@ export const buildRoutes = ({
       createAdminEventsRouter({ service: events }),
       createAdminAwardsRouter({ awards, events }),
       createAdminShowcaseRouter({ showcase, events }),
+      createAdminGiveawayRouter({ giveaway }),
     ),
     Router().use("/wrapped", createAdminWrappedRouter({ ready: wrappedReady })),
     createAdminRouter({ service: admin }),
@@ -456,6 +522,15 @@ export const buildRoutes = ({
     "/me/welcome",
     createWelcomeRouter({ service: welcome, requireAuth }),
   );
+  router.use("/onboarding", createOnboardingRouter({ service: onboarding }));
+  router.use(
+    "/me/follow-ups",
+    createMyFollowUpsRouter({ service: followUps, requireAuth }),
+  );
+  router.use(
+    "/me/onboarding",
+    createMyOnboardingRouter({ service: onboarding, requireAuth }),
+  );
   router.use(
     "/me/steam",
     createSteamRouter({
@@ -467,6 +542,8 @@ export const buildRoutes = ({
           gameLogs: repos.gameLogs,
           gameEvents: repos.gameEvents,
           profiles: repos.profiles,
+          imported: (userId, result) =>
+            featureUses.imported(userId, "steam", result),
         }),
         ["import"],
         gamesLogged,
@@ -484,12 +561,19 @@ export const buildRoutes = ({
           gameLogs: repos.gameLogs,
           platforms: repos.platforms,
           profiles: repos.profiles,
+          imported: (userId, result) =>
+            featureUses.imported(userId, "spreadsheet", result),
         }),
         ["import"],
         gamesLogged,
       ),
       requireAuth,
     }),
+  );
+
+  router.use(
+    "/me/uses",
+    createFeatureUsesRouter({ service: featureUses, requireAuth }),
   );
 
   router.use(
@@ -603,6 +687,7 @@ export const buildRoutes = ({
     "/me/events",
     createMyAwardsRouter({ awards, requireAuth }),
     createMyShowcaseRouter({ showcase, requireAuth }),
+    createMyGiveawayRouter({ giveaway, requireAuth }),
   );
   router.use(
     "/me/notifications",
@@ -670,6 +755,10 @@ export const buildRoutes = ({
     createUserWrappedRouter({ service: wrapped, optionalAuth }),
   );
   router.use(
+    "/me/wrapped",
+    createMyWrappedRouter({ service: wrapped, requireAuth }),
+  );
+  router.use(
     "/wrapped",
     createWrappedRouter({ service: wrapped, optionalAuth }),
   );
@@ -735,7 +824,11 @@ export const buildRoutes = ({
       repo: repos.games,
       progress,
       feedback,
+      followUps,
+      onboarding,
+      firstSteps: createFirstSteps(repos.onboarding, repos.notifications),
       emails,
+      giveaway,
       admin: repos.admin,
       alerts,
       secret: env().CRON_SECRET,

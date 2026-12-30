@@ -7,6 +7,7 @@ import {
     fetchGameFans,
     fetchTasteMatches,
     fetchSharedPlayers,
+    fetchPeople,
     fetchMyFriends,
     fetchUserFriends,
     queryKeys,
@@ -37,6 +38,17 @@ export const useFriendActivity = (limit: number) => {
         queryFn: () => fetchFriendActivity(limit),
         enabled: !!user,
         staleTime: 60_000,
+    });
+};
+
+/** The People page: who plays and rates like you, and who's new. */
+export const usePeople = () => {
+    const { user } = useAuth();
+    return useQuery({
+        queryKey: queryKeys.friends.people,
+        queryFn: fetchPeople,
+        enabled: !!user,
+        staleTime: 5 * 60_000,
     });
 };
 

@@ -37,6 +37,7 @@ import Dropdown, { type DropdownOption } from "../ui/Dropdown";
 import Field from "../ui/Field";
 import Progress from "../ui/Progress";
 import { NumberInput } from "../ui/Input";
+import ImportActions from "../import/ImportActions";
 import StepBar from "../journey/StepBar";
 import { FIELD_LABELS, STATUS_LABELS, games } from "./sheetCopy";
 
@@ -80,7 +81,7 @@ type MapStep = "columns" | "statuses" | "consoles" | "ratings";
 
 const STEP_NAMES: Record<MapStep, string> = {
     columns: "Columns",
-    statuses: "Statuses",
+    statuses: "Status",
     consoles: "Consoles",
     ratings: "Ratings",
 };
@@ -470,57 +471,65 @@ const SheetMapping = ({
                 )}
             </div>
 
-            {match.isPending && (
-                <div className="flex flex-col gap-1.5" aria-live="polite">
-                    <p className="flex justify-between gap-3 text-label-sm">
-                        <span className="text-content-secondary">
-                            Finding your games
-                        </span>
-                        <span className="font-mono text-content-muted tabular-nums">
-                            {formatCount(done)}/{formatCount(total)}
-                        </span>
-                    </p>
-                    <Progress
-                        value={done > 0 ? done / total : undefined}
-                        label="Games found"
-                        size="sm"
-                    />
-                </div>
-            )}
-            {match.isError && (
-                <p role="alert" className="text-body-sm text-danger">
-                    {saveErrorMessage(
-                        match.error,
-                        "Finding your games stopped part way. Try again."
-                    )}
-                </p>
-            )}
-
-            <div className="flex flex-col-reverse gap-2 border-t border-subtle pt-4 sm:flex-row sm:justify-end">
-                <Button
-                    variant="secondary"
-                    onClick={() => (at === 0 ? onBack() : setAt(at - 1))}
-                    disabled={match.isPending}
-                    className="w-full sm:w-auto"
-                >
-                    Back
-                </Button>
-                <Button
-                    onClick={() => (last ? match.mutate() : setAt(at + 1))}
-                    disabled={
-                        noTitle ||
-                        match.isPending ||
-                        (step === "ratings" && scale === null)
+            {!hidden && (
+                <ImportActions
+                    above={
+                        <>
+                            {match.isPending && (
+                                <div
+                                    className="flex flex-col gap-1.5"
+                                    aria-live="polite"
+                                >
+                                    <p className="flex justify-between gap-3 text-label-sm">
+                                        <span className="text-content-secondary">
+                                            Finding your games
+                                        </span>
+                                        <span className="font-mono text-content-muted tabular-nums">
+                                            {formatCount(done)}/
+                                            {formatCount(total)}
+                                        </span>
+                                    </p>
+                                    <Progress
+                                        value={
+                                            done > 0 ? done / total : undefined
+                                        }
+                                        label="Games found"
+                                        size="sm"
+                                    />
+                                </div>
+                            )}
+                            {match.isError && (
+                                <p
+                                    role="alert"
+                                    className="text-body-sm text-danger"
+                                >
+                                    {saveErrorMessage(
+                                        match.error,
+                                        "Finding your games stopped part way. Try again."
+                                    )}
+                                </p>
+                            )}
+                        </>
                     }
-                    className="w-full sm:w-auto"
-                >
-                    {!last
-                        ? "Next"
-                        : match.isPending
-                          ? "Finding…"
-                          : "Find my games"}
-                </Button>
-            </div>
+                    back={{
+                        label: "Back",
+                        onClick: () => (at === 0 ? onBack() : setAt(at - 1)),
+                        disabled: match.isPending,
+                    }}
+                    go={{
+                        label: !last
+                            ? "Next"
+                            : match.isPending
+                              ? "Finding…"
+                              : "Find my games",
+                        onClick: () => (last ? match.mutate() : setAt(at + 1)),
+                        disabled:
+                            noTitle ||
+                            match.isPending ||
+                            (step === "ratings" && scale === null),
+                    }}
+                />
+            )}
         </div>
     );
 };

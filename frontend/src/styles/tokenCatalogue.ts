@@ -143,12 +143,22 @@ export const SEMANTIC_GROUPS: SemanticGroup[] = [
             {
                 name: "accent-content",
                 cssVar: "--accent-content",
-                description: "Ink on an accent tint",
+                description: "Gold as words: XP, and ink on an accent tint",
             },
             {
                 name: "accent-fill",
                 cssVar: "--accent-fill",
                 description: "The brand’s own gold, as a solid fill",
+            },
+            {
+                name: "accent-fill-hover",
+                cssVar: "--accent-fill-hover",
+                description: "The gold button under a pointer",
+            },
+            {
+                name: "accent-fill-active",
+                cssVar: "--accent-fill-active",
+                description: "The gold button pressed, and its edge",
             },
             {
                 name: "accent-ink",
@@ -158,7 +168,8 @@ export const SEMANTIC_GROUPS: SemanticGroup[] = [
             {
                 name: "flame",
                 cssVar: "--flame",
-                description: "Hype, streaks and trending: fire stays orange",
+                description:
+                    "Hype and trending: fire stays orange. A streak is earned, so gold",
             },
             {
                 name: "flame-quiet",

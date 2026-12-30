@@ -1,10 +1,11 @@
 import { useMemo, useState, type ReactNode } from "react";
 import { ChevronDown } from "lucide-react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import type { SteamPreview } from "@playrates/shared";
+import type { SteamLibraryItem, SteamPreview } from "@playrates/shared";
 import { importSteamLibrary } from "../../api";
 import { useNotify } from "../../contexts/NotificationContext";
 import { formatCount, plural } from "../../lib/format";
+import ImportActions from "../import/ImportActions";
 import Button from "../ui/Button";
 import Progress from "../ui/Progress";
 import Toggle from "../ui/Toggle";
@@ -40,6 +41,8 @@ const SteamReview = ({
     onClose,
     onDone,
     onDirty,
+    onImported,
+    first,
 }: {
     preview: SteamPreview;
     /** The way out without adding anything, which may ask first. */
@@ -47,6 +50,8 @@ const SteamReview = ({
     /** Added: closes it. */
     onDone: () => void;
     onDirty: (dirty: boolean) => void;
+    onImported?: (games: number) => void;
+    first?: SteamLibraryItem["suggested"];
 }) => {
     const notify = useNotify();
     const queryClient = useQueryClient();
@@ -61,11 +66,17 @@ const SteamReview = ({
 
     const { addable, logged, unmatched } = useMemo(
         () => ({
-            addable: items.filter(isAddable),
+            addable: items
+                .filter(isAddable)
+                .sort(
+                    (a, b) =>
+                        Number(b.suggested === first) -
+                        Number(a.suggested === first)
+                ),
             logged: items.filter((i) => i.logged).length,
             unmatched: items.filter((i) => !i.game),
         }),
-        [items]
+        [items, first]
     );
     const chosen = importFrom(addable, drafts).length;
     const counts = fillCounts(items, achievements.states);
@@ -82,6 +93,10 @@ const SteamReview = ({
         onSuccess: (result) => {
             // Shelves, stats, progress and the home page all moved.
             void queryClient.invalidateQueries();
+            if (onImported) {
+                onImported(result.added + (result.updated ?? 0));
+                return;
+            }
             notify(importedMessage(result), "success");
             onDone();
         },
@@ -123,7 +138,7 @@ const SteamReview = ({
             )}
 
             {addable.length > 0 && (
-                <ul className="-mx-2 flex max-h-[50dvh] flex-col overflow-y-auto px-2">
+                <ul className="-mx-2 flex max-h-[50dvh] flex-col overflow-y-auto px-2 in-data-import-page:max-h-none">
                     {addable.slice(0, shown).map((item) => {
                         const id = item.game!.id;
                         return (
@@ -218,24 +233,16 @@ const SteamReview = ({
                 </div>
             )}
 
-            <div className="flex flex-col-reverse gap-2 border-t border-subtle pt-4 sm:flex-row sm:items-center sm:justify-end">
-                <Button
-                    variant="secondary"
-                    onClick={onClose}
-                    className="w-full sm:w-auto"
-                >
-                    Cancel
-                </Button>
-                <Button
-                    onClick={() => add.mutate()}
-                    disabled={(chosen === 0 && filling === 0) || add.isPending}
-                    className="w-full sm:w-auto"
-                >
-                    {add.isPending
+            <ImportActions
+                back={{ label: "Cancel", onClick: onClose }}
+                go={{
+                    label: add.isPending
                         ? "Adding…"
-                        : addButtonLabel(chosen, filling)}
-                </Button>
-            </div>
+                        : addButtonLabel(chosen, filling),
+                    onClick: () => add.mutate(),
+                    disabled: (chosen === 0 && filling === 0) || add.isPending,
+                }}
+            />
         </div>
     );
 };

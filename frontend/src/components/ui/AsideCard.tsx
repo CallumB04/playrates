@@ -17,7 +17,7 @@ interface AsideCardProps {
     children: ReactNode;
 }
 
-/** A side-column widget: a small muted label, then compact rows. */
+/** A side-column widget: a title, then compact rows. */
 const AsideCard = ({
     title,
     trailing,
@@ -34,7 +34,7 @@ const AsideCard = ({
             tone,
         })}
     >
-        <div className="flex items-center justify-between gap-2 px-3 pt-3 pb-1.5">
+        <div className="flex items-center justify-between gap-2 px-3 pt-3.5 pb-2.5">
             <CardHeader>{title}</CardHeader>
             {trailing}
         </div>

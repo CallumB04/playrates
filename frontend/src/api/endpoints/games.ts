@@ -2,6 +2,7 @@ import type {
     Game,
     GameBackdrop,
     GameRelated,
+    GameShelf,
     GameSort,
     GameStats,
     GameTimeToBeat,
@@ -42,12 +43,20 @@ export const compactParams = <T extends object>(params: T): Partial<T> =>
     ) as Partial<T>;
 
 export const fetchGames = async (
-    filters: GameListFilters = {}
+    filters: GameListFilters = {},
+    signal?: AbortSignal
 ): Promise<Paginated<Game>> => {
     const { data } = await api.get<Paginated<Game>>("/games", {
         params: compactParams(filters),
+        signal,
     });
     return data;
+};
+
+/** The library's shelves to browse, only those with enough on them. */
+export const fetchGameShelves = async (): Promise<GameShelf[]> => {
+    const { data } = await api.get<{ data: GameShelf[] }>("/games/shelves");
+    return data.data;
 };
 
 export const fetchGameById = async (id: number): Promise<Game> => {
@@ -87,10 +96,20 @@ export const fetchGameBackdrops = async (
 
 export const searchGames = async (
     q: string,
-    limit = 25
+    limit = 25,
+    {
+        remote,
+        signal,
+    }: {
+        /** False for the catalogue alone; otherwise IGDB is asked too when
+         *  the catalogue comes up short. */
+        remote?: boolean;
+        signal?: AbortSignal;
+    } = {}
 ): Promise<Paginated<Game>> => {
     const { data } = await api.get<Paginated<Game>>("/games/search", {
-        params: { q, limit },
+        params: { q, limit, remote },
+        signal,
     });
     return data;
 };

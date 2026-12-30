@@ -6,6 +6,7 @@ import {
   GAMING_25_CENTRE,
   GAMING_25_SIZE,
   gameDescription,
+  genreLabel,
   gaming25ImageQueryVersion,
   gaming25Label,
   gamePageName,
@@ -13,7 +14,9 @@ import {
   profileDescription,
   toPlainText,
   truncateDescription,
+  type EventDetail,
   type RichTextDoc,
+  type ThreadCategory,
   HUB_FIRST_YEAR,
   hubFilters,
   hubPath,
@@ -40,6 +43,8 @@ import {
   eventTrail,
   eventLead,
   eventWords,
+  giveawayEnds,
+  giftCard,
   REVEAL_TAG_LABELS,
   isWrappedYear,
   wrappedPath,
@@ -63,6 +68,7 @@ import { excerpt, toParagraphs, type PageBody } from "./body.js";
 import type {
   CardGame,
   GameCard,
+  EventCard,
   HubCard,
   ListCard,
   ProfileCard,
@@ -95,6 +101,8 @@ type Repos = Pick<
   | "events"
   | "awards"
   | "showcase"
+  | "giveaway"
+  | "notifications"
   | "progress"
   | "friends"
   | "blocks"
@@ -289,7 +297,7 @@ export const createPagesService = (
       { href: "/games/upcoming", label: "Upcoming games" },
       ...genres.map((g) => ({
         href: hubPath({ kind: "genre", slug: g.slug, name: g.name }),
-        label: `${g.name} games`,
+        label: `${genreLabel(g.slug, g.name)} games`,
       })),
       ...platforms
         .filter((p) => isBrowsable(p.slug))
@@ -375,7 +383,7 @@ export const createPagesService = (
       links: [
         ...(row.game_genres ?? []).map(({ genre_slug }, i) => ({
           href: hubPath({ kind: "genre", slug: genre_slug, name: "" }),
-          label: `${genreNames[i]} games`,
+          label: `${genreLabel(genre_slug, genreNames[i]!)} games`,
         })),
         ...(row.game_platforms ?? []).map(({ platform_slug }, i) => ({
           href: hubPath({ kind: "platform", slug: platform_slug, name: "" }),
@@ -531,7 +539,9 @@ export const createPagesService = (
       } else {
         const known =
           asked.kind === "genre"
-            ? (await genreList()).find((g) => g.slug === asked.slug)?.name
+            ? (await genreList())
+                .filter((g) => g.slug === asked.slug)
+                .map((g) => genreLabel(g.slug, g.name))[0]
             : (await platformList()).find(
                 (p) => p.slug === asked.slug && isBrowsable(p.slug),
               )?.display_name;
@@ -582,6 +592,87 @@ export const createPagesService = (
     if (covers.length < HUB_WALL_MIN) return null;
     const card: HubCard = { heading: words.heading, lead: words.lead, covers };
     return { card, version: cardVersion("hub", card) };
+  };
+
+  /** Covers for a wall, adult games left out; none where there are too few
+   *  to make one. */
+  const wallOf = async (ids: number[]): Promise<string[]> => {
+    const wanted = [...new Set(ids)].slice(0, 30);
+    if (wanted.length < HUB_WALL_MIN) return [];
+    const rows = new Map(
+      (await repos.games.findByIds(wanted)).map((g) => [g.id, g]),
+    );
+    const covers = wanted
+      .flatMap((id) => rows.get(id) ?? [])
+      .filter((g) => !g.has_sexual_content)
+      .flatMap((g) => g.box_art_url ?? g.cover_url ?? [])
+      .slice(0, 15);
+    return covers.length < HUB_WALL_MIN ? [] : covers;
+  };
+
+  const eventGameIds = (event: EventDetail): number[] => [
+    ...(event.showcase?.reveals ?? []).flatMap((r) => r.game?.id ?? []),
+    ...(event.awards?.categories ?? []).flatMap((c) =>
+      c.nominees.flatMap((n) => n.game?.id ?? []),
+    ),
+  ];
+
+  /** The first of an event's games with wide art, in the page's order. Its
+   *  banner before its cover art, which often has the game's own logo on. */
+  const eventArt = async (event: EventDetail): Promise<string | null> => {
+    const ids = [...new Set(eventGameIds(event))].slice(0, 30);
+    if (ids.length === 0) return null;
+    const rows = await repos.games.findByIds(ids);
+    return (
+      ids
+        .flatMap((id) => rows.find((g) => g.id === id) ?? [])
+        .filter((g) => !g.has_sexual_content)
+        .flatMap((g) => g.banner_url ?? g.cover_url ?? [])[0] ?? null
+    );
+  };
+
+  const eventCardOf = async (event: EventDetail) => {
+    const card: EventCard = {
+      name: event.name,
+      date: formatDay(event.startsAt),
+      lead: event.tagline || eventLead(event.about),
+      art: await eventArt(event),
+    };
+    return { card, version: cardVersion("event", card) };
+  };
+
+  /** The page of every event wears the latest one's games. */
+  const eventsCardOf = async (latest: string | undefined) => {
+    const event = latest ? await events.findPublished(latest) : null;
+    const card: HubCard = {
+      heading: EVENTS_WORDS.title,
+      lead: EVENTS_WORDS.description,
+      covers: event ? await wallOf(eventGameIds(event)) : [],
+    };
+    return { card, version: cardVersion("events", card) };
+  };
+
+  const topicThreads = (topic: ThreadCategory) =>
+    repos.community.listThreads({
+      topic,
+      sort: "active",
+      from: 0,
+      to: THREADS_IN_BODY - 1,
+      showSexualContent: false,
+    });
+
+  /** The covers of the games being talked about, or the logo's pattern for
+   *  a topic that isn't about any one game. */
+  const topicCardOf = async (
+    topic: ThreadCategory,
+    rows: { game_id: number | null }[],
+  ) => {
+    const card: HubCard = {
+      heading: "Community",
+      lead: TOPIC_WORDS[topic].picture,
+      covers: await wallOf(rows.flatMap((t) => t.game_id ?? [])),
+    };
+    return { card, version: cardVersion("topic", card) };
   };
 
   return {
@@ -911,7 +1002,7 @@ export const createPagesService = (
     },
 
     /** Someone's year, never indexed. Its figures and picture are shown
-     *  for a profile open to everyone; any other previews as nothing in
+     *  once it's shared, from a profile open to everyone; any other previews as nothing in
      *  particular, so a link doesn't say what the profile keeps to itself. */
     async wrapped(username: string, year: number): Promise<HeadMeta | null> {
       if (!isWrappedYear(year, new Date())) return null;
@@ -928,7 +1019,8 @@ export const createPagesService = (
         noindex: true,
       };
       const wrapped =
-        toProfileVisibility(profile.profile_visibility) === "everyone"
+        toProfileVisibility(profile.profile_visibility) === "everyone" &&
+        (await repos.wrapped.isShared(profile.id, year))
           ? toWrapped(
               profile.username,
               year,
@@ -1013,19 +1105,15 @@ export const createPagesService = (
       if (!isThreadCategory(slug)) return null;
       const words = TOPIC_WORDS[slug];
       const path = topicPath(slug);
-      const { rows } = await repos.community.listThreads({
-        topic: slug,
-        sort: "active",
-        from: 0,
-        to: THREADS_IN_BODY - 1,
-        showSexualContent: false,
-      });
+      const { rows } = await topicThreads(slug);
+      const { version } = await topicCardOf(slug, rows);
       return {
         title: pageTitle(words.name),
         description: words.description,
         path,
-        image: DEFAULT_IMAGE,
-        card: "summary",
+        image: shareImageUrl.topic(slug, version),
+        imageSize: WIDE_IMAGE_SIZE,
+        card: "summary_large_image",
         type: "website",
         breadcrumbs: topicTrail(slug),
         jsonLd: {
@@ -1189,7 +1277,7 @@ export const createPagesService = (
                 imageSize: WIDE_IMAGE_SIZE,
                 card: "summary_large_image" as const,
               }
-            : { image: DEFAULT_IMAGE, card: "summary" as const };
+            : { image: DEFAULT_IMAGE, card: "summary_large_image" as const };
         })(),
         // A game with nothing like it is a page with nothing on it.
         noindex: rows.length === 0,
@@ -1349,15 +1437,31 @@ export const createPagesService = (
       return loaded ? hubCardOf(loaded.hub, loaded.rows) : null;
     },
 
+    async eventsCard() {
+      return eventsCardOf((await repos.events.list(true))[0]?.slug);
+    },
+
+    async eventCard(slug: string) {
+      const event = await events.findPublished(slug);
+      return event ? eventCardOf(event) : null;
+    },
+
+    async topicCard(slug: string) {
+      if (!isThreadCategory(slug)) return null;
+      return topicCardOf(slug, (await topicThreads(slug)).rows);
+    },
+
     /** Every published event, the latest to start first. */
     async events(): Promise<HeadMeta> {
       const rows = await repos.events.list(true);
+      const { version } = await eventsCardOf(rows[0]?.slug);
       return {
         title: pageTitle(EVENTS_WORDS.title),
         description: EVENTS_WORDS.description,
         path: EVENTS_CRUMB.path,
-        image: DEFAULT_IMAGE,
-        card: "summary",
+        image: shareImageUrl.events(version),
+        imageSize: WIDE_IMAGE_SIZE,
+        card: "summary_large_image",
         jsonLd: {
           "@context": "https://schema.org",
           "@type": "ItemList",
@@ -1392,12 +1496,14 @@ export const createPagesService = (
       const event = await events.findPublished(slug);
       if (!event) return null;
       const words = eventWords(event);
+      const { version } = await eventCardOf(event);
       return {
         title: pageTitle(words.title),
         description: truncateDescription(words.description),
         path: eventPath(event.slug),
-        image: DEFAULT_IMAGE,
-        card: "summary",
+        image: shareImageUrl.event(event.slug, version),
+        imageSize: WIDE_IMAGE_SIZE,
+        card: "summary_large_image",
         breadcrumbs: eventTrail(event),
         jsonLd: {
           "@context": "https://schema.org",
@@ -1428,7 +1534,22 @@ export const createPagesService = (
         body: {
           heading: event.name,
           lead: words.description,
-          facts: [{ label: "When", value: formatDay(event.startsAt) }],
+          facts: [
+            { label: "When", value: formatDay(event.startsAt) },
+            ...(event.giveaway && event.endsAt
+              ? [
+                  { label: "Ends", value: giveawayEnds(event.endsAt) },
+                  {
+                    label: "Picked at random",
+                    value: giftCard(event.giveaway.drawPrize),
+                  },
+                  {
+                    label: "Most friends invited",
+                    value: giftCard(event.giveaway.invitePrize),
+                  },
+                ]
+              : []),
+          ],
           text: event.about ? toParagraphs(event.about) : undefined,
           sections: [
             ...(event.showcase && event.showcase.reveals.length > 0

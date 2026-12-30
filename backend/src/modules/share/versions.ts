@@ -20,4 +20,7 @@ export const shareImageUrl = {
     at(`profile/${encodeURIComponent(username)}`, v),
   list: (id: number, v: string) => at(`list/${id}`, v),
   hub: (path: string, v: string) => at(`hub/${path}`, v),
+  events: (v: string) => at("events", v),
+  event: (slug: string, v: string) => at(`event/${slug}`, v),
+  topic: (topic: string, v: string) => at(`topic/${topic}`, v),
 };

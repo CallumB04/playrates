@@ -4,6 +4,7 @@ import { X } from "lucide-react";
 import type { ProfileAccent } from "@playrates/shared";
 import ArtBackdrop from "../../../components/game/ArtBackdrop";
 import ProfilePicture from "../../../components/ProfilePicture";
+import { cn } from "../../../lib/cn";
 import { accentHue } from "../../../lib/profileAccent";
 import { profilePath } from "../../../lib/profilePaths";
 import CoverWall from "./CoverWall";
@@ -22,6 +23,8 @@ interface StageProps {
     progress?: ReactNode;
     /** Beside the slide, outside its column: the story's Back and Next. */
     sides?: ReactNode;
+    /** One screen on a phone, whatever's in it: what can shrink does. */
+    fits?: boolean;
     children: ReactNode;
 }
 
@@ -40,6 +43,7 @@ const Stage = ({
     wall = [],
     progress,
     sides,
+    fits = false,
     children,
 }: StageProps) => {
     const navigate = useNavigate();
@@ -58,13 +62,17 @@ const Stage = ({
 
     return (
         <div
-            className="relative isolate flex min-h-dvh flex-col overflow-hidden bg-surface"
+            className={cn(
+                "relative isolate flex flex-col overflow-hidden bg-surface sm:min-h-dvh",
+                // Never so short that its buttons are cut off.
+                fits ? "max-sm:h-dvh max-sm:min-h-[31rem]" : "max-sm:min-h-dvh"
+            )}
             // The profile's colour, for the chart's busiest month.
             style={{ "--hue": accentHue(accent) } as CSSProperties}
         >
             <CoverWall covers={wall} />
             <ArtBackdrop url={art} fade="stage" />
-            <div className="mx-auto flex w-full max-w-3xl flex-1 flex-col px-4 pt-[max(env(safe-area-inset-top),14px)] pb-[max(env(safe-area-inset-bottom),14px)] sm:px-8 sm:pt-6 sm:pb-6">
+            <div className="mx-auto flex min-h-0 w-full max-w-3xl flex-1 flex-col px-4 pt-[max(env(safe-area-inset-top),14px)] pb-[max(env(safe-area-inset-bottom),14px)] sm:px-8 sm:pt-6 sm:pb-6">
                 <header className="flex items-center gap-3">
                     <ProfilePicture
                         variant="friendRow"

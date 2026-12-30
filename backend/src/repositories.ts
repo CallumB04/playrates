@@ -76,6 +76,18 @@ import {
   type FeedbackRepository,
 } from "./modules/feedback/feedback.repository.js";
 import {
+  createFeatureUsesRepository,
+  type FeatureUsesRepository,
+} from "./modules/featureUses/featureUses.repository.js";
+import {
+  createFollowUpsRepository,
+  type FollowUpsRepository,
+} from "./modules/followUps/followUps.repository.js";
+import {
+  createOnboardingRepository,
+  type OnboardingRepository,
+} from "./modules/onboarding/onboarding.repository.js";
+import {
   createWelcomeRepository,
   type WelcomeRepository,
 } from "./modules/welcome/welcome.repository.js";
@@ -112,6 +124,10 @@ import {
   type ShowcaseRepository,
 } from "./modules/events/showcase/showcase.repository.js";
 import {
+  createGiveawayRepository,
+  type GiveawayRepository,
+} from "./modules/events/giveaway/giveaway.repository.js";
+import {
   createWrappedRepository,
   type WrappedRepository,
 } from "./modules/wrapped/wrapped.repository.js";
@@ -139,6 +155,9 @@ export interface Repositories {
   reports: ReportsRepository;
   feedback: FeedbackRepository;
   welcome: WelcomeRepository;
+  onboarding: OnboardingRepository;
+  followUps: FollowUpsRepository;
+  featureUses: FeatureUsesRepository;
   patchNoteDrafts: PatchNoteDraftsRepository;
   gameRequests: GameRequestsRepository;
   sitemap: SitemapRepository;
@@ -152,6 +171,7 @@ export interface Repositories {
   events: EventsRepository;
   awards: AwardsRepository;
   showcase: ShowcaseRepository;
+  giveaway: GiveawayRepository;
   wrapped: WrappedRepository;
 }
 
@@ -172,6 +192,9 @@ export const createRepositories = (db: Db): Repositories => ({
   reports: createReportsRepository(db),
   feedback: createFeedbackRepository(db),
   welcome: createWelcomeRepository(db),
+  onboarding: createOnboardingRepository(db),
+  followUps: createFollowUpsRepository(db),
+  featureUses: createFeatureUsesRepository(db),
   patchNoteDrafts: createPatchNoteDraftsRepository(db),
   gameRequests: createGameRequestsRepository(db),
   sitemap: createSitemapRepository(db),
@@ -185,5 +208,6 @@ export const createRepositories = (db: Db): Repositories => ({
   events: createEventsRepository(db),
   awards: createAwardsRepository(db),
   showcase: createShowcaseRepository(db),
+  giveaway: createGiveawayRepository(db),
   wrapped: createWrappedRepository(db),
 });

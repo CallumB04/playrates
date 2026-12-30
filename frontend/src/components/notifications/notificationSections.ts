@@ -38,6 +38,7 @@ const groupKey = (n: AppNotification) =>
             kind: n.kind,
             threadId: "threadId" in n ? n.threadId : null,
             reason: "reason" in n ? n.reason : null,
+            awaiting: awaitingAnswer(n),
         },
         new Date(n.createdAt).toDateString()
     );

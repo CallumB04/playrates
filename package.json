@@ -42,9 +42,9 @@
         "node": ">=20.6"
     },
     "devDependencies": {
-        "@fontsource-variable/tiktok-sans": "^5.3.0",
-        "concurrently": "^10.0.6",
-        "playwright": "^1.64.1"
+        "@fontsource-variable/tiktok-sans": "^5.3.1",
+        "concurrently": "^10.1.0",
+        "playwright": "^1.66.1"
     },
     "overrides": {
         "fflate": "^0.8.3",

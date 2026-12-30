@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { Link } from "react-router-dom";
 import { ChevronRight } from "lucide-react";
 import { cardClass } from "../../../components/ui/cardClass";
@@ -10,17 +11,32 @@ import {
     useAdminHealth,
 } from "../../../hooks/queries/useAdmin";
 import SectionHeader from "../components/SectionHeader";
+import { SeeAllModal } from "../components/SeeAll";
 import { STATE } from "../health/healthState";
 import { needsYou, type NeedsYouItem } from "../lib/attention";
 
-const ROW = cn(
-    "flex min-h-14 w-full cursor-pointer items-center gap-3 px-4 py-3 text-left lift hover:bg-surface-hover sm:px-5",
-    "focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand"
+const ITEM = cardClass(
+    cn(
+        "flex min-h-12 w-full cursor-pointer items-center gap-3 px-3.5 py-2 text-left lift hover:border-strong hover:bg-surface-hover",
+        "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
+    ),
+    { padding: "none" }
 );
 
+/** Across, by how many there are, so a row is never one short of full when
+ *  it needn't be. */
+const COLUMNS: Record<number, string> = {
+    1: "",
+    2: "sm:grid-cols-2",
+    3: "sm:grid-cols-2 lg:grid-cols-3",
+    5: "sm:grid-cols-2 lg:grid-cols-3",
+    6: "sm:grid-cols-2 lg:grid-cols-3",
+};
+
 const Dot = ({ className }: { className: string }) => (
-    <span className="flex w-9 shrink-0 justify-center">
-        <span aria-hidden className={cn("size-2.5 rounded-full", className)} />
+    // As wide as a count, so the words beside either line up.
+    <span aria-hidden className="flex w-8 shrink-0 justify-center">
+        <span className={cn("size-2.5 rounded-full", className)} />
     </span>
 );
 
@@ -32,21 +48,14 @@ const Body = ({ item }: { item: NeedsYouItem }) => (
             <span
                 className={tagClass(
                     item.key === "health" ? "live" : "brand",
-                    "min-w-9 justify-center font-mono text-label tabular-nums"
+                    "min-w-8 justify-center font-mono text-label tabular-nums"
                 )}
             >
                 {formatCount(item.count)}
             </span>
         )}
-        <span className="min-w-0 flex-1">
-            <span className="block text-body-sm font-medium text-content">
-                {item.text}
-            </span>
-            {item.detail && (
-                <span className="block text-label-sm text-content-muted">
-                    {item.detail}
-                </span>
-            )}
+        <span className="min-w-0 flex-1 text-body-sm leading-snug font-medium text-content">
+            {item.text}
         </span>
         <ChevronRight
             size={16}
@@ -56,77 +65,117 @@ const Body = ({ item }: { item: NeedsYouItem }) => (
     </>
 );
 
+/** What a line gathers, each going to its own page. */
+const Gathered = ({
+    item: { count, items = [], text },
+    onClose,
+}: {
+    item: NeedsYouItem;
+    onClose: () => void;
+}) => {
+    const more = (count ?? items.length) - items.length;
+    return (
+        <SeeAllModal
+            title={`${formatCount(count ?? items.length)} ${text}`}
+            onClose={onClose}
+        >
+            <ul className="-mx-2">
+                {items.map(({ key, text, detail, to }) => (
+                    <li key={key}>
+                        <Link
+                            to={to}
+                            className="flex min-h-11 flex-col justify-center rounded-sm px-2 py-2 lift hover:bg-surface-hover focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand"
+                        >
+                            <span className="truncate text-body-sm text-content">
+                                {text}
+                            </span>
+                            <span className="text-label-sm text-content-muted">
+                                {detail}
+                            </span>
+                        </Link>
+                    </li>
+                ))}
+            </ul>
+            {more > 0 && (
+                <p className="mt-2 text-label-sm text-content-muted">
+                    And {formatCount(more)} older
+                </p>
+            )}
+        </SeeAllModal>
+    );
+};
+
 /**
  * The first thing the overview answers: is anything wrong, and what is
- * waiting. Each row goes to where it's dealt with; a system's state, or
+ * waiting. Each line goes to where it's dealt with; a system's state, or
  * the all-clear, opens the health check.
  */
 const NeedsYou = ({ onHealth }: { onHealth: () => void }) => {
     const attention = useAdminAttention();
     const health = useAdminHealth();
+    const [gathered, setGathered] = useState<NeedsYouItem | null>(null);
     const items = needsYou(attention.data, health.data);
     const loading = attention.isPending || health.isPending;
     const unknown =
         !loading && items.length === 0 && (attention.isError || health.isError);
 
+    if (items.length === 0) {
+        return loading ? (
+            <Skeleton className="h-12 rounded-lg" />
+        ) : (
+            <button
+                type="button"
+                onClick={onHealth}
+                aria-haspopup="dialog"
+                className={ITEM}
+            >
+                <Dot className={unknown ? "bg-danger" : "bg-success"} />
+                <span className="min-w-0 flex-1 text-body-sm font-medium text-content">
+                    {unknown
+                        ? "The API isn’t answering, so this can’t say."
+                        : "Nothing needs you"}
+                </span>
+                <ChevronRight
+                    size={16}
+                    aria-hidden
+                    className="shrink-0 text-content-muted"
+                />
+            </button>
+        );
+    }
+
     return (
         <section aria-labelledby="needs-you">
-            <SectionHeader id="needs-you" title="Needs you" />
-            {loading && items.length === 0 ? (
-                <Skeleton className="h-14 rounded-lg" />
-            ) : (
-                <ul
-                    className={cardClass(
-                        "divide-y divide-subtle overflow-hidden",
-                        { padding: "none" }
-                    )}
-                >
-                    {items.length === 0 ? (
-                        <li>
+            <SectionHeader id="needs-you" title="Needs you" className="mb-3" />
+            <ul
+                className={cn(
+                    "grid gap-2 sm:gap-3",
+                    COLUMNS[items.length] ?? "sm:grid-cols-2 lg:grid-cols-4"
+                )}
+            >
+                {items.map((item) => (
+                    <li key={item.key} className="flex">
+                        {item.to ? (
+                            <Link to={item.to} className={ITEM}>
+                                <Body item={item} />
+                            </Link>
+                        ) : (
                             <button
                                 type="button"
-                                onClick={onHealth}
+                                onClick={() =>
+                                    item.items ? setGathered(item) : onHealth()
+                                }
                                 aria-haspopup="dialog"
-                                className={ROW}
+                                className={ITEM}
                             >
-                                <Dot
-                                    className={
-                                        unknown ? "bg-danger" : "bg-success"
-                                    }
-                                />
-                                <span className="min-w-0 flex-1 text-body-sm text-content-secondary">
-                                    {unknown
-                                        ? "The API isn’t answering, so this can’t say."
-                                        : "Nothing needs you. Everything is answering."}
-                                </span>
-                                <ChevronRight
-                                    size={16}
-                                    aria-hidden
-                                    className="shrink-0 text-content-muted"
-                                />
+                                <Body item={item} />
                             </button>
-                        </li>
-                    ) : (
-                        items.map((item) => (
-                            <li key={item.key}>
-                                {item.to ? (
-                                    <Link to={item.to} className={ROW}>
-                                        <Body item={item} />
-                                    </Link>
-                                ) : (
-                                    <button
-                                        type="button"
-                                        onClick={onHealth}
-                                        aria-haspopup="dialog"
-                                        className={ROW}
-                                    >
-                                        <Body item={item} />
-                                    </button>
-                                )}
-                            </li>
-                        ))
-                    )}
-                </ul>
+                        )}
+                    </li>
+                ))}
+            </ul>
+            {gathered && (
+                <Gathered item={gathered} onClose={() => setGathered(null)} />
             )}
         </section>
     );

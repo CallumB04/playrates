@@ -5,13 +5,11 @@ import type { PatchNoteKind, RichTextDoc } from "@playrates/shared";
 import {
   announcementEmail,
   endDay,
-  streakEmail,
   friendRequestEmail,
   giftEmail,
   giftItemName,
   giftPath,
   inviteActiveEmail,
-  inviteJoinedEmail,
   milestoneEmail,
   patchNotesEmail,
   replyEmail,
@@ -66,10 +64,6 @@ const everyEmail = (): [string, RenderedEmail][] => [
       { giver: EVIL, giverAvatar: null, item: "frame_neon", recipient: "me" },
       links,
     ),
-  ],
-  [
-    "invite joined",
-    inviteJoinedEmail({ username: EVIL, xp: 300, tokens: 50 }, links),
   ],
   [
     "invite active",
@@ -216,12 +210,6 @@ describe("email templates", () => {
     expect(
       inviteActiveEmail({ username: "cy", xp: 250, tokens: 50 }, links).text,
     ).toContain("250 XP and 50 tokens");
-    const joined = inviteJoinedEmail(
-      { username: "cy", xp: 300, tokens: 50 },
-      links,
-    ).text;
-    expect(joined).toContain("300 XP and 50 tokens");
-    expect(joined).not.toContain("games");
   });
 
   it("names a lone release, and counts several", () => {
@@ -647,17 +635,6 @@ describe("reminders", () => {
       "Sunday",
     );
     expect(endDay("2026-11-02T00:00:00.000Z", "Not/AZone")).toBe("Monday");
-  });
-
-  it("says a shield will cover the week when one would", () => {
-    const email = streakEmail(
-      { weeks: 4, shield: false, day: "Monday" },
-      links,
-    );
-    expect(email.subject).toBe("Your 4 week streak needs something by Monday");
-    expect(email.text).toContain(
-      "Log, rate, review or post anything to keep it.",
-    );
   });
 });
 

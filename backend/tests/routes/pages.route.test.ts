@@ -917,6 +917,40 @@ describe("hub pages", () => {
     expect(html).toContain("Games with a Linux release of their own");
   });
 
+  it("names a genre as people do, and lists its games", async () => {
+    const { app } = buildTestApp({
+      seed: {
+        ...hubSeed(),
+        genres: [{ slug: "role-playing-rpg", name: "Role-playing (RPG)" }],
+      },
+    });
+
+    const html = (await request(app).get("/games/genre/role-playing-rpg")).text;
+
+    expect(html).toContain("<title>Role-playing games / PlayRates</title>");
+    expect(html).toContain("<h1>Role-playing games</h1>");
+    expect(html).not.toContain("(RPG)");
+  });
+
+  it("sends the library's old genre links to the genre's page", async () => {
+    const { app } = buildTestApp({ seed: hubSeed() });
+    const get = (path: string) => request(app).get(path);
+
+    const one = await get("/library?genre=indie&platform=xbox&sort=title");
+    expect(one.status).toBe(301);
+    expect(one.headers.location).toBe(
+      "/games/genre/indie?platform=xbox&sort=title",
+    );
+    expect((await get("/library?genre=indie")).headers.location).toBe(
+      "/games/genre/indie",
+    );
+    // Nowhere to send these: they stay a filter, or are no genre at all.
+    for (const genre of ["indie,puzzle", "//evil.test", ""]) {
+      const { status } = await get(`/library?genre=${genre}`);
+      expect(status, genre).toBe(200);
+    }
+  });
+
   it("has no page for Game Pass, and lists none for search engines", async () => {
     const { app } = buildTestApp({
       seed: {

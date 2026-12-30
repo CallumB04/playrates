@@ -1,5 +1,5 @@
 import { useId, type ReactNode } from "react";
-import { ImagePlus, Share2 } from "lucide-react";
+import { Share2 } from "lucide-react";
 import Button from "../ui/Button";
 import Modal from "../ui/Modal";
 import ProfilePicture from "../ProfilePicture";
@@ -72,8 +72,6 @@ const Preview = ({ reward }: { reward: LevelReward }) => {
             );
         case "reaction":
             return <ReactionIcon reaction={reward.key} size={26} />;
-        case "background":
-            return <ImagePlus size={24} aria-hidden className="text-brand-text" />;
     }
 };
 
@@ -84,7 +82,6 @@ const HOW_TO_USE: Record<LevelReward["kind"], string> = {
     font: "Ready to use from Your look",
     colour: "Ready to use from Your look",
     reaction: "Ready to leave on reviews, lists and posts",
-    background: "Pick one from your profile",
 };
 
 const Row = ({ lead, children }: { lead: ReactNode; children: ReactNode }) => (
@@ -121,13 +118,13 @@ const LevelUpMoment = ({
                 <span className="relative grid place-items-center">
                     <span
                         aria-hidden
-                        className="pointer-events-none absolute size-40 animate-glow-bloom rounded-full bg-medal-gold/25 blur-2xl"
+                        className="pointer-events-none absolute size-40 animate-glow-bloom rounded-full bg-accent-fill/25 blur-2xl"
                     />
                     {/* Once, as the coin lands. Still, a ring that never
                         leaves would only be in the way. */}
                     <span
                         aria-hidden
-                        className="pointer-events-none absolute size-24 animate-ring-out rounded-full border-2 border-medal-gold/70 [animation-delay:200ms] motion-reduce:hidden"
+                        className="pointer-events-none absolute size-24 animate-ring-out rounded-full border-2 border-accent-fill/70 [animation-delay:200ms] motion-reduce:hidden"
                     />
                     <span
                         aria-hidden
@@ -143,7 +140,7 @@ const LevelUpMoment = ({
                         {level}
                     </span>
                 </span>
-                <p className="mt-5 font-mono text-label-sm font-bold tracking-[0.25em] text-medal-gold uppercase">
+                <p className="mt-5 font-mono text-label-sm font-bold tracking-[0.25em] text-accent-content uppercase">
                     Level up
                 </p>
                 <h2
@@ -191,7 +188,12 @@ const LevelUpMoment = ({
                     <Share2 size={16} aria-hidden />
                     Share
                 </Button>
-                <Button size="touch" onClick={onClose} className="w-full">
+                <Button
+                    variant="gold"
+                    size="touch"
+                    onClick={onClose}
+                    className="w-full"
+                >
                     Nice
                 </Button>
             </div>

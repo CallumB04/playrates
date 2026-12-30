@@ -12,6 +12,8 @@ const AVATAR_VARIANT = {
         box: "size-20 sm:size-28 lg:size-40",
         text: "text-3xl sm:text-4xl lg:text-6xl",
     },
+    /** Your closest match, at the top of People. */
+    match: { box: "size-24 lg:size-44", text: "text-4xl lg:text-7xl" },
     /** Edit-profile popup. */
     editProfile: { box: "size-40", text: "text-6xl" },
     /** Reviewer avatar on the game page. */

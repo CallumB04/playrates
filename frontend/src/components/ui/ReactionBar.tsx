@@ -417,7 +417,7 @@ const ReactionBar = ({
                                             <span
                                                 aria-hidden
                                                 className={cn(
-                                                    "w-full truncate text-center text-[11px] leading-tight",
+                                                    "w-full truncate text-center text-stamp leading-tight",
                                                     mine
                                                         ? "font-semibold text-content"
                                                         : "text-content-muted"

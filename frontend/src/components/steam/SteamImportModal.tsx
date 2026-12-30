@@ -1,11 +1,12 @@
-import { useId, useState } from "react";
+import { useId, useState, type ComponentType } from "react";
 import { useMutation } from "@tanstack/react-query";
-import type { SteamPreview } from "@playrates/shared";
+import type { SteamLibraryItem, SteamPreview } from "@playrates/shared";
 import { ApiError, previewSteamLibrary } from "../../api";
+import ImportActions from "../import/ImportActions";
 import Button from "../ui/Button";
 import { Input } from "../ui/Input";
 import DiscardPopup from "../ui/DiscardPopup";
-import Popup from "../ui/Popup";
+import Popup, { type PopupProps } from "../ui/Popup";
 import { useDiscardGuard } from "../ui/useDiscardGuard";
 import SteamReview from "./SteamReview";
 
@@ -33,12 +34,21 @@ const SteamImportModal = ({
     available = true,
     onClose,
     onSheet,
+    frame: Frame = Popup,
+    onImported,
+    first,
 }: {
     initialProfile?: string;
     /** Off where the server has no Steam key: said plainly, not failed. */
     available?: boolean;
     onClose: () => void;
     onSheet?: () => void;
+    /** What it stands in: a popup, or the welcome's whole screen. */
+    frame?: ComponentType<PopupProps>;
+    /** For whoever shows the games landing itself, in place of a toast. */
+    onImported?: (games: number) => void;
+    /** Which games to list first. */
+    first?: SteamLibraryItem["suggested"];
 }) => {
     const titleId = useId();
     const formId = useId();
@@ -54,7 +64,7 @@ const SteamImportModal = ({
 
     if (!available) {
         return (
-            <Popup
+            <Frame
                 onClose={onClose}
                 titleId={titleId}
                 width="w-full sm:max-w-lg"
@@ -91,7 +101,7 @@ const SteamImportModal = ({
     }
 
     return (
-        <Popup
+        <Frame
             onClose={guard.requestClose}
             canClose={guard.canClose}
             titleId={titleId}
@@ -108,26 +118,18 @@ const SteamImportModal = ({
             }
             footer={
                 !preview && (
-                    <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
-                        <Button
-                            type="button"
-                            variant="secondary"
-                            onClick={onClose}
-                            className="w-full sm:w-auto"
-                        >
-                            Cancel
-                        </Button>
-                        <Button
-                            type="submit"
-                            form={formId}
-                            disabled={
-                                profile.trim().length < 2 || find.isPending
-                            }
-                            className="w-full sm:w-auto"
-                        >
-                            {find.isPending ? "Looking…" : "Find my games"}
-                        </Button>
-                    </div>
+                    <ImportActions
+                        inFooter
+                        back={{ label: "Cancel", onClick: onClose }}
+                        go={{
+                            label: find.isPending
+                                ? "Looking…"
+                                : "Find my games",
+                            form: formId,
+                            disabled:
+                                profile.trim().length < 2 || find.isPending,
+                        }}
+                    />
                 )
             }
         >
@@ -165,6 +167,8 @@ const SteamImportModal = ({
                     onClose={guard.requestClose}
                     onDone={onClose}
                     onDirty={setChanged}
+                    onImported={onImported}
+                    first={first}
                 />
             )}
             <DiscardPopup
@@ -173,7 +177,7 @@ const SteamImportModal = ({
                 body="Nothing’s been added yet, and what you’ve chosen here will be lost."
                 confirmLabel="Stop"
             />
-        </Popup>
+        </Frame>
     );
 };
 

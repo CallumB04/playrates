@@ -6,6 +6,8 @@ import { BooleanQuerySchema, listQuery, PaginationSchema } from "./common.js";
 export const RELEASE_PRECISIONS = ["day", "month", "quarter", "year"] as const;
 export type ReleasePrecision = (typeof RELEASE_PRECISIONS)[number];
 
+export type ArtTone = "dark" | "light";
+
 export interface Game {
   id: number;
   /** Null only on a game from before IGDB, not yet replaced. */
@@ -17,6 +19,9 @@ export interface Game {
   /** Wide art to sit behind things: a screenshot first, then artwork, else
    *  the cover again. */
   artworkUrl: string | null;
+  /** Whether words stand on that art in white or in ink. Absent until it
+   *  has been worked out, which reads as dark. */
+  artTone?: ArtTone;
   releaseDate: string | null;
   /** How much of releaseDate is known. Absent or null reads as a day, as
    *  everything did before it was kept. */
@@ -174,6 +179,17 @@ export const GameQuerySchema = PaginationSchema.extend({
    *  counting is most of what a listing costs. */
   count: BooleanQuerySchema.default(true),
 });
+
+/** The library's shelves for browsing, in the order they show. */
+export const GAME_SHELVES = ["weekend", "worlds", "classics"] as const;
+export type GameShelfKey = (typeof GAME_SHELVES)[number];
+
+/** A few well-known games that go together. The same for everyone, so with
+ *  nothing rated for adults; one that can't fill isn't sent. */
+export interface GameShelf {
+  key: GameShelfKey;
+  games: Game[];
+}
 
 export type GameQuery = z.infer<typeof GameQuerySchema>;
 

@@ -30,6 +30,7 @@ const event = (
     artworks: [],
     awards: null,
     showcase: null,
+    giveaway: null,
 });
 
 describe("slideFrom", () => {

@@ -79,7 +79,7 @@ describe("SheetImportModal", () => {
         const { user } = await toMapping();
         expect(
             screen.getByRole("list", { name: "Setting up your import" })
-        ).toHaveTextContent("Columns, nowStatusesRatings");
+        ).toHaveTextContent("Columns, nowStatusRatings");
         expect(screen.getByRole("button", { name: "Name" })).toHaveTextContent(
             "Game name"
         );

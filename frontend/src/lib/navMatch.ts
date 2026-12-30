@@ -8,9 +8,11 @@ export const isCurrent = (
 ): boolean => {
     const [path, query] = to.split("?");
 
+    // A genre's page is part of the library, at an address of its own.
+    const at = pathname.startsWith("/games/genre/") ? "/library" : pathname;
     const pathMatches = exact
-        ? pathname === path
-        : pathname === path || pathname.startsWith(`${path}/`);
+        ? at === path
+        : at === path || at.startsWith(`${path}/`);
     if (!pathMatches) return false;
     if (!query) return true;
 

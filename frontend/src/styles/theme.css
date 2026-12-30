@@ -123,6 +123,8 @@
        it. */
     --accent: var(--gold-700);
     --accent-fill: var(--gold-500);
+    --accent-fill-hover: var(--gold-400);
+    --accent-fill-active: var(--gold-600);
     --accent-ink: var(--ink-950);
     --accent-quiet: color-mix(in srgb, var(--gold-500) 20%, transparent);
     --accent-content: var(--gold-800);
@@ -216,10 +218,12 @@
        sibling, or a 14% wash of the base reads as grey. */
     --status-finished: #047857;
     --status-finished-quiet: color-mix(in srgb, #10b981 14%, transparent);
-    --status-mastered: #b8860b;
-    --status-mastered-quiet: color-mix(in srgb, #d4a017 16%, transparent);
+    --status-mastered: #a88400;
+    --status-mastered-quiet: color-mix(in srgb, #e0b400 18%, transparent);
     /* The bright end of the gold, for the sweep on the completion ring. */
-    --status-mastered-sheen: #e3af2b;
+    --status-mastered-sheen: #e8bf1f;
+    /* The solid gold, the same in both themes, dark enough for white. */
+    --status-mastered-fill: linear-gradient(120deg, #d6a312, #a87900);
     /* Completion on the way to the gold of a full set: red, orange, green.
        A fill for bars and the ring, and a text colour deep enough to read
        small on white (4.5:1 and up). */
@@ -371,9 +375,9 @@
 
     --status-finished: #34d399;
     --status-finished-quiet: color-mix(in srgb, #34d399 18%, transparent);
-    --status-mastered: #e8b530;
-    --status-mastered-quiet: color-mix(in srgb, #e8b530 20%, transparent);
-    --status-mastered-sheen: #ffdc72;
+    --status-mastered: #f7cf33;
+    --status-mastered-quiet: color-mix(in srgb, #f7cf33 20%, transparent);
+    --status-mastered-sheen: #ffe680;
     --completion-low: #ef4444;
     --completion-low-text: #ef4444;
     --completion-mid: #f97316;
@@ -511,8 +515,17 @@
     --container-measure: 52ch; /* ~65 rendered characters in Geist */
 
     /* Type scale. Readex Pro displays, Geist sets prose, Geist Mono carries
-       every figure, label and stamp. One class per step; the
-       family is chosen alongside it. */
+       every figure. One class per step; the family is chosen alongside it.
+
+       hero, display, title   the page's own name
+       section                a heading on the page
+       heading                a card's title
+       name                   the thing a row is about: a game, a person
+       body, body-sm          reading, and everything in a compact row
+       label, label-sm        what a figure is, when it happened
+       stamp                  on a cover, where nothing bigger fits
+
+       Weight and colour carry the rest, so nothing sits between steps. */
     --text-hero: clamp(1.75rem, 7.5vw, 4.75rem); /* 28 → 76 */
     --text-hero--line-height: 0.98;
     --text-hero--letter-spacing: -0.035em;
@@ -528,16 +541,26 @@
     --text-title--letter-spacing: -0.025em;
     --text-title--font-weight: 600;
 
-    --text-section: clamp(1.0625rem, 2.5vw, 1.375rem); /* 17 → 22 */
-    --text-section--line-height: 1.15;
+    --text-section: clamp(1.25rem, 2.5vw, 1.375rem); /* 20 → 22 */
+    --text-section--line-height: 1.2;
     --text-section--letter-spacing: -0.015em;
     --text-section--font-weight: 600;
 
-    --text-body: 0.96875rem; /* 15.5 */
-    --text-body--line-height: 1.66;
+    --text-heading: 1.125rem; /* 18 */
+    --text-heading--line-height: 1.25;
+    --text-heading--letter-spacing: -0.01em;
+    --text-heading--font-weight: 600;
+
+    --text-name: 1rem; /* 16 */
+    --text-name--line-height: 1.35;
+    --text-name--letter-spacing: -0.005em;
+    --text-name--font-weight: 600;
+
+    --text-body: 1rem; /* 16 */
+    --text-body--line-height: 1.6;
     --text-body--font-weight: 400;
 
-    --text-body-sm: 0.84375rem; /* 13.5 */
+    --text-body-sm: 0.875rem; /* 14 */
     --text-body-sm--line-height: 1.5;
     --text-body-sm--font-weight: 500;
 
@@ -551,26 +574,26 @@
     --text-figure-lg--letter-spacing: -0.02em;
     --text-figure-lg--font-weight: 600;
 
-    --text-figure-row: 1.1875rem; /* 19 */
+    --text-figure-row: 1.125rem; /* 18 */
     --text-figure-row--line-height: 1;
     --text-figure-row--letter-spacing: -0.02em;
     --text-figure-row--font-weight: 600;
 
-    --text-figure-sm: 0.78125rem; /* 12.5 — the tile rating */
+    --text-figure-sm: 0.8125rem; /* 13, the tile rating */
     --text-figure-sm--line-height: 1;
     --text-figure-sm--font-weight: 600;
 
     /* Labels are sentence-case sans now, so they need size and weight to
        register rather than letterspaced caps. */
-    --text-label: 0.75rem; /* 12 */
+    --text-label: 0.8125rem; /* 13 */
     --text-label--line-height: 1.4;
     --text-label--font-weight: 500;
 
-    --text-label-sm: 0.6875rem; /* 11 */
+    --text-label-sm: 0.75rem; /* 12 */
     --text-label-sm--line-height: 1.4;
     --text-label-sm--font-weight: 500;
 
-    --text-stamp: 0.625rem; /* 10 */
+    --text-stamp: 0.6875rem; /* 11 */
     --text-stamp--line-height: 1.2;
     --text-stamp--font-weight: 500;
 
@@ -611,9 +634,16 @@
        saturated one, which is what the "gap" across every primary button was. */
     --shadow-solid: 0 8px 20px -8px var(--shadow-ambient);
 
-    --shadow-lip: var(--shadow-e1);
-    --shadow-plate: var(--shadow-e2);
-    --shadow-lifted: var(--shadow-e3);
+    /* e1 to e3 by what they're for. Written out, not pointed at: a pointer is
+       worked out once at the root, so a dark card on a light page had the
+       light theme's white rim along its top. */
+    --shadow-lip: 0 1px 0 var(--rim) inset, 0 1px 2px var(--shadow-key);
+    --shadow-plate:
+        0 1px 0 var(--rim) inset, 0 1px 2px -1px var(--shadow-key),
+        0 8px 20px -10px var(--shadow-ambient);
+    --shadow-lifted:
+        0 1px 0 var(--rim) inset, 0 2px 4px -2px var(--shadow-key),
+        0 16px 36px -14px var(--shadow-ambient);
     --shadow-sheet: 0 -16px 40px -12px var(--scrim);
     --inset-shadow-field: inset 0 1px 0 var(--rim);
     --inset-shadow-press: inset 0 2px 4px var(--shadow-key);
@@ -669,6 +699,8 @@
     --color-accent-quiet: var(--accent-quiet);
     --color-accent-content: var(--accent-content);
     --color-accent-fill: var(--accent-fill);
+    --color-accent-fill-hover: var(--accent-fill-hover);
+    --color-accent-fill-active: var(--accent-fill-active);
     --color-accent-ink: var(--accent-ink);
     --color-flame: var(--flame);
     --color-flame-quiet: var(--flame-quiet);
@@ -1008,6 +1040,114 @@
     --mark-light: color-mix(in srgb, var(--brand) 15%, transparent);
 }
 
+/* Home's art: thinnest behind the words, under the header and from the
+   game's name down, so any picture leaves them readable, and gone by its
+   foot. */
+@utility hero-art {
+    mask-image: linear-gradient(
+        to bottom,
+        rgb(0 0 0 / 0.3) 0,
+        rgb(0 0 0 / 0.36) 12%,
+        rgb(0 0 0 / 0.95) 20%,
+        rgb(0 0 0 / 0.95) 30%,
+        rgb(0 0 0 / 0.42) 41%,
+        rgb(0 0 0 / 0.3) 49%,
+        rgb(0 0 0 / 0.2) 62%,
+        rgb(0 0 0 / 0.08) 88%,
+        transparent 100%
+    );
+    /* On a short screen the words start at the top of it. */
+    @media (height < 32rem) {
+        mask-image: linear-gradient(
+            to bottom,
+            rgb(0 0 0 / 0.3) 0,
+            rgb(0 0 0 / 0.3) 50%,
+            transparent 100%
+        );
+    }
+}
+
+/* The same for pictures out of focus, whose flat colour shows the steps
+   above as bands. */
+@utility hero-art-soft {
+    mask-image: linear-gradient(
+        to bottom,
+        rgb(0 0 0 / 0.32) 0,
+        rgb(0 0 0 / 0.5) 10%,
+        rgb(0 0 0 / 0.72) 20%,
+        rgb(0 0 0 / 0.68) 26%,
+        rgb(0 0 0 / 0.45) 35%,
+        rgb(0 0 0 / 0.32) 50%,
+        rgb(0 0 0 / 0.18) 65%,
+        rgb(0 0 0 / 0.07) 85%,
+        transparent 100%
+    );
+}
+
+/* The dark under it: whole behind the words, then into the page. */
+@utility hero-ground {
+    mask-image: linear-gradient(
+        to bottom,
+        black 0,
+        black 82%,
+        rgb(0 0 0 / 0.8) 87%,
+        rgb(0 0 0 / 0.35) 94%,
+        transparent 100%
+    );
+}
+
+/* By day dark art thins to nothing at its foot, below the words on it and as
+   one with its ground. The picture comes up to its own colours first: it was
+   the ground's black, fading into a pale page, that read as smoke. */
+@utility hero-day {
+    :root:not(.dark) & {
+        mask-image: linear-gradient(
+            to bottom,
+            black 85%,
+            rgb(0 0 0 / 0.93) 87%,
+            rgb(0 0 0 / 0.75) 89.5%,
+            rgb(0 0 0 / 0.5) 92%,
+            rgb(0 0 0 / 0.25) 94.5%,
+            rgb(0 0 0 / 0.09) 97%,
+            rgb(0 0 0 / 0.02) 99%,
+            transparent 100%
+        );
+
+        .hero-ground {
+            mask-image: none;
+        }
+
+        .hero-art,
+        .hero-art-soft {
+            mask-image: linear-gradient(
+                to bottom,
+                rgb(0 0 0 / 0.36) 0,
+                rgb(0 0 0 / 0.7) 20%,
+                rgb(0 0 0 / 0.7) 28%,
+                rgb(0 0 0 / 0.45) 48%,
+                rgb(0 0 0 / 0.45) 88%,
+                rgb(0 0 0 / 0.7) 95%
+            );
+        }
+    }
+}
+
+/* Behind white words on a picture. By night it deepens into the dark popup
+   under it; by day that was a shadow over the picture's flat edge, so it's
+   one even tint. */
+@utility art-shade {
+    background: rgb(from var(--ink-900) r g b / 0.58);
+
+    :root.dark & {
+        background: linear-gradient(
+            to top,
+            var(--ink-900),
+            rgb(from var(--ink-900) r g b / 0.72) 50%,
+            rgb(from var(--ink-900) r g b / 0.15)
+        );
+    }
+}
+
 /* Strongest in the corner, nearly gone where the title starts. */
 @utility popup-pattern {
     mask-image:
@@ -1104,6 +1244,14 @@
             pointer-events: none;
         }
     }
+}
+
+/* What's been earned, filled in: a level's bar, a kept week, a day of the
+   chest. By day the gold is too pale to end anywhere on paper, so it takes
+   an edge of its deeper self; by night the two are one colour. */
+@utility earned-fill {
+    background-color: var(--accent-fill);
+    box-shadow: inset 0 0 0 1px var(--accent);
 }
 
 /* A letter or figure centred in a box. The line box carries the ascender
@@ -1899,32 +2047,38 @@
     .card-theme-default {
         --theme-ground: #0f0e12;
         --theme-glow: rgba(106, 68, 240, 0.55);
-        --theme-accent: #8f74ff;
+        --theme-accent: #a08bff;
+        --theme-level: var(--gold-500);
     }
     .card-theme-gold {
         --theme-ground: #15110a;
         --theme-glow: rgba(242, 201, 76, 0.5);
         --theme-accent: #f2c94c;
+        --theme-tint: rgb(242 201 76 / 0.34);
     }
     .card-theme-holo {
         --theme-ground: #0b0f1c;
         --theme-glow: rgba(120, 220, 255, 0.5);
         --theme-accent: #9fe8ff;
+        --theme-tint: rgb(120 220 255 / 0.34);
     }
     .card-theme-retro {
         --theme-ground: #1b120c;
         --theme-glow: rgba(255, 132, 56, 0.5);
         --theme-accent: #ff8438;
+        --theme-tint: rgb(255 132 56 / 0.34);
     }
     .card-theme-night {
         --theme-ground: #060a16;
         --theme-glow: rgba(70, 120, 255, 0.5);
         --theme-accent: #7fa8ff;
+        --theme-tint: rgb(70 120 255 / 0.34);
     }
     .card-theme-synthwave {
         --theme-ground: #13081f;
         --theme-glow: rgba(255, 70, 200, 0.5);
         --theme-accent: #ff5fd9;
+        --theme-tint: rgb(255 70 200 / 0.34);
     }
 
     /* A member's name, as they set it. The display fonts run large for

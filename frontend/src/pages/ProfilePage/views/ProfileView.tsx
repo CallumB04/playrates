@@ -1,126 +1,314 @@
-import { Fragment, useState } from "react";
+import { useState, type ReactNode } from "react";
 import type { Profile } from "@playrates/shared";
 import { useAuth } from "../../../contexts/AuthContext";
-import { useUserFavourites } from "../../../hooks/queries/useFavourites";
-import AboutCard from "../components/AboutCard";
 import EmptyPlate from "../../../components/ui/EmptyPlate";
-import Gaming25Preview from "../../../components/gaming25/Gaming25Preview";
+import { Skeleton } from "../../../components/ui/Skeleton";
 import WrappedCard from "../../../components/wrapped/LazyWrappedCard";
-import LevelCard from "../../../components/progress/LevelCard";
+import { BREAKPOINT, useMediaQuery } from "../../../hooks/useMediaQuery";
+import { useScrollToHash } from "../../../hooks/useScrollToHash";
+import { cn } from "../../../lib/cn";
+import { onlineVisibilityOf } from "../../../lib/onlineVisibility";
+import AboutCard from "../components/AboutCard";
 import FavouriteGames from "../components/FavouriteGames";
-import PinnedLists from "../components/PinnedLists";
-import PinnedReviews from "../components/PinnedReviews";
 import FavouritesEditor from "../components/FavouritesEditor";
-import WishlistTop from "../components/WishlistTop";
+import Gaming25Card from "../components/Gaming25Card";
+import PinnedLists from "../components/PinnedLists";
+import Gaming25Prompt from "../components/Gaming25Prompt";
+import PinnedReviews from "../components/PinnedReviews";
+import WishlistTop, { WISHLIST_TOP } from "../components/WishlistTop";
+import { ABOUT_ROWS, aboutLines } from "../lib/about";
+import {
+    aboutHeight,
+    GAMING_25_HEIGHTS,
+    GAMING_25_PROMPT_HEIGHTS,
+    gamesHeights,
+    listsHeights,
+    planProfile,
+    promptHeights,
+    reviewsHeights,
+    WRAPPED_HEIGHT,
+    type Movable,
+    type Part,
+} from "../lib/profileLayout";
+import { useProfileParts, type useTopGames } from "../lib/useProfileParts";
 
 interface ProfileViewProps {
     profile: Profile;
     isOwner: boolean;
     canSee: boolean;
+    topGames: ReturnType<typeof useTopGames>;
+    friendsSince?: string;
     onEditProfile: () => void;
 }
 
-/** The About card on its own, owner's buttons and all. Used past a hidden
- *  profile's card too, since each of its fields has a visibility of its own. */
+/** The owner's side of About: nothing for anyone else. */
+const useAboutOwner = (isOwner: boolean, onEdit: () => void) => {
+    const { user } = useAuth();
+    return isOwner && user
+        ? { onEdit, hideOnline: onlineVisibilityOf(user) === "private" }
+        : undefined;
+};
+
+/** The About on its own, owner's buttons and all. Used past a hidden
+ *  profile's header too, since each of its fields has a visibility of its
+ *  own. */
 export const ProfileAbout = ({
     profile,
     isOwner,
     onEditProfile,
-}: Omit<ProfileViewProps, "canSee">) => {
-    const { user } = useAuth();
+}: Pick<ProfileViewProps, "profile" | "isOwner" | "onEditProfile">) => (
+    <AboutCard
+        profile={profile}
+        owner={useAboutOwner(isOwner, onEditProfile)}
+    />
+);
 
-    return (
-        <AboutCard
-            profile={profile}
-            owner={
-                isOwner && user
-                    ? { onEdit: onEditProfile, hideOnline: user.hideOnline }
-                    : undefined
-            }
-        />
-    );
-};
+const Waiting = () => (
+    <div className="grid gap-11 lg:grid-cols-[minmax(0,1fr)_340px] lg:gap-14">
+        <div className="grid grid-cols-3 gap-2.5 sm:gap-4">
+            {Array.from({ length: 3 }, (_, i) => (
+                <Skeleton key={i} className="aspect-3/4 rounded-md" />
+            ))}
+        </div>
+        <Skeleton className="h-44 rounded-md" />
+    </div>
+);
 
-/** Who they are and what they love: the About card and their favourites. */
+const COLUMN = "flex min-w-0 flex-col gap-11 lg:gap-14";
+
+/**
+ * What they love and who they are. The parts a member has decide where each
+ * goes (profileLayout.ts), so the two columns end near level whether there's
+ * a wall of pins or three games and a date; About is always near the top.
+ */
 const ProfileView = ({
     profile,
     isOwner,
     canSee,
+    topGames,
+    friendsSince,
     onEditProfile,
 }: ProfileViewProps) => {
     const [editing, setEditing] = useState(false);
-    const { data: favourites } = useUserFavourites(profile.username, canSee);
+    const { username } = profile;
+    const owner = useAboutOwner(isOwner, onEditProfile);
+    const parts = useProfileParts(profile, { isOwner, canSee });
+    const twoColumns = useMediaQuery(BREAKPOINT.lg);
+    const waiting = !canSee || topGames.isLoading || parts.isLoading;
+    useScrollToHash();
+
+    if (waiting) return <Waiting />;
+
+    const { favourites, recent } = topGames;
+    const games = favourites.length > 0 ? favourites : recent;
+    const { gaming25, lists, reviews, wishlist } = parts;
+    const lines = aboutLines(profile, {
+        hideOnline: owner?.hideOnline,
+        friendsSince,
+    });
+    const links = ABOUT_ROWS.filter(
+        (row) => row.group === "socials" && profile.about[row.field]
+    );
+    const hasAbout =
+        !!owner || !!profile.bio || lines.length > 0 || links.length > 0;
+
+    const promptGaming25 = isOwner && !gaming25?.picks.length;
+    const prompts =
+        parts.promptLists || parts.promptReviews ? (
+            <div
+                key="pin_prompts"
+                className="grid gap-3 *:only:col-span-full lg:in-data-[column=main]:grid-cols-2"
+            >
+                {parts.promptReviews && (
+                    <PinnedReviews username={username} reviews={[]} isOwner />
+                )}
+                {parts.promptLists && (
+                    <PinnedLists username={username} lists={[]} isOwner />
+                )}
+            </div>
+        ) : null;
+
+    const drawn: Record<Movable, ReactNode> = {
+        gaming_25: promptGaming25 ? (
+            <Gaming25Prompt
+                key="gaming_25"
+                username={username}
+                main={games.length > 0}
+            />
+        ) : (
+            !!gaming25?.picks.length && (
+                <Gaming25Card
+                    key="gaming_25"
+                    username={username}
+                    grid={gaming25}
+                />
+            )
+        ),
+        pinned_lists: lists.length > 0 && (
+            <PinnedLists
+                key="pinned_lists"
+                username={username}
+                lists={lists}
+                isOwner={isOwner}
+            />
+        ),
+        pinned_reviews: reviews.length > 0 && (
+            <PinnedReviews
+                key="pinned_reviews"
+                username={username}
+                reviews={reviews}
+                isOwner={isOwner}
+            />
+        ),
+        wishlist: !!wishlist?.data.length && (
+            <WishlistTop
+                key="wishlist"
+                username={username}
+                isOwner={isOwner}
+                wishlist={wishlist}
+            />
+        ),
+        pin_prompts: prompts,
+    };
+    const heights = {
+        gaming_25: promptGaming25
+            ? GAMING_25_PROMPT_HEIGHTS
+            : GAMING_25_HEIGHTS,
+        pinned_lists: listsHeights(lists.length),
+        pinned_reviews: reviewsHeights(reviews.length),
+        wishlist: gamesHeights(
+            Math.min(wishlist?.data.length ?? 0, WISHLIST_TOP)
+        ),
+        pin_prompts: promptHeights(
+            Number(parts.promptLists) + Number(parts.promptReviews)
+        ),
+    };
+    // Three covers across the whole page would stand taller than the screen.
+    const spans: Record<Movable, boolean> = {
+        // Only one that's filled in has enough to show across the page.
+        gaming_25: !promptGaming25,
+        pinned_lists: lists.length > 1,
+        pinned_reviews: true,
+        wishlist: wishlist?.data.length !== 3,
+        pin_prompts: true,
+    };
+    const movable: Part[] = [
+        "gaming_25" as const,
+        // In the order its owner chose, in Edit profile.
+        ...profile.sectionOrder.flatMap((key) =>
+            key === "favourites" ? [] : key
+        ),
+        "pin_prompts" as const,
+    ].flatMap((key) =>
+        drawn[key] ? { key, heights: heights[key], spans: spans[key] } : []
+    );
+
+    const plan = planProfile({
+        games: games.length || (isOwner ? 1 : 0),
+        side:
+            (hasAbout
+                ? aboutHeight({
+                      bio: profile.bio,
+                      lines: lines.length,
+                      links: links.length,
+                  })
+                : 0) + (parts.hasWrapped ? WRAPPED_HEIGHT : 0),
+        parts: movable,
+        twoColumns,
+        besideGames: parts.hasWrapped,
+    });
+
+    const hasGames = games.length > 0 || isOwner;
+    const nothing = !hasGames && movable.length === 0;
+    const hasMain = plan.main.length > 0 || nothing;
 
     return (
-        <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_340px] lg:gap-6">
-            {/* First on a phone: who someone is comes before what they like. */}
-            <div className="flex min-w-0 flex-col gap-4 lg:order-2 lg:gap-6">
-                <WrappedCard
-                    username={profile.username}
-                    isOwner={isOwner}
-                    canSee={canSee}
-                />
-                <Gaming25Preview
-                    username={profile.username}
-                    canSee={canSee}
-                    isOwner={isOwner}
-                />
-                <ProfileAbout
-                    profile={profile}
-                    isOwner={isOwner}
-                    onEditProfile={onEditProfile}
-                />
-                <LevelCard username={profile.username} isOwner={isOwner} />
-            </div>
-            {/* In the order its owner chose, in Edit profile. */}
-            <div className="flex min-w-0 flex-col gap-4 lg:gap-6">
-                {profile.sectionOrder.map((section) => (
-                    <Fragment key={section}>
-                        {section === "pinned_lists" && canSee && (
-                            <PinnedLists
-                                username={profile.username}
-                                ids={profile.pinnedLists}
-                                isOwner={isOwner}
-                            />
-                        )}
-                        {section === "pinned_reviews" && canSee && (
-                            <PinnedReviews
-                                username={profile.username}
-                                ids={profile.pinnedReviews}
-                                isOwner={isOwner}
-                            />
-                        )}
-                        {section === "favourites" && (
-                            <FavouriteGames
-                                username={profile.username}
-                                canSee={canSee}
-                                onEdit={
-                                    isOwner ? () => setEditing(true) : undefined
-                                }
-                            />
-                        )}
-                        {section === "wishlist" && (
-                            <WishlistTop
-                                username={profile.username}
-                                isMyAccount={isOwner}
-                                canSee={canSee}
-                            />
-                        )}
-                    </Fragment>
-                ))}
-                {/* Each card above hides itself by rules of its own, so this
-                    shows only once every one of them has. */}
-                <div className="hidden only:block">
-                    <EmptyPlate
-                        title="Nothing here yet"
-                        body={`When ${profile.username} picks their favourite games, pins a list or review, or adds a game to their wishlist, it’ll show here.`}
+        <div
+            className={cn(
+                "grid gap-y-11 lg:gap-x-14 lg:gap-y-14",
+                plan.hasSide &&
+                    "lg:grid-cols-[minmax(0,1fr)_340px] lg:grid-rows-[auto_1fr_auto]"
+            )}
+        >
+            {hasGames && (
+                <div
+                    className={cn(
+                        "min-w-0",
+                        plan.wideGames && "lg:col-span-full"
+                    )}
+                >
+                    <FavouriteGames
+                        username={username}
+                        favourites={favourites}
+                        recent={recent}
+                        onEdit={isOwner ? () => setEditing(true) : undefined}
                     />
                 </div>
-            </div>
+            )}
+            {/* Second on a phone: who someone is, straight after what they
+                love. */}
+            {plan.hasSide && (
+                <div
+                    data-column="side"
+                    className={cn(
+                        COLUMN,
+                        "lg:col-start-2",
+                        plan.wideGames
+                            ? "lg:row-start-2"
+                            : "lg:row-span-2 lg:row-start-1"
+                    )}
+                >
+                    {parts.hasWrapped && (
+                        // Past the games' heading, so its top is level
+                        // with their covers.
+                        <div className={cn(games.length > 0 && "lg:pt-[46px]")}>
+                            <WrappedCard
+                                username={username}
+                                isOwner={isOwner}
+                            />
+                        </div>
+                    )}
+                    {hasAbout && (
+                        <AboutCard
+                            profile={profile}
+                            owner={owner}
+                            friendsSince={friendsSince}
+                        />
+                    )}
+                    {plan.side.map((key) => drawn[key])}
+                </div>
+            )}
+            {hasMain && (
+                <div
+                    data-column="main"
+                    className={cn(
+                        COLUMN,
+                        plan.hasSide && "lg:col-start-1",
+                        plan.hasSide &&
+                            (hasGames ? "lg:row-start-2" : "lg:row-start-1")
+                    )}
+                >
+                    {plan.main.map((key) => drawn[key])}
+                    {nothing && (
+                        <EmptyPlate
+                            title={`${username} is just getting started`}
+                        />
+                    )}
+                </div>
+            )}
+
+            {plan.under.length > 0 && (
+                <div
+                    data-column="main"
+                    className={cn(COLUMN, "lg:col-span-full lg:row-start-3")}
+                >
+                    {plan.under.map((key) => drawn[key])}
+                </div>
+            )}
 
             {editing && (
                 <FavouritesEditor
-                    current={favourites ?? []}
+                    current={favourites}
                     onClose={() => setEditing(false)}
                 />
             )}

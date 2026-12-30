@@ -21,17 +21,23 @@ await mkdir(`${page}/img`, { recursive: true });
 
 const errors = [];
 const LIMITS = { tab: 22, title: 70, line: 240, said: 260 };
-const RESERVED = new Set(["top", "words", "questions", "untested"]);
+const RESERVED = new Set(["top", "words", "questions", "todo", "untested"]);
 
 const picture = async (n, id, when, size) => {
   const source = `${root}/phase-${n}/shots/${id}-${when}-${size}.png`;
-  if (!existsSync(source)) return null;
   const src = `img/p${n}-${id}-${when}-${size}.webp`;
-  const { width, height } = await sharp(source)
+  // Something that moves is a clip, taken as it is.
+  const clip = source.replace(/png$/, "webp");
+  if (existsSync(clip)) {
+    const { width, pageHeight, height } = await sharp(clip).metadata();
+    return { src, w: width, h: pageHeight ?? height, data: await readFile(clip) };
+  }
+  if (!existsSync(source)) return null;
+  const { data, info } = await sharp(source)
     .resize({ width: size === "m" ? 640 : 1440, withoutEnlargement: true })
     .webp({ quality: 84 })
-    .toFile(`${page}/${src}`);
-  return { src, w: width, h: height };
+    .toBuffer({ resolveWithObject: true });
+  return { src, w: info.width, h: info.height, data };
 };
 
 const folders = (await readdir(root))
@@ -62,9 +68,24 @@ for (const folder of folders) {
         );
         if (!before && !after)
           errors.push(`${at}: no picture of ${shot.id} at ${size}`);
-        return { label: shot.label, size, before, after };
+        return { label: shot.label, sides: shot.sides, size, before, after };
       }),
     );
+    // One file of pictures for each section: an artifact holds 512 files at
+    // most, and a picture each ran out in the fifth phase.
+    const pack = {};
+    for (const side of item.shots.flatMap((s) => [s.before, s.after])) {
+      if (!side) continue;
+      pack[side.src] = `data:image/webp;base64,${side.data.toString("base64")}`;
+      delete side.data;
+    }
+    if (item.shots.length > 0) {
+      item.pack = `img/p${phase.n}-${item.id}.js`;
+      await writeFile(
+        `${page}/${item.pack}`,
+        `pictures(${JSON.stringify(pack)});\n`,
+      );
+    }
   }
   phases.push(phase);
 }

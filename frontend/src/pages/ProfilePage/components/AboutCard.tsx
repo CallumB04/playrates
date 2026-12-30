@@ -1,18 +1,16 @@
 import { Link } from "react-router-dom";
 import { Pencil, Plus, Shield } from "lucide-react";
-import type { AboutField, AboutKey, Profile } from "@playrates/shared";
-import Panel from "../../../components/ui/Panel";
+import type { AboutField, Profile } from "@playrates/shared";
 import { useNotify } from "../../../contexts/NotificationContext";
 import {
-    ABOUT_FACT_ROWS,
     ABOUT_ROWS,
-    joinedText,
-    lastSeenText,
+    aboutLines,
     linkLabel,
     steamLabel,
     channelLabel,
 } from "../lib/about";
 import { cn } from "../../../lib/cn";
+import Section from "./Section";
 
 interface AboutCardProps {
     /** The About fields and facts here are only those this viewer may see. */
@@ -24,16 +22,8 @@ interface AboutCardProps {
         /** Hiding when you're online hides when you were, too. */
         hideOnline: boolean;
     };
-}
-
-interface Line {
-    key: AboutKey;
-    label: string;
-    value: string | null;
-    /** Said in place of a value the owner can't set from here. */
-    note?: string;
-    /** Online now: in the status's own colour, as the header shows it. */
-    live?: boolean;
+    /** When the viewer and this member became friends, if they are. */
+    friendsSince?: string;
 }
 
 const LINK_ROWS = ABOUT_ROWS.filter((row) => row.group === "socials");
@@ -46,7 +36,7 @@ const CHIP =
     "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand";
 
 const ICON_BUTTON =
-    "grid size-9 place-items-center rounded-sm text-content-muted lift max-sm:size-11 " +
+    "grid size-11 place-items-center rounded-sm text-content-muted lift " +
     "hover:bg-surface-hover hover:text-content " +
     "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand";
 
@@ -101,145 +91,98 @@ const LinkChip = ({ field, value }: { field: AboutField; value: string }) => {
 };
 
 /** Who they are, in their words: the bio, then a short ledger of what
- *  they've chosen to share, then where else to find them. The owner sees
- *  every line, set or not. */
-const AboutCard = ({ profile, owner }: AboutCardProps) => {
-    const facts = profile.facts ?? {};
-    const lines: Line[] = [
-        ...ABOUT_ROWS.filter((row) => row.group === "about").map(
-            ({ field, label }) => ({
-                key: field,
-                label,
-                value: profile.about[field] ?? null,
-            })
-        ),
-        ...ABOUT_FACT_ROWS.map(({ fact, label }) => ({
-            key: fact,
-            label,
-            value:
-                fact === "age"
-                    ? facts.age !== undefined
-                        ? String(facts.age)
-                        : null
-                    : fact === "joined"
-                      ? facts.joined
-                          ? joinedText(facts.joined)
-                          : null
-                      : facts.lastSeen
-                        ? lastSeenText(facts.lastSeen, profile.online)
-                        : null,
-            live: fact === "lastSeen" && !!facts.lastSeen && profile.online,
-            note:
-                fact === "lastSeen" && owner?.hideOnline
-                    ? "Hidden with your online status"
-                    : undefined,
-        })),
-    ].filter((line) => owner || line.value);
-    const links = LINK_ROWS.filter(
-        ({ field, quiet }) => profile.about[field] || (owner && !quiet)
-    );
+ *  they've chosen to share, then where else to find them. The same to its
+ *  owner as to anyone, with the way to change it. */
+const AboutCard = ({ profile, owner, friendsSince }: AboutCardProps) => {
+    const lines = aboutLines(profile, {
+        hideOnline: owner?.hideOnline,
+        friendsSince,
+    });
+    const links = LINK_ROWS.filter(({ field }) => profile.about[field]);
 
     if (!owner && !profile.bio && lines.length === 0 && links.length === 0)
         return null;
 
     return (
-        <Panel
+        <Section
             title="About"
             trailing={
                 owner && (
-                    <span className="-my-1 flex items-center gap-1">
+                    <span className="mr-1 flex items-center">
                         <Link
                             to="/settings?section=privacy"
                             aria-label="Privacy settings"
                             title="Privacy settings"
                             className={ICON_BUTTON}
                         >
-                            <Shield size={15} aria-hidden />
+                            <Shield size={16} aria-hidden />
                         </Link>
                         <button
                             type="button"
                             onClick={owner.onEdit}
-                            aria-label="Edit profile"
-                            title="Edit profile"
+                            aria-label="Edit your About"
+                            title="Edit your About"
                             className={cn(ICON_BUTTON, "cursor-pointer")}
                         >
-                            <Pencil size={15} aria-hidden />
+                            <Pencil size={16} aria-hidden />
                         </button>
                     </span>
                 )
             }
-            bodyClassName="flex flex-col gap-4 p-4"
         >
-            {profile.bio ? (
-                <p className="text-body-sm leading-relaxed text-content-secondary">
-                    {profile.bio}
-                </p>
-            ) : (
-                owner && (
-                    <p className="text-body-sm text-content-muted">
-                        No bio yet. Say a little about yourself.
+            <div className="flex flex-col gap-4">
+                {profile.bio ? (
+                    <p className="text-body text-pretty [overflow-wrap:anywhere] text-content-secondary">
+                        {profile.bio}
                     </p>
-                )
-            )}
-
-            {lines.length > 0 && (
-                <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-5 gap-y-1.5 text-body-sm">
-                    {lines.map(({ key, label, value, note, live }) => (
-                        /* `contents` so each line's cells sit in the one grid:
-                           the labels share a column however long they run. */
-                        <div
-                            key={key}
-                            className={cn(
-                                "contents",
-                                !value && "[&>*]:opacity-60"
-                            )}
+                ) : (
+                    owner && (
+                        <button
+                            type="button"
+                            onClick={owner.onEdit}
+                            className="-my-2 inline-flex min-h-11 cursor-pointer items-center gap-2 self-start rounded-sm text-body text-content-secondary transition-colors hover:text-content focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
                         >
-                            <dt className="text-content-muted">{label}</dt>
-                            <dd
-                                className={cn(
-                                    "min-w-0 break-words",
-                                    live
-                                        ? "text-success"
-                                        : value
-                                          ? "text-content"
-                                          : "text-content-muted"
-                                )}
-                            >
-                                {value ?? note ?? "Not set"}
-                            </dd>
-                        </div>
-                    ))}
-                </dl>
-            )}
+                            <Plus size={16} aria-hidden />
+                            Say a little about yourself
+                        </button>
+                    )
+                )}
 
-            {links.length > 0 && (
-                <ul aria-label="Links" className="flex flex-wrap gap-2">
-                    {links.map(({ field, label, icon: Icon }) => {
-                        const value = profile.about[field];
-                        return (
+                {lines.length > 0 && (
+                    <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-6 gap-y-2 text-body leading-normal">
+                        {lines.map(({ key, label, value, live }) => (
+                            /* `contents` so each line's cells sit in the one
+                               grid: the labels share a column however long
+                               they run. */
+                            <div key={key} className="contents">
+                                <dt className="text-content-muted">{label}</dt>
+                                <dd
+                                    className={cn(
+                                        "min-w-0 break-words",
+                                        live ? "text-success" : "text-content"
+                                    )}
+                                >
+                                    {value}
+                                </dd>
+                            </div>
+                        ))}
+                    </dl>
+                )}
+
+                {links.length > 0 && (
+                    <ul aria-label="Links" className="flex flex-wrap gap-2">
+                        {links.map(({ field }) => (
                             <li key={field} className="flex min-w-0">
-                                {value ? (
-                                    <LinkChip field={field} value={value} />
-                                ) : (
-                                    <button
-                                        type="button"
-                                        onClick={owner?.onEdit}
-                                        className={cn(
-                                            CHIP,
-                                            "cursor-pointer border-dashed bg-transparent text-content-muted"
-                                        )}
-                                    >
-                                        <Icon size={14} aria-hidden />
-                                        <Plus size={12} aria-hidden />
-                                        {label}
-                                    </button>
-                                )}
+                                <LinkChip
+                                    field={field}
+                                    value={profile.about[field]!}
+                                />
                             </li>
-                        );
-                    })}
-                </ul>
-            )}
-        </Panel>
+                        ))}
+                    </ul>
+                )}
+            </div>
+        </Section>
     );
 };
 

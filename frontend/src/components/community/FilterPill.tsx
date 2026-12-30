@@ -25,8 +25,8 @@ const FilterPill = ({
     clearLabel,
     onClear,
 }: FilterPillProps) => (
-    <span className="inline-flex max-w-full min-w-0 items-center gap-2 rounded-full border border-brand/40 bg-brand-subtle py-1 pr-1 pl-1">
-        <span className="grid size-7 shrink-0 place-items-center overflow-hidden rounded-full [&>*]:size-7">
+    <span className="inline-flex max-w-full min-w-0 items-center gap-2 rounded-md border border-brand/40 bg-brand-subtle py-1 pr-1 pl-1">
+        <span className="grid size-7 shrink-0 place-items-center overflow-hidden rounded-sm [&>*]:size-7">
             {leading}
         </span>
         <Link
@@ -39,7 +39,7 @@ const FilterPill = ({
             type="button"
             onClick={onClear}
             aria-label={clearLabel}
-            className="relative inline-flex h-7 shrink-0 cursor-pointer items-center gap-1 rounded-full border border-subtle bg-surface-raised px-2.5 text-label-sm font-medium text-content-secondary lift before:absolute before:-inset-2 before:content-[''] hover:border-strong hover:text-content focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
+            className="relative inline-flex h-7 shrink-0 cursor-pointer items-center gap-1 rounded-sm border border-subtle bg-surface-raised px-2.5 text-label-sm font-medium text-content-secondary lift before:absolute before:-inset-2 before:content-[''] hover:border-strong hover:text-content focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
         >
             <X size={13} aria-hidden />
             Clear

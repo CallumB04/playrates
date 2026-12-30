@@ -1,18 +1,43 @@
-import { describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { screen } from "@testing-library/react";
 import { REFERRAL } from "@playrates/shared";
 import { renderWithProviders } from "../../test/renderWithProviders";
 import InviteSheet from "./InviteSheet";
 
+const state = vi.hoisted(() => ({ offer: null as unknown }));
+vi.mock("../../hooks/queries/useGiveaway", () => ({
+    useTicketOffer: () => state.offer,
+}));
+
+beforeEach(() => {
+    state.offer = null;
+});
+
 describe("InviteSheet", () => {
-    it("says what an invite is worth to each of you, from the rules", () => {
+    it("says what a ticket could win while there's a giveaway, and only then", () => {
+        state.offer = { giveaway: { drawPrize: 20, invitePrize: 10 } };
+        const { unmount } = renderWithProviders(
+            <InviteSheet username="bee" onClose={() => {}} />
+        );
+        expect(
+            screen.getByRole("dialog", { name: "Invite friends for tickets" })
+        ).toHaveTextContent("a chance to win a £20 or £10 Steam gift card");
+        expect(screen.getByText("1 ticket")).toBeInTheDocument();
+        unmount();
+
+        state.offer = null;
         renderWithProviders(<InviteSheet username="bee" onClose={() => {}} />);
-        const you = screen.getByText("You get").parentElement!;
-        expect(you).toHaveTextContent(`+${REFERRAL.inviterXp} XP`);
-        expect(you).toHaveTextContent(`+${REFERRAL.inviterTokens}`);
-        const them = screen.getByText("They get").parentElement!;
-        expect(them).toHaveTextContent(`+${REFERRAL.welcomeXp} XP`);
-        expect(them).toHaveTextContent(`+${REFERRAL.welcomeTokens}`);
+        expect(
+            screen.getByRole("dialog", { name: "Invite friends" })
+        ).not.toHaveTextContent(/ticket/i);
+    });
+
+    it("says what an invite is worth to you, from the rules, and not what they get", () => {
+        renderWithProviders(<InviteSheet username="bee" onClose={() => {}} />);
+        const sheet = screen.getByRole("dialog");
+        expect(sheet).toHaveTextContent(`${REFERRAL.inviterXp} XP`);
+        expect(sheet).toHaveTextContent(`${REFERRAL.inviterTokens} tokens`);
+        expect(sheet).not.toHaveTextContent(`${REFERRAL.welcomeXp} XP`);
     });
 
     // The Player card is shared from the profile; this is the link alone.

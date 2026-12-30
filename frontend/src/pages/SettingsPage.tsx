@@ -72,6 +72,7 @@ import AboutPrivacy from "./settings/AboutPrivacy";
 import Dropdown from "../components/ui/Dropdown";
 import SegmentedChoice from "../components/ui/SegmentedChoice";
 import { effectiveTimeZone, formatCount, timeZones } from "../lib/format";
+import { onlineVisibilityOf } from "../lib/onlineVisibility";
 import { profilePath } from "../lib/profilePaths";
 import { cn } from "../lib/cn";
 
@@ -101,9 +102,9 @@ interface SettingProps {
 
 const Title = ({ label, help }: Omit<SettingProps, "children">) => (
     <div className="min-w-0">
-        <p className="text-body-sm font-medium text-content">{label}</p>
+        <p className="text-body font-medium text-content">{label}</p>
         {help && (
-            <p className="mt-0.5 text-label text-content-muted sm:text-label-sm">
+            <p className="mt-0.5 text-label text-content-muted">
                 {help}
             </p>
         )}
@@ -154,7 +155,7 @@ const Group = ({
 }) => (
     <section className="py-7 first:pt-0 last:pb-0">
         {title && (
-            <h2 className="mb-4 font-display text-base font-semibold text-content">
+            <h2 className="mb-4 font-display text-section text-content">
                 {title}
             </h2>
         )}
@@ -163,7 +164,7 @@ const Group = ({
 );
 
 const PUSH_ON =
-    "Friend requests, replies and gifts, and your streak reminders if they’re on under Emails.";
+    "Friend requests, replies, gifts and wishlist games out today.";
 
 const PUSH_HELP: Record<PushState, string> = {
     checking: PUSH_ON,
@@ -285,7 +286,9 @@ const SettingsPage = () => {
     const [showSexual, setShowSexual] = useState(
         user?.showSexualContent ?? false
     );
-    const [hideOnline, setHideOnline] = useState(user?.hideOnline ?? false);
+    const [onlineTo, setOnlineTo] = useState<ProfileVisibility>(
+        user ? onlineVisibilityOf(user) : "friends"
+    );
     const [hideFromSearch, setHideFromSearch] = useState(
         user?.hideFromSearch ?? false
     );
@@ -306,7 +309,7 @@ const SettingsPage = () => {
 
     useEffect(() => {
         setShowSexual(user?.showSexualContent ?? false);
-        setHideOnline(user?.hideOnline ?? false);
+        setOnlineTo(user ? onlineVisibilityOf(user) : "friends");
         setHideFromSearch(user?.hideFromSearch ?? false);
         setProfileVisibility(user?.profileVisibility ?? "everyone");
         setRequestsFrom(user?.friendRequestsFrom ?? "everyone");
@@ -349,7 +352,9 @@ const SettingsPage = () => {
 
     // With every email off, a category reads as off too, though it keeps
     // its own choice for when they come back on.
-    const silenced = (scope: EmailScope) => scope !== "all" && !emailPrefs.all;
+    // Streak reminders come to a phone, not by email, so they never do.
+    const silenced = (scope: EmailScope) =>
+        scope !== "all" && scope !== "reminders" && !emailPrefs.all;
     const emailToggle = (scope: EmailScope, label: string) => (
         <Toggle
             checked={emailPrefs[scope] && !silenced(scope)}
@@ -386,11 +391,10 @@ const SettingsPage = () => {
     const panels: Record<string, ReactNode> = {
         account: (
             <>
-                <Group>
+                <Group title="Profile">
                     <Setting
                         wide
-                        label="Profile"
-                        help="Your picture, bio, About details, socials and look."
+                        label="Picture, bio, socials and look"
                     >
                         <Link
                             to={editProfileHref}
@@ -461,7 +465,7 @@ const SettingsPage = () => {
 
         privacy: (
             <>
-                <Group>
+                <Group title="Your profile">
                     <Setting
                         wide
                         label="Who can see your profile"
@@ -485,20 +489,23 @@ const SettingsPage = () => {
                             }
                         />
                     </Setting>
-                    <Setting label="Hide online status">
-                        <Toggle
-                            checked={hideOnline}
+                    <Setting wide label="Who can see when you’re online">
+                        <SegmentedChoice
+                            label="Who can see when you’re online"
+                            segments={[
+                                { value: "everyone", label: "Everyone" },
+                                { value: "friends", label: "Friends" },
+                                { value: "private", label: "Nobody" },
+                            ]}
+                            value={onlineTo}
                             onChange={(next) =>
                                 saveToggle(
-                                    { hideOnline: next },
+                                    { onlineVisibility: next },
                                     next,
-                                    setHideOnline,
-                                    hideOnline
+                                    setOnlineTo,
+                                    onlineTo
                                 )
                             }
-                            label="Hide online status"
-                            labelPosition="hidden"
-                            disabled={update.isPending}
                         />
                     </Setting>
                     <Setting
@@ -575,7 +582,7 @@ const SettingsPage = () => {
                             about={user.about}
                             facts={user.facts ?? {}}
                             online={user.online}
-                            hideOnline={hideOnline}
+                            hideOnline={onlineTo === "private"}
                             visibility={aboutVisibility}
                             onChange={(next) =>
                                 saveToggle<AboutVisibility>(
@@ -595,7 +602,7 @@ const SettingsPage = () => {
 
         emails: (
             <>
-                <Group>
+                <Group title="Emails">
                     <Setting
                         label="Emails from PlayRates"
                         help="Account emails always send: confirming your email, password resets and security notices."
@@ -674,6 +681,14 @@ const SettingsPage = () => {
                                 />
                             )}
                         </Setting>
+                        {device.push.state === "on" && (
+                            <Setting
+                                label="Streak reminders"
+                                help="When your streak needs something before the week ends."
+                            >
+                                {emailToggle("reminders", "Streak reminders")}
+                            </Setting>
+                        )}
                     </Group>
                 )}
             </>
@@ -681,7 +696,7 @@ const SettingsPage = () => {
 
         content: (
             <>
-            <Group>
+            <Group title="Content">
                 <Setting label="Show sexually explicit games">
                     <Toggle
                         checked={showSexual}
@@ -733,7 +748,7 @@ const SettingsPage = () => {
 
         "your-data": (
             <>
-                <Group>
+                <Group title="Your data">
                     <Setting
                         wide
                         label="Download your data"

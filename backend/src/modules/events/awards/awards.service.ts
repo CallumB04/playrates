@@ -170,6 +170,7 @@ export const createAwardsService = ({
           ...awardsArt(own),
           awards: toAwardsSummary(show, own, at),
           showcase: null,
+          giveaway: null,
         });
       }
       return cards;
@@ -187,6 +188,7 @@ export const createAwardsService = ({
           ? { ...toAwardsSummary(shows[0], own, at), categories: own }
           : null,
         showcase: null,
+        giveaway: null,
       };
     },
 

@@ -69,6 +69,8 @@ export const EMAIL_HEROES = {
   purple: { ...BANNER, ground: "#6a44f0" },
   /** Something earned or given. */
   gold: { ...BANNER, ground: "#ffc933" },
+  /** A giveaway: a gold ticket where the pattern is. */
+  giveaway: { ...BANNER, ground: "#6a44f0" },
   /** An account's security, Wrapped, and the admins' alerts. */
   ink: { ...BANNER, ground: "#0f0e12" },
 } as const;

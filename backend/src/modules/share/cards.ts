@@ -76,7 +76,18 @@ export interface ListCard {
 export interface HubCard {
   heading: string;
   lead: string;
+  /** None, and the logo's pattern stands where they would. */
   covers: (string | null)[];
+}
+
+/** One event: its name on one line, with one of its games coming in from
+ *  the right. */
+export interface EventCard {
+  name: string;
+  date: string;
+  lead: string;
+  /** That game's wide art; none, and the logo's pattern stands there. */
+  art: string | null;
 }
 
 /** 9.5 as "9.5", never "9.50": a single rating, as the site says it. */
@@ -273,7 +284,7 @@ export const renderProfileCard = async (
                 card.username,
               ),
               el("div", { alignItems: "center", gap: 14 }, [
-                levelTag(card.level, accent),
+                levelTag(card.level, card.theme),
                 ...(card.playing
                   ? [
                       el(
@@ -383,13 +394,18 @@ export const renderListCard = async (
   );
 };
 
+const WALL_COVER = 176;
+const WALL_GAP = 12;
+/** Where a hub's three rows start, for as much room above as below. */
+const HUB_WALL_TOP = (WIDE.height - 3 * WALL_COVER - 2 * WALL_GAP) / 2;
+
 /** A wall of covers down the right, running off the edges, as the site's
  *  own card has it. */
 export const coverWall = (urls: (string | null)[], top: number): Placed[] => {
   const cw = 132;
-  const ch = 176;
-  const gap = 12;
-  const cols = 5;
+  const ch = WALL_COVER;
+  const gap = WALL_GAP;
+  const cols = 4;
   const x0 = WIDE.width - cols * (cw + gap) + gap + 40;
   return urls.map((url, i) => ({
     url,
@@ -400,7 +416,18 @@ export const coverWall = (urls: (string | null)[], top: number): Placed[] => {
   }));
 };
 
-export const WALL_SHADE = {
+/** None over a wall of covers: a fade drawn on the plain ink beside them
+ *  rounds to a slightly different ink in bands, which show as bars. */
+const UNSHADED = {
+  to: "right" as const,
+  stops: [
+    [0, 0],
+    [1, 0],
+  ] as [number, number][],
+};
+
+/** The logo's pattern, fading in from the words. */
+const PATTERN_SHADE = {
   to: "right" as const,
   stops: [
     [0, 1],
@@ -410,13 +437,22 @@ export const WALL_SHADE = {
   ] as [number, number][],
 };
 
+/** The logo's height, and as much room kept above, so the words sit in
+ *  the middle. */
+const SIGNATURE = 30;
+
 export const renderHubCard = async (
   card: HubCard,
   fetchImpl: Fetch = fetch,
 ) => {
   const back = await ground(
     WIDE,
-    { wall: coverWall(card.covers.slice(0, 15), 28), shade: WALL_SHADE },
+    card.covers.length > 0
+      ? {
+          wall: coverWall(card.covers.slice(0, 12), HUB_WALL_TOP),
+          shade: UNSHADED,
+        }
+      : { pattern: true, shade: PATTERN_SHADE },
     fetchImpl,
   );
   return draw(
@@ -433,7 +469,7 @@ export const renderHubCard = async (
           justifyContent: "space-between",
         },
         [
-          el("div", {}),
+          el("div", { height: SIGNATURE }),
           el("div", { flexDirection: "column", gap: 16 }, [
             title(card.heading, card.heading.length > 24 ? 60 : 76),
             el(
@@ -448,7 +484,78 @@ export const renderHubCard = async (
               card.lead,
             ),
           ]),
-          signature(),
+          signature(SIGNATURE),
+        ],
+      ),
+    ]),
+  );
+};
+
+/** Where an event's game starts to come in. */
+const EVENT_ART = 400;
+
+/** The largest a name can be and stay on one line. Readex Pro's bold runs
+ *  to about 0.6 of its size a letter at its widest. */
+export const oneLineSize = (text: string) =>
+  Math.max(
+    40,
+    Math.min(92, Math.floor((WIDE.width - M * 2) / (text.length * 0.6))),
+  );
+
+export const renderEventCard = async (
+  card: EventCard,
+  fetchImpl: Fetch = fetch,
+) => {
+  const back = await ground(
+    WIDE,
+    {
+      ...(card.art
+        ? { art: card.art, artFrom: EVENT_ART, dim: 0.1 }
+        : { pattern: true }),
+      shade: {
+        to: "right",
+        stops: [
+          [0, 1],
+          [EVENT_ART / WIDE.width, 1],
+          [0.62, 0.5],
+          [1, 0.05],
+        ],
+      },
+    },
+    fetchImpl,
+  );
+  return draw(
+    canvas(WIDE, back, [
+      el(
+        "div",
+        {
+          position: "absolute",
+          left: M,
+          top: M,
+          right: M,
+          bottom: M,
+          flexDirection: "column",
+          justifyContent: "space-between",
+        },
+        [
+          el("div", { height: SIGNATURE }),
+          el("div", { flexDirection: "column", gap: 18 }, [
+            eyebrow(card.date, 30),
+            title(card.name, oneLineSize(card.name)),
+            el(
+              "div",
+              {
+                fontSize: 32,
+                fontWeight: 500,
+                color: SOFT,
+                lineHeight: 1.3,
+                lineClamp: 2,
+                maxWidth: 820,
+              },
+              card.lead,
+            ),
+          ]),
+          signature(SIGNATURE),
         ],
       ),
     ]),

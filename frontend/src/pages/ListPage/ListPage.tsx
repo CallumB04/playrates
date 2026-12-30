@@ -3,7 +3,6 @@ import { Link, Navigate, useNavigate, useParams } from "react-router-dom";
 import {
     Flag,
     ImageIcon,
-    ListPlus,
     Lock,
     Pencil,
     Pin,
@@ -42,6 +41,9 @@ import EmptyPlate from "../../components/ui/EmptyPlate";
 import LoadFailed from "../../components/ui/LoadFailed";
 import { Skeleton } from "../../components/ui/Skeleton";
 import { cardClass } from "../../components/ui/cardClass";
+import PageBackdrop, {
+    TALL_BACKDROP_OFFSET,
+} from "../../components/layout/PageBackdrop";
 import CoverGrid from "../../components/game/CoverGrid";
 import GameTile, { type TileAction } from "../../components/game/GameTile";
 import { useTileActions } from "../../components/game/useTileActions";
@@ -58,6 +60,7 @@ import ShareList from "../../components/lists/ShareList";
 import TierBoard from "../../components/lists/tiers/TierBoard";
 import { usePins } from "../ProfilePage/lib/usePinReviews";
 import { accentHue, avatarGradient } from "../../lib/profileAccent";
+import { hasWideArt } from "../../lib/wideArt";
 import { formatCount, formatDate, plural, releaseYear } from "../../lib/format";
 import { listPath, profilePath } from "../../lib/profilePaths";
 import { cn } from "../../lib/cn";
@@ -166,33 +169,33 @@ const LoadedList = ({ list }: { list: GameListDetail }) => {
             : list.visibility === "friends"
               ? Users
               : null;
-    const colour = list.colour ? avatarGradient(accentHue(list.colour)) : null;
+    // Its colour round its covers, as it's down the edge of its card.
+    const ring = list.colour
+        ? {
+              padding: 3,
+              backgroundImage: avatarGradient(accentHue(list.colour)),
+          }
+        : undefined;
+
+    // The first of its games to have a wide picture, as a game's page has.
+    const art = list.games.find((entry) => hasWideArt(entry.game))?.game
+        .artworkUrl;
 
     return (
-        <div className="flex flex-col gap-6">
+        <div className={cn("flex flex-col gap-6", art && TALL_BACKDROP_OFFSET)}>
+            {art && <PageBackdrop url={art} />}
             <Breadcrumbs
                 trail={listTrail(list.owner.username, list)}
                 className="-mb-3"
             />
-            <header
-                className={cardClass("relative overflow-hidden", {
-                    padding: "none",
-                })}
-            >
-                {colour && (
-                    // Its colour down the edge, as on its card.
-                    <span
-                        aria-hidden
-                        className="absolute inset-y-0 left-0 w-1.5"
-                        style={{ backgroundImage: colour }}
-                    />
-                )}
-                <div className="relative flex gap-4 p-4 sm:gap-6 sm:p-6">
+            <header className={cn("flex flex-col gap-4", art && "on-backdrop")}>
+                <div className="flex gap-4 sm:items-end sm:gap-6">
                     {isOwner ? (
                         <button
                             type="button"
                             onClick={() => setEditing("look")}
                             aria-label="Change the covers"
+                            style={ring}
                             className="group/covers relative w-24 shrink-0 cursor-pointer self-start rounded-sm shadow-plate focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand sm:w-36"
                         >
                             <CoverGrid covers={list.covers} />
@@ -215,10 +218,12 @@ const LoadedList = ({ list }: { list: GameListDetail }) => {
                             </span>
                         </button>
                     ) : (
-                        <CoverGrid
-                            covers={list.covers}
-                            className="w-24 shrink-0 self-start shadow-plate sm:w-36"
-                        />
+                        <div
+                            style={ring}
+                            className="w-24 shrink-0 self-start rounded-sm shadow-plate sm:w-36"
+                        >
+                            <CoverGrid covers={list.covers} />
+                        </div>
                     )}
                     <div className="flex min-w-0 flex-1 flex-col">
                         <div className="flex flex-wrap items-center gap-2 text-label-sm text-content-muted">
@@ -234,7 +239,7 @@ const LoadedList = ({ list }: { list: GameListDetail }) => {
                                 )
                             )}
                         </div>
-                        <h1 className="mt-1 font-display text-[22px] leading-tight font-semibold text-balance break-words text-content sm:text-[30px]">
+                        <h1 className="mt-1 font-display text-2xl leading-tight font-semibold text-balance break-words text-content sm:text-title">
                             {list.name}
                         </h1>
                         {/* Each part whole: a line never ends "updated 1"
@@ -256,7 +261,9 @@ const LoadedList = ({ list }: { list: GameListDetail }) => {
                                 · {formatCount(list.gameCount)}{" "}
                                 {plural(list.gameCount, "game")}
                             </span>
-                            <span>· updated {formatDate(list.updatedAt)}</span>
+                            <span className="max-sm:hidden">
+                                · updated {formatDate(list.updatedAt)}
+                            </span>
                         </p>
                         {list.description && (
                             <p className="mt-3 text-body-sm leading-relaxed whitespace-pre-line text-content-secondary max-sm:hidden">
@@ -266,14 +273,14 @@ const LoadedList = ({ list }: { list: GameListDetail }) => {
                     </div>
                 </div>
                 {list.description && (
-                    <p className="relative -mt-1 px-4 pb-4 text-body-sm leading-relaxed whitespace-pre-line text-content-secondary sm:hidden">
+                    <p className="text-body-sm leading-relaxed whitespace-pre-line text-content-secondary sm:hidden">
                         {list.description}
                     </p>
                 )}
                 {/* A visitor has nothing to do here, so with nothing to
                     show either the strip would be empty. */}
                 {(user || list.voteCount > 0) && (
-                    <div className="relative flex flex-wrap items-center gap-2 border-t border-subtle px-4 py-3 sm:px-6">
+                    <div className="flex flex-wrap items-center gap-2">
                         <LoveButton
                             count={list.voteCount}
                             loved={list.votedByViewer}
@@ -379,9 +386,8 @@ const LoadedList = ({ list }: { list: GameListDetail }) => {
     );
 };
 
-/** A search that puts what you pick on the end of the list. Set apart and
- *  said in so many words: as a bare box above the games it read as a way
- *  to search the list. */
+/** A search that puts what you pick on the end of the list. Its placeholder says
+ *  what it does: "Search" alone read as a way to search the list. */
 const AddGames = ({ list }: { list: GameListDetail }) => {
     const notify = useNotify();
     const add = useAddToList(list.id);
@@ -393,18 +399,14 @@ const AddGames = ({ list }: { list: GameListDetail }) => {
         myLogs?.find((log) => log.gameId === gameId);
 
     return (
-        <section className="rounded-lg border border-dashed border-strong bg-surface-sunken/40 p-3 sm:p-4">
-            <label
-                htmlFor={fieldId}
-                className="mb-2 flex items-center gap-2 text-body-sm font-medium text-content"
-            >
-                <ListPlus size={16} aria-hidden className="text-brand-text" />
+        <section>
+            <label htmlFor={fieldId} className="sr-only">
                 Add a game to this list
             </label>
             <GamePicker
                 id={fieldId}
                 value={null}
-                placeholder="Search for a game to add"
+                placeholder="Add a game to this list"
                 markFor={(id) => {
                     const log = logOf(id);
                     return log ? (
@@ -490,7 +492,7 @@ const ListGames = ({
 
     if (!list.ranked) {
         return (
-            <ul className="grid grid-cols-2 gap-x-3.5 gap-y-4 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6">
+            <ul className="grid stagger grid-cols-2 gap-x-3.5 gap-y-4 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6">
                 {list.games.map((entry) => (
                     <li key={entry.game.id}>
                         <GameTile

@@ -1,4 +1,7 @@
 import type {
+    AdminGiveaway,
+    GiveawayPrize,
+    GiveawayStanding,
     AdminCategoryInput,
     AdminEventInput,
     AdminNomineeInput,
@@ -25,6 +28,24 @@ export const fetchCurrentEvent = async (): Promise<EventSummary | null> => {
     const { data } = await api.get<EventSummary | null>("/events/current", {
         anonymous: true,
     });
+    return data;
+};
+
+/** The giveaway that's on, or just over. */
+export const fetchGiveaway = async (): Promise<EventSummary | null> => {
+    const { data } = await api.get<EventSummary | null>("/events/giveaway", {
+        anonymous: true,
+    });
+    return data;
+};
+
+/** Null for someone without a ticket. */
+export const fetchMyTickets = async (
+    slug: string
+): Promise<GiveawayStanding | null> => {
+    const { data } = await api.get<GiveawayStanding | null>(
+        `/me/events/${slug}/tickets`
+    );
     return data;
 };
 
@@ -268,6 +289,59 @@ export const reorderAdminReveals = async (
     const { data } = await api.put<EventDetail>(
         `/admin/events/${eventId}/reveals/order`,
         { ids }
+    );
+    return data;
+};
+
+/* A giveaway's own admin. Every change answers with the whole of it. */
+
+const giveawayAt = (id: number) => `/admin/events/${id}/giveaway`;
+
+export const fetchAdminGiveaway = async (
+    id: number
+): Promise<AdminGiveaway> => {
+    const { data } = await api.get<AdminGiveaway>(giveawayAt(id));
+    return data;
+};
+
+export const announceGiveaway = async (id: number): Promise<AdminGiveaway> => {
+    const { data } = await api.post<AdminGiveaway>(
+        `${giveawayAt(id)}/announce`
+    );
+    return data;
+};
+
+export const setGiveawayExcluded = async (
+    id: number,
+    username: string,
+    /** What they can't win: nothing lets them back in. */
+    prizes: GiveawayPrize[]
+): Promise<AdminGiveaway> => {
+    const { data } = await api.put<AdminGiveaway>(
+        `${giveawayAt(id)}/excluded`,
+        { username, prizes }
+    );
+    return data;
+};
+
+export const redrawGiveaway = async (
+    id: number,
+    winnerId: number
+): Promise<AdminGiveaway> => {
+    const { data } = await api.post<AdminGiveaway>(
+        `${giveawayAt(id)}/winners/${winnerId}/redraw`
+    );
+    return data;
+};
+
+export const setGiveawayNamed = async (
+    id: number,
+    winnerId: number,
+    named: boolean
+): Promise<AdminGiveaway> => {
+    const { data } = await api.put<AdminGiveaway>(
+        `${giveawayAt(id)}/winners/${winnerId}`,
+        { named }
     );
     return data;
 };

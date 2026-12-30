@@ -12,10 +12,8 @@ import {
 import { useAuth } from "../../contexts/AuthContext";
 import Skeleton from "../ui/Skeleton";
 import { useAccountForm } from "../../contexts/AccountFormContext";
-import { useSetupSteps } from "../../hooks/useSetupSteps";
 import { useSignOut } from "../../hooks/useSignOut";
 import { BREAKPOINT, useMediaQuery } from "../../hooks/useMediaQuery";
-import { unfinished } from "../../lib/setupChecklist";
 import { isCurrent } from "../../lib/navMatch";
 import { cn } from "../../lib/cn";
 import ProfilePicture from "../ProfilePicture";
@@ -93,7 +91,6 @@ const TabBar = () => {
     const { user, session, isLoading } = useAuth();
     const { openLogin, openSignup } = useAccountForm();
     const signOut = useSignOut();
-    const setup = unfinished(useSetupSteps());
     const { pathname, search } = useLocation();
     const [moreOpen, setMoreOpen] = useState(false);
     const invite = useInviteFor(user);
@@ -218,24 +215,9 @@ const TabBar = () => {
                         className={cn(TAB, tone(onMore || moreOpen))}
                     >
                         <Mark active={onMore || moreOpen}>
-                            <span className="relative">
-                                <Ellipsis size={22} aria-hidden />
-                                {/* Setup lives in here on a phone; an open
-                                    list only pulls if it can be seen. */}
-                                {setup && (
-                                    <span
-                                        aria-hidden
-                                        className="absolute -top-0.5 -right-1 size-2 rounded-full bg-brand ring-2 ring-surface"
-                                    />
-                                )}
-                            </span>
+                            <Ellipsis size={22} aria-hidden />
                         </Mark>
                         <span className={WORD}>More</span>
-                        {setup && (
-                            <span className="sr-only">
-                                , profile setup unfinished
-                            </span>
-                        )}
                     </button>
                 </div>
             </nav>
@@ -244,7 +226,6 @@ const TabBar = () => {
                 <MoreSheet
                     user={user}
                     awaitingProfile={isLoading && !!session}
-                    setup={setup}
                     onClose={() => setMoreOpen(false)}
                     onInvite={invite.open}
                     onSignIn={openLogin}

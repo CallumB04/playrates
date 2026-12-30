@@ -26,6 +26,9 @@ interface ShareSheetProps {
     noImage?: string;
     /** The picture's shape, so it shows whole: a story is 9:16. */
     aspect?: "aspect-4/5" | "aspect-9/16";
+    /** Stands in for the link and the networks while the page isn't open to
+     *  anyone else: a link nobody can follow isn't worth handing over. */
+    instead?: ReactNode;
     onClose: () => void;
 }
 
@@ -73,6 +76,7 @@ const ShareSheet = ({
     fileName,
     noImage = "The picture couldn’t be made just now.",
     aspect = "aspect-4/5",
+    instead,
     onClose,
 }: ShareSheetProps) => {
     const titleId = useId();
@@ -189,18 +193,24 @@ const ShareSheet = ({
                             Download image
                         </Button>
                     )}
-                    <CopyLink url={url} />
-                    <section className="mt-3 flex flex-col gap-2 sm:mt-auto sm:pt-3">
-                        <h3 className={PART}>Share it to</h3>
-                        <ShareTargets
-                            url={url}
-                            text={text}
-                            onNative={() => void shareNative()}
-                            nativeLabel={files ? "Share the picture" : "Share"}
-                            busy={busy}
-                            tiles
-                        />
-                    </section>
+                    {instead || (
+                        <>
+                            <CopyLink url={url} />
+                            <section className="mt-3 flex flex-col gap-2 sm:mt-auto sm:pt-3">
+                                <h3 className={PART}>Share it to</h3>
+                                <ShareTargets
+                                    url={url}
+                                    text={text}
+                                    onNative={() => void shareNative()}
+                                    nativeLabel={
+                                        files ? "Share the picture" : "Share"
+                                    }
+                                    busy={busy}
+                                    tiles
+                                />
+                            </section>
+                        </>
+                    )}
                 </div>
             </div>
         </Popup>

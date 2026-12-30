@@ -31,6 +31,8 @@ export interface CacheStore {
 const isKept = (key: readonly unknown[]): boolean => {
     if (key[0] === "admin" || key[0] === "referrals") return false;
     if (key.includes("search")) return false;
+    // The welcome keeps its own copy, with what hasn't been sent yet.
+    if (key[0] === "onboarding") return false;
     return true;
 };
 

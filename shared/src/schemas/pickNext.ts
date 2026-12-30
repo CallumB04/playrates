@@ -32,6 +32,12 @@ export interface PickCandidate {
   hype: number | null;
   /** The backlog log that moves to Playing, or null to start a new log. */
   backlogLogId: number | null;
+  /** Each of its backlog logs, to narrow the backlog to some platforms.
+   *  Missing from an API older than the filter. */
+  backlogLogs?: { id: number; system: string | null; hype: number | null }[];
+  /** The platforms it's out on, of the ones they log games on, for a game
+   *  with no log to say. Missing from an API older than the lists' filter. */
+  systems?: string[];
   /** The backlog first, then the lists in the order they were asked for. */
   sources: PickSource[];
 }

@@ -11,6 +11,13 @@ import type {
   RevealRow,
   ShowcaseRepository,
 } from "../../src/modules/events/showcase/showcase.repository.js";
+import type {
+  GiveawayEntryRow,
+  GiveawayExclusionRow,
+  GiveawayRepository,
+  GiveawayRow,
+  GiveawayWinnerRow,
+} from "../../src/modules/events/giveaway/giveaway.repository.js";
 import type { InMemoryState } from "./inMemoryRepos.js";
 
 export interface AwardPickState {
@@ -338,3 +345,192 @@ export const createInMemoryShowcase = (
     );
   },
 });
+
+export interface GiveawayState {
+  giveaways: GiveawayRow[];
+  exclusions: (GiveawayExclusionRow & { event_id: number })[];
+  winners: GiveawayWinnerRow[];
+  sends: { event_id: number; stage: string; sent_at: string }[];
+}
+
+/**
+ * A giveaway's tables and functions over plain arrays. Everyone here has a
+ * confirmed email. The draw takes the most tickets rather than a random one,
+ * so a test knows who it will be; the database's own is tested in pgTAP.
+ */
+export const createInMemoryGiveaway = (
+  state: InMemoryState,
+): GiveawayRepository => {
+  const own = state.giveaway;
+  const isOut = (eventId: number, userId: string, prize: string) =>
+    own.exclusions.some(
+      (x) =>
+        x.event_id === eventId && x.user_id === userId && x.prize === prize,
+    );
+  const entriesOf = (eventId: number): GiveawayEntryRow[] => {
+    const event = state.events.find((e) => e.id === eventId)!;
+    return state.profiles.map((p) => {
+      const brought = state.profiles.filter(
+        (f) =>
+          f.referred_by === p.id &&
+          Date.parse(f.created_at) >= Date.parse(event.starts_at),
+      );
+      return {
+        user_id: p.id,
+        tickets: 1 + brought.length,
+        friends: brought.length,
+        last_friend_at:
+          brought
+            .map((f) => f.created_at)
+            .sort()
+            .at(-1) ?? null,
+        excluded: isOut(eventId, p.id, "draw"),
+        off_board: isOut(eventId, p.id, "invites"),
+      };
+    });
+  };
+  const boardOf = (eventId: number) =>
+    entriesOf(eventId)
+      .filter((e) => e.friends > 0 && !e.off_board)
+      .sort(
+        (a, b) =>
+          b.friends - a.friends ||
+          Date.parse(a.last_friend_at!) - Date.parse(b.last_friend_at!),
+      )
+      .map((e, i, all) => ({
+        user_id: e.user_id,
+        friends: e.friends,
+        tickets: e.tickets,
+        rank: all.findIndex((x) => x.friends === e.friends) + 1,
+        place: i + 1,
+      }));
+  const totalsOf = (eventId: number) => {
+    const open = entriesOf(eventId).filter((e) => !e.excluded);
+    return {
+      entrants: open.length,
+      tickets: open.reduce((sum, e) => sum + e.tickets, 0),
+    };
+  };
+  const pick = (eventId: number, prize: GiveawayWinnerRow["prize"]) => {
+    const had = own.winners
+      .filter((w) => w.event_id === eventId && w.prize === prize)
+      .map((w) => w.user_id);
+    const from =
+      prize === "invites"
+        ? boardOf(eventId)
+        : entriesOf(eventId)
+            .filter((e) => !e.excluded)
+            .sort((a, b) => b.tickets - a.tickets);
+    const winner = from.find((e) => !had.includes(e.user_id));
+    if (!winner) return;
+    const { entrants, tickets } = totalsOf(eventId);
+    own.winners.push({
+      id: nextId++,
+      event_id: eventId,
+      prize,
+      user_id: winner.user_id,
+      tickets: winner.tickets,
+      friends: winner.friends,
+      entrants,
+      total_tickets: tickets,
+      named: true,
+      drawn_at: new Date().toISOString(),
+      replaced_at: null,
+    });
+  };
+
+  return {
+    async giveaways(eventIds) {
+      return own.giveaways.filter((g) => eventIds.includes(g.event_id));
+    },
+    async save(giveaway) {
+      own.giveaways = [
+        ...own.giveaways.filter((g) => g.event_id !== giveaway.event_id),
+        { ...giveaway },
+      ];
+    },
+    async entries(eventId) {
+      return entriesOf(eventId);
+    },
+    async totals(eventId) {
+      return totalsOf(eventId);
+    },
+    async board(eventId, limit) {
+      return boardOf(eventId).slice(0, limit);
+    },
+    async standing(eventId, userId) {
+      const entry = entriesOf(eventId).find((e) => e.user_id === userId);
+      if (!entry) return null;
+      const place = boardOf(eventId).find((b) => b.user_id === userId);
+      return {
+        tickets: entry.tickets,
+        friends: entry.friends,
+        rank: place?.rank ?? null,
+        place: place?.place ?? null,
+        excluded: entry.excluded,
+      };
+    },
+    async excluded(eventId) {
+      return own.exclusions.filter((x) => x.event_id === eventId);
+    },
+    async exclude(eventId, userIds, prizes) {
+      own.exclusions = [
+        ...own.exclusions.filter(
+          (x) => x.event_id !== eventId || !userIds.includes(x.user_id),
+        ),
+        ...userIds.flatMap((user_id) =>
+          prizes.map((prize) => ({ event_id: eventId, user_id, prize })),
+        ),
+      ];
+    },
+    async winners(eventIds) {
+      return own.winners
+        .filter((w) => eventIds.includes(w.event_id))
+        .sort((a, b) => b.id - a.id);
+    },
+    async draw(eventId) {
+      const event = state.events.find((e) => e.id === eventId);
+      if (!event?.ends_at || Date.parse(event.ends_at) > Date.now()) {
+        return false;
+      }
+      if (own.winners.some((w) => w.event_id === eventId)) return false;
+      pick(eventId, "draw");
+      pick(eventId, "invites");
+      if (boardOf(eventId).filter((b) => b.rank === 1).length > 1) {
+        pick(eventId, "invites");
+      }
+      return own.winners.some((w) => w.event_id === eventId);
+    },
+    async redraw(eventId, winnerId) {
+      const holder = own.winners.find(
+        (w) => w.event_id === eventId && w.id === winnerId && !w.replaced_at,
+      );
+      if (!holder) throw pgError("P0001");
+      holder.replaced_at = new Date().toISOString();
+      pick(eventId, holder.prize);
+    },
+    async setNamed(id, named) {
+      const winner = own.winners.find((w) => w.id === id);
+      if (winner) winner.named = named;
+    },
+    async sends(eventId) {
+      return own.sends.filter((s) => s.event_id === eventId);
+    },
+    async claimSend(eventId, stage) {
+      if (own.sends.some((s) => s.event_id === eventId && s.stage === stage)) {
+        return false;
+      }
+      own.sends.push({
+        event_id: eventId,
+        stage,
+        sent_at: new Date().toISOString(),
+      });
+      return true;
+    },
+    async releaseSend(eventId, stage) {
+      own.sends = own.sends.filter(
+        (s) => s.event_id !== eventId || s.stage !== stage,
+      );
+    },
+  };
+};

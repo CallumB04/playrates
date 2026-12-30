@@ -29,9 +29,9 @@ export const EMAIL_CATEGORIES = [
   },
   {
     key: "gifts_invites",
-    label: "Gifts and invites",
+    label: "Gifts and giveaways",
     description:
-      "When a friend sends you a gift, or someone you invited joins or gets going.",
+      "When a friend sends you a gift, and how your giveaway tickets are doing.",
     defaultOn: true,
   },
   {
@@ -46,6 +46,8 @@ export const EMAIL_CATEGORIES = [
     description: "When your streak needs something before the week ends.",
     // Asked for, not assumed: a nudge nobody wanted is how people leave.
     defaultOn: false,
+    // No longer emailed. The same switch says whether they come to a phone.
+    retired: true,
   },
   {
     key: "digest",
@@ -122,9 +124,9 @@ export const EMAIL_CATEGORY_OF: Partial<
   list_upvote_milestone: "milestones",
   gaming_25_love_milestone: "milestones",
   gift_received: "gifts_invites",
-  referral_joined: "gifts_invites",
   referral_active: "gifts_invites",
-  streak_at_risk: "reminders",
+  giveaway_friends: "gifts_invites",
+  giveaway_won: "gifts_invites",
 };
 
 export const EmailPrefsPatchSchema = z

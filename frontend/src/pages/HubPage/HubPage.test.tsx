@@ -89,31 +89,31 @@ describe("HubPage", () => {
         expect(screen.queryByText("Nothing here yet")).toBeNull();
     });
 
-    it("says so when the genres it needs didn't load, and isn't a missing page", async () => {
+    it("says so when the platforms it needs didn't load, and isn't a missing page", async () => {
         let broken = true;
         server.use(
-            http.get("http://localhost:3000/api/v1/genres", () =>
+            http.get("http://localhost:3000/api/v1/platforms", () =>
                 broken
                     ? new HttpResponse(null, { status: 500 })
                     : HttpResponse.json({
-                          data: [{ slug: "puzzle", name: "Puzzle" }],
+                          data: [{ slug: "xbox", displayName: "Xbox" }],
                       })
             )
         );
         renderWithProviders(
             <Routes>
                 <Route
-                    path="/games/genre/:slug"
-                    element={<HubPage kind="genre" />}
+                    path="/games/platform/:slug"
+                    element={<HubPage kind="platform" />}
                 />
             </Routes>,
-            { route: "/games/genre/puzzle" }
+            { route: "/games/platform/xbox" }
         );
         const again = await screen.findByRole("button", { name: "Try again" });
         broken = false;
         await userEvent.click(again);
         expect(
-            await screen.findByRole("heading", { level: 1, name: /puzzle/i })
+            await screen.findByRole("heading", { level: 1, name: /xbox/i })
         ).toBeInTheDocument();
     });
 

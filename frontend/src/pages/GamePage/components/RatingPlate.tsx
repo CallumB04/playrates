@@ -177,7 +177,7 @@ const RatingPlate = ({ average, ratingCount, buckets }: RatingPlateProps) => {
                         </span>
                     )}
                 </div>
-                <div className="mt-2 flex justify-between border-t border-subtle pt-2 font-mono text-[10px] text-content-muted">
+                <div className="mt-2 flex justify-between border-t border-subtle pt-2 font-mono text-stamp text-content-muted">
                     {["0", "2.5", "5", "7.5", "10"].map((tick) => (
                         <span key={tick}>{tick}</span>
                     ))}

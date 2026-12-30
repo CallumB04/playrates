@@ -756,6 +756,68 @@ describe("a thread's game", () => {
   });
 });
 
+describe("how a thread opens", () => {
+  it("is on the list with its spoilers covered, and not once it's deleted", async () => {
+    const seed = communitySeed();
+    const text = (value: string, spoiler = false) => ({
+      type: "text",
+      text: value,
+      ...(spoiler && { marks: [{ type: "spoiler" }] }),
+    });
+    const first = async (deleted_at: string | null) => {
+      const { app } = buildTestApp({
+        seed: {
+          ...seed,
+          communityMessages: [
+            buildMessage({
+              id: 10,
+              is_opening: true,
+              deleted_at,
+              body: {
+                type: "doc",
+                content: [
+                  {
+                    type: "paragraph",
+                    content: [text("I can’t believe "), text("she dies", true)],
+                  },
+                ],
+              },
+            }),
+          ],
+        },
+      });
+      return (await request(app).get("/api/v1/community/threads")).body.data[0]
+        .excerpt;
+    };
+    const excerpt = await first(null);
+    expect(excerpt).toContain("I can’t believe");
+    expect(excerpt).not.toContain("she dies");
+    expect(await first(daysAgo(0))).toBeUndefined();
+  });
+});
+
+describe("a trending game's wide art", () => {
+  it("says when the game is rated for adults", async () => {
+    const seed = communitySeed();
+    const mature = async (ratings: object) => {
+      const { app } = buildTestApp({
+        seed: {
+          ...seed,
+          games: [buildGame(ratings)],
+          communityMessages: [buildMessage({ id: 10, created_at: daysAgo(1) })],
+        },
+      });
+      return (await request(app).get("/api/v1/community/trending")).body[0]
+        .subject.game.mature;
+    };
+    expect(await mature({ pegi_rating: "18" })).toBe(true);
+    expect(await mature({ esrb_rating: "Mature" })).toBe(true);
+    expect(await mature({ esrb_rating: "Teen", pegi_rating: "12" })).toBe(
+      false,
+    );
+  });
+});
+
 describe("the thread list filtered to one person", () => {
   it("keeps only threads they started or replied to, with the total", async () => {
     const seed = communitySeed();

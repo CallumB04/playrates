@@ -10,7 +10,8 @@ insert into auth.users (id, email, raw_user_meta_data) values
     ('b8200000-0000-4000-8000-000000000002', 'ho2@test.test', '{}'),
     ('b8300000-0000-4000-8000-000000000003', 'ho3@test.test', '{}');
 update profiles p set username = v.username, last_seen_at = now(),
-                      hide_online = (v.username = 'ho_hides')
+                      hide_online = (v.username = 'ho_hides'),
+                      online_to_friends = false, profile_visibility = 'everyone'
 from (values ('b8100000-0000-4000-8000-000000000001'::uuid, 'ho_me'),
              ('b8200000-0000-4000-8000-000000000002', 'ho_hides'),
              ('b8300000-0000-4000-8000-000000000003', 'ho_shows')) v (id, username)

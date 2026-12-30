@@ -16,8 +16,14 @@ import { usePagination } from "../../../hooks/usePagination";
 import { useDebouncedValue } from "../../../hooks/useDebouncedValue";
 import { useAdminUsers } from "../../../hooks/queries/useAdmin";
 import { cn } from "../../../lib/cn";
-import { formatCount, formatDate, relativeTime } from "../../../lib/format";
+import {
+    formatCount,
+    formatDate,
+    plural,
+    relativeTime,
+} from "../../../lib/format";
 import AdminPageHeader from "../components/AdminPageHeader";
+import { JOIN_STEP_NOW } from "../lib/welcomePath";
 import UserModal from "./UserModal";
 
 type Sort = AdminUsersQuery["sort"];
@@ -42,7 +48,23 @@ const COUNTS = [
 /* One grid for the header and every row, so the figures stand in columns
    without a table's chrome. Below sm the figures fold into a sentence. */
 const GRID =
-    "sm:grid sm:grid-cols-[minmax(0,1fr)_7rem_repeat(5,3.75rem)] sm:items-center sm:gap-x-3";
+    "sm:grid sm:grid-cols-[minmax(0,1fr)_8.5rem_6.5rem_repeat(4,3.75rem)_5rem] sm:items-center sm:gap-x-3";
+
+/** Finished, or the step they're at. The route they chose is in their own
+ *  popup. */
+const Onboarding = ({ step }: Pick<AdminUserSummary, "step">) =>
+    step && (
+        <span
+            className={cn(
+                "block truncate",
+                step === "done"
+                    ? "text-content-muted"
+                    : "font-medium text-brand-text"
+            )}
+        >
+            {JOIN_STEP_NOW[step]}
+        </span>
+    );
 
 const Row = ({
     user,
@@ -91,24 +113,31 @@ const Row = ({
                         <span className="font-mono">
                             {formatCount(user.logCount)}
                         </span>{" "}
-                        logs ·{" "}
+                        {plural(user.logCount, "log")} ·{" "}
                         <span className="font-mono">
                             {formatCount(user.activeDayCount)}
                         </span>{" "}
-                        days active
+                        {plural(user.activeDayCount, "day")} active
                     </span>
                 </span>
             </span>
 
+            <span className="hidden min-w-0 text-body-sm sm:block">
+                <Onboarding step={user.step} />
+            </span>
+
             <span
                 className={cn(
-                    "shrink-0 text-label-sm sm:text-body-sm",
+                    "shrink-0 text-right text-label-sm sm:text-left sm:text-body-sm",
                     user.online
                         ? "text-success"
                         : "text-content-muted sm:text-content-secondary"
                 )}
             >
                 {user.online ? "Here now" : relativeTime(user.lastSeenAt)}
+                <span className="mt-0.5 block sm:hidden">
+                    <Onboarding step={user.step} />
+                </span>
             </span>
 
             {COUNTS.map((c) => (
@@ -221,6 +250,7 @@ const UsersPage = () => {
                             )}
                         >
                             <span>Person</span>
+                            <span>Onboarding</span>
                             <span>Last seen</span>
                             {COUNTS.map((c) => (
                                 <span key={c.key} className="text-right">
@@ -238,11 +268,6 @@ const UsersPage = () => {
                             ))}
                         </ul>
                     </div>
-                    <p className="mt-2 hidden text-label-sm text-content-muted sm:block">
-                        Days active is how many different days they’ve opened
-                        PlayRates, not days since they joined.
-                    </p>
-
                     {pagination.pageCount > 1 && (
                         <div className="mt-4 flex flex-col items-center gap-3 sm:flex-row sm:justify-between">
                             <PaginationSummary

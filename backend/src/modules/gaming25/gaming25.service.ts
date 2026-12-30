@@ -16,7 +16,10 @@ import type { BlocksRepository } from "../friends/blocks.repository.js";
 import type { GamesRepository } from "../games/games.repository.js";
 import { toGame } from "../games/games.mapper.js";
 import type { NotificationsRepository } from "../notifications/notifications.repository.js";
-import { gaming25LovesKey } from "../notifications/notifications.mapper.js";
+import {
+  gaming25LovesKey,
+  gaming25NudgeKey,
+} from "../notifications/notifications.mapper.js";
 import type { ProfileGate } from "../profiles/profileGate.js";
 import type { ProfilesRepository } from "../profiles/profiles.repository.js";
 import { toProfileVisibility } from "../profiles/profiles.mapper.js";
@@ -78,6 +81,10 @@ export const createGaming25Service = (
     };
   };
 
+  /** They've had their look, so the bell stops asking. */
+  const nudgeAnswered = (userId: string) =>
+    notifications.markReadByKey(userId, gaming25NudgeKey);
+
   const ownProfile = async (userId: string) => {
     const profile = await profiles.findById(userId);
     if (!profile) throw AppError.notFound("Profile");
@@ -104,6 +111,7 @@ export const createGaming25Service = (
         throw AppError.validation("An adult game can’t go in a Gaming 25");
       }
       await repo.setPick(userId, category, gameId);
+      await nudgeAnswered(userId);
       return gridOf(await ownProfile(userId));
     },
 
@@ -112,6 +120,7 @@ export const createGaming25Service = (
       category: Gaming25Category,
     ): Promise<Gaming25> {
       await repo.setPick(userId, category, null);
+      await nudgeAnswered(userId);
       return gridOf(await ownProfile(userId));
     },
 

@@ -19,7 +19,7 @@ interface PaginationProps {
 }
 
 const SLOT =
-    "lift grid place-items-center min-h-11 min-w-11 rounded-sm border px-2 text-center font-mono text-[12px] font-medium " +
+    "lift grid place-items-center min-h-11 min-w-11 rounded-sm border px-2 text-center font-mono text-label-sm font-medium " +
     "sm:min-h-0 sm:min-w-[36px] sm:py-2 " +
     "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand";
 

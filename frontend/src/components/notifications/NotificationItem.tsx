@@ -1,9 +1,8 @@
-import type { ComponentType } from "react";
 import { X } from "lucide-react";
 import IconMark from "./IconMark";
 import {
-    awaitingAnswer,
     type AppNotification,
+    type BadgeEarnedNotification,
     type CommunityReplyNotification,
     type FriendAcceptedNotification,
 } from "@playrates/shared";
@@ -11,18 +10,18 @@ import {
     useClearNotifications,
     useSetNotificationsRead,
 } from "../../hooks/queries/useNotificationActions";
-import { relativeTime } from "../../lib/format";
 import { cn } from "../../lib/cn";
-import { NOTIFICATION_RENDERERS, type ContentProps } from "./registry";
-import { announcementLook } from "./announcementTones";
-import { NOTIFICATION_TONES } from "./notificationTones";
+import { rendererFor } from "./registry";
 import {
     AcceptedGroupContent,
+    BadgeGroupContent,
     FacePair,
+    MedalPair,
     ReplyGroupContent,
 } from "./GroupContents";
 import { useRowSwipe } from "./useRowSwipe";
 import ClearedLine from "./ClearedLine";
+import { RowTime } from "./contentParts";
 import { summaryOf } from "./notificationSummary";
 
 /**
@@ -33,7 +32,8 @@ import { summaryOf } from "./notificationSummary";
  *
  * Opening a row reads it, so there's no read button; clearing reads it too.
  * Clear is standing rather than revealed on hover, as a phone has no hover,
- * and a phone can swipe the row away as well.
+ * and a phone can swipe the row away as well. A friend request waiting on an
+ * answer isn't one of these: see FriendRequestCard.
  */
 const NotificationItem = ({
     notification,
@@ -57,11 +57,9 @@ const NotificationItem = ({
     const clear = useClearNotifications();
     const setRead = useSetNotificationsRead();
     const items = group && group.length > 1 ? group : [notification];
-    const renderer = NOTIFICATION_RENDERERS[notification.kind];
+    const renderer = rendererFor(notification.kind);
 
     const unread = items.some((n) => n.readAt === null);
-    // Its Accept and Decline are the way out; it stays until then.
-    const task = awaitingAnswer(notification);
     const clearRow = () =>
         clear.mutate({
             items,
@@ -77,21 +75,9 @@ const NotificationItem = ({
     const swipe = useRowSwipe({
         onLeft: () => clearRow(),
         onRight: toggleRead,
-        enabled: !task && !preview,
+        enabled: !preview,
     });
-    const tone =
-        NOTIFICATION_TONES[
-            notification.kind === "announcement"
-                ? announcementLook(notification).tone
-                : renderer.tone
-        ];
-
-    // The registry is keyed by kind, so its content component takes exactly
-    // the notification that selected it. TypeScript cannot follow the lookup.
-    const Content = renderer.Content as ComponentType<
-        ContentProps<AppNotification>
-    >;
-    const { Leading } = renderer;
+    const { Content, Leading } = renderer;
 
     const body =
         items.length > 1 && notification.kind === "friend_accepted" ? (
@@ -102,6 +88,11 @@ const NotificationItem = ({
         ) : items.length > 1 && notification.kind === "community_reply" ? (
             <ReplyGroupContent
                 items={items as CommunityReplyNotification[]}
+                onNavigate={onNavigate}
+            />
+        ) : items.length > 1 && notification.kind === "badge_earned" ? (
+            <BadgeGroupContent
+                items={items as BadgeEarnedNotification[]}
                 onNavigate={onNavigate}
             />
         ) : (
@@ -119,8 +110,10 @@ const NotificationItem = ({
                     )[]
                 ).map((n) => n.actor)}
             />
+        ) : items.length > 1 && notification.kind === "badge_earned" ? (
+            <MedalPair items={items as BadgeEarnedNotification[]} />
         ) : Leading ? (
-            <Leading notification={notification as never} />
+            <Leading notification={notification} />
         ) : (
             <IconMark icon={renderer.icon} tone={renderer.tone} />
         );
@@ -153,85 +146,64 @@ const NotificationItem = ({
                         : undefined
                 }
                 className={cn(
-                    /* pr-2 is the hit area's doing: the Clear button grows
-                       its own 8px past the glyph, and anything less leaves
-                       the list scrolling sideways. pl-7 leaves the dot its
-                       margin, clear of the mark. */
-                    "relative flex gap-3 rounded-md py-3 pr-2 pl-7 transition-colors",
+                    "relative rounded-md p-3 transition-colors [--mark:2.25rem] has-[[data-cover]]:[--mark:3rem]",
                     // Three signs at once, so it reads as new at a glance:
-                    // a wash in its mark's colour, a dot and heavier names.
+                    // a wash, a dot and heavier names. The colour is the
+                    // mark's to say, so these are the same on every row.
                     unread
-                        ? cn("notification-unread", tone.wash)
+                        ? "bg-brand-subtle/60 notification-unread"
                         : "notification-read hover:bg-surface-hover"
                 )}
             >
-                {/* In the margin, level with the mark, where Mail and
-                    Messages put theirs: beside the controls it read as one.
-                    It's the toggle as well: the dot reads the row, and a
-                    faint ring in its place on a read one unreads it. A
-                    request waiting on an answer can't be read by hand. */}
-                {task ? (
+                {/* On the mark, so it takes no room of its own, and the mark
+                    is the toggle: a press reads the row, and another unreads
+                    it. A faint ring says so on a read one, under a mouse. */}
+                <button
+                    type="button"
+                    title={unread ? "Mark as read" : "Mark as unread"}
+                    aria-label={unread ? "Mark as read" : "Mark as unread"}
+                    disabled={preview || setRead.isPending}
+                    onClick={toggleRead}
+                    className={cn(
+                        "group/dot absolute top-3 left-3 z-10 h-(--mark) w-9 cursor-pointer rounded-sm",
+                        "before:absolute before:-inset-1 before:content-['']",
+                        "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand disabled:cursor-default"
+                    )}
+                >
                     <span
-                        aria-hidden
                         className={cn(
-                            "absolute top-[1.6875rem] left-2.5 size-2.5 rounded-full",
-                            tone.dot
+                            "absolute -top-1 -left-1 size-3 rounded-full border-2 border-surface-raised transition-opacity",
+                            unread
+                                ? "bg-brand"
+                                : "bg-content-muted opacity-0 group-hover/dot:opacity-100"
                         )}
                     />
-                ) : (
-                    <button
-                        type="button"
-                        title={unread ? "Mark as read" : "Mark as unread"}
-                        aria-label={unread ? "Mark as read" : "Mark as unread"}
-                        disabled={preview || setRead.isPending}
-                        onClick={toggleRead}
-                        className={cn(
-                            "group/dot absolute top-[1.375rem] left-1.5 grid size-5 cursor-pointer place-items-center rounded-full",
-                            // 44px tall to tap, and as wide as the margin.
-                            "before:absolute before:-inset-x-1.5 before:-inset-y-3 before:content-['']",
-                            "focus-visible:outline-2 focus-visible:outline-brand disabled:cursor-default"
-                        )}
-                    >
-                        <span
-                            className={cn(
-                                "size-2.5 rounded-full transition-colors",
-                                unread
-                                    ? tone.dot
-                                    : "border border-strong group-hover/dot:border-content-muted"
-                            )}
-                        />
-                    </button>
-                )}
-                {leading}
-
-                <div className="min-w-0 flex-1">
-                    {body}
-                    <time
-                        dateTime={notification.createdAt}
-                        className="mt-1 block text-label-sm text-content-muted"
-                    >
-                        {relativeTime(notification.createdAt)}
-                    </time>
+                </button>
+                {/* Marks are drawn at 40px, and sit here a little smaller. */}
+                <div className="absolute top-3 left-3 h-(--mark) w-9">
+                    <div className="flex size-10 origin-top-left scale-90">
+                        {leading}
+                    </div>
                 </div>
 
-                <div className="flex shrink-0 flex-col items-center pt-0.5">
-                    {!task && (
-                        <button
-                            type="button"
-                            title="Clear"
-                            aria-label="Clear"
-                            disabled={preview || clear.isPending}
-                            onClick={clearRow}
-                            className={cn(
-                                "relative flex size-8 cursor-pointer items-center justify-center rounded-sm text-content-muted transition-colors",
-                                "before:absolute before:-inset-2 before:content-[''] hover:bg-surface-hover hover:text-content",
-                                "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand",
-                                "disabled:cursor-not-allowed disabled:opacity-50"
-                            )}
-                        >
-                            <X size={15} aria-hidden />
-                        </button>
-                    )}
+                <RowTime value={notification.createdAt}>{body}</RowTime>
+
+                <div className="absolute top-1.5 right-1.5">
+                    <button
+                        type="button"
+                        title="Clear"
+                        aria-label="Clear"
+                        disabled={preview || clear.isPending}
+                        onClick={clearRow}
+                        className={cn(
+                            "relative flex size-8 cursor-pointer items-center justify-center rounded-sm text-content-muted transition-colors",
+                            "before:absolute before:-inset-2 before:content-[''] hover:bg-surface-hover hover:text-content",
+                            "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand",
+                            "disabled:cursor-not-allowed disabled:opacity-50"
+                        )}
+                    >
+                        <X size={15} aria-hidden />
+                    </button>
                     {unread && <span className="sr-only">Unread</span>}
                 </div>
             </div>

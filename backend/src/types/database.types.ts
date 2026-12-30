@@ -6,6 +6,7 @@
  */
 
 import type {
+  ArtTone,
   EmailMessageStatus,
   GameBackdrop,
   ReleasePrecision,
@@ -32,6 +33,8 @@ export interface ProfileRow {
   timezone: string;
   /** When true, this profile reads as offline to everyone. */
   hide_online: boolean;
+  /** Hidden from everyone but friends. Means nothing unless hide_online. */
+  online_to_friends?: boolean;
   /** Who may send a friend request: everyone, friends_of_friends or nobody. */
   friend_requests_from?: string;
   /** False keeps their name off the public leaderboards. */
@@ -118,6 +121,10 @@ export interface GameRow {
   cover_url: string | null;
   /** The picture across the top of the game page; a screenshot first. */
   banner_url: string | null;
+  /** Whether that picture is dark or pale, and the picture it was read
+   *  from. Absent from rows read before the columns were added. */
+  art_tone?: ArtTone | null;
+  art_tone_url?: string | null;
   /** The pictures a profile can take as its background. Null until someone
    *  first asks for them; empty when IGDB has none. */
   backdrops?: GameBackdrop[] | null;
@@ -607,6 +614,75 @@ export interface FeedbackRow {
 export interface FeedbackAskRow {
   user_id: string;
   asked_at: string;
+}
+
+/** One row of follow_ups. */
+export interface FollowUpRow {
+  user_id: string;
+  kind: "favourite" | "review" | "friend" | "next";
+  game_id: number;
+  made_at: string;
+}
+
+/** One row of follow_up_facts(). */
+export interface FollowUpFactsRow {
+  rating: number | null;
+  /** Finished, mastered, shelved or retired. */
+  done: boolean;
+  reviewed: boolean;
+  favourite: boolean;
+  /** How many favourites they have. */
+  favourites: number;
+  adult: boolean;
+  /** A friend with a review of it they can read. */
+  friend: string | null;
+  friend_review_id: number | null;
+  /** Other games on their backlog, not counting any they're playing. */
+  backlog: number;
+  /** Other games they're playing. */
+  playing: number;
+  /** The kind of offer they had last, whatever game it was about. */
+  last_offer: string | null;
+}
+
+/** One row of first_steps_members(). */
+export interface FirstStepsRow {
+  user_id: string;
+  aim: string | null;
+  /** What the ones before were about. */
+  told: string[];
+  games: number;
+  playing: number;
+  backlog: number;
+  wishlist: number;
+  favourites: number;
+  /** The last game they played and gave no rating. */
+  rate_id: number | null;
+  rate_title: string | null;
+  rate_cover: string | null;
+  /** One from their wishlist that's out, or nearly. */
+  wish_id: number | null;
+  wish_title: string | null;
+  wish_cover: string | null;
+  wish_date: string | null;
+  friends: number;
+  lists: number;
+  /** Whether they've a picture or a background of their own. */
+  look: boolean;
+  /** The game they rated highest, 8 or more, and haven't reviewed. */
+  review_id: number | null;
+  review_title: string | null;
+  review_cover: string | null;
+}
+
+/** One row of game_news_on(). */
+export interface GameNewsRow {
+  user_id: string;
+  about: "wishlist" | "series";
+  game_id: number;
+  title: string;
+  cover_url: string | null;
+  finished: string | null;
 }
 
 export interface ContentReportRow {

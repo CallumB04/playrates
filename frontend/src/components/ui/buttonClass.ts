@@ -9,10 +9,10 @@ const BASE =
     "active:scale-[0.97] disabled:active:scale-100 aria-disabled:active:scale-100";
 
 const SIZES = {
-    sm: "min-h-9 px-3 text-[12.5px]",
+    sm: "min-h-9 px-3 text-label",
     /** 44px on a phone, tightening to 40 where there's a pointer. */
     md: "min-h-11 px-4 text-body-sm sm:min-h-10",
-    lg: "min-h-12 px-6 text-[14.5px]",
+    lg: "min-h-12 px-6 text-base",
     /** The mobile sheet's 48px floor. */
     touch: "min-h-12 px-5 text-sm",
     /** A square for an icon alone, 48px on a phone and 44 with a pointer. */
@@ -27,7 +27,7 @@ const SIZES = {
  */
 
 /**
- * Five variants across rest, hover, pressed and disabled. The gesture is a
+ * Six variants across rest, hover, pressed and disabled. The gesture is a
  * lift: hover rises and gathers light, press settles back down.
  */
 const VARIANTS = {
@@ -62,6 +62,16 @@ const VARIANTS = {
         "font-semibold text-destructive-ink bg-destructive border-destructive shadow-solid " +
         "hover:-translate-y-px hover:bg-destructive-hover hover:border-destructive-hover hover:shadow-lifted " +
         "active:translate-y-0 active:bg-destructive-active active:border-destructive-active active:shadow-none " +
+        "disabled:bg-surface-sunken disabled:text-content-muted disabled:border-subtle disabled:shadow-none " +
+        "aria-disabled:bg-surface-sunken aria-disabled:text-content-muted aria-disabled:border-subtle aria-disabled:shadow-none",
+
+    /** For taking in something just earned: the day's chest, a new level, the
+     *  end of the welcome. Never to spend, save or go somewhere, or it stops
+     *  meaning that; one to a screen. */
+    gold:
+        "font-semibold text-accent-ink bg-accent-fill border-accent-fill-active shadow-solid " +
+        "hover:-translate-y-px hover:bg-accent-fill-hover hover:shadow-lifted " +
+        "active:translate-y-0 active:bg-accent-fill-active active:shadow-none " +
         "disabled:bg-surface-sunken disabled:text-content-muted disabled:border-subtle disabled:shadow-none " +
         "aria-disabled:bg-surface-sunken aria-disabled:text-content-muted aria-disabled:border-subtle aria-disabled:shadow-none",
 

@@ -113,6 +113,7 @@ const ChestPanel = ({
                 plain when to come back. */}
             {(!chest.opened || left !== null) && (
                 <Button
+                    variant="gold"
                     onClick={() =>
                         open.mutate(undefined, {
                             onSuccess: () => setFresh(true),
@@ -142,9 +143,7 @@ const Steps = ({ step }: { step: number }) => (
                 aria-hidden
                 className={cn(
                     "h-2 flex-1 rounded-xs",
-                    i < step
-                        ? "bg-[linear-gradient(90deg,#fff1b8,#f2c94c,#c08a12)]"
-                        : "bg-strong"
+                    i < step ? "earned-fill" : "bg-strong"
                 )}
             />
         ))}

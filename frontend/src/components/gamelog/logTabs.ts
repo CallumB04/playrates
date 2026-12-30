@@ -1,4 +1,4 @@
-import type { LogWithReview } from "@playrates/shared";
+import { FAVOURITE_OFFER_RATING, type LogWithReview } from "@playrates/shared";
 import {
     emptyDraft,
     logReducer,
@@ -111,12 +111,18 @@ export const needsConsole = (tab: LogTab, tabs: LogTab[]): boolean =>
 export const mustNameConsole = (tab: LogTab, tabs: LogTab[]): boolean =>
     needsConsole({ ...tab, draft: { ...tab.draft, system: "" } }, tabs);
 
-/** What stops these tabs saving, if anything: the first one, and whether
- *  it's shown by the platform or at the foot of the form. */
+export interface LogProblem {
+    /** The part of the form it can be put right in. */
+    about: "console" | "status" | "review" | "details";
+    message: string;
+}
+
+/** What stops these tabs saving, if anything: the first one, and where it
+ *  can be put right. */
 export const firstProblem = (
     pending: LogTab[],
     tabs: LogTab[]
-): { key: string; about: "console" | "draft"; message: string } | null => {
+): (LogProblem & { key: string }) | null => {
     for (const t of pending) {
         if (needsConsole(t, tabs)) {
             return {
@@ -125,8 +131,8 @@ export const firstProblem = (
                 message: "Pick the platform this log is for.",
             };
         }
-        const message = validateDraft(t.draft);
-        if (message) return { key: t.key, about: "draft", message };
+        const problem = validateDraft(t.draft);
+        if (problem) return { key: t.key, ...problem };
     }
     return null;
 };
@@ -146,10 +152,26 @@ const DONE = new Set(["finished", "mastered"]);
 const isDone = (draft: LogDraft | null) =>
     draft?.status === "played" && DONE.has(draft.playedStatus ?? "");
 
+const hasEnding = (draft: LogDraft | null) =>
+    draft?.status === "played" && !!draft.playedStatus;
+
 /** The tab a save just finished or mastered the game on, if any: worth
  *  offering to share. Shelving it, or saving one already finished, isn't. */
 export const justFinished = (tabs: LogTab[]): LogTab | undefined =>
     tabs.find((t) => isDone(t.draft) && !isDone(t.original));
+
+/** Whether a save just said how the game ended, however it did: finished,
+ *  mastered, shelved or retired. */
+export const justDone = (tabs: LogTab[]): boolean =>
+    tabs.some((t) => hasEnding(t.draft) && !hasEnding(t.original));
+
+/** Whether a save just rated the game high enough to be a favourite. */
+export const justLoved = (tabs: LogTab[]): boolean =>
+    tabs.some(
+        (t) =>
+            (t.draft.rating ?? 0) >= FAVOURITE_OFFER_RATING &&
+            (t.original?.rating ?? 0) < FAVOURITE_OFFER_RATING
+    );
 
 /**
  * Choosing a console from "+": it names a saved log that has none, the one

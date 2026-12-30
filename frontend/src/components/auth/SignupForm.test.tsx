@@ -106,7 +106,7 @@ describe("SignupForm", () => {
             "brandnew",
             undefined,
             // News is off unless ticked.
-            false
+            { news: false }
         );
         expect(onSignedUp).toHaveBeenCalledWith("new@example.test", true);
     });
@@ -116,7 +116,7 @@ describe("SignupForm", () => {
         renderWithProviders(<SignupForm onSignedUp={vi.fn()} />);
 
         const news = screen.getByRole("checkbox", {
-            name: /Email me news about PlayRates/,
+            name: "Email me news about PlayRates",
         });
         expect(news).not.toBeChecked();
 
@@ -136,7 +136,7 @@ describe("SignupForm", () => {
             "longenough1",
             "brandnew",
             undefined,
-            true,
+            { news: true },
         ]);
     });
 

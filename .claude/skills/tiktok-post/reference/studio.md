@@ -74,9 +74,8 @@ out of an old transcript.
   (`.schedule-picker .Picker__trigger`), clicks the day in the calendar,
   then opens the time and clicks the hour and minute (`.TimePicker__item`
   buttons, which now take a plain click). It returns the two values; check
-  they read right before going on. Its next-month arrow and its choice
-  between a day's two cells (the calendar greys in days from the months
-  either side) haven't been needed yet, so watch them the first time.
+  they read right before going on. Pass `true` as its fourth argument for a
+  day in next month (first used for 1 January 2027).
 - **Check the button still reads Schedule** with `_check()` before pressing
   it: a stray click can flip the post to Now, and the button to Post.
 - **Disclose post content** stays off (Callum's decision, 2026-10-17).

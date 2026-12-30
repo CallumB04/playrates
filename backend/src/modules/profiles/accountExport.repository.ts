@@ -23,6 +23,10 @@ export interface AccountData {
   feedback: unknown[];
   feedbackAsks: unknown[];
   welcomeSteps: unknown[];
+  /** What brought them here, and how far they got. */
+  onboarding: unknown[];
+  /** The small offers made to them, and about which games. */
+  followUps: unknown[];
   gameRequests: unknown[];
   favouriteGames: unknown[];
   wishlistOrder: unknown[];
@@ -32,6 +36,9 @@ export interface AccountData {
   gaming25: unknown[];
   gaming25Picks: unknown[];
   gaming25Loves: unknown[];
+  gaming25Plays: unknown[];
+  gaming25Asks: unknown[];
+  wrappedShares: unknown[];
   awardPicks: unknown[];
   showcaseHype: unknown[];
   xpEvents: unknown[];
@@ -114,6 +121,8 @@ export const createAccountExportRepository = (
         feedback,
         feedbackAsks,
         welcomeSteps,
+        onboarding,
+        followUps,
         gameRequests,
         favouriteGames,
         wishlistOrder,
@@ -122,8 +131,13 @@ export const createAccountExportRepository = (
         gaming25,
         gaming25Picks,
         gaming25Loves,
+        gaming25Plays,
+        gaming25Asks,
+        wrappedShares,
         awardPicks,
         showcaseHype,
+        giveawayExclusions,
+        giveawayWins,
         xpEvents,
         tokenEvents,
         dailyChests,
@@ -158,6 +172,8 @@ export const createAccountExportRepository = (
         everything("feedback", "id", own("user_id")),
         everything("feedback_asks", "asked_at", own("user_id")),
         everything("welcome_events", "id", own("user_id")),
+        everything("onboardings", "user_id", own("user_id")),
+        everything("follow_ups", "made_at", own("user_id")),
         everything("game_requests", "id", own("user_id")),
         everything("favourite_games", "position", own("user_id")),
         everything("wishlist_ranks", "position", own("user_id")),
@@ -166,8 +182,13 @@ export const createAccountExportRepository = (
         everything("gaming_25s", "user_id", own("user_id")),
         everything("gaming_25_picks", "category", own("user_id")),
         everything("gaming_25_loves", "owner_id", own("user_id")),
+        everything("gaming_25_plays", "game_id", own("user_id")),
+        everything("gaming_25_asks", "asked_at", own("user_id")),
+        everything("wrapped_shares", "year", own("user_id")),
         everything("award_picks", "category_id", own("user_id")),
         everything("showcase_hype", "reveal_id", own("user_id")),
+        everything("giveaway_exclusions", "event_id", own("user_id")),
+        everything("giveaway_winners", "id", own("user_id")),
         everything("xp_events", "id", own("user_id")),
         everything("token_events", "id", own("user_id")),
         everything("daily_chests", "day", own("user_id")),
@@ -218,6 +239,8 @@ export const createAccountExportRepository = (
         feedback,
         feedbackAsks,
         welcomeSteps,
+        onboarding,
+        followUps,
         gameRequests,
         favouriteGames,
         wishlistOrder,
@@ -227,8 +250,13 @@ export const createAccountExportRepository = (
         gaming25,
         gaming25Picks,
         gaming25Loves,
+        gaming25Plays,
+        gaming25Asks,
+        wrappedShares,
         awardPicks,
         showcaseHype,
+        giveawayExclusions,
+        giveawayWins,
         xpEvents,
         tokenEvents,
         dailyChests,

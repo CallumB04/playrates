@@ -16,7 +16,8 @@ import {
 import { parseHours } from "../../lib/parseHours";
 
 export interface LogDraft {
-    status: GameStatus;
+    /** Null on a new log until one is chosen. */
+    status: GameStatus | null;
     playedStatus: PlayedStatus | null;
     rating: number | null;
     hoursPlayed: string;
@@ -38,8 +39,10 @@ export interface LogDraft {
     breakdown: RatingBreakdown | null;
 }
 
+/* No status to begin with: pressing Played is how people find the menu of
+   endings it opens, and it was pressed for them. */
 export const emptyDraft: LogDraft = {
-    status: "played",
+    status: null,
     playedStatus: null,
     rating: null,
     hoursPlayed: "",
@@ -114,6 +117,12 @@ export const toReviewInput = (draft: LogDraft): ReviewInput | null =>
 const numberOrEmpty = (value: number | null): string =>
     value === null ? "" : String(value);
 
+/** Rating a game says it's been played, if nothing's been said yet. */
+const rated = (state: LogDraft, rating: number | null): LogDraft =>
+    state.status === null && rating !== null
+        ? { ...state, status: "played" }
+        : state;
+
 export const logReducer = (state: LogDraft, action: LogAction): LogDraft => {
     switch (action.type) {
         case "status":
@@ -138,11 +147,11 @@ export const logReducer = (state: LogDraft, action: LogAction): LogDraft => {
             };
 
         case "rating":
-            return { ...state, rating: action.value };
+            return { ...rated(state, action.value), rating: action.value };
 
         case "breakdown":
             return {
-                ...state,
+                ...rated(state, action.rating ?? null),
                 breakdown: action.value,
                 rating:
                     action.rating === undefined ? state.rating : action.rating,
@@ -215,9 +224,10 @@ const toDate = (value: string): string | null =>
 
 export const HOURS_HINT = "Hours can be written as 12, 12.5 or 12h30.";
 
-/** The draft as the API wants it. Empty strings become nulls, not zeroes. */
+/** The draft as the API wants it. Empty strings become nulls, not zeroes.
+ *  `validateDraft` has already turned away one with no status. */
 export const toGameLogInput = (draft: LogDraft): GameLogInput => ({
-    status: draft.status,
+    status: draft.status ?? "played",
     playedStatus: draft.status === "played" ? draft.playedStatus : null,
     rating: draft.rating,
     hoursPlayed: hoursOrNull(draft.hoursPlayed),
@@ -232,29 +242,42 @@ export const toGameLogInput = (draft: LogDraft): GameLogInput => ({
     ratingBreakdown: cleanBreakdown(draft.breakdown),
 });
 
+const inDetails = (message: string) => ({ about: "details" as const, message });
+
 /** Mirrors the database CHECKs, so the form can point at the bad field
- *  instead of surfacing a 422. */
-export const validateDraft = (draft: LogDraft): string | null => {
+ *  instead of surfacing a 422, and says which part of it that's in. */
+export const validateDraft = (
+    draft: LogDraft
+): { about: "status" | "review" | "details"; message: string } | null => {
+    if (draft.status === null) {
+        return {
+            about: "status",
+            message: "Choose Played, Playing, Backlog or Wishlist first.",
+        };
+    }
     if (
         unreadableHours(draft.hoursPlayed) ||
         unreadableHours(draft.hoursToBeat)
     ) {
-        return HOURS_HINT;
+        return inDetails(HOURS_HINT);
     }
     const completed = toNumber(draft.achievementsCompleted);
     const total = toNumber(draft.achievementsTotal);
     if (completed !== null && total !== null && completed > total) {
-        return "Completed achievements can’t exceed the total.";
+        return inDetails("Completed achievements can’t exceed the total.");
     }
 
     if (reviewLength(draft) > REVIEW_MAX_CHARS) {
-        return `A review can be ${REVIEW_MAX_CHARS.toLocaleString("en-GB")} characters at most.`;
+        return {
+            about: "review",
+            message: `A review can be ${REVIEW_MAX_CHARS.toLocaleString("en-GB")} characters at most.`,
+        };
     }
 
     const start = toDate(draft.startDate);
     const finish = toDate(draft.finishDate);
     if (start && finish && finish < start) {
-        return "A game can’t be finished before it was started.";
+        return inDetails("A game can’t be finished before it was started.");
     }
 
     return null;
@@ -271,6 +294,7 @@ export type LogField =
     | "rating"
     | "review"
     | "hoursPlayed"
+    | "hoursToBeat"
     | "startDate"
     | "finishDate"
     | "achievements"
@@ -280,19 +304,22 @@ const EVERY: LogField[] = [
     "rating",
     "review",
     "hoursPlayed",
+    "hoursToBeat",
     "startDate",
     "finishDate",
     "achievements",
 ];
 
 /**
- * What a log at this status asks for, beyond the platform and hours to beat
- * every log can have. A wishlist entry has nothing to rate, review or date.
+ * What a log at this status asks for, beyond the platform every log can have.
+ * A wishlist entry has nothing to rate, review or time. With no status yet
+ * it's everything, as rating or reviewing a game is a way to begin.
  * A field it doesn't ask for keeps its value, so changing status by mistake
  * and back loses nothing.
  */
-export const fieldsFor = (status: GameStatus): ReadonlySet<LogField> => {
+export const fieldsFor = (status: GameStatus | null): ReadonlySet<LogField> => {
     switch (status) {
+        case null:
         case "played":
             return new Set(EVERY);
         case "playing":
@@ -304,14 +331,7 @@ export const fieldsFor = (status: GameStatus): ReadonlySet<LogField> => {
     }
 };
 
-/** How many of the tucked-away details hold something, so they open on
- *  their own for a log that has them. */
-export const filledDetails = (draft: LogDraft): number =>
-    [
-        draft.hoursPlayed,
-        draft.hoursToBeat,
-        draft.startDate,
-        draft.finishDate,
-        draft.system,
-        draft.achievementsCompleted || draft.achievementsTotal,
-    ].filter((value) => value.trim() !== "").length;
+/** Whether a log at this status has details to tuck away. On a shelf only the
+ *  platform is left, so it's asked for outright. */
+export const hasDetails = (status: GameStatus | null): boolean =>
+    status === null || status === "played" || status === "playing";
