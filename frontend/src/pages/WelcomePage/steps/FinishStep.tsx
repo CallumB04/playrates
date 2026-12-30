@@ -253,7 +253,7 @@ const FinishStep = () => {
                 </div>
             </div>
             <div className="w-full max-w-[760px] shrink-0 px-4 pb-[max(--spacing(6),env(safe-area-inset-bottom))] lg:pb-12">
-                <ul className="grid grid-cols-3 gap-3 lg:gap-5">
+                <ul className="mx-auto grid max-w-[400px] gap-2.5 lg:max-w-none lg:grid-cols-3 lg:gap-5">
                     {NEXT[aim ?? "around"].map(({ title, to, art }, i) => (
                         <li
                             key={title}
@@ -262,24 +262,27 @@ const FinishStep = () => {
                         >
                             <Link
                                 {...link(to)}
-                                className="group relative isolate flex h-38 items-end overflow-hidden rounded-lg p-3 text-left transition-[transform,box-shadow] duration-500 ease-[var(--ease-glide)] hover:-translate-y-0.5 hover:shadow-[0_12px_30px_rgb(20_5_60/0.4)] focus-visible:outline-3 focus-visible:outline-offset-3 focus-visible:outline-white lg:p-4"
+                                className="group relative isolate flex h-16 items-center overflow-hidden rounded-lg px-4 text-left ring-1 ring-white/25 transition-[transform,box-shadow] duration-500 ease-[var(--ease-glide)] ring-inset hover:-translate-y-0.5 hover:shadow-[0_12px_30px_rgb(20_5_60/0.4)] focus-visible:outline-3 focus-visible:outline-offset-3 focus-visible:outline-white active:scale-[0.98] active:duration-100 lg:h-38 lg:items-end lg:p-4 lg:ring-0"
                             >
+                                {/* On a phone each is a row that reads as a button. */}
                                 <img
                                     src={igdbSized(art, "720p")}
                                     alt=""
                                     className="absolute inset-0 -z-10 size-full object-cover transition-transform duration-1000 ease-[var(--ease-glide)] group-hover:scale-[1.03]"
                                 />
-                                <span className="absolute inset-0 -z-10 bg-linear-to-t from-black/90 via-black/45 to-transparent" />
-                                <span className="flex w-full items-end gap-1">
-                                    <span className="flex-1 text-body-sm leading-snug font-semibold text-balance lg:text-name lg:whitespace-nowrap">
+                                <span className="absolute inset-0 -z-10 bg-linear-to-r from-black/85 via-black/60 to-black/25 lg:bg-linear-to-t lg:from-black/90 lg:via-black/45 lg:to-transparent" />
+                                <span className="flex w-full items-center gap-3 lg:items-end lg:gap-1">
+                                    <span className="flex-1 text-body leading-snug font-semibold lg:text-name lg:whitespace-nowrap">
                                         {title}
                                     </span>
-                                    <ArrowRight
-                                        size={17}
-                                        strokeWidth={2.5}
-                                        aria-hidden
-                                        className="mb-0.5 shrink-0 transition-transform duration-500 ease-[var(--ease-glide)] group-hover:translate-x-0.5 max-lg:hidden"
-                                    />
+                                    <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-white text-(--ink-950) lg:mb-0.5 lg:size-auto lg:bg-transparent lg:text-white">
+                                        <ArrowRight
+                                            size={17}
+                                            strokeWidth={2.5}
+                                            aria-hidden
+                                            className="transition-transform duration-500 ease-[var(--ease-glide)] group-hover:translate-x-0.5"
+                                        />
+                                    </span>
                                 </span>
                             </Link>
                         </li>
