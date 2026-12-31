@@ -6,6 +6,7 @@ import {
     useQueryClient,
 } from "@tanstack/react-query";
 import type {
+    AdminAttention,
     AdminMetric,
     AdminPullInput,
     AdminRange,
@@ -19,6 +20,7 @@ import {
     fetchAdminActivityRun,
     fetchAdminActivityRuns,
     fetchAdminActivityCounts,
+    dismissJobFailure,
     fetchAdminAttention,
     fetchAdminWrapped,
     fetchAdminWrappedAudience,
@@ -389,6 +391,27 @@ export const useAdminAttention = () =>
         queryFn: fetchAdminAttention,
         refetchInterval: 60_000,
     });
+
+/** Gone at once, and back if it couldn't be saved. */
+export const useDismissJobFailure = () => {
+    const queryClient = useQueryClient();
+    const key = queryKeys.admin.attention;
+    return useMutation({
+        mutationFn: dismissJobFailure,
+        onMutate: async (id: number) => {
+            await queryClient.cancelQueries({ queryKey: key });
+            queryClient.setQueryData<AdminAttention>(
+                key,
+                (old) =>
+                    old && {
+                        ...old,
+                        jobs: old.jobs?.filter((job) => job.id !== id),
+                    }
+            );
+        },
+        onSettled: () => queryClient.invalidateQueries({ queryKey: key }),
+    });
+};
 
 export const useAdminGlance = () =>
     useQuery({

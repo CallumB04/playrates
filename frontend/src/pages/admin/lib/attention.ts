@@ -43,7 +43,13 @@ export const attentionWords = (section: AttentionSection, n: number) => {
 
 /** One thing on the overview that wants the admin. */
 export interface NeedsYouItem {
-    key: AttentionSection | "systems" | "wrapped" | "database" | "threads";
+    key:
+        | AttentionSection
+        | "systems"
+        | "wrapped"
+        | "database"
+        | "threads"
+        | `job-${number}`;
     /** How many, set beside the words; none for a system's state. */
     count?: number;
     text: string;
@@ -53,11 +59,13 @@ export interface NeedsYouItem {
     items?: { key: number; text: string; detail: string; to: string }[];
     /** For a system, how bad. */
     state?: Exclude<SystemState, "up">;
+    /** A failed job's id, for one that can be dismissed. */
+    dismiss?: number;
 }
 
 /**
  * What wants the admin, worst first: a system in trouble, the database
- * filling up, errors, reports, feedback, threads nobody has answered, then
+ * filling up, jobs that failed, errors, reports, feedback, threads nobody has answered, then
  * patch notes and the year's Wrapped to send. Only what can be done
  * something about today, a line each. Empty when nothing does. Errors are
  * left out of the systems' state since they have a line of their own.
@@ -87,6 +95,16 @@ export const needsYou = (
             to: "/admin/health",
             state:
                 attention.databaseFull >= DATABASE_WARN_AT[1] ? "down" : "slow",
+        });
+    }
+
+    for (const { id, name } of attention.jobs ?? []) {
+        items.push({
+            key: `job-${id}`,
+            text: `${name} failed`,
+            to: "/admin/health",
+            state: "down",
+            dismiss: id,
         });
     }
 

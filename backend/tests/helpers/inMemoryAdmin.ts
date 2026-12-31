@@ -474,6 +474,12 @@ export const createInMemoryAdmin = (state: InMemoryState): AdminRepository => {
       return rows.filter((e) => e.created_at >= since).length;
     },
 
+    async jobFailures(since) {
+      return state.serverErrors
+        .filter((e) => e.code === "job_failed" && e.created_at >= since)
+        .sort((a, b) => b.id - a.id);
+    },
+
     async openReportCount() {
       return state.contentReports.filter((r) => r.status === "open").length;
     },

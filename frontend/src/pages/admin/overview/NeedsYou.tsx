@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
-import { ChevronRight } from "lucide-react";
+import { ChevronRight, X } from "lucide-react";
 import { cardClass } from "../../../components/ui/cardClass";
 import { Skeleton } from "../../../components/ui/Skeleton";
 import { tagClass } from "../../../components/ui/tagClass";
@@ -9,6 +9,7 @@ import { formatCount } from "../../../lib/format";
 import {
     useAdminAttention,
     useAdminHealth,
+    useDismissJobFailure,
 } from "../../../hooks/queries/useAdmin";
 import SectionHeader from "../components/SectionHeader";
 import { SeeAllModal } from "../components/SeeAll";
@@ -17,7 +18,7 @@ import { needsYou, type NeedsYouItem } from "../lib/attention";
 
 const ITEM = cardClass(
     cn(
-        "flex min-h-12 w-full cursor-pointer items-center gap-3 px-3.5 py-2 text-left lift hover:border-strong hover:bg-surface-hover",
+        "flex min-h-12 w-full cursor-pointer items-center gap-3 py-2 pl-3.5 text-left lift hover:border-strong hover:bg-surface-hover",
         "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
     ),
     { padding: "none" }
@@ -57,11 +58,13 @@ const Body = ({ item }: { item: NeedsYouItem }) => (
         <span className="min-w-0 flex-1 text-body-sm leading-snug font-medium text-content">
             {item.text}
         </span>
-        <ChevronRight
-            size={16}
-            aria-hidden
-            className="shrink-0 text-content-muted"
-        />
+        {item.dismiss === undefined && (
+            <ChevronRight
+                size={16}
+                aria-hidden
+                className="shrink-0 text-content-muted"
+            />
+        )}
     </>
 );
 
@@ -113,6 +116,7 @@ const Gathered = ({
 const NeedsYou = ({ onHealth }: { onHealth: () => void }) => {
     const attention = useAdminAttention();
     const health = useAdminHealth();
+    const { mutate: dismiss } = useDismissJobFailure();
     const [gathered, setGathered] = useState<NeedsYouItem | null>(null);
     const items = needsYou(attention.data, health.data);
     const loading = attention.isPending || health.isPending;
@@ -127,7 +131,7 @@ const NeedsYou = ({ onHealth }: { onHealth: () => void }) => {
                 type="button"
                 onClick={onHealth}
                 aria-haspopup="dialog"
-                className={ITEM}
+                className={cn(ITEM, "pr-3.5")}
             >
                 <Dot className={unknown ? "bg-danger" : "bg-success"} />
                 <span className="min-w-0 flex-1 text-body-sm font-medium text-content">
@@ -154,9 +158,18 @@ const NeedsYou = ({ onHealth }: { onHealth: () => void }) => {
                 )}
             >
                 {items.map((item) => (
-                    <li key={item.key} className="flex">
+                    <li key={item.key} className="relative flex">
                         {item.to ? (
-                            <Link to={item.to} className={ITEM}>
+                            <Link
+                                to={item.to}
+                                className={cn(
+                                    ITEM,
+                                    // Clear of the cross, which sits over it.
+                                    item.dismiss === undefined
+                                        ? "pr-3.5"
+                                        : "pr-12"
+                                )}
+                            >
                                 <Body item={item} />
                             </Link>
                         ) : (
@@ -166,9 +179,19 @@ const NeedsYou = ({ onHealth }: { onHealth: () => void }) => {
                                     item.items ? setGathered(item) : onHealth()
                                 }
                                 aria-haspopup="dialog"
-                                className={ITEM}
+                                className={cn(ITEM, "pr-3.5")}
                             >
                                 <Body item={item} />
+                            </button>
+                        )}
+                        {item.dismiss !== undefined && (
+                            <button
+                                type="button"
+                                aria-label={`Dismiss: ${item.text}`}
+                                onClick={() => dismiss(item.dismiss!)}
+                                className="absolute inset-y-0 right-0 flex w-11 cursor-pointer items-center justify-center rounded-r-lg text-content-muted lift hover:text-content focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand"
+                            >
+                                <X size={16} aria-hidden />
                             </button>
                         )}
                     </li>

@@ -19,6 +19,7 @@ import {
   AnnouncementIdParamSchema,
   EmailChoiceSchema,
   SendAnnouncementSchema,
+  JobFailureIdParamSchema,
   PatchNoteIdParamSchema,
   CursorQuerySchema,
 } from "@playrates/shared";
@@ -357,6 +358,18 @@ export const createAdminRouter = ({
   router.get("/attention", async (_req, res) => {
     res.json(await service.attention());
   });
+
+  router.post(
+    "/job-failures/:id/dismiss",
+    validate({ params: JobFailureIdParamSchema }),
+    async (req, res) => {
+      const { id } = req.valid!.params as z.infer<
+        typeof JobFailureIdParamSchema
+      >;
+      await service.dismissJob(id);
+      res.status(204).end();
+    },
+  );
 
   router.get("/health", async (_req, res) => {
     res.json(await service.health());

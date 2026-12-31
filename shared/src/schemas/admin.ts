@@ -863,6 +863,18 @@ export interface AdminHealth {
   };
 }
 
+/** A scheduled job that failed. */
+export interface AdminJobFailure {
+  /** Its newest error's id: dismissing it hides the job until a later one. */
+  id: number;
+  /** "Trending games job" */
+  name: string;
+}
+
+export const JobFailureIdParamSchema = z.object({
+  id: z.coerce.number().int().positive(),
+});
+
 /** What is waiting for the admin, counted cheaply enough to sit in the
  *  admin nav. */
 export interface AdminAttention {
@@ -870,7 +882,10 @@ export interface AdminAttention {
   reports: number;
   /** Feedback nobody has read. Absent from an API older than it. */
   feedback?: number;
-  /** Errors kept in the last 24 hours. */
+  /** Scheduled jobs that failed in the last week and haven't been
+   *  dismissed, newest first. Absent from an API older than them. */
+  jobs?: AdminJobFailure[];
+  /** Errors kept in the last 24 hours, failed jobs aside. */
   serverErrors: number;
   clientErrors: number;
   /** Patch notes entries posted since the newest one that went out. */

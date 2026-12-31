@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { screen } from "@testing-library/react";
+import { screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
 import type { AdminAttention, AdminHealth } from "@playrates/shared";
@@ -67,6 +67,70 @@ describe("NeedsYou", () => {
         );
         expect(onHealth).toHaveBeenCalled();
         expect(screen.queryByRole("link")).not.toBeInTheDocument();
+    });
+
+    it("dismisses a failed job at once, and keeps the rest", async () => {
+        const { user } = open({
+            serverErrors: 2,
+            jobs: [{ id: 544, name: "Trending games job" }],
+        });
+        const dismissed: string[] = [];
+        server.use(
+            http.post(`${API}/admin/job-failures/:id/dismiss`, ({ params }) => {
+                dismissed.push(String(params.id));
+                server.use(
+                    http.get(`${API}/admin/attention`, () =>
+                        HttpResponse.json({
+                            reports: 0,
+                            serverErrors: 2,
+                            clientErrors: 0,
+                            patchNotes: 0,
+                            jobs: [],
+                        })
+                    )
+                );
+                return new HttpResponse(null, { status: 204 });
+            })
+        );
+
+        expect(
+            await screen.findByRole("link", {
+                name: "Trending games job failed",
+            })
+        ).toHaveAttribute("href", "/admin/health");
+        await user.click(
+            screen.getByRole("button", {
+                name: "Dismiss: Trending games job failed",
+            })
+        );
+
+        await waitFor(() => expect(dismissed).toEqual(["544"]));
+        expect(
+            screen.queryByText("Trending games job failed")
+        ).not.toBeInTheDocument();
+        expect(
+            screen.getByRole("link", { name: /2\s*errors in the last day/ })
+        ).toBeInTheDocument();
+    });
+
+    it("brings a failed job back when dismissing it didn't save", async () => {
+        const { user } = open({
+            jobs: [{ id: 544, name: "Trending games job" }],
+        });
+        let asked = false;
+        server.use(
+            http.post(`${API}/admin/job-failures/:id/dismiss`, () => {
+                asked = true;
+                return new HttpResponse(null, { status: 500 });
+            })
+        );
+        await user.click(
+            await screen.findByRole("button", { name: /^Dismiss/ })
+        );
+        await waitFor(() => expect(asked).toBe(true));
+        expect(
+            await screen.findByText("Trending games job failed")
+        ).toBeInTheDocument();
     });
 
     it("gathers the posts nobody has answered into one row, which opens to them", async () => {

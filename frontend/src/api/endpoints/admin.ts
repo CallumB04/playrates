@@ -266,6 +266,10 @@ export const publishWrapped = async (): Promise<AdminWrapped> =>
 export const fetchAdminAttention = async (): Promise<AdminAttention> =>
     (await api.get<AdminAttention>("/admin/attention")).data;
 
+export const dismissJobFailure = async (id: number): Promise<void> => {
+    await api.post(`/admin/job-failures/${id}/dismiss`);
+};
+
 export const fetchAdminGlance = async (): Promise<AdminGlance> =>
     (await api.get<AdminGlance>("/admin/glance")).data;
 

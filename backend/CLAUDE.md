@@ -155,7 +155,7 @@ data changes, not more.
 Server errors go to `server_errors`, browser errors to `client_errors`
 (through the open, rate-limited `POST /client-errors`); both show on
 Admin › Health and are pruned after 90 days. A failed cron part is kept there
-too, and emails nobody; only a spike of errors emails the admins
+too, shows on the overview until it's dismissed, and emails nobody; only a spike of errors emails the admins
 (`modules/admin/alerts.ts`). Code that runs after the
 response (`defer`) catches and logs its own errors, so it never fails the
 request that caused it.

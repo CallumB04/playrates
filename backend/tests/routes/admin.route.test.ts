@@ -141,6 +141,7 @@ const ENDPOINTS: { method: "get" | "post" | "patch" | "put"; path: string; body?
   { method: "get", path: "/api/v1/admin/email/messages" },
   { method: "get", path: "/api/v1/admin/health" },
   { method: "get", path: "/api/v1/admin/attention" },
+  { method: "post", path: "/api/v1/admin/job-failures/1/dismiss" },
   { method: "get", path: "/api/v1/admin/glance" },
   { method: "get", path: "/api/v1/admin/wrapped" },
   { method: "get", path: "/api/v1/admin/wrapped/audience" },
@@ -872,6 +873,71 @@ describe("what needs the admin", () => {
   });
   const attention = (app: Parameters<typeof request>[0]) =>
     request(app).get("/api/v1/admin/attention").set("Authorization", authHeader(ADMIN));
+
+  const jobError = (id: number, job: string, at: string) => ({
+    ...serverError(id, at),
+    code: "job_failed",
+    method: "CRON",
+    path: `/cron/${job}`,
+  });
+  const dismiss = (app: Parameters<typeof request>[0], id: number) =>
+    request(app)
+      .post(`/api/v1/admin/job-failures/${id}/dismiss`)
+      .set("Authorization", authHeader(ADMIN));
+
+  it("lists each job that failed once, apart from the other errors", async () => {
+    const { app } = buildTestApp({
+      seed: {
+        ...seed(),
+        serverErrors: [
+          jobError(1, "tidy", hoursAgo(24 * 8)),
+          jobError(2, "releases", hoursAgo(50)),
+          jobError(3, "trending", hoursAgo(2)),
+          jobError(4, "trending", hoursAgo(2)),
+          jobError(5, "gone", hoursAgo(1)),
+          serverError(6, hoursAgo(1)),
+        ],
+      },
+    });
+    expect((await attention(app)).body).toMatchObject({
+      serverErrors: 1,
+      jobs: [
+        { id: 4, name: "Trending games job" },
+        { id: 2, name: "Release dates job" },
+      ],
+    });
+  });
+
+  it("hides a dismissed job until it fails again", async () => {
+    const { app, state } = buildTestApp({
+      seed: {
+        ...seed(),
+        serverErrors: [
+          jobError(1, "releases", hoursAgo(3)),
+          jobError(2, "trending", hoursAgo(2)),
+        ],
+      },
+    });
+
+    expect((await dismiss(app, 2)).status).toBe(204);
+    expect((await attention(app)).body.jobs).toEqual([
+      { id: 1, name: "Release dates job" },
+    ]);
+
+    state.serverErrors.push(jobError(3, "trending", hoursAgo(0)));
+    expect((await attention(app)).body.jobs).toEqual([
+      { id: 3, name: "Trending games job" },
+      { id: 1, name: "Release dates job" },
+    ]);
+  });
+
+  it("404s dismissing what isn't a failed job", async () => {
+    const { app } = buildTestApp({
+      seed: { ...seed(), serverErrors: [serverError(1, hoursAgo(1))] },
+    });
+    expect((await dismiss(app, 1)).status).toBe(404);
+    expect((await dismiss(app, 99)).status).toBe(404);
+  });
 
   it("counts open reports and the last day's errors", async () => {
     const { app } = buildTestApp({

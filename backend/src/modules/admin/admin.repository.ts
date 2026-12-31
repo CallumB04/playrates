@@ -182,6 +182,10 @@ export interface AdminRepository {
   ): Promise<{ count: number; lastAt: string | null }>;
   /** Errors of a kind kept since `since`. */
   errorCount(kind: "server" | "client", since: string): Promise<number>;
+  /** Each failed part of a scheduled job since `since`, newest first. */
+  jobFailures(
+    since: string,
+  ): Promise<Pick<ServerErrorRow, "id" | "path" | "created_at">[]>;
   /** Members' threads since `since` that nobody else has posted in, and how
    *  many there are in all. */
   unansweredThreads(
@@ -624,6 +628,17 @@ export const createAdminRepository = (db: Db): AdminRepository => ({
       .gte("created_at", since);
     if (error) throw error;
     return count ?? 0;
+  },
+
+  async jobFailures(since) {
+    const { data, error } = await db
+      .from("server_errors")
+      .select("id, path, created_at")
+      .eq("code", "job_failed")
+      .gte("created_at", since)
+      .order("id", { ascending: false });
+    if (error) throw error;
+    return (data ?? []) as Pick<ServerErrorRow, "id" | "path" | "created_at">[];
   },
 
   async openReportCount() {

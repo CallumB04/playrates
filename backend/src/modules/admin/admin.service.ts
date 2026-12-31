@@ -20,6 +20,7 @@ import type {
   AdminDatabaseTable,
   AdminHealth,
   AdminImportResult,
+  AdminJobFailure,
   AdminMetric,
   AdminPullInput,
   AdminRange,
@@ -40,6 +41,7 @@ import type { GamesService } from "../games/games.service.js";
 import type { NotificationsRepository } from "../notifications/notifications.repository.js";
 import type { WrappedRepository } from "../wrapped/wrapped.repository.js";
 import type { AdminRepository } from "./admin.repository.js";
+import { JOB_NAMES, type JobName } from "./alerts.js";
 import type { FeedbackRepository } from "../feedback/feedback.repository.js";
 import type { EmailService, NewsContent } from "../email/email.service.js";
 import type { Logger } from "../../lib/logger.js";
@@ -95,6 +97,24 @@ const ACTIVE_DAYS_SHOWN = 84;
 /** A thread this old has been let go; past it the list would only nag. */
 const UNANSWERED_DAYS = 14;
 const UNANSWERED_SHOWN = 20;
+/** A failed job nobody dismissed has since run many times over. */
+const JOB_FAILED_DAYS = 7;
+
+const jobsSince = (at: Date) =>
+  new Date(at.getTime() - JOB_FAILED_DAYS * DAY_MS).toISOString();
+
+const jobOfPath = (path: string): JobName | null => {
+  const job = path.replace("/cron/", "");
+  return Object.hasOwn(JOB_NAMES, job) ? (job as JobName) : null;
+};
+
+const dismissedKey = (job: JobName) => `dismissed:job:${job}`;
+
+/** "The trending games job" as a line of its own: "Trending games job". */
+const jobTitle = (job: JobName) => {
+  const name = JOB_NAMES[job].replace(/^The /, "");
+  return name.charAt(0).toUpperCase() + name.slice(1);
+};
 /** Past these a table is too small to matter. */
 const TABLES_SHOWN = 7;
 
@@ -135,6 +155,27 @@ export const createAdminService = (deps: {
     Object.fromEntries(
       ACTIVITY_KINDS.filter((k) => counts[k]).map((k) => [k, counts[k]]),
     );
+
+  /** Each failed job once, by its newest failure, unless that one or a
+   *  later one has been dismissed. */
+  const undismissedJobs = async (
+    failures: { id: number; path: string }[],
+  ): Promise<AdminJobFailure[]> => {
+    const latest = new Map<JobName, number>();
+    for (const { id, path } of failures) {
+      const job = jobOfPath(path);
+      if (job && !latest.has(job)) latest.set(job, id);
+    }
+    const waiting = await Promise.all(
+      [...latest].map(async ([job, id]) => {
+        const dismissed = await repo.getSetting<number>(dismissedKey(job));
+        return dismissed !== null && dismissed >= id
+          ? []
+          : [{ id, name: jobTitle(job) }];
+      }),
+    );
+    return waiting.flat();
+  };
 
   /** Never the reason the rest of Health, or what needs them, doesn't load. */
   const databaseSize = async (at: Date) => {
@@ -608,6 +649,7 @@ export const createAdminService = (deps: {
         wrappedSent,
         threads,
         size,
+        failures,
       ] = await Promise.all([
         repo.openReportCount(),
         deps.feedback.unreadCount(),
@@ -623,11 +665,17 @@ export const createAdminService = (deps: {
           UNANSWERED_SHOWN,
         ),
         databaseSize(at),
+        repo.jobFailures(jobsSince(at)),
       ]);
       return {
         reports,
         feedback,
-        serverErrors,
+        jobs: await undismissedJobs(failures),
+        // Each failed job has a line of its own.
+        serverErrors:
+          serverErrors -
+          failures.filter((f) => Date.parse(f.created_at) >= Date.parse(since))
+            .length,
         clientErrors,
         patchNotes: waitingPatchNotes(
           entries,
@@ -647,6 +695,16 @@ export const createAdminService = (deps: {
         threadCount: threads.total,
         databaseFull: size && databaseFull(size.bytes),
       };
+    },
+
+    /** Hides a failed job until it next fails. */
+    async dismissJob(id: number): Promise<void> {
+      const failure = (await repo.jobFailures(jobsSince(now()))).find(
+        (f) => f.id === id,
+      );
+      const job = failure && jobOfPath(failure.path);
+      if (!job) throw AppError.notFound("Failed job");
+      await repo.setSetting(dismissedKey(job), id);
     },
 
     async serverErrors(before: number | undefined, limit: number) {
