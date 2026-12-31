@@ -17,7 +17,9 @@ export const gather = <T>(
     items: T[],
     at: (item: T) => string,
     keyOf: (item: T) => string,
-    hasMore = false
+    hasMore = false,
+    /** Something that always loads with the rest of its run. */
+    whole: (item: T) => boolean = () => false
 ): Gathered<T>[] => {
     const day = (item: T) => dayKey(new Date(at(item)));
     const lastDay = items.length > 0 ? day(items.at(-1)!) : null;
@@ -27,7 +29,11 @@ export const gather = <T>(
         const key = `${on}|${keyOf(item)}`;
         const run = runs.get(key);
         if (run) run.items.push(item);
-        else runs.set(key, { items: [item], more: hasMore && on === lastDay });
+        else
+            runs.set(key, {
+                items: [item],
+                more: hasMore && on === lastDay && !whole(item),
+            });
     }
     return [...runs.values()];
 };

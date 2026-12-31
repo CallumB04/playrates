@@ -430,11 +430,8 @@ export const createAdminService = (deps: {
     emailStats: () => emails.stats(),
 
     async emailMessages(query: AdminEmailMessagesQuery) {
-      return toCursorPage(
-        await emails.messages(query),
-        query.limit,
-        toEmailMessage,
-      );
+      const { rows, limit } = await emails.messages(query);
+      return toCursorPage(rows, limit, toEmailMessage);
     },
 
     async listPatchNotes() {

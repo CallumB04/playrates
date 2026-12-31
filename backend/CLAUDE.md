@@ -141,8 +141,8 @@ finishes signing up. Without VAPID keys nothing is pushed or offered.
 
 Each job is a route in `modules/games/cron.routes.ts`, a schedule in
 `vercel.json` (UTC) and a name in `JOB_NAMES` (`modules/admin/alerts.ts`); a
-test fails if one is missing. The function has 300 seconds. A failure emails
-the admins. The routes answer 404 without the right `CRON_SECRET`, compared
+test fails if one is missing. The function has 300 seconds. A failure is kept
+for Admin › Health. The routes answer 404 without the right `CRON_SECRET`, compared
 in constant time.
 
 Vercel can deliver a run twice, or miss one, and never retries. So a job is
@@ -154,8 +154,9 @@ data changes, not more.
 
 Server errors go to `server_errors`, browser errors to `client_errors`
 (through the open, rate-limited `POST /client-errors`); both show on
-Admin › Health and are pruned after 90 days. A spike, or a failed cron part,
-emails the admins (`modules/admin/alerts.ts`). Code that runs after the
+Admin › Health and are pruned after 90 days. A failed cron part is kept there
+too, and emails nobody; only a spike of errors emails the admins
+(`modules/admin/alerts.ts`). Code that runs after the
 response (`defer`) catches and logs its own errors, so it never fails the
 request that caused it.
 

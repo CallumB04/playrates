@@ -355,18 +355,9 @@ export const emailSamples = (links: EmailLinks): EmailSample[] => [
   {
     key: "alert",
     name: "Admin alert",
-    trigger: "A scheduled job fails (admins only)",
+    trigger: "Requests or browsers fail far more than usual (admins only)",
     email: alertEmail(
-      {
-        kind: "job",
-        job: "Nudges",
-        failures: [
-          {
-            part: "Tidying old logs",
-            message: "prune_old_rows timed out after 8s",
-          },
-        ],
-      },
+      { errors: "server", count: 42 },
       links.site,
     ),
   },

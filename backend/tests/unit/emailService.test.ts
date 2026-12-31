@@ -562,9 +562,9 @@ describe("who each email went to", () => {
     await service.sendEvent(friendRequest);
     await service.sendEvent({ ...friendRequest, userId: USER_B, actorId: USER_A });
 
-    const all = await service.messages({ limit: 40 });
+    const { rows: all } = await service.messages({ limit: 40 });
     expect(all.map((m) => m.profiles?.username)).toEqual(["ana", "devuser"]);
-    const theirs = await service.messages({ limit: 40, userId: USER_B });
+    const { rows: theirs } = await service.messages({ limit: 40, userId: USER_B });
     expect(theirs.map((m) => m.user_id)).toEqual([USER_B]);
   });
 });

@@ -420,30 +420,61 @@ describe("admin announcements", () => {
 
   it("lists who each email went to, newest first, a page at a time", async () => {
     const { app } = buildTestApp({ seed: seed() });
-    await send(app, { ...announcement, email: true });
+    for (const title of ["One", "Two", "Three"]) {
+      await request(app)
+        .post("/api/v1/admin/announcements/test")
+        .set("Authorization", authHeader(ADMIN))
+        .send({ ...announcement, title, email: true });
+    }
+    const read = async (query: string) =>
+      (
+        await request(app)
+          .get(`/api/v1/admin/email/messages?${query}`)
+          .set("Authorization", authHeader(ADMIN))
+      ).body;
 
-    const first = await request(app)
-      .get("/api/v1/admin/email/messages?limit=2")
-      .set("Authorization", authHeader(ADMIN));
-    expect(first.status).toBe(200);
-    expect(first.body.data).toHaveLength(2);
-    expect(first.body.data[0]).toMatchObject({
-      kind: "announcement",
+    const first = await read("limit=2");
+    expect(first.data.map((m: { subject: string }) => m.subject)).toEqual([
+      expect.stringContaining("Three"),
+      expect.stringContaining("Two"),
+    ]);
+    expect(first.data[0]).toMatchObject({
+      kind: "news_test",
       status: "sent",
-      to: expect.stringContaining("@example.test"),
+      broadcast: false,
+      to: expect.stringContaining("@"),
       member: { username: expect.any(String) },
     });
 
-    const rest = await request(app)
-      .get(`/api/v1/admin/email/messages?limit=2&before=${first.body.nextBefore}`)
-      .set("Authorization", authHeader(ADMIN));
-    expect(rest.body.data).toHaveLength(1);
-    expect(rest.body.nextBefore).toBeNull();
+    const rest = await read(`limit=2&before=${first.nextBefore}`);
+    expect(rest.data).toHaveLength(1);
+    expect(rest.nextBefore).toBeNull();
+    expect((await read("group=problems")).data).toEqual([]);
+  });
 
-    const problems = await request(app)
-      .get("/api/v1/admin/email/messages?group=problems")
-      .set("Authorization", authHeader(ADMIN));
-    expect(problems.body.data).toEqual([]);
+  it("never ends a page partway through a broadcast, so its count is everyone", async () => {
+    const { app } = buildTestApp({ seed: seed() });
+    await send(app, { ...announcement, title: "Older", email: true });
+    await send(app, { ...announcement, title: "Newer", email: true });
+    const read = async (query: string) =>
+      (
+        await request(app)
+          .get(`/api/v1/admin/email/messages?${query}`)
+          .set("Authorization", authHeader(ADMIN))
+      ).body;
+
+    const first = await read("limit=1");
+    expect(first.data).toHaveLength(3);
+    expect(
+      first.data.every(
+        (m: { subject: string; broadcast: boolean }) =>
+          m.broadcast && m.subject.includes("Newer"),
+      ),
+    ).toBe(true);
+
+    const rest = await read(`limit=1&before=${first.nextBefore}`);
+    expect(rest.data).toHaveLength(3);
+    expect(rest.nextBefore).toBeNull();
   });
 
   it("refuses a member filter that isn't an id", async () => {

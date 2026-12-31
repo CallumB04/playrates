@@ -249,7 +249,13 @@ const Days = ({
         }
     >
         {groupByDay(
-            gather(emails, (e) => e.sentAt, runKey, hasMore).slice(0, limit),
+            gather(
+                emails,
+                (e) => e.sentAt,
+                runKey,
+                hasMore,
+                (e) => e.broadcast ?? false
+            ).slice(0, limit),
             (run) => run.items[0]!.sentAt
         ).map((day) => (
             <section key={day.key}>

@@ -711,6 +711,9 @@ export interface AdminEmailMessage {
   sentAt: string;
   /** When its status last changed. */
   updatedAt: string;
+  /** One of a broadcast, whose emails always come on one page together.
+   *  Absent from an older API. */
+  broadcast?: boolean;
 }
 
 /** An announcement as it's sent: what it says, and whether it's emailed. */

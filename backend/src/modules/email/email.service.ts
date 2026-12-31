@@ -14,7 +14,10 @@ import { errorText } from "../../lib/errorText.js";
 import { AppError } from "../../lib/AppError.js";
 import type { Defer } from "../../lib/afterResponse.js";
 import type { Logger } from "../../lib/logger.js";
-import type { MemberEmailRow } from "../../types/database.types.js";
+import type {
+  EmailMessageWithMember,
+  MemberEmailRow,
+} from "../../types/database.types.js";
 import type { NotificationDraft } from "../notifications/notifications.repository.js";
 import type { ProfilesRepository } from "../profiles/profiles.repository.js";
 import type { SendActivity } from "./email.activity.js";
@@ -100,6 +103,8 @@ export interface EmailServiceDeps {
 const DAY_MS = 24 * 60 * 60 * 1000;
 /** A notification resurfaced within a day is the same news. */
 const EVENT_WINDOW_MS = DAY_MS;
+/** How many more of a broadcast's rows the admin's log reads at a time. */
+const BROADCAST_READ = 500;
 /** Resend's placeholder for its own unsubscribe link in a broadcast. */
 const RESEND_UNSUBSCRIBE = "{{{RESEND_UNSUBSCRIBE_URL}}}";
 
@@ -686,7 +691,31 @@ export const createEmailService = ({
     },
 
     /** Who was emailed what, and whether it arrived, for the admin. */
-    messages: (query: AdminEmailMessagesQuery) => repo.messages(query),
+    async messages(
+      query: AdminEmailMessagesQuery,
+    ): Promise<{ rows: EmailMessageWithMember[]; limit: number }> {
+      const rows = await repo.messages(query);
+      // A page never ends partway through a broadcast: cut at 40, one to 47
+      // people read as having gone to 30.
+      let limit = query.limit;
+      const goesOn = () => {
+        const id = rows[limit]?.broadcast_id ?? null;
+        return id !== null && id === rows[limit - 1]?.broadcast_id;
+      };
+      while (goesOn()) {
+        limit += 1;
+        if (limit === rows.length) {
+          rows.push(
+            ...(await repo.messages({
+              ...query,
+              before: rows[limit - 1]!.id,
+              limit: BROADCAST_READ,
+            })),
+          );
+        }
+      }
+      return { rows, limit };
+    },
 
     /** How email is going, for the admin. Resend not answering only
      *  leaves its own figures out. */

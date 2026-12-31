@@ -31,4 +31,15 @@ describe("gather", () => {
         expect(run(items, true).map(runCount)).toEqual(["2", "1", "2+"]);
         expect(run([], true)).toEqual([]);
     });
+
+    it("gives a run that always loads whole its exact count", () => {
+        const runs = gather(
+            items,
+            (i) => i.at,
+            (i) => i.kind,
+            true,
+            (i) => i.kind === "a"
+        );
+        expect(runs.map(runCount)).toEqual(["2", "1", "2"]);
+    });
 });

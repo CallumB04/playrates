@@ -213,6 +213,7 @@ export const toEmailMessage = (
   detail: row.detail,
   sentAt: row.sent_at,
   updatedAt: row.updated_at,
+  broadcast: row.broadcast_id !== null,
 });
 
 export const toActivityEvent = (row: AdminActivityFeedRow): AdminActivityEvent => ({

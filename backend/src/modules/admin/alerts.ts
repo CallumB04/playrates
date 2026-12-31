@@ -14,10 +14,12 @@ export interface JobFailure {
   error: unknown;
 }
 
-/** Tells the admins, by email, about trouble nobody would otherwise see
- *  until they next opened Health. Never throws: it runs where something
+/** Keeps what went wrong for the admin panel, and emails the admins only
+ *  when errors pour in, as they do when the site is down. A failed job can
+ *  wait for the panel, which is read every day. Never throws: it runs where something
  *  has already gone wrong. */
 export interface Alerts {
+  /** Keeps each failed part, for the panel. */
   jobFailed(job: JobName, failures: JobFailure[]): Promise<void>;
   /** After an error is kept: says so, once, when they are coming fast. */
   errorRecorded(kind: ErrorKind): Promise<void>;
@@ -97,7 +99,6 @@ export const createAlerts = ({
 
   return {
     async jobFailed(job, failures) {
-      if (failures.length === 0) return;
       for (const { part, error } of failures) {
         await record({
           status: 500,
@@ -109,18 +110,6 @@ export const createAlerts = ({
           userId: null,
           stack: error instanceof Error ? (error.stack ?? null) : null,
         });
-      }
-      try {
-        await send({
-          kind: "job",
-          job: JOB_NAMES[job],
-          failures: failures.map((f) => ({
-            part: f.part,
-            message: errorText(f.error),
-          })),
-        });
-      } catch (error) {
-        logger.error({ err: error, job }, "alerts: job failure email failed");
       }
     },
 
@@ -141,7 +130,7 @@ export const createAlerts = ({
         if (last && at - Date.parse(last) < QUIET_MS) return;
         await admin.setSetting(key, new Date(at).toISOString());
 
-        await send({ kind: "spike", errors: kind, count });
+        await send({ errors: kind, count });
       } catch (error) {
         logger.error({ err: error, kind }, "alerts: spike check failed");
       }

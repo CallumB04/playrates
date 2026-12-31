@@ -83,7 +83,7 @@ describe("trending from IGDB", () => {
 describe("when a job fails", () => {
   const ADMIN = "33333333-3333-3333-3333-333333333333";
 
-  it("emails the admins which part, and still runs the rest", async () => {
+  it("says which part, emails no admin, and still runs the rest", async () => {
     const today = new Date().toISOString().slice(0, 10);
     const base = seed();
     const { app, email } = buildTestApp({
@@ -120,10 +120,7 @@ describe("when a job fails", () => {
       wishlist: { sent: 1 },
       failed: ["Upcoming release dates"],
     });
-    const alert = email.sent.find((m) => m.subject.startsWith("PlayRates alert"));
-    expect(alert?.subject).toBe("PlayRates alert: the release dates job failed");
-    expect(alert?.text).toContain("Upcoming release dates: IGDB timed out");
-    expect(alert?.text).not.toContain("Wishlist release emails:");
+    expect(email.sent.some((m) => m.subject.startsWith("PlayRates alert"))).toBe(false);
   });
 });
 
