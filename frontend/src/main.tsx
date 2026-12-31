@@ -18,7 +18,9 @@ import { AppProviders } from "./app/AppProviders.tsx";
 import { queryClient } from "./app/queryClient.ts";
 import { installErrorReporting } from "./lib/errorReporting.ts";
 import { watchInstallOffer } from "./lib/installPrompt.ts";
+import { surviveTranslation } from "./lib/translatedPage.ts";
 
+surviveTranslation();
 installErrorReporting();
 watchInstallOffer();
 if ("serviceWorker" in navigator) {
