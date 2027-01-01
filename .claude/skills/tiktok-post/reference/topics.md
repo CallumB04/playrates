@@ -45,6 +45,10 @@ haven't done** (Callum, 2026-12-26): mostly the same genres, sometimes
 further out (open world, other RPGs) where the audience may cross over.
 Judge it on its first days before giving it a second post.
 
+It works: in the week of 26 December 2026 the two new games, Hogwarts Legacy
+(82K in two days) and Cyberpunk 2077 (38K), beat every third post on the
+regulars (11K to 14K), so each got a mistakes post the week after.
+
 Follow what's popular too, as with GTA 6 at launch. When planning a week,
 check Steam's top sellers and the release calendar for a new game, an
 update, a show or a sale that has people playing one game right now.
@@ -52,7 +56,7 @@ update, a show or a sale that has people playing one game right now.
 **To try** (offer these when planning a week, and take them off once made):
 
 - Kingdom Come: Deliverance, the first game, a couple of times over
-  January 2027. It came up in a comment, and KCD2 already does well (Callum,
+  January 2027 (beginner tips went out on the 4th). It came up in a comment, and KCD2 already does well (Callum,
   2026-12-27). Check every tip is about the first game: guides mix the two up.
 
 ### Big releases
