@@ -2272,7 +2272,7 @@ isOneToOne: false
                   ]
                 },"game_log_rollups": {
                   Row: {
-                    "completion": number | null,"ending_rank": number | null,"first_added_at": string | null,"game_avg_rating": number | null,"game_critic_score": number | null,"game_id": number,"game_release_date": string | null,"game_time_to_beat": number | null,"game_title": string,"hours_played": number | null,"hours_to_beat": number | null,"hype": number | null,"last_played": string | null,"latest_log_id": number | null,"log_count": number | null,"played_endings": (string)[] | null,"rating": number | null,"statuses": (string)[] | null,"updated_at": string | null,"user_id": string
+                    "completion": number | null,"ending_rank": number | null,"first_added_at": string | null,"game_avg_rating": number | null,"game_critic_score": number | null,"game_id": number,"game_main_story_time": number | null,"game_release_date": string | null,"game_time_to_beat": number | null,"game_title": string,"hours_played": number | null,"hours_to_beat": number | null,"hype": number | null,"last_played": string | null,"latest_log_id": number | null,"log_count": number | null,"played_endings": (string)[] | null,"rating": number | null,"statuses": (string)[] | null,"updated_at": string | null,"user_id": string
                   }
                   ComputedFields: never
                   Relationships: [
@@ -2859,6 +2859,7 @@ isOneToOne: false
 "game_avg_rating": number | null,
 "game_critic_score": number | null,
 "game_id": number,
+"game_main_story_time": number | null,
 "game_release_date": string | null,
 "game_time_to_beat": number | null,
 "game_title": string,

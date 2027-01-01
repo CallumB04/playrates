@@ -623,14 +623,23 @@ describe("shelves of games", () => {
 
   /* IGDB's players' time, not the member's own: a backlog has nothing
      beaten, and this is where "what's short" is asked. */
-  it("sorts a backlog by the average time to beat, a game without one last", async () => {
+  it("sorts a backlog by the main story time, a game without one last", async () => {
     const { app } = buildTestApp({
       seed: {
         ...seed(),
         games: [
-          buildGame({ id: 1, time_to_beat_normally: 36_000 }),
-          buildGame({ id: 2, slug: "second", time_to_beat_normally: 7_200 }),
-          buildGame({ id: 3, slug: "third" }),
+          buildGame({
+            id: 1,
+            time_to_beat_hastily: 36_000,
+            time_to_beat_normally: 39_600,
+          }),
+          buildGame({
+            id: 2,
+            slug: "second",
+            time_to_beat_hastily: 7_200,
+            time_to_beat_normally: 180_000,
+          }),
+          buildGame({ id: 3, slug: "third", time_to_beat_normally: 3_600 }),
         ],
         gameLogs: [1, 2, 3].map((id) =>
           buildGameLog({
@@ -657,7 +666,7 @@ describe("shelves of games", () => {
     expect(shortest.map((e: { gameId: number }) => e.gameId)).toEqual([
       2, 1, 3,
     ]);
-    expect(shortest[0].game.timeToBeat).toMatchObject({ normally: 2 });
+    expect(shortest[0].game.timeToBeat).toMatchObject({ hastily: 2 });
     expect(
       (await order("desc")).map((e: { gameId: number }) => e.gameId),
     ).toEqual([1, 2, 3]);

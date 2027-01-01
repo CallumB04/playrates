@@ -1845,7 +1845,7 @@ export const createInMemoryRepos = (
             case "hype":
               return l.hype;
             case "gameTimeToBeat":
-              return game?.time_to_beat_normally ?? null;
+              return game?.time_to_beat_hastily ?? null;
           }
         };
 
@@ -1978,7 +1978,7 @@ export const createInMemoryRepos = (
               return hype.length ? Math.max(...hype) : null;
             }
             case "gameTimeToBeat":
-              return game?.time_to_beat_normally ?? null;
+              return game?.time_to_beat_hastily ?? null;
           }
         };
         const latest = (g: (typeof games)[number]) =>

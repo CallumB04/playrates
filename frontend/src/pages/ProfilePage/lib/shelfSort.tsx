@@ -180,7 +180,7 @@ export const shelfFoot = (
         case "hoursToBeat":
             return { value: formatHours(rollup.quickestBeat?.hours) };
         case "gameTimeToBeat":
-            return { value: formatHours(game?.timeToBeat?.normally) };
+            return { value: formatHours(game?.timeToBeat?.hastily) };
         case "released":
             return { value: releaseYear(game?.releaseDate) };
         case "completion":

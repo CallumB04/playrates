@@ -114,7 +114,7 @@ describe("sorting by time to beat", () => {
         );
     });
 
-    it("shows the average with extras under the cover", () => {
+    it("shows the main story time under the cover", () => {
         const timed = log();
         timed.game!.timeToBeat = {
             hastily: 8,
@@ -122,7 +122,7 @@ describe("sorting by time to beat", () => {
             completely: 30,
             count: 4,
         };
-        expect(shelfFoot(timed, "gameTimeToBeat").value).toBe("12.5h");
+        expect(shelfFoot(timed, "gameTimeToBeat").value).toBe("8h");
         expect(shelfFoot(log(), "gameTimeToBeat").value).toBe("–");
     });
 });
