@@ -5,6 +5,7 @@ import {
     formatMessageCount,
     formatDate,
     formatHours,
+    formatTimeToBeat,
     formatCountOf,
     formatLogCount,
     plural,
@@ -147,6 +148,16 @@ describe("formatRelease", () => {
         expect(formatRelease("2027-03-31", "month")).toBe("March 2027");
         expect(formatRelease("2027-03-31", "quarter")).toBe("Q1 2027");
         expect(formatRelease("2027-12-31", "year")).toBe("2027");
+    });
+});
+
+describe("formatTimeToBeat", () => {
+    const times = { hastily: 8, normally: 12.5, completely: 30, count: 4 };
+
+    it("gives the main story, or the time with extras without one", () => {
+        expect(formatTimeToBeat(times)).toBe("8h");
+        expect(formatTimeToBeat({ ...times, hastily: null })).toBe("12.5h");
+        expect(formatTimeToBeat(null)).toBe("–");
     });
 });
 

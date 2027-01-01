@@ -1426,7 +1426,7 @@ export const createInMemoryRepos = (
         }
         // Only games with a time to sort by.
         if (query.sort === "shortest" || query.sort === "longest") {
-          rows = rows.filter((g) => g.time_to_beat_sort != null);
+          rows = rows.filter((g) => g.time_to_beat_main_sort != null);
         }
 
         // Mirrors the SQL sort map, tiebreaker included.
@@ -1440,9 +1440,9 @@ export const createInMemoryRepos = (
           critic: (a: GameRow, b: GameRow) =>
             (b.critic_score ?? -1) - (a.critic_score ?? -1),
           shortest: (a: GameRow, b: GameRow) =>
-            a.time_to_beat_sort! - b.time_to_beat_sort!,
+            a.time_to_beat_main_sort! - b.time_to_beat_main_sort!,
           longest: (a: GameRow, b: GameRow) =>
-            b.time_to_beat_sort! - a.time_to_beat_sort!,
+            b.time_to_beat_main_sort! - a.time_to_beat_main_sort!,
           // As game_acclaim() works it out in the database.
           acclaimed: (a: GameRow, b: GameRow) => {
             const acclaim = (g: GameRow) =>
@@ -1638,6 +1638,12 @@ export const createInMemoryRepos = (
             time_to_beat_sort:
               (next.time_to_beat_count ?? 0) >= 3
                 ? next.time_to_beat_normally
+                : null,
+            // An endless game has no story to go by, however it was rushed.
+            time_to_beat_main_sort:
+              (next.time_to_beat_count ?? 0) >= 3 &&
+              (row.normally ?? 0) <= 200 * 3600
+                ? (next.time_to_beat_hastily ?? next.time_to_beat_normally)
                 : null,
           });
           changed += 1;
@@ -1978,7 +1984,11 @@ export const createInMemoryRepos = (
               return hype.length ? Math.max(...hype) : null;
             }
             case "gameTimeToBeat":
-              return game?.time_to_beat_hastily ?? null;
+              return (
+                game?.time_to_beat_hastily ??
+                game?.time_to_beat_normally ??
+                null
+              );
           }
         };
         const latest = (g: (typeof games)[number]) =>

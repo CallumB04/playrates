@@ -10,6 +10,7 @@ import {
     formatHours,
     formatMonthYearShort,
     formatPercent,
+    formatTimeToBeat,
     releaseYear,
 } from "../../../lib/format";
 import CriticScore from "../../../lib/criticScore";
@@ -180,7 +181,7 @@ export const shelfFoot = (
         case "hoursToBeat":
             return { value: formatHours(rollup.quickestBeat?.hours) };
         case "gameTimeToBeat":
-            return { value: formatHours(game?.timeToBeat?.hastily) };
+            return { value: formatTimeToBeat(game?.timeToBeat) };
         case "released":
             return { value: releaseYear(game?.releaseDate) };
         case "completion":

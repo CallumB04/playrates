@@ -36,7 +36,8 @@ const COLUMNS = `id slug title cover_url release_date has_sexual_content
   igdb_rating_count similar_igdb_ids series_id series_name trending_rank
   banner_url alt_names genre_slugs platform_slugs system_slugs
   time_to_beat_hastily time_to_beat_normally time_to_beat_completely
-  time_to_beat_count time_to_beat_sort pegi_rating release_precision`
+  time_to_beat_count time_to_beat_sort time_to_beat_main_sort
+  pegi_rating release_precision`
   .trim()
   .split(/\s+/);
 

@@ -158,8 +158,12 @@ export interface GameRow {
   time_to_beat_normally?: number | null;
   time_to_beat_completely?: number | null;
   time_to_beat_count?: number | null;
-  /** The "with extras" time once three agree: what the library sorts by. */
+  /** The "with extras" time once three agree: what the browse shelves pick
+   *  by. */
   time_to_beat_sort?: number | null;
+  /** The main story's, or failing that the one with extras, once three
+   *  agree: what the library sorts by. */
+  time_to_beat_main_sort?: number | null;
   /** When IGDB was last asked for this game's times on their own. */
   time_to_beat_checked_at?: string | null;
   /** IGDB ids of games like it; resolved against the catalogue on read. */

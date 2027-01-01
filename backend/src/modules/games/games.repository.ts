@@ -512,7 +512,7 @@ export const createGamesRepository = (db: Db): GamesRepository => {
             builder = builder.gt("release_date", today());
           }
           if (query.sort === "shortest" || query.sort === "longest") {
-            builder = builder.not("time_to_beat_sort", "is", null);
+            builder = builder.not("time_to_beat_main_sort", "is", null);
           }
           return builder;
         };
@@ -547,9 +547,13 @@ export const createGamesRepository = (db: Db): GamesRepository => {
             case "critic":
               return builder.order("critic_score", desc);
             case "shortest":
-              return builder.order("time_to_beat_sort", { ascending: true });
+              return builder.order("time_to_beat_main_sort", {
+                ascending: true,
+              });
             case "longest":
-              return builder.order("time_to_beat_sort", { ascending: false });
+              return builder.order("time_to_beat_main_sort", {
+                ascending: false,
+              });
             case "acclaimed":
               return builder.order("acclaim", desc).order("critic_score", desc);
             default:

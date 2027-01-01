@@ -1,4 +1,4 @@
-import type { ReleasePrecision } from "@playrates/shared";
+import type { GameTimeToBeat, ReleasePrecision } from "@playrates/shared";
 
 /**
  * The zone timestamps render in, from the signed-in profile. Set once by
@@ -189,6 +189,12 @@ export const formatHours = (hours: number | null | undefined): string => {
     const rounded = Math.round(hours * 10) / 10;
     return `${Number.isInteger(rounded) ? rounded : rounded.toFixed(1)}h`;
 };
+
+/** How long a game takes by what sorting goes by: the main story, or the
+ *  time with extras where nobody has sent one. */
+export const formatTimeToBeat = (
+    times: GameTimeToBeat | null | undefined
+): string => formatHours(times?.hastily ?? times?.normally);
 
 /** A percentage with no decimals, for progress bars. */
 export const formatPercent = (fraction: number): string =>

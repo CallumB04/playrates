@@ -24,7 +24,7 @@ describe("libraryFoot", () => {
         expect(libraryFoot(game(), "logged").value).toBe("1,284 logs");
     });
 
-    it("shows the time to beat with extras when sorted by length", () => {
+    it("shows the main story time when sorted by length", () => {
         const timed = game({
             timeToBeat: {
                 hastily: 8,
@@ -33,8 +33,8 @@ describe("libraryFoot", () => {
                 count: 4,
             },
         });
-        expect(libraryFoot(timed, "shortest").value).toBe("12.5h");
-        expect(libraryFoot(timed, "longest").value).toBe("12.5h");
+        expect(libraryFoot(timed, "shortest").value).toBe("8h");
+        expect(libraryFoot(timed, "longest").value).toBe("8h");
         expect(libraryFoot(game(), "shortest").value).toBe("–");
     });
 

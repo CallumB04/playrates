@@ -2,9 +2,9 @@ import type { ReactNode } from "react";
 import type { Game, GameSort } from "@playrates/shared";
 import type { GameLogSummary } from "@playrates/shared";
 import {
-    formatHours,
     formatLogCount,
     formatReleaseShort,
+    formatTimeToBeat,
     releaseYear,
 } from "../../../lib/format";
 import CriticScore from "../../../lib/criticScore";
@@ -41,7 +41,7 @@ export const libraryFoot = (
             return { value: <CriticScore score={game.criticScore} /> };
         case "shortest":
         case "longest":
-            return { value: formatHours(game.timeToBeat?.normally) };
+            return { value: formatTimeToBeat(game.timeToBeat) };
         case "released":
             return { value: releaseYear(game.releaseDate) };
         case "upcoming":

@@ -262,6 +262,34 @@ describe("times to beat from IGDB", () => {
     expect(await titles("longest")).toEqual(["Long", "Short"]);
   });
 
+  it("sorts the library by the main story, or with extras where that's all there is", async () => {
+    const times = (hastily: number | null, normally: number) => ({
+      hastily,
+      normally,
+      completely: null,
+      count: 3,
+    });
+    const { app } = buildTestApp({
+      seed: timesSeed(),
+      provider: {
+        ...provider([]),
+        allTimesToBeat: async () => [
+          { externalId: 10, ...times(36_000, 39_600) },
+          { externalId: 20, ...times(7_200, 180_000) },
+          { externalId: 30, ...times(null, 18_000) },
+        ],
+      },
+    });
+    await run(app, undefined, "times-to-beat");
+
+    const response = await request(app).get("/api/v1/games?sort=shortest");
+    expect(response.body.data.map((g: { title: string }) => g.title)).toEqual([
+      "Short",
+      "Lone",
+      "Long",
+    ]);
+  });
+
   describe("when a game is first opened", () => {
     const opening = (
       timesToBeatOf: GamesProvider["timesToBeatOf"],
