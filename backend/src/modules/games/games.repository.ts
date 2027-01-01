@@ -32,7 +32,7 @@ export interface GameStatsRow {
 /** What puts a game on one of the library's shelves. */
 export interface ShelfPick {
   /** IGDB players' time to beat, in hours. */
-  hours?: { from: number; to?: number };
+  hours?: { from: number; to?: number; of: "mainStory" | "withExtras" };
   releasedBefore?: string;
 }
 
@@ -406,9 +406,13 @@ export const createGamesRepository = (db: Db): GamesRepository => {
         .not("single_player", "is", false)
         .or(`igdb_id.is.null,igdb_id.not.in.(${exceptIgdbIds.join(",")})`);
       if (hours) {
-        builder = builder.gte("time_to_beat_sort", hours.from * 3600);
+        const beat =
+          hours.of === "mainStory"
+            ? "time_to_beat_main_sort"
+            : "time_to_beat_sort";
+        builder = builder.gte(beat, hours.from * 3600);
         if (hours.to) {
-          builder = builder.lte("time_to_beat_sort", hours.to * 3600);
+          builder = builder.lte(beat, hours.to * 3600);
         }
       }
       if (releasedBefore) builder = builder.lt("release_date", releasedBefore);

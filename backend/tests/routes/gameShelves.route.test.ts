@@ -14,6 +14,7 @@ const eight = (first: number, over: Parameters<typeof buildGame>[0] = {}) =>
       cover_url: "https://images.test/c.jpg",
       release_date: "2020-01-01",
       time_to_beat_sort: null,
+      time_to_beat_main_sort: null,
       esrb_rating: null,
       ...over,
     }),
@@ -34,7 +35,7 @@ const keys = (r: Awaited<ReturnType<typeof shelves>>) =>
 describe("the library's shelves", () => {
   it("sorts games by how long they take and how old they are", async () => {
     const found = await shelves([
-      ...eight(1, { time_to_beat_sort: 6 * HOUR }),
+      ...eight(1, { time_to_beat_main_sort: 6 * HOUR }),
       ...eight(11, { time_to_beat_sort: 60 * HOUR }),
       ...eight(21, { release_date: "1998-11-21" }),
       ...eight(31, { time_to_beat_sort: 20 * HOUR }),
@@ -45,9 +46,29 @@ describe("the library's shelves", () => {
     expect(found.headers["cache-control"]).toContain("public");
   });
 
+  it("picks a weekend's games by the main story, not the extras", async () => {
+    const found = await shelves([
+      ...eight(1, {
+        time_to_beat_main_sort: 8 * HOUR,
+        time_to_beat_sort: 20 * HOUR,
+      }),
+      ...eight(11, {
+        time_to_beat_main_sort: 12 * HOUR,
+        time_to_beat_sort: 9 * HOUR,
+      }),
+    ]);
+    expect(keys(found)).toEqual(["weekend"]);
+    expect(found.body.data[0]!.games.map((g) => g.id)).toEqual([
+      1, 2, 3, 4, 5, 6, 7, 8,
+    ]);
+  });
+
   it("puts a game on one shelf only, and leaves out one that can't fill", async () => {
     const found = await shelves(
-      eight(1, { time_to_beat_sort: 6 * HOUR, release_date: "1998-11-21" }),
+      eight(1, {
+        time_to_beat_main_sort: 6 * HOUR,
+        release_date: "1998-11-21",
+      }),
     );
     expect(keys(found)).toEqual(["weekend"]);
   });

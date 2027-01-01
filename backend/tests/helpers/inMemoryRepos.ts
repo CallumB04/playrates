@@ -1325,7 +1325,10 @@ export const createInMemoryRepos = (
       async shelf({ hours, releasedBefore }, limit, exceptIgdbIds) {
         return state.games
           .filter((g) => {
-            const beat = (g.time_to_beat_sort ?? 0) / 3600;
+            const beat =
+              ((hours?.of === "mainStory"
+                ? g.time_to_beat_main_sort
+                : g.time_to_beat_sort) ?? 0) / 3600;
             return (
               !g.has_sexual_content &&
               !!(g.box_art_url ?? g.cover_url) &&

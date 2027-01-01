@@ -3,7 +3,11 @@ import { hubPath, type Game, type GameShelfKey } from "@playrates/shared";
 import GameRail, { RailFrame } from "../../../components/game/GameRail";
 import { useTileActions } from "../../../components/game/useTileActions";
 import { useGameShelves } from "../../../hooks/queries/useGames";
-import { formatHours, releaseYear } from "../../../lib/format";
+import {
+    formatHours,
+    formatTimeToBeat,
+    releaseYear,
+} from "../../../lib/format";
 
 /* Each genre's picture, chosen by hand from a game rated for teenagers or
    younger. Kept here so the page needn't ask for them. */
@@ -67,13 +71,18 @@ const Genres = () => (
     </RailFrame>
 );
 
-const hours = (game: Game) => formatHours(game.timeToBeat?.normally);
 const SHELVES: Record<
     GameShelfKey,
     { title: string; foot: (game: Game) => string }
 > = {
-    weekend: { title: "Done in a weekend", foot: hours },
-    worlds: { title: "Worlds to get lost in", foot: hours },
+    weekend: {
+        title: "Done in a weekend",
+        foot: (game) => formatTimeToBeat(game.timeToBeat),
+    },
+    worlds: {
+        title: "Worlds to get lost in",
+        foot: (game) => formatHours(game.timeToBeat?.normally),
+    },
     classics: {
         title: "Classics",
         foot: (game) => releaseYear(game.releaseDate),

@@ -305,6 +305,26 @@ describe("LibraryPage browsing", () => {
         ).toBeNull();
     });
 
+    it("shows the main story time on the weekend shelf", async () => {
+        const timed = shelf.map((game) => ({
+            ...game,
+            timeToBeat: {
+                hastily: 7,
+                normally: 21,
+                completely: null,
+                count: 5,
+            },
+        }));
+        server.use(
+            http.get(`${API}/games/shelves`, () =>
+                HttpResponse.json({ data: [{ key: "weekend", games: timed }] })
+            )
+        );
+        open("/library");
+        expect(await screen.findAllByText("7h")).toHaveLength(8);
+        expect(screen.queryByText("21h")).toBeNull();
+    });
+
     it("gives way to an answer, and comes back when cleared", async () => {
         open("/library?sort=title");
         await screen.findByText("Hollow Knight: Silksong");

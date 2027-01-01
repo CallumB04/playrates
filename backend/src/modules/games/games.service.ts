@@ -85,8 +85,8 @@ const NOT_ON_SHELVES = [
 ];
 
 const shelfPicks = (now: Date): Record<GameShelfKey, ShelfPick> => ({
-  weekend: { hours: { from: 2, to: 10 } },
-  worlds: { hours: { from: 40 } },
+  weekend: { hours: { from: 2, to: 10, of: "mainStory" } },
+  worlds: { hours: { from: 40, of: "withExtras" } },
   // Twenty years old, whatever year it is.
   classics: { releasedBefore: `${now.getUTCFullYear() - 19}-01-01` },
 });
