@@ -44,12 +44,12 @@ describe("GameDetails", () => {
             />
         );
 
-        expect(
-            screen.getByRole("link", { name: "PlayStation 5" })
-        ).toHaveAttribute(
+        const link = screen.getByRole("link", { name: "PlayStation 5" });
+        expect(link).toHaveAttribute(
             "href",
             "/library?platform=playstation&system=playstation5"
         );
+        expect(link.querySelector("svg")).toBeInTheDocument();
     });
 
     it("opens the website away from the page, without handing it the opener", () => {

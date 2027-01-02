@@ -55,9 +55,6 @@ describe("platformIcon", () => {
 
 describe("systemIcon", () => {
     it("gives the machines with a brand mark one of their own", () => {
-        expect(systemIcon("playstation5", "playstation")).not.toBe(
-            platformIcon("playstation")
-        );
         expect(systemIcon("android", "mobile")).not.toBe(
             platformIcon("mobile")
         );
@@ -67,6 +64,15 @@ describe("systemIcon", () => {
         expect(systemIcon("game-boy-advance", "game-boy")).not.toBe(
             platformIcon("game-boy")
         );
+    });
+
+    it("gives every PlayStation the PlayStation mark, and iOS the Apple one", () => {
+        for (const slug of ["playstation5", "playstation2", "ps-vita", "psp"]) {
+            expect(systemIcon(slug, "playstation")).toBe(
+                platformIcon("playstation")
+            );
+        }
+        expect(systemIcon("ios", "mobile")).toBe(platformIcon("mac"));
     });
 
     it("wears the family mark where the machine has none", () => {

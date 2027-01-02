@@ -13,16 +13,9 @@ import {
     SiApple,
     SiAtari,
     SiCommodore,
-    SiIos,
     SiLinux,
     SiMeta,
     SiPlaystation,
-    SiPlaystation2,
-    SiPlaystation3,
-    SiPlaystation4,
-    SiPlaystation5,
-    SiPlaystationportable,
-    SiPlaystationvita,
     SiSega,
     SiSteam,
 } from "@icons-pack/react-simple-icons";
@@ -78,17 +71,11 @@ export const platformIcon = (slug: string): PlatformIcon =>
     PLATFORM_ICONS[slug] ?? Gamepad2;
 
 /** The handful of machines with a mark of their own. Everything else wears its
- *  family's — a Mega Drive is recognisable as a SEGA. */
+ *  family's — a Mega Drive is recognisable as a SEGA. The PlayStations and iOS
+ *  have marks, but they're words, too small to read beside a name. */
 const SYSTEM_ICONS: Record<string, PlatformIcon> = {
-    playstation5: SiPlaystation5,
-    playstation4: SiPlaystation4,
-    playstation3: SiPlaystation3,
-    playstation2: SiPlaystation2,
-    psp: SiPlaystationportable,
-    "ps-vita": SiPlaystationvita,
-    ios: SiIos,
+    ios: SiApple,
     android: SiAndroid,
-    macos: SiApple,
     gamecube: GameCubeMark,
     "game-boy-advance": GameBoyAdvanceMark,
 };

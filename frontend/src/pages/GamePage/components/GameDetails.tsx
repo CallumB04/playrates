@@ -3,9 +3,13 @@ import { Link } from "react-router-dom";
 import { ArrowUpRight, Globe } from "lucide-react";
 import { buttonClass } from "../../../components/ui/buttonClass";
 import { chipClass } from "../../../components/ui/chipClass";
-import { platformIcon, type PlatformIcon } from "../../../lib/platformIcons";
+import {
+    platformIcon,
+    systemIcon,
+    type PlatformIcon,
+} from "../../../lib/platformIcons";
 import { genreIcon } from "../../../lib/genreIcons";
-import { hasFacts, type GameFacts, type NamedSlug } from "../lib/gameFacts";
+import { hasFacts, type GameFacts } from "../lib/gameFacts";
 
 const Label = ({ children }: { children: ReactNode }) => (
     <span className="text-label text-content-muted">{children}</span>
@@ -16,36 +20,29 @@ const Label = ({ children }: { children: ReactNode }) => (
 const ChipRow = ({
     label,
     items,
-    param,
-    iconFor,
 }: {
     label: string;
-    items: NamedSlug[];
-    param: "platform" | "genre";
-    iconFor: (slug: string) => PlatformIcon;
+    items: { slug: string; name: string; to: string; icon: PlatformIcon }[];
 }) => (
     <div className="flex flex-col gap-2">
         <Label>{label}</Label>
         <ul className="flex flex-wrap gap-1.5">
-            {items.map(({ slug, name }) => {
-                const Icon = iconFor(slug);
-                return (
-                    <li key={slug}>
-                        <Link
-                            // The genre's or platform's own page: one a
-                            // search engine can follow and list.
-                            to={`/games/${param}/${encodeURIComponent(slug)}`}
-                            className={chipClass(false, "gap-1.5 px-3")}
-                        >
-                            <Icon size={13} aria-hidden className="shrink-0" />
-                            {name}
-                        </Link>
-                    </li>
-                );
-            })}
+            {items.map(({ slug, name, to, icon: Icon }) => (
+                <li key={slug}>
+                    <Link to={to} className={chipClass(false, "gap-1.5 px-3")}>
+                        <Icon size={13} aria-hidden className="shrink-0" />
+                        {name}
+                    </Link>
+                </li>
+            ))}
         </ul>
     </div>
 );
+
+/** The genre's or platform's own page: one a search engine can follow and
+ *  list. */
+const hubLink = (param: "platform" | "genre", slug: string) =>
+    `/games/${param}/${encodeURIComponent(slug)}`;
 
 const GameDetails = ({ facts }: { facts: GameFacts }) => {
     if (!hasFacts(facts)) return null;
@@ -99,36 +96,34 @@ const GameDetails = ({ facts }: { facts: GameFacts }) => {
             {platforms.length > 0 && (
                 <ChipRow
                     label="Platforms"
-                    items={platforms}
-                    param="platform"
-                    iconFor={platformIcon}
+                    items={platforms.map((p) => ({
+                        ...p,
+                        to: hubLink("platform", p.slug),
+                        icon: platformIcon(p.slug),
+                    }))}
                 />
             )}
 
             {consoles.length > 0 && (
-                <div className="flex flex-col gap-1">
-                    <Label>Consoles</Label>
-                    <ul className="flex flex-wrap gap-x-4 gap-y-3 text-body leading-normal">
-                        {consoles.map(({ slug, name, platform }) => (
-                            <li key={slug}>
-                                <Link
-                                    to={`/library?platform=${encodeURIComponent(platform)}&system=${encodeURIComponent(slug)}`}
-                                    className="relative text-content-secondary underline-offset-2 before:absolute before:-inset-x-1.5 before:-inset-y-3 before:content-[''] hover:text-content hover:underline"
-                                >
-                                    {name}
-                                </Link>
-                            </li>
-                        ))}
-                    </ul>
-                </div>
+                <ChipRow
+                    label="Consoles"
+                    items={consoles.map(({ slug, name, platform }) => ({
+                        slug,
+                        name,
+                        to: `/library?platform=${encodeURIComponent(platform)}&system=${encodeURIComponent(slug)}`,
+                        icon: systemIcon(slug, platform),
+                    }))}
+                />
             )}
 
             {genres.length > 0 && (
                 <ChipRow
                     label="Genres"
-                    items={genres}
-                    param="genre"
-                    iconFor={genreIcon}
+                    items={genres.map((g) => ({
+                        ...g,
+                        to: hubLink("genre", g.slug),
+                        icon: genreIcon(g.slug),
+                    }))}
                 />
             )}
 
